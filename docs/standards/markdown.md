@@ -329,7 +329,7 @@ Every opening fence has a closing fence made from the same character and at leas
 
 Use backtick fences by default. A tilde fence is permitted only when the subject is tilde-fence behavior or when literal backtick runs make a tilde fence materially clearer and safer than a longer backtick fence. Prefer a language info string whenever the content has a known language; use `text` for plain literal output and omit the info string only when no accurate label exists.
 
-**Automation:** No registry entry or checker currently owns this style rule. A future checker can decide marker spelling and missing known info strings for bounded contexts, while unclear language classification remains advisory.
+**Automation:** `dev/audit/markdown_policy.py` reports each opening tilde fence and each opening fence without an info string as an advisory `MD.FENCE.STYLE` candidate; a fence line inside an open fence is literal content and is not judged. Both stay advisory, since the rule permits either form when a reader judges it clearer or accurate. The registry entry has `subset` coverage. No checker decides which info string fits the content.
 
 **Semantic remainder:** Determine whether a tilde fence materially improves safety and which info string accurately describes mixed or unusual content.
 

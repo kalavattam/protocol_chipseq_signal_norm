@@ -1150,6 +1150,33 @@ strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = []
 
 [[rule]]
+rule_id = "MD.FENCE.STYLE"
+description = "Report tilde fences and fences without an info string as review candidates."
+normative_document = "docs/standards/markdown.md"
+normative_section = "Fence style (`MD.FENCE.STYLE`)"
+owner_classification = "advisory"
+source_checker = "dev/audit/markdown_policy.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Report each opening tilde fence and each opening fence without an info string as an advisory candidate, judging only opening fences and treating fence lines inside an open fence as literal content."
+remaining_scope = "Whether a tilde fence materially improves safety, whether no accurate label exists for an unlabeled fence, and which info string describes the content remain review-owned."
+parity_test = "tests/unit/dev_audit/test_markdown_policy.py"
+scope = "repository"
+command = ["python", "-m", "dev.audit.markdown_policy", "--root", "."]
+applicable_paths = ["**/*.md"]
+default_severity = "advisory"
+blocking = false
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []
+
+[[rule]]
 rule_id = "MD.TABLE.CANONICAL"
 description = "Check supported GFM pipe-table source and record its contextual spacing split."
 normative_document = "docs/standards/markdown.md"
@@ -3170,23 +3197,23 @@ current_exclusions_or_allowlists = []
 
 [[rule]]
 rule_id = "COMMIT.TRAILERS"
-description = "Check that every line of the final trailer block is 'Refs: #N', 'Closes: #N', 'Co-authored-by: <Product> (<model id>) <email>', or a person's 'Co-authored-by: Name <email>' that names no model, AI tool, or agent email."
+description = "Check that every line of the final trailer block is 'Refs: #N', 'Closes: #N', 'Co-authored-by: <Product> (<model id>) <email>', or a person's 'Co-authored-by: Name <email>' that names no model or agent email."
 normative_document = "docs/standards/commits_and_issues.md"
 normative_section = "Commit trailers (`COMMIT.TRAILERS`)"
 owner_classification = "deterministic"
 source_checker = "dev/audit/commit_message.py"
 execution_kind = "original"
 execution_role = "checker"
-coverage_relation = "exact"
-covered_scope = "Check that every line of the final trailer block is 'Refs: #N', 'Closes: #N', 'Co-authored-by: <Product> (<model id>) <email>', or a person's 'Co-authored-by: Name <email>' that names no model, AI tool, or agent email. The commit-msg hook in dev/hooks/ runs the check on each new message after removing Git's comment lines, and tests/contract/repository/test_commit_history.sh runs it on every commit from the recorded start to HEAD."
-remaining_scope = "None"
+coverage_relation = "subset"
+covered_scope = "Check that every line of the final trailer block is 'Refs: #N', 'Closes: #N', 'Co-authored-by: <Product> (<model id>) <email>', or a person's 'Co-authored-by: Name <email>' that names no model or agent email. The commit-msg hook in dev/hooks/ runs the check on each new message after removing Git's comment lines, and tests/contract/repository/test_commit_history.sh runs it on every commit from the recorded start to HEAD."
+remaining_scope = "A person whose name holds a word the checker reads as naming a model, such as a surname Opus, Sonnet, Haiku, or Gemini, is rejected and needs an exception; whether a trailer is truthful is the author's assertion."
 parity_test = "tests/unit/dev_audit/test_commit_message.py"
 scope = "repository"
 command = ["python3", "-m", "dev.audit.commit_message", "--root", ".", "--range", "f6157ac^..HEAD"]
 applicable_paths = ["dev/hooks/commit-msg"]
 default_severity = "error"
 blocking = true
-semantic_review = false
+semantic_review = true
 required_environment = "python>=3.11"
 required_commands = ["python3", "git"]
 known_side_effects = ["none"]

@@ -745,6 +745,78 @@ def _heading_stop_findings(units: list[HeadingUnit]) -> list[Finding]:
     return findings
 
 
+def _fence_style_findings(lines: list[str]) -> list[Finding]:
+    """
+    Report tilde fences and fences without an info string.
+
+    'MD.FENCE.STYLE' prefers backtick fences and a language info string, and
+    permits a tilde fence or an unlabeled fence only in cases a reader must
+    judge, so both findings are advisory candidates. Only an opening fence is
+    judged: a fence line inside a longer fence of the same character, or one of
+    the other character, is literal content.
+
+    Parameters
+    ----------
+    lines : list[str]
+        Physical Markdown source lines.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Advisory 'MD.FENCE.STYLE' findings.
+    """
+
+    findings: list[Finding] = []
+    opened: tuple[str, int] | None = None
+
+    for index, line in enumerate(lines):
+        fence = FENCE.match(line)
+
+        if fence is None:
+            continue
+
+        marker = fence.group("marker")
+        info = fence.group("info").strip()
+
+        if opened is not None:
+            closes = (
+                marker[0] == opened[0]
+                and len(marker) >= opened[1]
+                and not info
+            )
+
+            if closes:
+                opened = None
+
+            continue
+
+        opened = (marker[0], len(marker))
+
+        if marker[0] == "~":
+            findings.append(
+                Finding(
+                    "MD.FENCE.STYLE",
+                    index + 1,
+                    "use a backtick fence unless a tilde fence is materially "
+                    "clearer",
+                    "advisory",
+                ),
+            )
+
+        if not info:
+            findings.append(
+                Finding(
+                    "MD.FENCE.STYLE",
+                    index + 1,
+                    "give the fence a language info string, or 'text' for "
+                    "plain literal output",
+                    "advisory",
+                ),
+            )
+
+    return findings
+
+
 def check_text(text: str) -> list[Finding]:
     """
     Return deterministic and advisory findings for one Markdown source.
@@ -811,6 +883,7 @@ def check_text(text: str) -> list[Finding]:
     findings.extend(_ambiguous_informal_findings(lines, literal, units))
     findings.extend(_list_marker_findings(lines, literal))
     findings.extend(_heading_stop_findings(units))
+    findings.extend(_fence_style_findings(lines))
 
     index = 0
 

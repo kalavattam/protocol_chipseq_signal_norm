@@ -57,6 +57,7 @@ fil_acc_sections="${dir_acc}/section_boundaries.md"
 fil_acc_standard="${dir_acc}/standard_section.md"
 fil_acc_markers="${dir_acc}/list_markers.md"
 fil_acc_stops="${dir_acc}/heading_stops.md"
+fil_acc_fstyle="${dir_acc}/fence_style.md"
 
 fil_bnd_quotes="${dir_bnd}/blockquotes.md"
 fil_bnd_fences="${dir_bnd}/nested_fences.md"
@@ -74,6 +75,7 @@ fil_rej_standard="${dir_rej}/standard_section.md"
 fil_rej_unclosed="${dir_rej}/unclosed_fence.md"
 fil_rej_markers="${dir_rej}/list_markers.md"
 fil_rej_stops="${dir_rej}/heading_stops.md"
+fil_rej_fstyle="${dir_rej}/fence_style.md"
 
 fil_fmt_input="${dir_fmt}/input.md"
 fil_fmt_expected="${dir_fmt}/expected.md"
@@ -93,6 +95,7 @@ rm_files "${dir_fix}" \
     "${fil_acc_standard}" \
     "${fil_acc_markers}" \
     "${fil_acc_stops}" \
+    "${fil_acc_fstyle}" \
     "${fil_bnd_quotes}" \
     "${fil_bnd_fences}" \
     "${fil_nap_quotes}" \
@@ -107,6 +110,7 @@ rm_files "${dir_fix}" \
     "${fil_rej_unclosed}" \
     "${fil_rej_markers}" \
     "${fil_rej_stops}" \
+    "${fil_rej_fstyle}" \
     "${fil_fmt_input}" \
     "${fil_fmt_expected}" \
     "${fil_fmt_quotes_input}" \
@@ -737,6 +741,49 @@ Content.
 ###### Parent section
 **An informal heading.**
 - Content in a list, which the prose formatter leaves alone.
+EOM
+
+# Accepted: backtick fences with info strings, and inner fence lines, of either
+# character and without info strings, that are literal content of a longer
+# outer fence.
+cat << 'EOM' > "${fil_acc_fstyle}"
+
+# Fence style
+Shell:
+```bash
+echo hi
+```
+
+Literal output:
+```text
+done
+```
+
+A Markdown example holding fences:
+````markdown
+```
+inner fence with no info string
+```
+~~~
+inner tilde fence
+~~~
+````
+EOM
+
+# Rejected: a tilde fence with an info string, reported on line 4, and a
+# backtick fence without one, reported on line 9.
+cat << 'EOM' > "${fil_rej_fstyle}"
+
+# Fence style
+Tilde:
+~~~bash
+echo hi
+~~~
+
+No label:
+```
+echo hi
+```
 EOM
 
 

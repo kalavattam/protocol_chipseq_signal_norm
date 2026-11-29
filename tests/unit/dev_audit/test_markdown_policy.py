@@ -57,6 +57,7 @@ def read(relative: str) -> str:
         "accepted/section_boundaries.md",
         "accepted/list_markers.md",
         "accepted/heading_stops.md",
+        "accepted/fence_style.md",
     ],
 )
 def test_accepted_fixture_has_no_deterministic_findings(
@@ -745,4 +746,31 @@ def test_heading_stops_report_formal_and_informal_headings() -> None:
     ]
 
     assert [item.line for item in findings] == [2, 7, 13]
+    assert {item.classification for item in findings} == {"advisory"}
+
+
+def test_fence_style_accepts_labeled_backticks_and_inner_fences() -> None:
+    """
+    Labeled backtick fences pass, and inner fence lines are literal.
+    """
+
+    findings = check_text(read("accepted/fence_style.md"))
+
+    assert [
+        item for item in findings if item.rule_id == "MD.FENCE.STYLE"
+    ] == []
+
+
+def test_fence_style_reports_tilde_and_unlabeled_openers() -> None:
+    """
+    A tilde opener and an unlabeled opener are advisory candidates.
+    """
+
+    findings = [
+        item
+        for item in check_text(read("rejected/fence_style.md"))
+        if item.rule_id == "MD.FENCE.STYLE"
+    ]
+
+    assert [item.line for item in findings] == [4, 9]
     assert {item.classification for item in findings} == {"advisory"}
