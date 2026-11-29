@@ -6,8 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.6) were used in design, development, and
-# documentation, with all output reviewed, edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -58,7 +60,7 @@ def workflow_fence(label: str) -> str:
     text = WORKFLOW.read_text(encoding="utf-8")
     heading = (
         rf"^### {re.escape(label)}\. Obtain and organize "
-        r"ChIP-seq FASTQ files\.$"
+        r"ChIP-seq FASTQ files$"
     )
 
     start = re.search(heading, text, re.MULTILINE)
