@@ -84,7 +84,7 @@ function parse_filter_alignment_entry() {
     local fil_in="${1:-}"     # Input BAM/CRAM file.
     local retain="${2:-}"     # Species selector.
     local dir_out="${3:-}"    # Directory for output alignment file.
-    local out_ext="${4:-bam}" # Output extension.
+    local out_ext="${4:-bam}"  # Output extension.
     local samp                # Sample name derived from fil_in.
     local nam_fnc             # Function name derived from 'retain'.
     local fil_out             # Output alignment file.

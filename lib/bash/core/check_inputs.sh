@@ -171,7 +171,7 @@ function validate_file() {
     local var_nam="${1:-}"    # Variable name (for error messages)
     local var_val="${2:-}"    # Value (file) to check for existence
     local idx="${3:-0}"       # Optional index (for arrays); defaults to '0'
-    local chk_r="${4:-false}" # If true, require file to be readable
+    local chk_r="${4:-false}"  # If true, require file to be readable
     local show_help           # Help message
 
     show_help=$(cat << EOM
@@ -379,7 +379,7 @@ function validate_var_file() {
     local var_nam="${1:-}"    # Variable name to use in error messages
     local pth_fil="${2:-}"    # File path to validate
     local idx="${3:-0}"       # Optional index (for arrays); defaults to '0'
-    local chk_r="${4:-false}" # If true, require file to be readable
+    local chk_r="${4:-false}"  # If true, require file to be readable
     local show_help           # Help message
 
     show_help=$(cat << EOM

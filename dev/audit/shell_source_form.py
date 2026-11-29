@@ -459,7 +459,13 @@ def read_heredoc_delimiter(match: re.Match[str]) -> str:
 # stays an advisory inventory. Moving a facet here is a governed change that
 # its owner section records.
 BLOCKING_FACETS = frozenset(
-    {"herestring_separator", "echo_empty", "function_form", "case_pair"},
+    {
+        "herestring_separator",
+        "echo_empty",
+        "function_form",
+        "case_pair",
+        "inline_comment",
+    },
 )
 
 

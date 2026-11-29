@@ -577,7 +577,7 @@ def test_inline_comment_accepts_two_spaces_and_lookalikes() -> None:
     assert facet_lines("accepted/inline_comment.sh", "inline_comment") == []
 
 
-def test_inline_comment_rejects_tight_spacing_as_advisory() -> None:
+def test_inline_comment_rejects_tight_spacing_as_blocking() -> None:
     """
     Report one space before '#', or text directly after it.
     """
@@ -594,7 +594,7 @@ def test_inline_comment_rejects_tight_spacing_as_advisory() -> None:
     ]
 
     assert [item.line for item in findings] == [3, 4, 5]
-    assert not any(item.blocking for item in findings)
+    assert all(item.blocking for item in findings)
 
 
 def test_echo_empty_accepts_bare_echo_and_lookalikes() -> None:
