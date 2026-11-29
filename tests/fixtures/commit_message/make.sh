@@ -48,6 +48,8 @@ fil_acc_subject_only="${dir_acc}/subject_only.txt"
 fil_acc_full="${dir_acc}/full.txt"
 fil_acc_breaking="${dir_acc}/breaking.txt"
 fil_acc_edited="${dir_acc}/edited.txt"
+fil_acc_note_paragraph="${dir_acc}/note_paragraph.txt"
+fil_acc_verified_body="${dir_acc}/verified_body.txt"
 fil_rej_subject_long="${dir_rej}/subject_long.txt"
 fil_rej_subject_form="${dir_rej}/subject_form.txt"
 fil_rej_subject_gap="${dir_rej}/subject_gap.txt"
@@ -66,6 +68,8 @@ rm_files "${dir_fix}" \
     "${fil_acc_full}" \
     "${fil_acc_breaking}" \
     "${fil_acc_edited}" \
+    "${fil_acc_note_paragraph}" \
+    "${fil_acc_verified_body}" \
     "${fil_rej_subject_long}" \
     "${fil_rej_subject_form}" \
     "${fil_rej_subject_gap}" \
@@ -134,6 +138,26 @@ Co-authored-by: Claude Code (claude-opus-5-5) <noreply@anthropic.com>
 # with '#' will be ignored, and an empty message aborts the commit.
 # ------------------------ >8 ------------------------
 Anything below the scissors line is ignored too, however long it runs past the subject limit.
+EOM
+
+# Accepted: A 'Note: ' paragraph before the trailers, which is prose, since
+# 'Note' is no trailer key.
+cat << 'EOM' > "${fil_acc_note_paragraph}"
+fix(x): keep the old order
+
+What changed.
+
+Note: this keeps the old order.
+
+Co-authored-by: Claude Code (claude-opus-5-5) <noreply@anthropic.com>
+EOM
+
+# Accepted: A body that is only a 'Verified: ' proof, which is prose, not a
+# trailer.
+cat << 'EOM' > "${fil_acc_verified_body}"
+fix(x): rebuild the fixtures
+
+Verified: all four recipes run twice with identical digests.
 EOM
 
 # Rejected: A subject of 73 characters: 'COMMIT.SUBJECT' on line 1.

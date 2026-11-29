@@ -65,12 +65,12 @@ for verdict in accepted rejected; do
     done
 done
 
-# Fourteen messages are authored in the recipe; fewer means the glob or the
+# Sixteen messages are authored in the recipe; fewer means the glob or the
 # recipe went wrong and the loop above checked less than it claims.
-if [[ "${n_seen}" -eq 14 ]]; then
-    record_pass "commit-msg hook ran on all 14 fixture messages"
+if [[ "${n_seen}" -eq 16 ]]; then
+    record_pass "commit-msg hook ran on all 16 fixture messages"
 else
-    record_fail "commit-msg hook ran on ${n_seen} fixture messages, not 14"
+    record_fail "commit-msg hook ran on ${n_seen} fixture messages, not 16"
 fi
 
 finish

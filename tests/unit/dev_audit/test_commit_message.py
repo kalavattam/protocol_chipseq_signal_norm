@@ -44,6 +44,8 @@ def findings_for(relative: str) -> list[tuple[str, int]]:
         "accepted/full.txt",
         "accepted/breaking.txt",
         "accepted/edited.txt",
+        "accepted/note_paragraph.txt",
+        "accepted/verified_body.txt",
     ],
 )
 def test_accepted_messages_report_nothing(relative: str) -> None:

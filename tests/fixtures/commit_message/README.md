@@ -24,6 +24,8 @@ Generated messages the checker must accept:
 - `accepted/full.txt`: three one-line paragraphs and a trailer block with `Refs`, `Closes`, and agent attribution
 - `accepted/breaking.txt`: a breaking change, marked by `!`, with a fourth paragraph on what users must do
 - `accepted/edited.txt`: a message as an editor leaves it, with Git's comment block and a scissors line, which the hook strips
+- `accepted/note_paragraph.txt`: a `Note: ` paragraph before the trailers, which is prose because `Note` is no trailer key
+- `accepted/verified_body.txt`: a body that is only a `Verified: ` proof, which is prose rather than a trailer
 
 Generated messages the checker must reject, each for one rule on one line:
 - `rejected/subject_long.txt`: a 73-character subject, `COMMIT.SUBJECT` on line 1

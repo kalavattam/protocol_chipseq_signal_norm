@@ -40,7 +40,33 @@ SUBJECT = re.compile(
     r"^(?P<type>[a-z][a-z0-9]*)(?:\((?P<scope>[^()\s]+)\))?(?P<bang>!)?: "
     r"(?P<description>\S.*)$",
 )
-TRAILER_LIKE = re.compile(r"^[A-Za-z][A-Za-z-]*: \S")
+TRAILER_LIKE = re.compile(r"^(?P<key>[A-Za-z][A-Za-z-]*): \S")
+
+# Keys Git and its users write as trailers. A block of 'Key: value' lines is a
+# trailer block only when one of its keys is here, as Git requires a known key
+# before it reads a final paragraph as trailers; any other 'Word: ' line, such
+# as 'Note: ...', is prose. Keys outside the fixed set are listed so that they
+# are rejected as trailers rather than read as prose.
+TRAILER_KEYS = frozenset(
+    {
+        "acked-by",
+        "assisted-by",
+        "cc",
+        "change-id",
+        "claude-session",
+        "closes",
+        "co-authored-by",
+        "fixes",
+        "helped-by",
+        "refs",
+        "reported-by",
+        "reviewed-by",
+        "see-also",
+        "signed-off-by",
+        "suggested-by",
+        "tested-by",
+    },
+)
 TRAILERS = (
     re.compile(r"^Refs: #[0-9]+$"),
     re.compile(r"^Closes: #[0-9]+$"),
@@ -129,6 +155,28 @@ def _blocks(lines: list[str]) -> tuple[list[list[int]], list[int]]:
     return blocks, gaps
 
 
+def _is_trailer(line: str) -> bool:
+    """
+    Report whether one line is a 'Key: value' line with a known trailer key.
+    """
+
+    match = TRAILER_LIKE.match(line)
+
+    return match is not None and match.group("key").lower() in TRAILER_KEYS
+
+
+def _is_trailer_block(lines: list[str], block: list[int]) -> bool:
+    """
+    Report whether a block is trailers: all 'Key: value', one key known.
+    """
+
+    rows = [lines[index + 1] for index in block]
+
+    return all(TRAILER_LIKE.match(row) for row in rows) and any(
+        _is_trailer(row) for row in rows
+    )
+
+
 def check_message(text: str) -> list[Finding]:
     """
     Check one commit message.
@@ -195,16 +243,12 @@ def check_message(text: str) -> list[Finding]:
     blocks, gaps = _blocks(lines[1:])
     trailer_block: list[int] = []
 
-    if blocks and all(
-        TRAILER_LIKE.match(lines[index + 1]) for index in blocks[-1]
-    ):
+    if blocks and _is_trailer_block(lines, blocks[-1]):
         trailer_block = blocks.pop()
 
     # A trailer-only block before the last one splits the trailers, which sit
     # together; it is not a paragraph.
-    while blocks and all(
-        TRAILER_LIKE.match(lines[index + 1]) for index in blocks[-1]
-    ):
+    while trailer_block and blocks and _is_trailer_block(lines, blocks[-1]):
         split = blocks.pop()
         findings.append(
             Finding(
@@ -229,7 +273,7 @@ def check_message(text: str) -> list[Finding]:
 
     for block in blocks:
         trailer_rows = [
-            index for index in block if TRAILER_LIKE.match(lines[index + 1])
+            index for index in block if _is_trailer(lines[index + 1])
         ]
 
         if (
