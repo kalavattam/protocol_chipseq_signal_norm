@@ -15,8 +15,7 @@
 
 
 """
-Focused regressions for comparing Shell aliases with authoritative Parameters
-rows.
+Test the comparison of Shell aliases with authoritative Parameters rows.
 """
 
 from __future__ import annotations

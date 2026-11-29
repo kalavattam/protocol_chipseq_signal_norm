@@ -1759,8 +1759,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     """
-    Check or normalize current-diff alias sets in Shell help Parameters
-    sections.
+    Check or normalize the alias sets of changed Shell help Parameters.
 
     Parameters
     ----------

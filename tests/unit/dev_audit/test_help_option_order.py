@@ -47,6 +47,7 @@ def test_accepted_pilot_realizations_match_source_projections() -> None:
 
 def test_unreviewed_roles_remain_visible() -> None:
     payload = copy.deepcopy(data())
+
     payload["option_realizations"][0]["roles_reviewed"] = False
 
     assert "HELP.OPTION.ORDER.ROLE_UNREVIEWED" in {
@@ -134,19 +135,19 @@ def test_usage_rows_preserve_registered_group_boundaries_and_order() -> None:
             payload,
             {"compute_input_floor_cli": {"rendered_help": fault}},
         )
+
         assert "HELP.OPTION.ORDER.GROUP" in {
             item["rule_id"] for item in findings
         }
 
 
-def test_actual_python_parser_divergence_is_not_hidden_by_config_arrays() -> (
-    None
-):
+def test_python_parser_divergence_is_not_hidden_by_config_arrays() -> None:
     payload = data()
     source = (
         ROOT / "src/protocol_chipseq_signal_norm/cli/compute_input_floor.py"
     ).read_text(encoding="utf-8")
     source = source.replace('"--fil_in",', '"--fil_input_fault",', 1)
+
     findings = validate_order(
         ROOT,
         payload,
@@ -156,6 +157,7 @@ def test_actual_python_parser_divergence_is_not_hidden_by_config_arrays() -> (
             },
         },
     )
+
     assert "HELP.OPTION.ORDER.SURFACE_PARITY" in {
         item["rule_id"] for item in findings
     }
@@ -167,6 +169,7 @@ def test_actual_usage_and_parameter_sections_fail_independently() -> None:
     rendered = render_help(ROOT, command)
 
     usage_fault = rendered.replace("[--fil_in FIL_IN] ", "", 1)
+
     usage_findings = validate_order(
         ROOT,
         payload,
@@ -176,9 +179,11 @@ def test_actual_usage_and_parameter_sections_fail_independently() -> None:
             },
         },
     )
+
     assert any("usage differs" in item["message"] for item in usage_findings)
 
     option_fault = rendered.replace("  -fi, --fil_in FIL_IN", "  FIL_IN", 1)
+
     option_findings = validate_order(
         ROOT,
         payload,
@@ -188,6 +193,7 @@ def test_actual_usage_and_parameter_sections_fail_independently() -> None:
             },
         },
     )
+
     assert any(
         "options_parameters differs" in item["message"]
         for item in option_findings
@@ -203,6 +209,7 @@ def test_actual_reporting_order_fault_is_detected() -> None:
             "--fil_in signal.bedGraph",
         ],
     )
+
     findings = validate_order(
         ROOT,
         payload,
@@ -212,6 +219,7 @@ def test_actual_reporting_order_fault_is_detected() -> None:
             },
         },
     )
+
     assert any(
         "reporting_order differs" in item["message"] for item in findings
     )
@@ -233,6 +241,7 @@ def test_reporter_bindings_are_closed_and_checked_before_invocation() -> None:
             adapters["reporting_probes"],
             [{"source": "environment_variable"}],
         )
+
     with pytest.raises(RuntimeError, match="do not match"):
         python_reporting_order(
             ROOT,
@@ -249,6 +258,7 @@ def test_actual_shell_parser_missing_option_is_detected() -> None:
         encoding="utf-8",
     )
     source = source.replace("-f|--force)", "-f)", 1)
+
     findings = validate_order(
         ROOT,
         payload,
@@ -258,6 +268,7 @@ def test_actual_shell_parser_missing_option_is_detected() -> None:
             },
         },
     )
+
     assert "HELP.OPTION.ORDER.SURFACE_PARITY" in {
         item["rule_id"] for item in findings
     }
@@ -268,18 +279,20 @@ def test_shell_parser_order_is_independent_of_parameter_order() -> None:
     source = (ROOT / "bin/execute_calculate_scaling_factor.sh").read_text(
         encoding="utf-8",
     )
-    verbose_arm = """            -v|--verbose)
+    verbose_arm = """
+            -v|--verbose)
                 verbose=true
                 shift 1
                 ;;
 
-"""
-    dry_run_arm = """            -dr|--dry[_-]run)
+""".removeprefix("\n")
+    dry_run_arm = """
+            -dr|--dry[_-]run)
                 dry_run=true
                 shift 1
                 ;;
 
-"""
+""".removeprefix("\n")
     source = source.replace(
         verbose_arm + dry_run_arm,
         dry_run_arm + verbose_arm,
@@ -298,7 +311,8 @@ def test_shell_parser_order_is_independent_of_parameter_order() -> None:
 
 
 def test_shell_parser_adapter_ignores_unrelated_case_arms() -> None:
-    source = """function parse_args() {
+    source = """
+function parse_args() {
     case "${1}" in
         --alpha)
             ;;
@@ -313,13 +327,14 @@ function unrelated() {
             ;;
     esac
 }
-"""
+""".removeprefix("\n")
 
     assert shell_parser_order(source, {}) == ["alpha", "beta"]
 
 
 def test_shell_reporting_order_is_read_from_registered_function() -> None:
-    source = """function print_state_debug() {
+    source = """
+function print_state_debug() {
     echo "alpha=value"
     echo "beta=value"
 }
@@ -327,7 +342,7 @@ def test_shell_reporting_order_is_read_from_registered_function() -> None:
 function unrelated() {
     echo "unrelated=value"
 }
-"""
+""".removeprefix("\n")
 
     assert shell_reporting_order(
         source,
