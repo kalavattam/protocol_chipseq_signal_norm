@@ -47,6 +47,6 @@ This table is a non-normative route to the smallest complete active instruction 
 
 Use the execution form appropriate to the maintained environment when running the listed module or test command. For an implementation language not named in the table, load the matching shared owner and that language’s maintained owner; if no language owner exists, route the proposed specialization through `GOV.CHANGE.GOLDEN_FIRST` instead of borrowing Python rules. Task routing does not change owner scope, classification, exceptions, semantic remainder, registry coverage, or required proportional proof.
 
-Historical migration evidence is not part of an ordinary route. Use the July 27 semantic-review package and the large canonical Python evidence output only for an explicit deep review that requires those records; their current consumers remain active and separately registered.
+Historical migration evidence is not part of an ordinary route. Use the July 27 semantic-review package and the large canonical Python evidence output only for an explicit deep review that requires those records; they live in the ignored `artifacts/` tree, and no checker, evidence producer, or test reads them.
 
 The Phase A crosswalk and schema, Phase B preservation ledger and schema, and their artifact-local builders are one-time ignored migration proof. They are not normative owners, routine Codex instructions, registry gates, or ordinary validation dependencies.

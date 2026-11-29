@@ -6,8 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.6) were used in design, development, and
-# documentation, with all output reviewed, edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -4048,7 +4050,6 @@ def _load_config(path: Path) -> dict[str, object]:
         "z_compact_transfer_preparatory_line_limit",
         "line_length",
         "naming_length_thresholds",
-        "semantic_review_manifest",
         "disposition",
         "semantic_candidates_are_nonblocking",
     }
@@ -4120,8 +4121,10 @@ def _load_config(path: Path) -> dict[str, object]:
     if value["line_length"] != 79:
         raise ValueError("line_length must be the approved value 79")
 
-    manifest = value["semantic_review_manifest"]
-    if not isinstance(manifest, str) or not manifest:
+    manifest = value.get("semantic_review_manifest")
+    named = manifest is not None
+    valid = isinstance(manifest, str) and bool(manifest)
+    if named and not valid:
         raise ValueError("semantic_review_manifest must be a nonempty path")
 
     if value.get("selected_x_threshold") != 6:

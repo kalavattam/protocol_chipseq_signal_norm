@@ -26,7 +26,6 @@
     "local_or_attribute": [24, 32, 40],
     "type": [32, 40, 48]
   },
-  "semantic_review_manifest": "artifacts/tests/python_source_migration_20260727_semantic_review/final/semantic_review_manifest.json",
   "disposition": "unresolved",
   "semantic_candidates_are_nonblocking": true
 }

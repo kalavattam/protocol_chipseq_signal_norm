@@ -210,10 +210,6 @@ def test_comment_registry_preserves_shared_delegation() -> None:
         "src/**/*.py",
         "tests/**/*.py",
         "dev/**/*.py",
-        (
-            "artifacts/tests/"
-            "python_source_migration_20260727_semantic_review/tools/**/*.py"
-        ),
     }
     assert "SOURCE.COMMENT.ATTACHMENT" in python_entry["covered_scope"]
     assert "SOURCE.COMMENT.ATTACHMENT" in python_entry["remaining_scope"]
