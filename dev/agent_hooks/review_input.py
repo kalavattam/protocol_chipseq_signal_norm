@@ -26,12 +26,16 @@ command and prints 'none' when no commit lands in a repository that the
 nothing. When it cannot find the command in the transcript, it prints a line
 beginning 'review failed:' and exits 1, and any other failure, such as a Git
 call that fails or a module broken mid-edit, ends it with a traceback; the hook
-agent denies the commit in each case, since the review did not run. Otherwise
-it prints the staged diff, with each added and context line numbered as in the
-staged file, and then the candidate rules: the owner rules whose classification
-is 'semantic-only' or 'advisory', from the standards that govern the staged
-files. The rules come from the inventory that 'dev/audit/standards_registry.py'
-builds from the standards; this module holds no rule of its own.
+agent denies the commit in each case, since the review did not run. It decides
+whether a commit lands in a guarded repository with
+'dev/agent_hooks/common.py', which imports only the standard library, and loads
+the standards inventory only after that, so a module broken mid-edit fails only
+a guarded commit, and an unguarded one still prints 'none'. Otherwise it prints
+the staged diff, with each added and context line numbered as in the staged
+file, and then the candidate rules: the owner rules whose classification is
+'semantic-only' or 'advisory', from the standards that govern the staged files.
+The rules come from the inventory that 'dev/audit/standards_registry.py' builds
+from the standards; this module holds no rule of its own.
 """
 
 from __future__ import annotations
@@ -49,7 +53,6 @@ from dev.agent_hooks.common import (
     parse_commits,
     read_local_config,
 )
-from dev.audit.standards_registry import list_owner_rules
 
 CLASSIFICATIONS = ("semantic-only", "advisory")
 HUNK = re.compile(
@@ -187,6 +190,11 @@ def list_candidate_rules(documents: list[str]) -> list[str]:
         'semantic-only' or 'advisory': its ID, classification, and owner
         heading as 'path:line', then its scope and semantic remainder.
     """
+
+    # Imported here, once the commit's repository is known to be guarded, so a
+    # checker or standard broken mid-edit cannot stop a commit in a repository
+    # the hook does not guard.
+    from dev.audit.standards_registry import list_owner_rules
 
     wanted = {f"docs/standards/{name}" for name in documents}
     rows: list[str] = []

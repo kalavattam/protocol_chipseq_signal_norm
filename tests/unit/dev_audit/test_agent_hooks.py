@@ -18,7 +18,9 @@ Tests for the agent hooks in 'dev/agent_hooks/'.
 
 from __future__ import annotations
 
+import importlib
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -467,11 +469,17 @@ def test_review_input_main_fails_without_the_pending_command(
 
 
 def test_review_input_fails_when_git_cannot_read_the_staged_state(
+    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     """
     A failing Git call raises, so the review fails rather than passing.
+
+    Git stops searching for a repository at the ceiling, so the scratch folder
+    is outside every work tree even when the temporary root lies inside one.
     """
+
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
 
     with pytest.raises(subprocess.CalledProcessError):
         review_input.read_staged_diff(tmp_path)
@@ -503,3 +511,27 @@ def test_review_input_fails_when_either_git_call_fails(
 
     with pytest.raises(subprocess.CalledProcessError):
         review_input.read_staged_diff(Path("."))
+
+
+def test_review_input_scopes_before_loading_the_standards(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    A broken standards import fails a guarded commit and spares the rest.
+    """
+
+    monkeypatch.setitem(sys.modules, "dev.audit.standards_registry", None)
+    importlib.reload(review_input)
+
+    try:
+        stand_in_review(monkeypatch, "unguarded", ["tool.py"])
+        unguarded = review_input.describe_review("git commit", ".", CONFIG)
+        stand_in_review(monkeypatch, "guarded", ["tool.py"])
+
+        with pytest.raises(ImportError):
+            review_input.describe_review("git commit", ".", CONFIG)
+    finally:
+        monkeypatch.undo()
+        importlib.reload(review_input)
+
+    assert unguarded == "none"
