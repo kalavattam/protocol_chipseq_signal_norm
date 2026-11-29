@@ -59,7 +59,7 @@ fil_acc_markers="${dir_acc}/list_markers.md"
 fil_acc_indent="${dir_acc}/list_indent.md"
 fil_acc_emoji="${dir_acc}/table_emoji.md"
 fil_acc_kinds="${dir_acc}/list_kinds.md"
-fil_acc_quotes="${dir_acc}/quotes.md"
+fil_acc_prose_quotes="${dir_acc}/quotes.md"
 fil_acc_stops="${dir_acc}/heading_stops.md"
 fil_acc_fstyle="${dir_acc}/fence_style.md"
 
@@ -81,7 +81,7 @@ fil_rej_markers="${dir_rej}/list_markers.md"
 fil_rej_indent="${dir_rej}/list_indent.md"
 fil_rej_emoji="${dir_rej}/table_emoji.md"
 fil_rej_kinds="${dir_rej}/list_kinds.md"
-fil_rej_quotes="${dir_rej}/quotes.md"
+fil_rej_prose_quotes="${dir_rej}/quotes.md"
 fil_rej_stops="${dir_rej}/heading_stops.md"
 fil_rej_fstyle="${dir_rej}/fence_style.md"
 
@@ -105,7 +105,7 @@ rm_files "${dir_fix}" \
     "${fil_acc_indent}" \
     "${fil_acc_emoji}" \
     "${fil_acc_kinds}" \
-    "${fil_acc_quotes}" \
+    "${fil_acc_prose_quotes}" \
     "${fil_acc_stops}" \
     "${fil_acc_fstyle}" \
     "${fil_bnd_quotes}" \
@@ -124,7 +124,7 @@ rm_files "${dir_fix}" \
     "${fil_rej_indent}" \
     "${fil_rej_emoji}" \
     "${fil_rej_kinds}" \
-    "${fil_rej_quotes}" \
+    "${fil_rej_prose_quotes}" \
     "${fil_rej_stops}" \
     "${fil_rej_fstyle}" \
     "${fil_fmt_input}" \
@@ -798,7 +798,7 @@ EOM
 # Accepted: curly quotes in prose, and straight quotes where they are syntax: a
 # code span, a fence, a fence inside a blockquote, an HTML tag, a link title,
 # an image title, a reference definition, an autolink, and an escaped quote.
-cat << 'EOM' > "${fil_acc_quotes}"
+cat << 'EOM' > "${fil_acc_prose_quotes}"
 
 # Prose “quotes”
 The checker’s ‘single’ and “double” quotes are curly, and `'code'` and `"code"` stay straight.
@@ -830,7 +830,7 @@ EOM
 
 # Rejected: a straight quote in prose on lines 2, 3, 5, 9, and 11: a heading, a
 # paragraph, a list item, a table cell, and a blockquote.
-cat << 'EOM' > "${fil_rej_quotes}"
+cat << 'EOM' > "${fil_rej_prose_quotes}"
 
 # A "heading"
 The checker's quotes are straight.
