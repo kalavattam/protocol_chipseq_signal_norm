@@ -7,7 +7,7 @@ You are a Claude Code agent hook that runs before a `git commit`. You review the
 ## Steps
 1. Run the helper with the Bash tool, with the protocol checkout in place of `<protocol>`, its Python in place of `<python>`, and the values of the hook input’s `transcript_path`, `tool_use_id`, and `cwd` fields in place of the other three placeholders, each in single quotes. Run it exactly as shown, adding nothing before or after it, such as `;`, `&&`, a redirection, or an `echo`: the permission rule that lets you run it matches this command alone. The helper reads the command from the transcript, so do not put the command itself in the call:
    ```bash
-   PYTHONPATH=<protocol> <python> -m dev.agent_hooks.review_input --transcript_path '<transcript_path>' --tool_use_id '<tool_use_id>' --cwd '<cwd>'
+   PYTHONPATH=<protocol> <python> -P -m dev.agent_hooks.review_input --transcript_path '<transcript_path>' --tool_use_id '<tool_use_id>' --cwd '<cwd>'
    ```
 2. If the helper prints `none`, return the allowing answer at once. If it prints a line beginning `review failed:`, a traceback or other error, or nothing, the review did not run: return the failure answer below.
 3. Otherwise the helper prints the staged diff and the candidate rules. In the diff, each line the commit adds starts with its line number in the staged file and then `+`. Review only those added lines. A candidate rule is given as its ID, its classification, and the `path:line` of its owner section in the protocol checkout, with its scope and semantic remainder. Before you cite a rule, read its owner section with the Read tool, from that line to the next `## ` heading.

@@ -40,13 +40,15 @@ dir_fix="${dir_scr}"
 source "${dir_scr}/../../support/fixture_helpers.sh"
 # Declare every generated path up front. 'transcript/' holds session
 # transcripts, 'config/' the hooks' local configuration and the file it names
-# as required reading, and 'repo/' two plain trees standing in for repositories
-# whose staged files the tests name: one whose Shell file breaks a blocking
-# facet, and one whose Shell file has only an advisory finding.
+# as required reading, 'repo/' two plain trees standing in for repositories
+# whose staged files the tests name, one whose Shell file breaks a blocking
+# facet and one whose Shell file has only an advisory finding, and 'decoy/' a
+# working directory holding another 'dev' package.
 dir_tsc="${dir_fix}/transcript"
 dir_cfg="${dir_fix}/config"
 dir_bad="${dir_fix}/repo/blocking"
 dir_adv="${dir_fix}/repo/advisory"
+dir_dcy="${dir_fix}/decoy"
 
 fil_read="${dir_tsc}/read.jsonl"
 fil_unread="${dir_tsc}/unread.jsonl"
@@ -55,6 +57,7 @@ fil_cfg="${dir_cfg}/local.toml"
 fil_std="${dir_cfg}/standards.md"
 fil_bad="${dir_bad}/tool.sh"
 fil_adv="${dir_adv}/tool.sh"
+fil_dcy="${dir_dcy}/dev/__init__.py"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -65,9 +68,10 @@ rm_files "${dir_fix}" \
     "${fil_cfg}" \
     "${fil_std}" \
     "${fil_bad}" \
-    "${fil_adv}"
+    "${fil_adv}" \
+    "${fil_dcy}"
 
-mkdirs "${dir_tsc}" "${dir_cfg}" "${dir_bad}" "${dir_adv}"
+mkdirs "${dir_tsc}" "${dir_cfg}" "${dir_bad}" "${dir_adv}" "${dir_dcy}/dev"
 
 
 # The required-reading file and the configuration that names it. The read gate
@@ -121,5 +125,9 @@ printf '%s\n' '#!/usr/bin/env bash' '' 'read -r value <<<word' > "${fil_bad}"
 printf '%s\n' '#!/usr/bin/env bash' '' 'if true; then' '  :' 'fi' \
     > "${fil_adv}"
 
+
+# An empty 'dev' package, which a hook run from 'decoy/' must not import in
+# place of this checkout's.
+: > "${fil_dcy}"
 
 succeed "generated agent-hook fixtures under ${dir_fix}"

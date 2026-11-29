@@ -11,7 +11,7 @@ bash tests/fixtures/agent_hooks/make.sh
 
 Generated fixture outputs are ignored by Git. `tests/run_tests.sh` regenerates this fixture set automatically when required inputs are missing.
 
-The directories name the role each file plays: `transcript/` holds session transcripts, `config/` a local configuration and the file it names as required reading, and `repo/` plain trees that stand in for repositories, whose staged files the tests name. The recipe writes and does nothing else; what each hook must decide is asserted in `tests/unit/dev_audit/test_agent_hooks.py`.
+The directories name the role each file plays: `transcript/` holds session transcripts, `config/` a local configuration and the file it names as required reading, `repo/` plain trees that stand in for repositories, whose staged files the tests name, and `decoy/` a working directory holding another `dev` package. The recipe writes and does nothing else; what each hook must decide is asserted in `tests/unit/dev_audit/test_agent_hooks.py`.
 
 <br />
 
@@ -31,6 +31,9 @@ Generated configuration:
 Generated trees:
 - `repo/blocking/tool.sh`: a Shell file that breaks the blocking herestring facet on line 3
 - `repo/advisory/tool.sh`: a Shell file with only an advisory finding, two-space indentation on line 4
+
+Generated working directory:
+- `decoy/dev/__init__.py`: an empty `dev` package, which a hook run from `decoy/` must not import in place of this checkout’s
 
 <br />
 

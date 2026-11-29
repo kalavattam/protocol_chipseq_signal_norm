@@ -22,8 +22,10 @@ which file an agent must read first, come from 'dev/agent_hooks/local.toml',
 which Git ignores; 'local.example.toml' shows its form.
 
 Claude Code runs each hook as a module from the protocol checkout, as in
-'PYTHONPATH=<protocol checkout> python -m dev.agent_hooks.read_gate', so the
-hooks import the checkers without changing 'sys.path'.
+'PYTHONPATH=<protocol checkout> python -P -m dev.agent_hooks.read_gate', so the
+hooks import the checkers without changing 'sys.path'. The '-P' keeps the
+session's working directory off the import path, where another 'dev' package
+would shadow this one.
 """
 
 from __future__ import annotations

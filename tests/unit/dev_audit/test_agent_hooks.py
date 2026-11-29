@@ -19,6 +19,7 @@ Tests for the agent hooks in 'dev/agent_hooks/'.
 from __future__ import annotations
 
 import importlib
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -535,3 +536,73 @@ def test_review_input_scopes_before_loading_the_standards(
         importlib.reload(review_input)
 
     assert unguarded == "none"
+
+
+def read_registration() -> dict[str, object]:
+    """
+    Return the README's settings entry with this checkout's paths filled in.
+    """
+
+    text = (ROOT / "dev" / "agent_hooks" / "README.md").read_text(
+        encoding="utf-8",
+    )
+    block = text.split("```json\n", 1)[1].split("```", 1)[0]
+    block = block.replace("<protocol>", str(ROOT))
+
+    return json.loads(block.replace("<python>", sys.executable))
+
+
+def test_registered_command_hooks_ignore_a_dev_package_in_the_cwd() -> None:
+    """
+    Each registered command hook runs from beside another 'dev' package.
+
+    Claude Code runs a hook in the session's working directory, which may hold
+    a 'dev' package of its own, such as a checkout of another branch.
+    """
+
+    events = read_registration()["hooks"]
+    commands = [
+        hook["command"]
+        for groups in events.values()
+        for group in groups
+        for hook in group["hooks"]
+        if hook["type"] == "command"
+    ]
+
+    for command in commands:
+        result = subprocess.run(
+            ["bash", "-c", command],
+            cwd=FIXTURES / "decoy",
+            input="{}",
+            capture_output=True,
+            text=True,
+        )
+
+        assert result.returncode == 0, (command, result.stderr)
+
+    assert len(commands) == 3
+
+
+def test_semantic_review_helper_command_matches_its_allow_rule() -> None:
+    """
+    The helper command the prompt gives starts with the allowed prefix.
+    """
+
+    prompt = (ROOT / "dev" / "agent_hooks" / "semantic_review.md").read_text(
+        encoding="utf-8",
+    )
+    command = next(
+        line.strip()
+        for line in prompt.splitlines()
+        if "-m dev.agent_hooks.review_input" in line
+        and line.lstrip().startswith("PYTHONPATH=")
+    )
+    rule = next(
+        item
+        for item in read_registration()["permissions"]["allow"]
+        if item.startswith("Bash(")
+    )
+    prefix = rule.removeprefix("Bash(").removesuffix(":*)")
+    command = command.replace("<protocol>", str(ROOT))
+
+    assert command.replace("<python>", sys.executable).startswith(prefix)
