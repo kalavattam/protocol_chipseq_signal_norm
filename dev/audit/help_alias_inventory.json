@@ -7,7 +7,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 93,
+    "line": 97,
     "logical_option": "--help",
     "owner": "build_cmd",
     "path": "bin/execute_calculate_scaling_factor.sh",
@@ -31,7 +31,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 187,
+    "line": 191,
     "logical_option": "--help",
     "owner": "check_scl_fct_ratio",
     "path": "bin/execute_compute_signal.sh",
@@ -55,7 +55,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 275,
+    "line": 278,
     "logical_option": "--help",
     "owner": "build_cmd",
     "path": "bin/execute_compute_signal.sh",
@@ -79,7 +79,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 64,
+    "line": 101,
     "logical_option": "--help",
     "owner": "derive_samp_sf",
     "path": "bin/submit_calculate_scaling_factor.sh",
@@ -103,7 +103,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 69,
+    "line": 104,
     "logical_option": "--help",
     "owner": "process_io",
     "path": "bin/submit_compute_signal.sh",
@@ -125,7 +125,7 @@
       "--mode"
     ],
     "hidden_aliases": [],
-    "line": 72,
+    "line": 107,
     "logical_option": "--mode",
     "owner": "process_io",
     "path": "bin/submit_compute_signal.sh",
@@ -147,7 +147,7 @@
       "--fil_in"
     ],
     "hidden_aliases": [],
-    "line": 75,
+    "line": 110,
     "logical_option": "--fil_in",
     "owner": "process_io",
     "path": "bin/submit_compute_signal.sh",
@@ -171,7 +171,7 @@
     "hidden_aliases": [
       "--fil-A"
     ],
-    "line": 78,
+    "line": 113,
     "logical_option": "--fil_A",
     "owner": "process_io",
     "path": "bin/submit_compute_signal.sh",
@@ -195,7 +195,7 @@
     "hidden_aliases": [
       "--fil-B"
     ],
-    "line": 81,
+    "line": 116,
     "logical_option": "--fil_B",
     "owner": "process_io",
     "path": "bin/submit_compute_signal.sh",
@@ -217,7 +217,7 @@
       "--fil_out"
     ],
     "hidden_aliases": [],
-    "line": 84,
+    "line": 119,
     "logical_option": "--fil_out",
     "owner": "process_io",
     "path": "bin/submit_compute_signal.sh",
@@ -241,7 +241,7 @@
     "hidden_aliases": [
       "--scl-fct"
     ],
-    "line": 87,
+    "line": 122,
     "logical_option": "--scl_fct",
     "owner": "process_io",
     "path": "bin/submit_compute_signal.sh",
@@ -265,7 +265,7 @@
     "hidden_aliases": [
       "--opt-var"
     ],
-    "line": 90,
+    "line": 125,
     "logical_option": "--opt_var",
     "owner": "process_io",
     "path": "bin/submit_compute_signal.sh",
@@ -289,7 +289,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 283,
+    "line": 315,
     "logical_option": "--help",
     "owner": "set_args_opt",
     "path": "bin/submit_compute_signal.sh",
@@ -313,7 +313,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 409,
+    "line": 441,
     "logical_option": "--help",
     "owner": "run_dry_or_wet",
     "path": "bin/submit_compute_signal.sh",
@@ -337,7 +337,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 559,
+    "line": 597,
     "logical_option": "--help",
     "owner": "run_comp_sig",
     "path": "bin/submit_compute_signal.sh",
@@ -361,7 +361,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 758,
+    "line": 891,
     "logical_option": "--help",
     "owner": "run_comp_rat",
     "path": "bin/submit_compute_signal.sh",
@@ -385,7 +385,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 952,
+    "line": 1103,
     "logical_option": "--help",
     "owner": "get_arr_elem",
     "path": "bin/submit_compute_signal.sh",
@@ -409,7 +409,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1059,
+    "line": 1215,
     "logical_option": "--help",
     "owner": "task_pro",
     "path": "bin/submit_compute_signal.sh",
@@ -433,7 +433,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1248,
+    "line": 1407,
     "logical_option": "--help",
     "owner": "task_epi",
     "path": "bin/submit_compute_signal.sh",
@@ -457,7 +457,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1332,
+    "line": 1492,
     "logical_option": "--help",
     "owner": "run_task_sig",
     "path": "bin/submit_compute_signal.sh",
@@ -481,7 +481,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1433,
+    "line": 1595,
     "logical_option": "--help",
     "owner": "run_task_rat",
     "path": "bin/submit_compute_signal.sh",
@@ -505,7 +505,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1534,
+    "line": 1699,
     "logical_option": "--help",
     "owner": "run_task_coord",
     "path": "bin/submit_compute_signal.sh",
@@ -529,7 +529,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 26,
+    "line": 28,
     "logical_option": "--help",
     "owner": "show_help_entrypoint",
     "path": "install/scripts/install_envs_entrypoint.sh",
@@ -553,7 +553,7 @@
     "hidden_aliases": [
       "--dry-run"
     ],
-    "line": 29,
+    "line": 31,
     "logical_option": "--dry_run",
     "owner": "show_help_entrypoint",
     "path": "install/scripts/install_envs_entrypoint.sh",
@@ -578,7 +578,7 @@
     "hidden_aliases": [
       "--env-nam"
     ],
-    "line": 32,
+    "line": 34,
     "logical_option": "--env_nam",
     "owner": "show_help_entrypoint",
     "path": "install/scripts/install_envs_entrypoint.sh",
@@ -603,7 +603,7 @@
     "hidden_aliases": [
       "--if-exists"
     ],
-    "line": 35,
+    "line": 37,
     "logical_option": "--if_exists",
     "owner": "show_help_entrypoint",
     "path": "install/scripts/install_envs_entrypoint.sh",
@@ -627,7 +627,7 @@
     "hidden_aliases": [
       "--update-package"
     ],
-    "line": 38,
+    "line": 40,
     "logical_option": "--update_package",
     "owner": "show_help_entrypoint",
     "path": "install/scripts/install_envs_entrypoint.sh",
@@ -649,7 +649,7 @@
       "--channels"
     ],
     "hidden_aliases": [],
-    "line": 41,
+    "line": 43,
     "logical_option": "--channels",
     "owner": "show_help_entrypoint",
     "path": "install/scripts/install_envs_entrypoint.sh",
@@ -677,7 +677,7 @@
     "hidden_aliases": [
       "--override-channels"
     ],
-    "line": 44,
+    "line": 46,
     "logical_option": "--override_channels",
     "owner": "show_help_entrypoint",
     "path": "install/scripts/install_envs_entrypoint.sh",
@@ -702,7 +702,7 @@
       "--yes"
     ],
     "hidden_aliases": [],
-    "line": 47,
+    "line": 49,
     "logical_option": "--yes",
     "owner": "show_help_entrypoint",
     "path": "install/scripts/install_envs_entrypoint.sh",
@@ -726,7 +726,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 37,
+    "line": 38,
     "logical_option": "--help",
     "owner": "help_compress_remove_files",
     "path": "lib/bash/help/help_compress_remove_files.sh",
@@ -750,7 +750,7 @@
     "hidden_aliases": [
       "--dry-run"
     ],
-    "line": 40,
+    "line": 41,
     "logical_option": "--dry_run",
     "owner": "help_compress_remove_files",
     "path": "lib/bash/help/help_compress_remove_files.sh",
@@ -781,7 +781,7 @@
       "--threads"
     ],
     "hidden_aliases": [],
-    "line": 43,
+    "line": 44,
     "logical_option": "--threads",
     "owner": "help_compress_remove_files",
     "path": "lib/bash/help/help_compress_remove_files.sh",
@@ -806,7 +806,7 @@
     "hidden_aliases": [
       "--dir-fnd"
     ],
-    "line": 46,
+    "line": 47,
     "logical_option": "--dir_fnd",
     "owner": "help_compress_remove_files",
     "path": "lib/bash/help/help_compress_remove_files.sh",
@@ -829,7 +829,7 @@
       "--pattern"
     ],
     "hidden_aliases": [],
-    "line": 49,
+    "line": 50,
     "logical_option": "--pattern",
     "owner": "help_compress_remove_files",
     "path": "lib/bash/help/help_compress_remove_files.sh",
@@ -852,7 +852,7 @@
       "--size"
     ],
     "hidden_aliases": [],
-    "line": 52,
+    "line": 53,
     "logical_option": "--size",
     "owner": "help_compress_remove_files",
     "path": "lib/bash/help/help_compress_remove_files.sh",
@@ -875,7 +875,7 @@
       "--depth"
     ],
     "hidden_aliases": [],
-    "line": 55,
+    "line": 56,
     "logical_option": "--depth",
     "owner": "help_compress_remove_files",
     "path": "lib/bash/help/help_compress_remove_files.sh",
@@ -899,7 +899,7 @@
       "--include"
     ],
     "hidden_aliases": [],
-    "line": 58,
+    "line": 59,
     "logical_option": "--include",
     "owner": "help_compress_remove_files",
     "path": "lib/bash/help/help_compress_remove_files.sh",
@@ -923,7 +923,7 @@
       "--exclude"
     ],
     "hidden_aliases": [],
-    "line": 61,
+    "line": 62,
     "logical_option": "--exclude",
     "owner": "help_compress_remove_files",
     "path": "lib/bash/help/help_compress_remove_files.sh",
@@ -948,7 +948,7 @@
     "hidden_aliases": [
       "--chk-con"
     ],
-    "line": 64,
+    "line": 65,
     "logical_option": "--chk_con",
     "owner": "help_compress_remove_files",
     "path": "lib/bash/help/help_compress_remove_files.sh",
@@ -972,7 +972,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 45,
+    "line": 48,
     "logical_option": "--help",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -994,7 +994,7 @@
       "--verbose"
     ],
     "hidden_aliases": [],
-    "line": 48,
+    "line": 51,
     "logical_option": "--verbose",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1018,7 +1018,7 @@
     "hidden_aliases": [
       "--dry-run"
     ],
-    "line": 51,
+    "line": 54,
     "logical_option": "--dry_run",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1043,7 +1043,7 @@
     "hidden_aliases": [
       "--env-nam"
     ],
-    "line": 54,
+    "line": 57,
     "logical_option": "--env_nam",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1067,7 +1067,7 @@
       "--threads"
     ],
     "hidden_aliases": [],
-    "line": 57,
+    "line": 60,
     "logical_option": "--threads",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1090,7 +1090,7 @@
       "--mode"
     ],
     "hidden_aliases": [],
-    "line": 60,
+    "line": 65,
     "logical_option": "--mode",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1112,7 +1112,7 @@
       "--method"
     ],
     "hidden_aliases": [],
-    "line": 63,
+    "line": 72,
     "logical_option": "--method",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1131,21 +1131,21 @@
   {
     "documented_aliases": [
       "-at",
-      "--aln_typ",
-      "--align_typ"
+      "--align_typ",
+      "--aln_typ"
     ],
     "hidden_aliases": [
-      "--aln-typ",
-      "--align-typ"
+      "--align-typ",
+      "--aln-typ"
     ],
-    "line": 80,
-    "logical_option": "--align_typ",
+    "line": 101,
+    "logical_option": "--aln_typ",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
     "public_aliases": [
       "-at",
-      "--aln_typ",
-      "--align_typ"
+      "--align_typ",
+      "--aln_typ"
     ],
     "rejected_or_retired_aliases": [],
     "restored_aliases": [
@@ -1163,7 +1163,7 @@
     "hidden_aliases": [
       "--ref-fa"
     ],
-    "line": 83,
+    "line": 106,
     "logical_option": "--ref_fa",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1187,7 +1187,7 @@
     "hidden_aliases": [
       "--csv-mip"
     ],
-    "line": 86,
+    "line": 109,
     "logical_option": "--csv_mip",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1211,7 +1211,7 @@
     "hidden_aliases": [
       "--csv-min"
     ],
-    "line": 89,
+    "line": 112,
     "logical_option": "--csv_min",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1235,7 +1235,7 @@
     "hidden_aliases": [
       "--csv-sip"
     ],
-    "line": 92,
+    "line": 115,
     "logical_option": "--csv_sip",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1259,7 +1259,7 @@
     "hidden_aliases": [
       "--csv-sin"
     ],
-    "line": 95,
+    "line": 120,
     "logical_option": "--csv_sin",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1277,251 +1277,13 @@
   },
   {
     "documented_aliases": [
-      "-tb",
-      "--tbl_met"
-    ],
-    "hidden_aliases": [
-      "--tbl-met"
-    ],
-    "line": 98,
-    "logical_option": "--tbl_met",
-    "owner": "help_execute_calculate_scaling_factor",
-    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
-    "public_aliases": [
-      "-tb",
-      "--tbl_met"
-    ],
-    "rejected_or_retired_aliases": [],
-    "restored_aliases": [
-      "-tb"
-    ],
-    "usage_aliases": [
-      "--tbl_met"
-    ]
-  },
-  {
-    "documented_aliases": [
-      "-cm",
-      "--cfg_met"
-    ],
-    "hidden_aliases": [
-      "--cfg-met"
-    ],
-    "line": 101,
-    "logical_option": "--cfg_met",
-    "owner": "help_execute_calculate_scaling_factor",
-    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
-    "public_aliases": [
-      "-cm",
-      "--cfg_met"
-    ],
-    "rejected_or_retired_aliases": [],
-    "restored_aliases": [
-      "-cm"
-    ],
-    "usage_aliases": [
-      "--cfg_met"
-    ]
-  },
-  {
-    "documented_aliases": [
-      "-eq",
-      "--eqn"
-    ],
-    "hidden_aliases": [],
-    "line": 104,
-    "logical_option": "--eqn",
-    "owner": "help_execute_calculate_scaling_factor",
-    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
-    "public_aliases": [
-      "-eq",
-      "--eqn"
-    ],
-    "rejected_or_retired_aliases": [],
-    "restored_aliases": [
-      "-eq"
-    ],
-    "usage_aliases": [
-      "--eqn"
-    ]
-  },
-  {
-    "documented_aliases": [
-      "-ld",
-      "--len_def"
-    ],
-    "hidden_aliases": [
-      "--len-def"
-    ],
-    "line": 111,
-    "logical_option": "--len_def",
-    "owner": "help_execute_calculate_scaling_factor",
-    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
-    "public_aliases": [
-      "-ld",
-      "--len_def"
-    ],
-    "rejected_or_retired_aliases": [],
-    "restored_aliases": [
-      "-ld"
-    ],
-    "usage_aliases": [
-      "--len_def"
-    ]
-  },
-  {
-    "documented_aliases": [
-      "-clmp",
-      "--csv_len_mip"
-    ],
-    "hidden_aliases": [
-      "--len-mip"
-    ],
-    "line": 114,
-    "logical_option": "--csv_len_mip",
-    "owner": "help_execute_calculate_scaling_factor",
-    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
-    "public_aliases": [
-      "-clmp",
-      "--csv_len_mip"
-    ],
-    "rejected_or_retired_aliases": [],
-    "restored_aliases": [
-      "-clmp"
-    ],
-    "usage_aliases": [
-      "--csv_len_mip"
-    ]
-  },
-  {
-    "documented_aliases": [
-      "-clmn",
-      "--csv_len_min"
-    ],
-    "hidden_aliases": [
-      "--len-min"
-    ],
-    "line": 117,
-    "logical_option": "--csv_len_min",
-    "owner": "help_execute_calculate_scaling_factor",
-    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
-    "public_aliases": [
-      "-clmn",
-      "--csv_len_min"
-    ],
-    "rejected_or_retired_aliases": [],
-    "restored_aliases": [
-      "-clmn"
-    ],
-    "usage_aliases": [
-      "--csv_len_min"
-    ]
-  },
-  {
-    "documented_aliases": [
-      "-cdmp",
-      "--csv_dep_mip"
-    ],
-    "hidden_aliases": [
-      "--dep-mip"
-    ],
-    "line": 120,
-    "logical_option": "--csv_dep_mip",
-    "owner": "help_execute_calculate_scaling_factor",
-    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
-    "public_aliases": [
-      "-cdmp",
-      "--csv_dep_mip"
-    ],
-    "rejected_or_retired_aliases": [],
-    "restored_aliases": [
-      "-cdmp"
-    ],
-    "usage_aliases": [
-      "--csv_dep_mip"
-    ]
-  },
-  {
-    "documented_aliases": [
-      "-cdmn",
-      "--csv_dep_min"
-    ],
-    "hidden_aliases": [
-      "--dep-min"
-    ],
-    "line": 123,
-    "logical_option": "--csv_dep_min",
-    "owner": "help_execute_calculate_scaling_factor",
-    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
-    "public_aliases": [
-      "-cdmn",
-      "--csv_dep_min"
-    ],
-    "rejected_or_retired_aliases": [],
-    "restored_aliases": [
-      "-cdmn"
-    ],
-    "usage_aliases": [
-      "--csv_dep_min"
-    ]
-  },
-  {
-    "documented_aliases": [
-      "-cdsp",
-      "--csv_dep_sip"
-    ],
-    "hidden_aliases": [
-      "--dep-sip"
-    ],
-    "line": 126,
-    "logical_option": "--csv_dep_sip",
-    "owner": "help_execute_calculate_scaling_factor",
-    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
-    "public_aliases": [
-      "-cdsp",
-      "--csv_dep_sip"
-    ],
-    "rejected_or_retired_aliases": [],
-    "restored_aliases": [
-      "-cdsp"
-    ],
-    "usage_aliases": [
-      "--csv_dep_sip"
-    ]
-  },
-  {
-    "documented_aliases": [
-      "-cdsn",
-      "--csv_dep_sin"
-    ],
-    "hidden_aliases": [
-      "--dep-sin"
-    ],
-    "line": 129,
-    "logical_option": "--csv_dep_sin",
-    "owner": "help_execute_calculate_scaling_factor",
-    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
-    "public_aliases": [
-      "-cdsn",
-      "--csv_dep_sin"
-    ],
-    "rejected_or_retired_aliases": [],
-    "restored_aliases": [
-      "-cdsn"
-    ],
-    "usage_aliases": [
-      "--csv_dep_sin"
-    ]
-  },
-  {
-    "documented_aliases": [
       "-fo",
       "--fil_out"
     ],
     "hidden_aliases": [
       "--fil-out"
     ],
-    "line": 132,
+    "line": 125,
     "logical_option": "--fil_out",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1543,7 +1305,7 @@
       "--force"
     ],
     "hidden_aliases": [],
-    "line": 135,
+    "line": 128,
     "logical_option": "--force",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1567,7 +1329,7 @@
     "hidden_aliases": [
       "--no-parts"
     ],
-    "line": 138,
+    "line": 131,
     "logical_option": "--no_parts",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1591,7 +1353,7 @@
     "hidden_aliases": [
       "--no-header"
     ],
-    "line": 141,
+    "line": 134,
     "logical_option": "--no_header",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1609,11 +1371,249 @@
   },
   {
     "documented_aliases": [
+      "-tb",
+      "--tbl_met"
+    ],
+    "hidden_aliases": [
+      "--tbl-met"
+    ],
+    "line": 137,
+    "logical_option": "--tbl_met",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-tb",
+      "--tbl_met"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-tb"
+    ],
+    "usage_aliases": [
+      "--tbl_met"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-cm",
+      "--cfg_met"
+    ],
+    "hidden_aliases": [
+      "--cfg-met"
+    ],
+    "line": 142,
+    "logical_option": "--cfg_met",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-cm",
+      "--cfg_met"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-cm"
+    ],
+    "usage_aliases": [
+      "--cfg_met"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-eq",
+      "--eqn"
+    ],
+    "hidden_aliases": [],
+    "line": 147,
+    "logical_option": "--eqn",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-eq",
+      "--eqn"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-eq"
+    ],
+    "usage_aliases": [
+      "--eqn"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-ld",
+      "--len_def"
+    ],
+    "hidden_aliases": [
+      "--len-def"
+    ],
+    "line": 154,
+    "logical_option": "--len_def",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-ld",
+      "--len_def"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-ld"
+    ],
+    "usage_aliases": [
+      "--len_def"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-clmp",
+      "--csv_len_mip"
+    ],
+    "hidden_aliases": [
+      "--csv-len-mip"
+    ],
+    "line": 161,
+    "logical_option": "--csv_len_mip",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-clmp",
+      "--csv_len_mip"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-clmp"
+    ],
+    "usage_aliases": [
+      "--csv_len_mip"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-clmn",
+      "--csv_len_min"
+    ],
+    "hidden_aliases": [
+      "--csv-len-min"
+    ],
+    "line": 168,
+    "logical_option": "--csv_len_min",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-clmn",
+      "--csv_len_min"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-clmn"
+    ],
+    "usage_aliases": [
+      "--csv_len_min"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-cdmp",
+      "--csv_dep_mip"
+    ],
+    "hidden_aliases": [
+      "--csv-dep-mip"
+    ],
+    "line": 175,
+    "logical_option": "--csv_dep_mip",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-cdmp",
+      "--csv_dep_mip"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-cdmp"
+    ],
+    "usage_aliases": [
+      "--csv_dep_mip"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-cdmn",
+      "--csv_dep_min"
+    ],
+    "hidden_aliases": [
+      "--csv-dep-min"
+    ],
+    "line": 180,
+    "logical_option": "--csv_dep_min",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-cdmn",
+      "--csv_dep_min"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-cdmn"
+    ],
+    "usage_aliases": [
+      "--csv_dep_min"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-cdsp",
+      "--csv_dep_sip"
+    ],
+    "hidden_aliases": [
+      "--csv-dep-sip"
+    ],
+    "line": 185,
+    "logical_option": "--csv_dep_sip",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-cdsp",
+      "--csv_dep_sip"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-cdsp"
+    ],
+    "usage_aliases": [
+      "--csv_dep_sip"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-cdsn",
+      "--csv_dep_sin"
+    ],
+    "hidden_aliases": [
+      "--csv-dep-sin"
+    ],
+    "line": 190,
+    "logical_option": "--csv_dep_sin",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-cdsn",
+      "--csv_dep_sin"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-cdsn"
+    ],
+    "usage_aliases": [
+      "--csv_dep_sin"
+    ]
+  },
+  {
+    "documented_aliases": [
       "-dp",
       "--dp"
     ],
     "hidden_aliases": [],
-    "line": 144,
+    "line": 195,
     "logical_option": "--dp",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1637,7 +1637,7 @@
     "hidden_aliases": [
       "--dir-eo"
     ],
-    "line": 147,
+    "line": 198,
     "logical_option": "--dir_eo",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1661,7 +1661,7 @@
     "hidden_aliases": [
       "--nam-job"
     ],
-    "line": 150,
+    "line": 201,
     "logical_option": "--nam_job",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1685,7 +1685,7 @@
     "hidden_aliases": [
       "--max-job"
     ],
-    "line": 155,
+    "line": 206,
     "logical_option": "--max_job",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1707,7 +1707,7 @@
       "--slurm"
     ],
     "hidden_aliases": [],
-    "line": 158,
+    "line": 209,
     "logical_option": "--slurm",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1729,7 +1729,7 @@
       "--time"
     ],
     "hidden_aliases": [],
-    "line": 161,
+    "line": 212,
     "logical_option": "--time",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1753,7 +1753,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 27,
+    "line": 31,
     "logical_option": "--help",
     "owner": "help_install_envs",
     "path": "lib/bash/help/help_install_envs.sh",
@@ -1777,7 +1777,7 @@
     "hidden_aliases": [
       "--dry-run"
     ],
-    "line": 30,
+    "line": 34,
     "logical_option": "--dry_run",
     "owner": "help_install_envs",
     "path": "lib/bash/help/help_install_envs.sh",
@@ -1802,7 +1802,7 @@
     "hidden_aliases": [
       "--env-nam"
     ],
-    "line": 33,
+    "line": 37,
     "logical_option": "--env_nam",
     "owner": "help_install_envs",
     "path": "lib/bash/help/help_install_envs.sh",
@@ -1827,7 +1827,7 @@
     "hidden_aliases": [
       "--if-exists"
     ],
-    "line": 36,
+    "line": 40,
     "logical_option": "--if_exists",
     "owner": "help_install_envs",
     "path": "lib/bash/help/help_install_envs.sh",
@@ -1851,7 +1851,7 @@
     "hidden_aliases": [
       "--update-package"
     ],
-    "line": 39,
+    "line": 43,
     "logical_option": "--update_package",
     "owner": "help_install_envs",
     "path": "lib/bash/help/help_install_envs.sh",
@@ -1873,7 +1873,7 @@
       "--channels"
     ],
     "hidden_aliases": [],
-    "line": 42,
+    "line": 46,
     "logical_option": "--channels",
     "owner": "help_install_envs",
     "path": "lib/bash/help/help_install_envs.sh",
@@ -1901,7 +1901,7 @@
     "hidden_aliases": [
       "--override-channels"
     ],
-    "line": 45,
+    "line": 49,
     "logical_option": "--override_channels",
     "owner": "help_install_envs",
     "path": "lib/bash/help/help_install_envs.sh",
@@ -1926,7 +1926,7 @@
       "--yes"
     ],
     "hidden_aliases": [],
-    "line": 48,
+    "line": 52,
     "logical_option": "--yes",
     "owner": "help_install_envs",
     "path": "lib/bash/help/help_install_envs.sh",
@@ -1950,7 +1950,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 38,
+    "line": 41,
     "logical_option": "--help",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -1975,7 +1975,7 @@
     "hidden_aliases": [
       "--env-nam"
     ],
-    "line": 41,
+    "line": 44,
     "logical_option": "--env_nam",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2000,7 +2000,7 @@
     "hidden_aliases": [
       "--dir-scr"
     ],
-    "line": 44,
+    "line": 47,
     "logical_option": "--dir_scr",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2023,7 +2023,7 @@
       "--threads"
     ],
     "hidden_aliases": [],
-    "line": 47,
+    "line": 50,
     "logical_option": "--threads",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2046,7 +2046,7 @@
       "--mode"
     ],
     "hidden_aliases": [],
-    "line": 50,
+    "line": 55,
     "logical_option": "--mode",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2068,7 +2068,7 @@
       "--method"
     ],
     "hidden_aliases": [],
-    "line": 53,
+    "line": 62,
     "logical_option": "--method",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2094,7 +2094,7 @@
       "--aln-typ",
       "--align-typ"
     ],
-    "line": 56,
+    "line": 67,
     "logical_option": "--align_typ",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2119,7 +2119,7 @@
     "hidden_aliases": [
       "--ref-fa"
     ],
-    "line": 59,
+    "line": 72,
     "logical_option": "--ref_fa",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2143,7 +2143,7 @@
     "hidden_aliases": [
       "--csv-mip"
     ],
-    "line": 62,
+    "line": 75,
     "logical_option": "--csv_mip",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2167,7 +2167,7 @@
     "hidden_aliases": [
       "--csv-min"
     ],
-    "line": 65,
+    "line": 78,
     "logical_option": "--csv_min",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2191,7 +2191,7 @@
     "hidden_aliases": [
       "--csv-sip"
     ],
-    "line": 68,
+    "line": 81,
     "logical_option": "--csv_sip",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2215,7 +2215,7 @@
     "hidden_aliases": [
       "--csv-sin"
     ],
-    "line": 71,
+    "line": 86,
     "logical_option": "--csv_sin",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2239,7 +2239,7 @@
     "hidden_aliases": [
       "--fil-out"
     ],
-    "line": 74,
+    "line": 91,
     "logical_option": "--fil_out",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2263,7 +2263,7 @@
     "hidden_aliases": [
       "--idx-out"
     ],
-    "line": 77,
+    "line": 94,
     "logical_option": "--idx_out",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2287,7 +2287,7 @@
     "hidden_aliases": [
       "--tbl-met"
     ],
-    "line": 80,
+    "line": 97,
     "logical_option": "--tbl_met",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2311,7 +2311,7 @@
     "hidden_aliases": [
       "--cfg-met"
     ],
-    "line": 83,
+    "line": 102,
     "logical_option": "--cfg_met",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2333,7 +2333,7 @@
       "--eqn"
     ],
     "hidden_aliases": [],
-    "line": 86,
+    "line": 107,
     "logical_option": "--eqn",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2357,7 +2357,7 @@
     "hidden_aliases": [
       "--len-def"
     ],
-    "line": 89,
+    "line": 112,
     "logical_option": "--len_def",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2379,9 +2379,9 @@
       "--csv_len_mip"
     ],
     "hidden_aliases": [
-      "--len-mip"
+      "--csv-len-mip"
     ],
-    "line": 92,
+    "line": 119,
     "logical_option": "--csv_len_mip",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2403,9 +2403,9 @@
       "--csv_len_min"
     ],
     "hidden_aliases": [
-      "--len-min"
+      "--csv-len-min"
     ],
-    "line": 95,
+    "line": 124,
     "logical_option": "--csv_len_min",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2427,9 +2427,9 @@
       "--csv_dep_mip"
     ],
     "hidden_aliases": [
-      "--dep-mip"
+      "--csv-dep-mip"
     ],
-    "line": 98,
+    "line": 129,
     "logical_option": "--csv_dep_mip",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2451,9 +2451,9 @@
       "--csv_dep_min"
     ],
     "hidden_aliases": [
-      "--dep-min"
+      "--csv-dep-min"
     ],
-    "line": 101,
+    "line": 132,
     "logical_option": "--csv_dep_min",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2475,9 +2475,9 @@
       "--csv_dep_sip"
     ],
     "hidden_aliases": [
-      "--dep-sip"
+      "--csv-dep-sip"
     ],
-    "line": 104,
+    "line": 135,
     "logical_option": "--csv_dep_sip",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2499,9 +2499,9 @@
       "--csv_dep_sin"
     ],
     "hidden_aliases": [
-      "--dep-sin"
+      "--csv-dep-sin"
     ],
-    "line": 107,
+    "line": 140,
     "logical_option": "--csv_dep_sin",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2523,7 +2523,7 @@
       "--dp"
     ],
     "hidden_aliases": [],
-    "line": 110,
+    "line": 145,
     "logical_option": "--dp",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2547,7 +2547,7 @@
     "hidden_aliases": [
       "--dir-eo"
     ],
-    "line": 113,
+    "line": 148,
     "logical_option": "--dir_eo",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2571,7 +2571,7 @@
     "hidden_aliases": [
       "--nam-job"
     ],
-    "line": 116,
+    "line": 151,
     "logical_option": "--nam_job",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2595,7 +2595,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 55,
+    "line": 57,
     "logical_option": "--help",
     "owner": "require_cmd",
     "path": "tests/support/fixture_helpers.sh",
@@ -2619,7 +2619,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 129,
+    "line": 131,
     "logical_option": "--help",
     "owner": "require_cmds",
     "path": "tests/support/fixture_helpers.sh",
@@ -2643,7 +2643,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 204,
+    "line": 206,
     "logical_option": "--help",
     "owner": "require_env",
     "path": "tests/support/fixture_helpers.sh",
@@ -2667,7 +2667,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 293,
+    "line": 295,
     "logical_option": "--help",
     "owner": "rm_file",
     "path": "tests/support/fixture_helpers.sh",
@@ -2691,7 +2691,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 374,
+    "line": 376,
     "logical_option": "--help",
     "owner": "rm_files",
     "path": "tests/support/fixture_helpers.sh",
@@ -2715,7 +2715,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 455,
+    "line": 457,
     "logical_option": "--help",
     "owner": "register_cleanup",
     "path": "tests/support/fixture_helpers.sh",
@@ -2739,7 +2739,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 525,
+    "line": 527,
     "logical_option": "--help",
     "owner": "write_line",
     "path": "tests/support/fixture_helpers.sh",
@@ -2763,7 +2763,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 604,
+    "line": 606,
     "logical_option": "--help",
     "owner": "gzip_n",
     "path": "tests/support/fixture_helpers.sh",
@@ -2787,7 +2787,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 143,
+    "line": 158,
     "logical_option": "--help",
     "owner": "print_relpath",
     "path": "tests/support/test_helpers.sh",
@@ -2811,7 +2811,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 306,
+    "line": 321,
     "logical_option": "--help",
     "owner": "check_env_cmds",
     "path": "tests/support/test_helpers.sh",
@@ -2835,7 +2835,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 420,
+    "line": 435,
     "logical_option": "--help",
     "owner": "require_env_atria",
     "path": "tests/support/test_helpers.sh",
@@ -2859,7 +2859,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 512,
+    "line": 527,
     "logical_option": "--help",
     "owner": "require_env_parallel",
     "path": "tests/support/test_helpers.sh",
@@ -2883,7 +2883,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 600,
+    "line": 615,
     "logical_option": "--help",
     "owner": "require_env_download",
     "path": "tests/support/test_helpers.sh",
@@ -2907,7 +2907,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 689,
+    "line": 704,
     "logical_option": "--help",
     "owner": "require_env_project",
     "path": "tests/support/test_helpers.sh",
@@ -2931,7 +2931,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 783,
+    "line": 798,
     "logical_option": "--help",
     "owner": "require_files_nonempty",
     "path": "tests/support/test_helpers.sh",
@@ -2955,7 +2955,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 857,
+    "line": 872,
     "logical_option": "--help",
     "owner": "assert_file_exists",
     "path": "tests/support/test_helpers.sh",
@@ -2979,7 +2979,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 934,
+    "line": 949,
     "logical_option": "--help",
     "owner": "assert_path_found",
     "path": "tests/support/test_helpers.sh",
@@ -3003,7 +3003,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1018,
+    "line": 1033,
     "logical_option": "--help",
     "owner": "run_samtools",
     "path": "tests/support/test_helpers.sh",
@@ -3027,7 +3027,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1086,
+    "line": 1101,
     "logical_option": "--help",
     "owner": "build_filter_alignments_fixture_bam",
     "path": "tests/support/test_helpers.sh",
@@ -3051,7 +3051,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1189,
+    "line": 1204,
     "logical_option": "--help",
     "owner": "build_filter_alignments_fixture_cram",
     "path": "tests/support/test_helpers.sh",
@@ -3075,7 +3075,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1293,
+    "line": 1308,
     "logical_option": "--help",
     "owner": "find_python",
     "path": "tests/support/test_helpers.sh",
@@ -3099,7 +3099,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1363,
+    "line": 1378,
     "logical_option": "--help",
     "owner": "find_python_loopback",
     "path": "tests/support/test_helpers.sh",
@@ -3123,7 +3123,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1445,
+    "line": 1458,
     "logical_option": "--help",
     "owner": "find_port_free",
     "path": "tests/support/test_helpers.sh",
@@ -3147,7 +3147,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1516,
+    "line": 1524,
     "logical_option": "--help",
     "owner": "wait_http_local",
     "path": "tests/support/test_helpers.sh",
@@ -3171,7 +3171,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1637,
+    "line": 1632,
     "logical_option": "--help",
     "owner": "run_capture",
     "path": "tests/support/test_helpers.sh",
@@ -3195,7 +3195,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1727,
+    "line": 1722,
     "logical_option": "--help",
     "owner": "run_case_filter",
     "path": "tests/support/test_helpers.sh",
@@ -3219,7 +3219,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1867,
+    "line": 1862,
     "logical_option": "--help",
     "owner": "run_case_compute_signal",
     "path": "tests/support/test_helpers.sh",
@@ -3243,7 +3243,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2043,
+    "line": 2039,
     "logical_option": "--help",
     "owner": "run_case_compute_signal_ratio",
     "path": "tests/support/test_helpers.sh",
@@ -3267,7 +3267,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2206,
+    "line": 2202,
     "logical_option": "--help",
     "owner": "run_case_scaling_factor_execute",
     "path": "tests/support/test_helpers.sh",
@@ -3291,7 +3291,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2397,
+    "line": 2393,
     "logical_option": "--help",
     "owner": "run_case_scaling_factor_submit_part",
     "path": "tests/support/test_helpers.sh",
@@ -3315,7 +3315,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2548,
+    "line": 2544,
     "logical_option": "--help",
     "owner": "assert_pattern_found",
     "path": "tests/support/test_helpers.sh",
@@ -3339,7 +3339,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2629,
+    "line": 2625,
     "logical_option": "--help",
     "owner": "assert_pattern_absent",
     "path": "tests/support/test_helpers.sh",
@@ -3363,7 +3363,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2709,
+    "line": 2705,
     "logical_option": "--help",
     "owner": "assert_file_nonempty",
     "path": "tests/support/test_helpers.sh",
@@ -3387,7 +3387,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2784,
+    "line": 2780,
     "logical_option": "--help",
     "owner": "assert_file_exact_line",
     "path": "tests/support/test_helpers.sh",
@@ -3411,7 +3411,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2881,
+    "line": 2877,
     "logical_option": "--help",
     "owner": "assert_files_equal",
     "path": "tests/support/test_helpers.sh",
@@ -3435,7 +3435,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2965,
+    "line": 2961,
     "logical_option": "--help",
     "owner": "assert_scaling_factor_header",
     "path": "tests/support/test_helpers.sh",
@@ -3459,7 +3459,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3056,
+    "line": 3052,
     "logical_option": "--help",
     "owner": "assert_cram_index",
     "path": "tests/support/test_helpers.sh",
@@ -3483,7 +3483,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3144,
+    "line": 3140,
     "logical_option": "--help",
     "owner": "assert_cram_count",
     "path": "tests/support/test_helpers.sh",
@@ -3507,7 +3507,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3257,
+    "line": 3253,
     "logical_option": "--help",
     "owner": "assert_filter_alignments_pg_header",
     "path": "tests/support/test_helpers.sh",
@@ -3531,7 +3531,31 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3387,
+    "line": 3386,
+    "logical_option": "--help",
+    "owner": "assert_alignment_record",
+    "path": "tests/support/test_helpers.sh",
+    "public_aliases": [
+      "-h",
+      "--help"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-h"
+    ],
+    "usage_aliases": [
+      "--help"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-h",
+      "--help"
+    ],
+    "hidden_aliases": [
+      "--hlp"
+    ],
+    "line": 3589,
     "logical_option": "--help",
     "owner": "assert_fastq_gzip",
     "path": "tests/support/test_helpers.sh",
@@ -3555,7 +3579,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3519,
+    "line": 3721,
     "logical_option": "--help",
     "owner": "assert_custom_symlink",
     "path": "tests/support/test_helpers.sh",
@@ -3579,7 +3603,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3600,
+    "line": 3802,
     "logical_option": "--help",
     "owner": "warn_help_pattern_missing",
     "path": "tests/support/test_helpers.sh",
@@ -3603,7 +3627,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3679,
+    "line": 3881,
     "logical_option": "--help",
     "owner": "finish",
     "path": "tests/support/test_helpers.sh",
