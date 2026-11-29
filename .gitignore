@@ -169,6 +169,11 @@ tests/fixtures/python_source_policy/**
 !tests/fixtures/python_source_policy/README.md
 !tests/fixtures/python_source_policy/make.sh
 
+tests/fixtures/source_text/**
+!tests/fixtures/source_text/
+!tests/fixtures/source_text/README.md
+!tests/fixtures/source_text/make.sh
+
 tests/fixtures/semantic_movement/**
 !tests/fixtures/semantic_movement/
 !tests/fixtures/semantic_movement/README.md

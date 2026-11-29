@@ -166,6 +166,9 @@ function ensure_checker_fixtures() {
     ensure_fixture semantic_movement \
         "${repo_root}/tests/fixtures/semantic_movement/cases.json"
 
+    ensure_fixture source_text \
+        "${repo_root}/tests/fixtures/source_text/rejected/comparison.toml"
+
     ensure_fixture shell_source_form \
         "${repo_root}/tests/fixtures/shell_source_form/rejected/comment_wrap.sh"
 

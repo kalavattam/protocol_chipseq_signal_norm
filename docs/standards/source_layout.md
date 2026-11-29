@@ -287,7 +287,7 @@ Use `≥` and `≤` in human-facing scientific or mathematical prose when the sy
 
 A character inventory can identify source regions and symbols but cannot decide the intended audience or whether prose is mathematical. Rewriting must preserve exact diagnostics, machine-readable output, fixtures, identifiers, and externally owned text.
 
-**Automation:** No dedicated checker or registry entry currently implements this contextual distinction. A future evidence producer must classify source regions conservatively and leave ambiguous prose for review.
+**Automation:** `dev/audit/source_text.py` reads maintained Python, Shell, AWK, R, TOML, and JSON source and reports each `≥` and `≤`. It classifies the position conservatively: Python by its tokenizer, Shell by the quote, comment, and heredoc recognition of `dev/audit/shell_source_form.py`, and AWK and R by their `#` comments. A symbol in code or in TOML or JSON is a blocking finding, since maintained source has none, through `tests/contract/repository/test_source_text_gate.sh`; a symbol in a comment, string, docstring, or heredoc body is an advisory candidate, since only a reader can tell mathematical prose from text that explains code. Registry coverage is `subset`. Markdown prose, help rendered from source, and identifiers or filenames outside these files are not read.
 
 **Semantic remainder:** Determine whether each relation is executable syntax, machine-oriented text, quoted code, or mathematical prose.
 
