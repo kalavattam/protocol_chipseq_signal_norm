@@ -999,8 +999,7 @@ def check_text(text: str) -> list[Finding]:
             parent_column = parent_columns.get(index)
 
             # A nested list sits at its parent item's content column, and a
-            # top-level list at column zero. An even indent elsewhere stays
-            # advisory until maintained Markdown reports none.
+            # top-level list at column zero.
             if parent_column is None and len(indent) % 2:
                 findings.append(
                     Finding(
@@ -1016,7 +1015,6 @@ def check_text(text: str) -> list[Finding]:
                         index + 1,
                         f"list item starts at column {len(indent)}; its "
                         f"parent's content column is {parent_column}",
-                        "deterministic" if len(indent) % 2 else "advisory",
                     ),
                 )
 

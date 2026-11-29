@@ -651,8 +651,8 @@ cat << 'EOM' > "${fil_acc_markers}"
 
 Ordered parent:
 1. First step.
-    + Unordered child of an ordered item.
-      - Its child.
+   + Unordered child of an ordered item.
+     - Its child.
 2. Second step.
 
 Literal example:

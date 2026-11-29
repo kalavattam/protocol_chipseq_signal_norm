@@ -1105,14 +1105,14 @@ source_checker = "dev/audit/markdown_policy.py"
 execution_kind = "original"
 execution_role = "checker"
 coverage_relation = "subset"
-covered_scope = "Inventory tabs and report a simple list item whose marker column differs from its parent item's content column, or from column zero at the top level; an odd indent blocks, and an even one is advisory until maintained Markdown reports none."
+covered_scope = "Inventory tabs and report a simple list item whose marker column differs from its parent item's content column, or from column zero at the top level (blocking through tests/contract/repository/test_markdown_policy.sh)."
 remaining_scope = "Review intentional loose lists, embedded blocks, lists inside complex containers, and ambiguous indentation."
 parity_test = "tests/unit/dev_audit/test_markdown_policy.py"
 scope = "repository"
 command = ["python", "-m", "dev.audit.markdown_policy", "--root", "."]
 applicable_paths = ["**/*.md"]
-default_severity = "advisory"
-blocking = false
+default_severity = "error"
+blocking = true
 semantic_review = true
 required_environment = "python>=3.11"
 required_commands = ["python"]

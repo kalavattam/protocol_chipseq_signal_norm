@@ -18,14 +18,14 @@ Workflow: Validate New siQ-ChIP Implementation with the Original
 <!-- MarkdownTOC -->
 
 1. [Procedures](#procedures)
-    1. [A. Clone the forked siQ-ChIP repository.](#a-clone-the-forked-siq-chip-repository)
-    1. [B. Create an environment for running siQ-ChIP.](#b-create-an-environment-for-running-siq-chip)
+   1. [A. Clone the forked siQ-ChIP repository.](#a-clone-the-forked-siq-chip-repository)
+   1. [B. Create an environment for running siQ-ChIP.](#b-create-an-environment-for-running-siq-chip)
 1. [Data analysis](#data-analysis)
-    1. [A. Generate BED files from QNAME-sorted BAM files.](#a-generate-bed-files-from-qname-sorted-bam-files)
-    1. [B. Organize, generate metadata for, and then run the initial implementation of siQ-ChIP.](#b-organize-generate-metadata-for-and-then-run-the-initial-implementation-of-siq-chip)
+   1. [A. Generate BED files from QNAME-sorted BAM files.](#a-generate-bed-files-from-qname-sorted-bam-files)
+   1. [B. Organize, generate metadata for, and then run the initial implementation of siQ-ChIP.](#b-organize-generate-metadata-for-and-then-run-the-initial-implementation-of-siq-chip)
 1. [Test refactored bespoke code](#test-refactored-bespoke-code)
-    1. [F. Compute normalized \(proportional\) or raw coverage.](#f-compute-normalized-proportional-or-raw-coverage)
-    1. [G. Compute coverage with the sans spike-in quantitative ChIP-seq \(siQ-ChIP\) method.](#g-compute-coverage-with-the-sans-spike-in-quantitative-chip-seq-siq-chip-method)
+   1. [F. Compute normalized \(proportional\) or raw coverage.](#f-compute-normalized-proportional-or-raw-coverage)
+   1. [G. Compute coverage with the sans spike-in quantitative ChIP-seq \(siQ-ChIP\) method.](#g-compute-coverage-with-the-sans-spike-in-quantitative-chip-seq-siq-chip-method)
 
 <!-- /MarkdownTOC -->
 </details>

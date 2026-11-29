@@ -17,11 +17,11 @@
 - [Input-floor command reference and design](./docs/design/compute_input_floor.md).
 - Genome file processing: [`notebooks/workflows/download_process_fasta_gff3.md`](./notebooks/workflows/download_process_fasta_gff3.md).
 - Validation of the Python implementation of siQ-ChIP (in progress): [`notebooks/validation/validate_siqchip.md`](./notebooks/validation/validate_siqchip.md).
-    + [ ] Notebook needs cleanup and clearer documentation.
-    + [ ] Rough figures will be added.
-    + [x] Reference implementations:
-        - [Original implementation by Brad Dickson](https://github.com/BradleyDickson/siQ-ChIP).
-        - [Implementation adapted for use with *S. cerevisiae* data (and more)](https://github.com/kalavattam/siQ-ChIP/tree/protocol).
+  + [ ] Notebook needs cleanup and clearer documentation.
+  + [ ] Rough figures will be added.
+  + [x] Reference implementations:
+    - [Original implementation by Brad Dickson](https://github.com/BradleyDickson/siQ-ChIP).
+    - [Implementation adapted for use with *S. cerevisiae* data (and more)](https://github.com/kalavattam/siQ-ChIP/tree/protocol).
 - Validation of the ChIP-Rx implementation is planned.
 
 <br />

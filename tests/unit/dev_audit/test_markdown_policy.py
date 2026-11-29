@@ -745,7 +745,7 @@ def test_list_indent_accepts_the_parent_content_column() -> None:
 
 def test_list_indent_rejects_every_other_column() -> None:
     """
-    An item off its parent's content column fails; an even one is advisory.
+    An item off its parent's content column fails, at odd or even columns.
     """
 
     findings = {
@@ -758,8 +758,8 @@ def test_list_indent_rejects_every_other_column() -> None:
         4: "deterministic",
         6: "deterministic",
         8: "deterministic",
-        10: "advisory",
-        12: "advisory",
+        10: "deterministic",
+        12: "deterministic",
         17: "deterministic",
     }
 

@@ -260,7 +260,7 @@ Put a nested list exactly at its parent item's content column, counted from the 
 
 Ordered lists retain decimal markers. List parsing follows marker width and content indentation under CommonMark, so the parent's content column, not a fixed width, sets a nested list's indent.
 
-**Automation:** `MD.LIST.SPACING` and `MD.LIST.INDENT` are registered with `subset` coverage for recognized simple lists. Focused fixtures check tight peers, tight nested lists, tabs, and simple indentation without deciding complex CommonMark containers. A list item whose marker column differs from its parent item's content column, or from column zero at the top level, is an `MD.LIST.INDENT` finding. An odd indent of that kind blocks; an even one, which the earlier two-space reading accepted, is advisory until maintained Markdown reports none, and the finding then blocks.
+**Automation:** `MD.LIST.SPACING` and `MD.LIST.INDENT` are registered with `subset` coverage for recognized simple lists. Focused fixtures check tight peers, tight nested lists, tabs, and simple indentation without deciding complex CommonMark containers. A list item whose marker column differs from its parent item's content column, or from column zero at the top level, is an `MD.LIST.INDENT` finding. Maintained Markdown reports none, so the finding blocks through `tests/contract/repository/test_markdown_policy.sh`.
 
 **Semantic remainder:** Review intentional loose lists, embedded blocks, lists inside complex containers, and ambiguous indentation.
 

@@ -22,44 +22,44 @@ This notebook provides a guide to the ChIP-seq data processing workflow detailed
 <!-- MarkdownTOC -->
 
 1. [Procedures](#procedures)
-    1. [A. Install and configure Miniforge](#a-install-and-configure-miniforge)
-    1. [B. Clone the protocol repository and install the project environment](#b-clone-the-protocol-repository-and-install-the-project-environment)
-    1. [C. Install and configure Atria for FASTQ adapter and quality trimming.](#c-install-and-configure-atria-for-fastq-adapter-and-quality-trimming)
-    1. [D. Install and configure Integrative Genomics Viewer \(IGV\).](#d-install-and-configure-integrative-genomics-viewer-igv)
+   1. [A. Install and configure Miniforge](#a-install-and-configure-miniforge)
+   1. [B. Clone the protocol repository and install the project environment](#b-clone-the-protocol-repository-and-install-the-project-environment)
+   1. [C. Install and configure Atria for FASTQ adapter and quality trimming.](#c-install-and-configure-atria-for-fastq-adapter-and-quality-trimming)
+   1. [D. Install and configure Integrative Genomics Viewer \(IGV\).](#d-install-and-configure-integrative-genomics-viewer-igv)
 1. [Data analysis](#data-analysis)
-    1. [A. Prepare and concatenate FASTA and GFF3 files for model and spike-in organisms.](#a-prepare-and-concatenate-fasta-and-gff3-files-for-model-and-spike-in-organisms)
-        1. [Text](#text)
-    1. [B. Generate Bowtie 2 index files from the concatenated FASTA file.](#b-generate-bowtie-2-index-files-from-the-concatenated-fasta-file)
-        1. [Text](#text-1)
-        1. [Bash code #1](#bash-code-1)
-        1. [Bash code #2](#bash-code-2)
-    1. [C. Obtain and organize ChIP-seq FASTQ files.](#c-obtain-and-organize-chip-seq-fastq-files)
-        1. [Text](#text-2)
-        1. [Bash code](#bash-code)
-    1. [D. Use Atria to perform adapter and quality trimming of sequenced reads.](#d-use-atria-to-perform-adapter-and-quality-trimming-of-sequenced-reads)
-    1. [E. Align sequenced reads with Bowtie 2 and process the read alignments.](#e-align-sequenced-reads-with-bowtie-2-and-process-the-read-alignments)
-    1. [F. Compute normalized coverage.](#f-compute-normalized-coverage)
-        1. [Text](#text-3)
-        1. [Bash code](#bash-code-compute-normalized-coverage)
-    1. [G. Construct sample tables recording computed scaling factors for normalization.](#g-construct-sample-tables-recording-computed-scaling-factors-for-normalization)
-        1. [1. Construct sample table recording siQ-ChIP $\alpha$ scaling factors.](#1-construct-sample-table-recording-siq-chip-alpha-scaling-factors)
-            1. [Text](#text-4)
-            1. [Bash code](#bash-code-construct-siq-chip-alpha-scaling-table)
-        1. [2. Construct sample table recording spike-in scaling factors.](#2-construct-sample-table-recording-spike-in-scaling-factors)
-            1. [Text](#text-5)
-            1. [Bash code](#bash-code-3)
-    1. [H. Compute log2 ratios of IP to input normalized coverage.](#h-compute-log2-ratios-of-ip-to-input-normalized-coverage)
-        1. [Text](#text-6)
-        1. [Bash code](#bash-code-4)
-    1. [I. Compute signal with the siQ-ChIP method.](#i-compute-signal-with-the-siq-chip-method)
-        1. [Text](#text-7)
-            1. [Overview](#overview)
-            1. [Steps performed in code chunk](#steps-performed-in-code-chunk)
-            1. [Important note](#important-note)
-        1. [Bash code](#bash-code-5)
-    1. [J. Compute signal with the spike-in method.](#j-compute-signal-with-the-spike-in-method)
-        1. [Text](#text-8)
-        1. [Bash code](#bash-code-6)
+   1. [A. Prepare and concatenate FASTA and GFF3 files for model and spike-in organisms.](#a-prepare-and-concatenate-fasta-and-gff3-files-for-model-and-spike-in-organisms)
+      1. [Text](#text)
+   1. [B. Generate Bowtie 2 index files from the concatenated FASTA file.](#b-generate-bowtie-2-index-files-from-the-concatenated-fasta-file)
+      1. [Text](#text-1)
+      1. [Bash code #1](#bash-code-1)
+      1. [Bash code #2](#bash-code-2)
+   1. [C. Obtain and organize ChIP-seq FASTQ files.](#c-obtain-and-organize-chip-seq-fastq-files)
+      1. [Text](#text-2)
+      1. [Bash code](#bash-code)
+   1. [D. Use Atria to perform adapter and quality trimming of sequenced reads.](#d-use-atria-to-perform-adapter-and-quality-trimming-of-sequenced-reads)
+   1. [E. Align sequenced reads with Bowtie 2 and process the read alignments.](#e-align-sequenced-reads-with-bowtie-2-and-process-the-read-alignments)
+   1. [F. Compute normalized coverage.](#f-compute-normalized-coverage)
+      1. [Text](#text-3)
+      1. [Bash code](#bash-code-compute-normalized-coverage)
+   1. [G. Construct sample tables recording computed scaling factors for normalization.](#g-construct-sample-tables-recording-computed-scaling-factors-for-normalization)
+      1. [1. Construct sample table recording siQ-ChIP $\alpha$ scaling factors.](#1-construct-sample-table-recording-siq-chip-alpha-scaling-factors)
+         1. [Text](#text-4)
+         1. [Bash code](#bash-code-construct-siq-chip-alpha-scaling-table)
+      1. [2. Construct sample table recording spike-in scaling factors.](#2-construct-sample-table-recording-spike-in-scaling-factors)
+         1. [Text](#text-5)
+         1. [Bash code](#bash-code-3)
+   1. [H. Compute log2 ratios of IP to input normalized coverage.](#h-compute-log2-ratios-of-ip-to-input-normalized-coverage)
+      1. [Text](#text-6)
+      1. [Bash code](#bash-code-4)
+   1. [I. Compute signal with the siQ-ChIP method.](#i-compute-signal-with-the-siq-chip-method)
+      1. [Text](#text-7)
+         1. [Overview](#overview)
+         1. [Steps performed in code chunk](#steps-performed-in-code-chunk)
+         1. [Important note](#important-note)
+      1. [Bash code](#bash-code-5)
+   1. [J. Compute signal with the spike-in method.](#j-compute-signal-with-the-spike-in-method)
+      1. [Text](#text-8)
+      1. [Bash code](#bash-code-6)
 
 <!-- /MarkdownTOC -->
 </details>
@@ -376,8 +376,8 @@ Integrative Genomics Viewer (IGV) is a graphical tool for the interactive explor
 For detailed instructions and an example implementation of preparing and concatenating FASTA and GFF3 files for both the model and spike-in organisms, refer to the supplementary notebook [`download_process_fasta_gff3.md`](./download_process_fasta_gff3.md), which provides an annotated, step-by-step implementation of the following:
 1. Download FASTA and GFF3 files from the [Saccharomyces Genome Database](http://sgd-archive.yeastgenome.org/sequence/S288C_reference/genome_releases) (*S. cerevisiae*) and [Pombase](https://www.pombase.org/data/releases/) (*S. pombe*).
 2. Process the files by standardizing chromosome names and removing incompatible formatting.
-    + Chromosome names in *S. cerevisiae* and *S. pombe* FASTA files are standardized and simplified, with *S. pombe* chromosome names prefixed with "SP_" to enable the downstream separation of *S. pombe* alignments from *S. cerevisiae* alignments.
-    + Chromosome names in GFF3 files are standardized in the same way. In the *S. cerevisiae* GFF3 file, gene and autonomously replicating sequence (ARS) `Name` fields are reassigned from their systematic names (e.g., "YEL021W") to their standard, more interpretable names (e.g., "URA3"). Additionally, URL-encoded characters and HTML entities are converted to readable equivalents. These steps are unnecessary for the *S. pombe* file, as its `Name` field uses standard names, and the file contains no special characters.
+   + Chromosome names in *S. cerevisiae* and *S. pombe* FASTA files are standardized and simplified, with *S. pombe* chromosome names prefixed with "SP_" to enable the downstream separation of *S. pombe* alignments from *S. cerevisiae* alignments.
+   + Chromosome names in GFF3 files are standardized in the same way. In the *S. cerevisiae* GFF3 file, gene and autonomously replicating sequence (ARS) `Name` fields are reassigned from their systematic names (e.g., "YEL021W") to their standard, more interpretable names (e.g., "URA3"). Additionally, URL-encoded characters and HTML entities are converted to readable equivalents. These steps are unnecessary for the *S. pombe* file, as its `Name` field uses standard names, and the file contains no special characters.
 3. Concatenate the processed files for alignment and visualization.
 </details>
 <br />
@@ -2440,13 +2440,13 @@ This section describes the steps to compute ChIP-seq signal normalized using the
     assay_genotype_state_treatment_factor_strain/replicate.
     ```
 - Required name components:
-    + *assay:* Must be 'IP' or 'in', and must be followed by an underscore.
-    + *factor:* A required component preceded by an underscore.
-    + *strain/replicate:* A required component preceded by an underscore; it marks the end of the pattern.
+  + *assay:* Must be 'IP' or 'in', and must be followed by an underscore.
+  + *factor:* A required component preceded by an underscore.
+  + *strain/replicate:* A required component preceded by an underscore; it marks the end of the pattern.
 - Optional name components:
-    + *genotype:* If present, must be preceded by an underscore.
-    + *state:* An optional component with preferred values (e.g., 'G1', 'G2M', 'log', or 'Q') but can also be flexible; if present, it must be preceded by an underscore.
-    + *treatment:* If present, must be preceded by an underscore.
+  + *genotype:* If present, must be preceded by an underscore.
+  + *state:* An optional component with preferred values (e.g., 'G1', 'G2M', 'log', or 'Q') but can also be flexible; if present, it must be preceded by an underscore.
+  + *treatment:* If present, must be preceded by an underscore.
 - Failure to adhere to this naming convention may cause the script to fail.
 </details>
 <br />
