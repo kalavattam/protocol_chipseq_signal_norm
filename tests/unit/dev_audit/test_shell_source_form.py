@@ -498,6 +498,34 @@ def test_herestring_separator_rejects_missing_or_doubled_space() -> None:
     assert all(item.blocking for item in findings)
 
 
+def test_function_form_accepts_the_keyword_form_and_lookalikes() -> None:
+    """
+    The keyword form, an AWK function, and quoted look-alikes pass.
+    """
+
+    assert facet_lines("accepted/function_form.sh", "function_form") == []
+
+
+def test_function_form_rejects_other_declarations_as_advisory() -> None:
+    """
+    Report each declaration not written 'function name() {'.
+    """
+
+    relative = "rejected/function_form.sh"
+
+    findings = [
+        item
+        for item in check_text(
+            (FIXTURES / relative).read_text(encoding="utf-8"),
+            relative,
+        )
+        if item.facet == "function_form"
+    ]
+
+    assert [item.line for item in findings] == [3, 7, 11, 15, 19, 24]
+    assert not any(item.blocking for item in findings)
+
+
 def test_echo_empty_accepts_bare_echo_and_lookalikes() -> None:
     """
     A bare echo passes, as do echo "" in quotes, a comment, and a heredoc.

@@ -56,6 +56,8 @@ fil_acc_here="${dir_acc}/herestring.sh"
 fil_rej_here="${dir_rej}/herestring.sh"
 fil_acc_echo="${dir_acc}/echo_empty.sh"
 fil_rej_echo="${dir_rej}/echo_empty.sh"
+fil_acc_func="${dir_acc}/function_form.sh"
+fil_rej_func="${dir_rej}/function_form.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -68,7 +70,9 @@ rm_files "${dir_fix}" \
     "${fil_acc_here}" \
     "${fil_rej_here}" \
     "${fil_acc_echo}" \
-    "${fil_rej_echo}"
+    "${fil_rej_echo}" \
+    "${fil_acc_func}" \
+    "${fil_rej_func}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -385,6 +389,64 @@ echo ''
 echo "" >&2
 [[ -n "${x}" ]] || echo ""
 if true; then echo ""; fi
+EOM
+
+
+# Accepted: 'function name() {' with a body below or on the same line, an AWK
+# function inside a quoted program, and look-alikes in a comment, a string, and
+# a heredoc body.
+cat << 'EOM' > "${fil_acc_func}"
+#!/usr/bin/env bash
+
+function long_form() {
+    :
+}
+
+function one_line() { :; }
+
+prog='
+    function helper(line, n) {
+        return n
+    }
+'
+# A comment may show bare() { as an example.
+note="bare() { in a string"
+cat << 'EOS'
+bare() {
+EOS
+EOM
+
+
+# Rejected: a declaration in another form on lines 3, 7, 11, 15, 19, and 24: no
+# keyword, a space before the parentheses, no parentheses, a space after the
+# name, the brace on the next line, and no space before the brace.
+cat << 'EOM' > "${fil_rej_func}"
+#!/usr/bin/env bash
+
+bare() {
+    :
+}
+
+spaced () {
+    :
+}
+
+function no_parens {
+    :
+}
+
+function space_parens () {
+    :
+}
+
+function brace_below()
+{
+    :
+}
+
+function tight(){
+    :
+}
 EOM
 
 

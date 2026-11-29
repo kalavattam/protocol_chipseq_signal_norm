@@ -96,6 +96,15 @@ HERESTRING = re.compile(r"(?<!<)<<<(?!<)(?P<separator>[ \t]*)")
 HERESTRING_MESSAGE = (
     "herestring operator and word must be separated by exactly one space"
 )
+FUNCTION_BARE = re.compile(
+    r"^[ \t]*[A-Za-z_][A-Za-z0-9_]*[ \t]*\([ \t]*\)[ \t]*\{",
+)
+FUNCTION_KEYWORD = re.compile(
+    r"^[ \t]*function[ \t]+[A-Za-z_][A-Za-z0-9_]*(?P<rest>.*)$",
+)
+FUNCTION_CANONICAL_REST = re.compile(r"^\(\) \{(?:$|[ \t])")
+AWK_PARAMETERS = re.compile(r"^[ \t]*\([^)]")
+FUNCTION_FORM_MESSAGE = "declare a Bash function as 'function name() {'"
 RULE_LAYOUT = "SHELL.SOURCE.LAYOUT"
 COMMAND_START = r"(?:^|[;&|({]|\bthen|\bdo|\belse)[ \t]*"
 COMMAND_END = r"[ \t]*(?=$|[;&|)}<>#])"
@@ -290,6 +299,31 @@ def _quoted_or_commented(line: str, position: int) -> bool:
     """
 
     return read_context(line, position) != "code"
+
+
+def _breaks_function_form(line: str) -> bool:
+    """
+    Return whether a line declares a Bash function in another form.
+
+    A declaration without the 'function' keyword, as in 'name() {', breaks the
+    form, and so does a 'function' line that does not continue with '() {'. A
+    'function' line whose parentheses hold a parameter list is an AWK function
+    inside a quoted program, since a Bash function takes none.
+    """
+
+    if FUNCTION_BARE.match(line) is not None:
+        return True
+
+    keyword = FUNCTION_KEYWORD.match(line)
+
+    if keyword is None:
+        return False
+
+    rest = keyword.group("rest")
+
+    return not (
+        FUNCTION_CANONICAL_REST.match(rest) or AWK_PARAMETERS.match(rest)
+    )
 
 
 def read_heredoc_delimiter(match: re.Match[str]) -> str:
@@ -693,6 +727,17 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                     path,
                     index,
                     "recognized function name is not snake_case",
+                ),
+            )
+
+        if _breaks_function_form(line):
+            findings.append(
+                Finding(
+                    RULE_ID,
+                    path,
+                    index,
+                    FUNCTION_FORM_MESSAGE,
+                    "function_form",
                 ),
             )
 
