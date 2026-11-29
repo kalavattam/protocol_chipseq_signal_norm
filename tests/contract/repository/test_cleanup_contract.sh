@@ -24,6 +24,7 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 dir_fix="${ROOT_REPO}/tests/fixtures/clean_artifacts"
+dir_log="${TEST_DIR_LOG}/cleanup_contract"
 
 
 # Copy the recipe-built checkout to a destination and put the cleanup script in
@@ -36,7 +37,7 @@ function place_checkout() {
         "${dir_dst}"  # fixture-perturbation: the cleanup deletes from it
     cp \
         "${ROOT_REPO}/tests/support/clean_artifacts.sh" \
-        "${dir_dst}/tests/support"  # fixture-perturbation: the code under test
+        "${dir_dst}/tests/support"  # fixture-perturbation: it finds its root
 }
 
 
@@ -53,31 +54,36 @@ function make_checkout() {
 }
 
 
-function cleanup_command() {
+# Run a checkout's cleanup script with its output in a log, which each case
+# reads for the reason a refusal gives.
+function run_cleanup() {
     local root="${1}"
+    local log="${2}"
 
-    shift 1
+    shift 2
     "${TEST_BASH}" "${root}/tests/support/clean_artifacts.sh" "$@" \
-        > /dev/null 2>&1
+        > "${log}" 2>&1
 }
 
 
 # Track one more file in a fresh checkout, then preview the cleanup that
-# selects its root, which must refuse.
+# selects its root, which must refuse for the reason the case names.
 function check_refusal() {
     local path="${1}"
     local selector="${2}"
-    local msg_pass="${3}"
-    local msg_fail="${4}"
+    local patn="${3}"
+    local msg_pass="${4}"
+    local msg_fail="${5}"
+    local log="${dir_log}/refusal_${path##*/}.log"
     local dir_new=""
 
     dir_new="$(make_checkout)"
     git -C "${dir_new}" add -f "${path}"
 
-    if cleanup_command "${dir_new}" --dry_run "${selector}"; then
+    if run_cleanup "${dir_new}" "${log}" --dry_run "${selector}"; then
         record_fail "${msg_fail}"
     else
-        record_pass "${msg_pass}"
+        assert_pattern_found "${log}" "${patn}" "${msg_pass}"
     fi
 }
 
@@ -88,6 +94,8 @@ require_files_nonempty "${dir_fix}/repo/.gitignore" || {
     finish
     exit $?
 }
+
+mkdir -p "${dir_log}"
 
 # The selection, confirmation, and cleanup cases share one checkout, in order:
 # each relies on the cases before it having removed only what they report.
@@ -100,30 +108,52 @@ fil_chk="${dir_art}/checkpoint/retained.json"
 fil_trn="${dir_art}/transfer/retained.json"
 fil_lgc="${dir_art}/legacy_migration/retained.json"
 fil_mig="${dir_art}/remaining_standards_migration/retained.json"
+log_sel="${dir_log}/selector.log"
+log_unc="${dir_log}/unconfirmed.log"
+log_tru="${dir_log}/true_like.log"
+log_out="${dir_log}/outputs.log"
+log_fix="${dir_log}/fixtures.log"
+log_mis="${dir_log}/mismatch.log"
+msg_cfm="destructive cleanup requires exact CONFIRM_TEST_CLEANUP=1."
 
-if cleanup_command "${dir_cko}" --dry_run; then
+if run_cleanup "${dir_cko}" "${log_sel}" --dry_run; then
     record_fail "dry-run without an explicit selector succeeded"
 else
-    record_pass "dry-run requires an explicit selector"
+    assert_pattern_found \
+        "${log_sel}" \
+        "one of '--fixtures', '--outputs', or '--all' must be specified." \
+        "dry-run requires an explicit selector"
 fi
 
-if cleanup_command "${dir_cko}" --outputs; then
+if run_cleanup "${dir_cko}" "${log_unc}" --outputs; then
     record_fail "destructive cleanup without confirmation succeeded"
 elif [[ -f "${fil_log}" ]]; then
-    record_pass "missing confirmation preserves ignored output"
+    assert_pattern_found \
+        "${log_unc}" \
+        "${msg_cfm}" \
+        "missing confirmation preserves ignored output"
 else
     record_fail "missing confirmation removed ignored output"
 fi
 
-if CONFIRM_TEST_CLEANUP=true cleanup_command "${dir_cko}" --outputs; then
+if
+    CONFIRM_TEST_CLEANUP=true \
+        run_cleanup "${dir_cko}" "${log_tru}" --outputs
+then
     record_fail "true-like cleanup confirmation was accepted"
 elif [[ -f "${fil_log}" ]]; then
-    record_pass "true-like cleanup confirmation is rejected"
+    assert_pattern_found \
+        "${log_tru}" \
+        "${msg_cfm}" \
+        "true-like cleanup confirmation is rejected"
 else
     record_fail "invalid confirmation removed ignored output"
 fi
 
-if CONFIRM_TEST_CLEANUP=1 cleanup_command "${dir_cko}" --outputs; then
+if
+    CONFIRM_TEST_CLEANUP=1 \
+        run_cleanup "${dir_cko}" "${log_out}" --outputs
+then
     if [[
         ! -e "${fil_log}"
             && -e "${fil_gen}"
@@ -141,7 +171,10 @@ else
     record_fail "exactly confirmed output cleanup failed"
 fi
 
-if CONFIRM_TEST_CLEANUP=1 cleanup_command "${dir_cko}" --fixtures; then
+if
+    CONFIRM_TEST_CLEANUP=1 \
+        run_cleanup "${dir_cko}" "${log_fix}" --fixtures
+then
     if [[
         ! -e "${fil_gen}"
             && -e "${dir_aln}/README.md"
@@ -158,24 +191,28 @@ fi
 check_refusal \
     tests/fixtures/align_fastqs/unexpected.txt \
     --fixtures \
+    "unexpected tracked path: 'tests/fixtures/align_fastqs/unexpected.txt'." \
     "fixture cleanup refuses unexpected tracked paths" \
     "fixture cleanup accepted an unexpected tracked path"
 
 check_refusal \
     tests/fixtures/align_fastqs/stub_notes.txt \
     --fixtures \
+    "unexpected tracked path: 'tests/fixtures/align_fastqs/stub_notes.txt'." \
     "fixture cleanup refuses a stub name with another extension" \
     "fixture cleanup accepted a stub name with another extension"
 
 check_refusal \
     tests/fixtures/align_fastqs/stub_dir/x.sh \
     --fixtures \
+    "unexpected tracked path: 'tests/fixtures/align_fastqs/stub_dir/x.sh'." \
     "fixture cleanup refuses a tracked path below a root's top level" \
     "fixture cleanup accepted a tracked path below a root's top level"
 
 check_refusal \
     artifacts/tests/logs/tracked.txt \
     --outputs \
+    "refusing output cleanup; tracked paths found:" \
     "output cleanup refuses tracked output paths" \
     "output cleanup accepted a tracked output path"
 
@@ -185,10 +222,13 @@ dir_mis="$(mktemp -d "${TEST_DIR_TMP}/mismatch_root.XXXXXX")"
 git -C "${dir_mis}" init -q
 place_checkout "${dir_mis}/nested"
 
-if cleanup_command "${dir_mis}/nested" --dry_run --outputs; then
+if run_cleanup "${dir_mis}/nested" "${log_mis}" --dry_run --outputs; then
     record_fail "cleanup accepted a mismatched repository root"
 else
-    record_pass "cleanup rejects a mismatched repository root"
+    assert_pattern_found \
+        "${log_mis}" \
+        "does not match expected root '${dir_mis}/nested'." \
+        "cleanup rejects a mismatched repository root"
 fi
 
 finish
