@@ -30,6 +30,7 @@ from dev.audit.python_naming_vocabulary import (
     CONTEXTS,
     MATCH_KINDS,
     STATUSES,
+    VocabularyEntry,
     evidence_candidate_segments,
     load_vocabulary,
     ordinary_short_words,
@@ -56,6 +57,38 @@ from dev.tools.python_help_format import format_source
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures" / "python_source_policy"
+EVIDENCE_STATUSES = frozenset(
+    {
+        "allowed_domain_term",
+        "prohibited_internal_shorthand",
+        "review_candidate",
+    },
+)
+ENTRY_KEYS = frozenset(
+    {"spelling", "status", "match_kind", "contexts", "evidence_candidate"},
+)
+
+
+def is_evidence_candidate(entry: VocabularyEntry) -> bool:
+    """
+    Return whether a vocabulary entry should be an evidence candidate.
+    """
+
+    return (
+        entry.match_kind == "casefold_segment"
+        and entry.status in EVIDENCE_STATUSES
+    )
+
+
+def expected_entry_keys(raw_entry: dict[str, object]) -> set[str]:
+    """
+    Return the keys one raw vocabulary entry must hold.
+    """
+
+    if raw_entry["status"] == "prohibited_internal_shorthand":
+        return {*ENTRY_KEYS, "replacement"}
+
+    return set(ENTRY_KEYS)
 
 
 def test_governed_naming_vocabulary_preserves_policy_projections() -> None:
@@ -81,6 +114,7 @@ def test_governed_naming_vocabulary_preserves_policy_projections() -> None:
 
     def projection_hash(values: frozenset[str]) -> str:
         payload = "".join(f"{value}\n" for value in sorted(values))
+
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     assert raw_vocabulary["schema_version"] == 2
@@ -88,40 +122,20 @@ def test_governed_naming_vocabulary_preserves_policy_projections() -> None:
     assert {entry.status for entry in entries} == set(STATUSES)
     assert {entry.match_kind for entry in entries} == set(MATCH_KINDS)
     assert {context for entry in entries for context in entry.contexts} == set(
-        CONTEXTS
+        CONTEXTS,
     )
     assert all(entry.contexts for entry in entries)
     assert all(
-        entry.evidence_candidate
-        == (
-            entry.match_kind == "casefold_segment"
-            and entry.status
-            in {
-                "allowed_domain_term",
-                "prohibited_internal_shorthand",
-                "review_candidate",
-            }
-        )
+        entry.evidence_candidate == is_evidence_candidate(entry)
         for entry in entries
     )
     assert all(
-        set(raw_entry)
-        == {
-            "spelling",
-            "status",
-            "match_kind",
-            "contexts",
-            "evidence_candidate",
-        }
-        | (
-            {"replacement"}
-            if raw_entry["status"] == "prohibited_internal_shorthand"
-            else set()
-        )
+        set(raw_entry) == expected_entry_keys(raw_entry)
         for raw_entry in raw_vocabulary["entry"]
     )
 
     ordinary = ordinary_short_words()
+
     evidence = evidence_candidate_segments()
     prohibited_projection = prohibited_internal_segments()
 
@@ -172,6 +186,7 @@ def test_comment_registry_preserves_shared_delegation() -> None:
     assert "SOURCE.COMMENT.ATTACHMENT" not in entries
 
     python_entry = entries["PY.COMMENT.FORM"]
+
     assert python_entry["command"] == [
         "conda",
         "run",
