@@ -1,7 +1,7 @@
 
 ChIP-seq Protocol Workflow
 ==========================
-**Supporting code and documentation for the [manuscript](https://www.researchgate.net/publication/390849439_ChIP-seq_Data_Processing_and_Relative_and_Quantitative_Signal_Normalization_for_Saccharomyces_cerevisiae) "ChIP-seq Data Processing and Relative and Quantitative Signal Normalization for *Saccharomyces cerevisiae*," published 2025-05-05 in [*Bio-protocol* (volume 15, issue 9)](https://bio-protocol.org/en/archive?vol=15&issid=1370).**
+**Supporting code and documentation for the [manuscript](https://www.researchgate.net/publication/390849439_ChIP-seq_Data_Processing_and_Relative_and_Quantitative_Signal_Normalization_for_Saccharomyces_cerevisiae) “ChIP-seq Data Processing and Relative and Quantitative Signal Normalization for *Saccharomyces cerevisiae*,” published 2025-05-05 in [*Bio-protocol* (volume 15, issue 9)](https://bio-protocol.org/en/archive?vol=15&issid=1370).**
 
 **Author:** *Kris Alavattam*
 
@@ -359,7 +359,7 @@ Ensure the `env_protocol` environment is active when running Atria.
 <summary><i>Text: Install and configure Integrative Genomics Viewer (IGV).</i></summary>
 <br />
 
-Integrative Genomics Viewer (IGV) is a graphical tool for the interactive exploration of ChIP-seq and other genomic data (Robinson et al., 2011, 2017, 2023; Thorvaldsdóttir et al., 2013). To install IGV, visit the [IGV download page](https://igv.org/doc/desktop/#DownloadPage/), select the appropriate bundle for the OS (e.g., "With Java Included"), unzip the file, and move the application to a preferred directory.
+Integrative Genomics Viewer (IGV) is a graphical tool for the interactive exploration of ChIP-seq and other genomic data (Robinson et al., 2011, 2017, 2023; Thorvaldsdóttir et al., 2013). To install IGV, visit the [IGV download page](https://igv.org/doc/desktop/#DownloadPage/), select the appropriate bundle for the OS (e.g., “With Java Included”), unzip the file, and move the application to a preferred directory.
 </details>
 <br />
 
@@ -376,8 +376,8 @@ Integrative Genomics Viewer (IGV) is a graphical tool for the interactive explor
 For detailed instructions and an example implementation of preparing and concatenating FASTA and GFF3 files for both the model and spike-in organisms, refer to the supplementary notebook [`download_process_fasta_gff3.md`](./download_process_fasta_gff3.md), which provides an annotated, step-by-step implementation of the following:
 1. Download FASTA and GFF3 files from the [Saccharomyces Genome Database](http://sgd-archive.yeastgenome.org/sequence/S288C_reference/genome_releases) (*S. cerevisiae*) and [Pombase](https://www.pombase.org/data/releases/) (*S. pombe*).
 2. Process the files by standardizing chromosome names and removing incompatible formatting.
-   + Chromosome names in *S. cerevisiae* and *S. pombe* FASTA files are standardized and simplified, with *S. pombe* chromosome names prefixed with "SP_" to enable the downstream separation of *S. pombe* alignments from *S. cerevisiae* alignments.
-   + Chromosome names in GFF3 files are standardized in the same way. In the *S. cerevisiae* GFF3 file, gene and autonomously replicating sequence (ARS) `Name` fields are reassigned from their systematic names (e.g., "YEL021W") to their standard, more interpretable names (e.g., "URA3"). Additionally, URL-encoded characters and HTML entities are converted to readable equivalents. These steps are unnecessary for the *S. pombe* file, as its `Name` field uses standard names, and the file contains no special characters.
+   + Chromosome names in *S. cerevisiae* and *S. pombe* FASTA files are standardized and simplified, with *S. pombe* chromosome names prefixed with “SP_” to enable the downstream separation of *S. pombe* alignments from *S. cerevisiae* alignments.
+   + Chromosome names in GFF3 files are standardized in the same way. In the *S. cerevisiae* GFF3 file, gene and autonomously replicating sequence (ARS) `Name` fields are reassigned from their systematic names (e.g., “YEL021W”) to their standard, more interpretable names (e.g., “URA3”). Additionally, URL-encoded characters and HTML entities are converted to readable equivalents. These steps are unnecessary for the *S. pombe* file, as its `Name` field uses standard names, and the file contains no special characters.
 3. Concatenate the processed files for alignment and visualization.
 </details>
 <br />
@@ -2440,12 +2440,12 @@ This section describes the steps to compute ChIP-seq signal normalized using the
     assay_genotype_state_treatment_factor_strain/replicate.
     ```
 - Required name components:
-  + *assay:* Must be 'IP' or 'in', and must be followed by an underscore.
+  + *assay:* Must be ‘IP’ or ‘in’, and must be followed by an underscore.
   + *factor:* A required component preceded by an underscore.
   + *strain/replicate:* A required component preceded by an underscore; it marks the end of the pattern.
 - Optional name components:
   + *genotype:* If present, must be preceded by an underscore.
-  + *state:* An optional component with preferred values (e.g., 'G1', 'G2M', 'log', or 'Q') but can also be flexible; if present, it must be preceded by an underscore.
+  + *state:* An optional component with preferred values (e.g., ‘G1’, ‘G2M’, ‘log’, or ‘Q’) but can also be flexible; if present, it must be preceded by an underscore.
   + *treatment:* If present, must be preceded by an underscore.
 - Failure to adhere to this naming convention may cause the script to fail.
 </details>

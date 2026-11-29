@@ -23,7 +23,7 @@ Readable provenance:
 
 Generated documents, filed under the verdict the checker must return:
 - `accepted/canonical.json`: the canonical rendering itself, exercising both treatments the budget selects
-- `rejected/inline_overflow.json`: one array packed onto its key's line, past the budget
+- `rejected/inline_overflow.json`: one array packed onto its key’s line, past the budget
 - `rejected/expanded_fits.json`: one structure broken across lines that fits the budget inline
 - `rejected/hybrid_delimiter.json`: one object opened inline and then continued vertically
 - `rejected/wrong_indent.json`: one expanded structure indented by three spaces instead of two

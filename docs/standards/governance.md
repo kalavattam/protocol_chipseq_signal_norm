@@ -17,7 +17,7 @@ The keywords **must**, **must not**, **should**, **should not**, and **may** exp
 - **Checker:** automation that decides conformance for a stated deterministic scope without human judgment.
 - **Evidence producer:** automation that collects bounded facts or review candidates without making the final semantic decision.
 - **Semantic remainder:** the part of a rule whose final application still requires contextual human judgment after automation has run.
-- **Repository contract:** an executable assertion that verifies a rule's checker or review procedure is connected to the repository's required workflow with the registered configuration.
+- **Repository contract:** an executable assertion that verifies a rule’s checker or review procedure is connected to the repository’s required workflow with the registered configuration.
 - **Standards owner:** the person or review group authorized to approve a maintained standard and its changes. A standard or maintained ownership record may name a more specific owner; otherwise the repository maintainer identified in the top-level `README.md` is the standards owner.
 - **Exception owner:** the person or review group accountable for the rationale, narrow scope, and timely review of an approved exception. The applicable standards owner approves the exception.
 - **Suppression:** the narrow technical mechanism that prevents or changes a finding for an approved exception; a suppression is not itself approval.
@@ -26,7 +26,7 @@ The keywords **must**, **must not**, **should**, **should not**, and **may** exp
 
 **Semantic remainder:** Determine whether wording creates a requirement, recommendation, permission, ownership assignment, coverage claim, or exception obligation in context.
 
-**Exceptions:** None alter the meanings defined here; deviations from a governed rule use that rule's approved exception mechanism.
+**Exceptions:** None alter the meanings defined here; deviations from a governed rule use that rule’s approved exception mechanism.
 
 <br />
 
@@ -71,9 +71,9 @@ A rule may combine deterministic coverage with a semantic remainder. The owner m
 
 Repeated semantic findings must be considered for deterministic codification when a stable boundary and representative conformance evidence can be written.
 
-**Automation:** `dev/audit/standards_registry.py` compares each executable registry entry's `owner_classification` with its canonical owner field and requires an explicit review procedure for unregistered semantic-only owners. Coverage is `subset` because classification choice remains semantic.
+**Automation:** `dev/audit/standards_registry.py` compares each executable registry entry’s `owner_classification` with its canonical owner field and requires an explicit review procedure for unregistered semantic-only owners. Coverage is `subset` because classification choice remains semantic.
 
-**Semantic remainder:** Choose the classification that matches the rule's final decision boundary and decide when a deterministic subset needs independent registration or a separate rule ID.
+**Semantic remainder:** Choose the classification that matches the rule’s final decision boundary and decide when a deterministic subset needs independent registration or a separate rule ID.
 
 **Exceptions:** A rule may not omit or hold multiple classifications. A temporary owner/registry mismatch requires an approved staged migration with an objective completion condition.
 
@@ -84,16 +84,16 @@ Repeated semantic findings must be considered for deterministic codification whe
 
 **Scope:** Conflicts among task authorization, applicable `AGENTS.md` instructions, normative owners, derived artifacts, and implementation behavior.
 
-Task authorization and normative truth are separate. The current user request defines the requested outcome, permitted scope, and stopping boundaries. It may authorize a standards change, but it does not by itself amend a repository standard. All applicable `AGENTS.md` files provide repository-operation constraints and route work to normative owners. A more specific file refines broader instructions for its scope without discarding non-conflicting ancestor instructions; it changes a normative rule only when it is that rule's declared owner or has explicit delegated authority. An unresolved operational conflict requires clarification before affected work continues.
+Task authorization and normative truth are separate. The current user request defines the requested outcome, permitted scope, and stopping boundaries. It may authorize a standards change, but it does not by itself amend a repository standard. All applicable `AGENTS.md` files provide repository-operation constraints and route work to normative owners. A more specific file refines broader instructions for its scope without discarding non-conflicting ancestor instructions; it changes a normative rule only when it is that rule’s declared owner or has explicit delegated authority. An unresolved operational conflict requires clarification before affected work continues.
 
-When determining the repository's current standard, use this precedence:
+When determining the repository’s current standard, use this precedence:
 1. The normative owner defines the rule and its scope.
 2. Registry data, checkers, evidence producers, fixtures, tests, manifests, suppressions, and repository contracts are derived artifacts that must agree with the owner.
 3. Implementation is evidence of current behavior; it cannot silently create, broaden, or narrow a standard.
 
 A conflict between a derived artifact or implementation and its owner is a defect in the lower-precedence layer. Derived artifacts cannot resolve conflicts among themselves by majority, age, or convention; reconcile them to the owner.
 
-A checker must not enforce outside the rule's normative text or scope. It may cover less than the full rule only when the execution registry identifies partial coverage and the owner states the remaining advisory or semantic review obligation.
+A checker must not enforce outside the rule’s normative text or scope. It may cover less than the full rule only when the execution registry identifies partial coverage and the owner states the remaining advisory or semantic review obligation.
 
 **Automation:** No checker can determine full authority or resolve semantic conflicts. Registry and scope audits may collect evidence about owner references and checker reach without replacing review.
 
@@ -162,7 +162,7 @@ The standards registry preserves one authoritative owner per diagnostic ID. Appl
 
 **Automation:** `dev/audit/standards_registry.py` and `tests/unit/dev_audit/test_standards_registry.py` validate the complete static owner inventory and unique owner mapping against executable registry entries. `dev/audit/semantic_movement.py` validates movement-record completeness, and `dev/audit/help_contracts.py` validates configured permitted-emitter assignments. Seeded cross-checker tests prove runtime non-overlap. Coverage remains `subset` because automation cannot decide semantic sufficiency or authorize consequential changes.
 
-**Semantic remainder:** Determine whether coverage matches the owner's real scope, whether upstream evidence is sufficient, and whether advisory or semantic review evidence supports a recorded disposition.
+**Semantic remainder:** Determine whether coverage matches the owner’s real scope, whether upstream evidence is sufficient, and whether advisory or semantic review evidence supports a recorded disposition.
 
 **Exceptions:** The direct-tool baseline and approved partial-coverage cases described above are bounded alternatives, not exemptions from traceability. Any staged gap must identify its remaining obligation and completion condition.
 
@@ -173,7 +173,7 @@ The standards registry preserves one authoritative owner per diagnostic ID. Appl
 
 **Scope:** Applicability exclusions, approved deviations, exception records, suppressions, owners, approvals, expiry conditions, and review triggers.
 
-An applicability exclusion is part of a rule's normal scope and belongs in the normative owner. An exception is an approved deviation inside that normal scope. Generated, vendored, or role-specific files should normally be modeled as applicability exclusions rather than accumulated exceptions.
+An applicability exclusion is part of a rule’s normal scope and belongs in the normative owner. An exception is an approved deviation inside that normal scope. Generated, vendored, or role-specific files should normally be modeled as applicability exclusions rather than accumulated exceptions.
 
 Every exception committed to the repository must be registered in the execution registry or another maintained exception record named by the owner. Each record must include:
 - rule ID;

@@ -880,7 +880,8 @@ def _quote_findings(lines: list[str]) -> list[Finding]:
     fence inside a blockquote or a list item is found like any other. Fenced
     lines and reference-link definitions are skipped, and code spans, HTML
     tags, autolinks, link and image targets with their titles, and escaped
-    quotes are blanked before the line is searched.
+    quotes are blanked before the line is searched. A table whose header names
+    a 'Canonical description' column holds help text and is skipped.
 
     Parameters
     ----------
@@ -890,15 +891,26 @@ def _quote_findings(lines: list[str]) -> list[Finding]:
     Returns
     -------
     findings : list[Finding]
-        Advisory 'MD.PROSE.QUOTES' findings, one per line.
+        Deterministic 'MD.PROSE.QUOTES' findings, one per line.
     """
 
     findings: list[Finding] = []
     fence: tuple[str, int] | None = None
+    help_table = False
 
     for index, line in enumerate(lines):
         body = BLOCKQUOTE_PREFIX.sub("", line)
         opener = FENCE.match(body.lstrip(" "))
+        cells = split_pipe_row(body)
+
+        # A table with a 'Canonical description' column holds help text,
+        # which keeps help's straight quotes.
+        help_table = cells is not None and (
+            help_table or "Canonical description" in cells
+        )
+
+        if help_table:
+            continue
 
         if fence is not None:
             closes = (
@@ -936,7 +948,6 @@ def _quote_findings(lines: list[str]) -> list[Finding]:
                     "MD.PROSE.QUOTES",
                     index + 1,
                     "prose holds a straight quote; write curly quotes",
-                    "advisory",
                 ),
             )
 

@@ -13,7 +13,7 @@ Generated fixture outputs are ignored by Git. `tests/run_tests.sh` regenerates t
 
 `accepted/` holds the surfaces the contracts must read without complaint. `cases.json` sits at the fixture root rather than under a verdict directory because it is the record of every verdict at once — accepted, rejected, boundary, and nonapplicable — rather than an input carrying one of them.
 
-Because the outputs are ignored, they are invisible to the checkers' own discovery, so a fixture help surface cannot be mistaken for a maintained tool's help surface.
+Because the outputs are ignored, they are invisible to the checkers’ own discovery, so a fixture help surface cannot be mistaken for a maintained tool’s help surface.
 
 <br />
 

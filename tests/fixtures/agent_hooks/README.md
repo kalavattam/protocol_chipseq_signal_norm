@@ -24,13 +24,13 @@ Generated transcripts:
 - `transcript/unread.jsonl`: the Read tool opened another file only
 
 Generated configuration:
-- `config/local.toml`: the read gate's configuration, guarding the checkout the recipe runs in, by its main directory's name, and requiring `config/standards.md`; and the commit gate's, guarding checkouts named by the glob `guarded*`, the name the tests give the trees in `repo/`
+- `config/local.toml`: the read gate’s configuration, guarding the checkout the recipe runs in, by its main directory’s name, and requiring `config/standards.md`; and the commit gate’s, guarding checkouts named by the glob `guarded*`, the name the tests give the trees in `repo/`
 - `config/standards.md`: the required-reading file
 
 Generated trees:
 - `repo/blocking/tool.sh`: a Shell file that breaks the blocking herestring facet on line 3
 - `repo/advisory/tool.sh`: a Shell file with only an advisory finding, two-space indentation on line 4
-- `repo/hand_check/`: a tree that adopts the hand-check gate, with one Shell rule checked by hand, a passing row for `checked.sh`'s blob, and no row for `unchecked.sh`
+- `repo/hand_check/`: a tree that adopts the hand-check gate, with one Shell rule checked by hand, a passing row for `checked.sh`’s blob, and no row for `unchecked.sh`
 
 <br />
 
@@ -41,8 +41,8 @@ The read gate allows an edit after `read.jsonl` and denies it after `unread.json
 
 ## Current and deferred test coverage
 Current coverage in `tests/unit/dev_audit/test_agent_hooks.py`:
-- each decision above, with Git's staged listing and blob lookup replaced by test doubles for the plain trees; and
-- the command parser's handling of `cd`, `git -C`, and `-m`.
+- each decision above, with Git’s staged listing and blob lookup replaced by test doubles for the plain trees; and
+- the command parser’s handling of `cd`, `git -C`, and `-m`.
 
 Deferred:
 - an end-to-end run through Claude Code, which registration in `~/.claude/settings.json` makes possible.

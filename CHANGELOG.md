@@ -91,7 +91,7 @@
 <br />
 
 ### Python signal and ratio updates
-- Corrected PE/SE fragment interval construction in `compute_signal.py`, including strand-aware SE 5' extension, TLEN handling, contig-bound clamping, and half-open interval invariants.
+- Corrected PE/SE fragment interval construction in `compute_signal.py`, including strand-aware SE 5′ extension, TLEN handling, contig-bound clamping, and half-open interval invariants.
 - Hardened `compute_signal_ratio.py` with bin-size parity checks, optional denominator clamping via `--dep_min`, clearer division-by-zero handling, optional `--log2` behavior, optional cleaned track output, and improved argument validation.
 
 <br />

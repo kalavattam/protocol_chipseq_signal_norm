@@ -1,6 +1,6 @@
 
 # R source-form test fixtures
-These fixtures are synthetic micro-fixtures for fast, deterministic tests of `dev/audit/r_source_form.py`, which checks the deterministic portions of [`R.NAMING.IDENTIFIERS`](../../../docs/standards/r.md), [`R.COMMENT.DOCUMENTATION`](../../../docs/standards/r.md), and [`R.SOURCE.LAYOUT`](../../../docs/standards/r.md). The repository has no maintained R source yet, so these fixtures are the checker's only evidence.
+These fixtures are synthetic micro-fixtures for fast, deterministic tests of `dev/audit/r_source_form.py`, which checks the deterministic portions of [`R.NAMING.IDENTIFIERS`](../../../docs/standards/r.md), [`R.COMMENT.DOCUMENTATION`](../../../docs/standards/r.md), and [`R.SOURCE.LAYOUT`](../../../docs/standards/r.md). The repository has no maintained R source yet, so these fixtures are the checker’s only evidence.
 
 They are intentionally small and hand-checkable. Running `make.sh` regenerates the fixture set deterministically.
 
@@ -20,7 +20,7 @@ Readable provenance:
 - `make.sh`
 
 Generated files the checker must accept:
-- `accepted/canonical.R`: `snake_case` names, a constant, a class generator, a dotted S3 method that is only an advisory candidate, comment markers including roxygen2's, four-space indentation, a spaced control-flow block, and a multiline call in canonical form
+- `accepted/canonical.R`: `snake_case` names, a constant, a class generator, a dotted S3 method that is only an advisory candidate, comment markers including roxygen2’s, four-space indentation, a spaced control-flow block, and a multiline call in canonical form
 
 Generated files the checker must reject:
 - `rejected/naming.R`: `lowerCamelCase` names on lines 1 and 2, a dotted name on line 4, and an `UpperCamelCase` name that is no class generator on line 5
@@ -42,4 +42,4 @@ Current coverage in `tests/unit/dev_audit/test_r_source_form.py`:
 - each rejected file reports its facets on the named lines.
 
 Deferred:
-- maintained R source, which none of the repository's roots holds yet.
+- maintained R source, which none of the repository’s roots holds yet.

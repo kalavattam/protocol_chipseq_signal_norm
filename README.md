@@ -81,7 +81,7 @@ bash install/scripts/install_atria.sh
 <summary><i>(Click to view <code>install_atria.sh</code> details.)</i></summary>
 <br />
 
-> By default, `install_atria.sh` installs Julia 1.8.5 and Atria at the pinned tag `v4.1.5` into an installation directory given by `--dir_install` (by default, `${HOME}`). Before installing, it verifies the Julia archive checksums and checks the active project environment for Atria's runtime dependencies (`pigz`, `pbzip2`, and `Rscript`).
+> By default, `install_atria.sh` installs Julia 1.8.5 and Atria at the pinned tag `v4.1.5` into an installation directory given by `--dir_install` (by default, `${HOME}`). Before installing, it verifies the Julia archive checksums and checks the active project environment for Atria’s runtime dependencies (`pigz`, `pbzip2`, and `Rscript`).
 >
 > If either requested target path already exists, `--if_exists` decides what happens next:
 > - `fail` (default): stop without installing anything when either requested target path already exists. (Both target paths are checked before either is touched, so a collision in one leaves the other unchanged.)
@@ -114,7 +114,7 @@ bash install/scripts/install_atria.sh
 </details>
 <br />
 
-Quality-control tools live in their own environment, `env_qc`, kept apart from `env_protocol` so that they can be updated without touching the workflow's pins. After creating it, build `preseq` into it:
+Quality-control tools live in their own environment, `env_qc`, kept apart from `env_protocol` so that they can be updated without touching the workflow’s pins. After creating it, build `preseq` into it:
 ```bash
 bash install/scripts/install_envs.sh --env_nam env_qc --yes
 bash install/scripts/install_preseq.sh
@@ -124,7 +124,7 @@ bash install/scripts/install_preseq.sh
 <summary><i>(Click to view <code>install_preseq.sh</code> details.)</i></summary>
 <br />
 
-> `env_qc` declares sequali, MultiQC, FastQC, kraken2, sdust, and longdust. `preseq` is not among them: no Bioconda build of it currently coexists with these packages on Linux. `install_preseq.sh` builds `preseq` 3.2.0 from its release tarball, after verifying the tarball's SHA-256, against the compiler, `make`, and `htslib` that `env_qc` declares, and installs it into that environment. It adds `#include <cstdint>` to one header, without which `preseq` 3.2.0 does not compile with GCC 13 or later.
+> `env_qc` declares sequali, MultiQC, FastQC, kraken2, sdust, and longdust. `preseq` is not among them: no Bioconda build of it currently coexists with these packages on Linux. `install_preseq.sh` builds `preseq` 3.2.0 from its release tarball, after verifying the tarball’s SHA-256, against the compiler, `make`, and `htslib` that `env_qc` declares, and installs it into that environment. It adds `#include <cstdint>` to one header, without which `preseq` 3.2.0 does not compile with GCC 13 or later.
 >
 > If `preseq` is already installed, `--if_exists` decides what happens next: `fail` (default) stops without changing anything, `reuse` keeps an installation that reports version 3.2.0, and `update` rebuilds it. Where the network is restricted, pass a local copy of the tarball with `--fil_tar`.
 >
@@ -242,7 +242,7 @@ If you encounter an issue (bugs, broken code, broken links, unexpected behavior,
 <br />
 
 > **Before filing**
-> - Make sure you've pulled the latest code: `git pull`.
+> - Make sure you’ve pulled the latest code: `git pull`.
 > - Try again in dry-run mode and/or with `--verbose`.
 > - Check [`notebooks/workflows/workflow.md`](./notebooks/workflows/workflow.md) and [existing issues](https://github.com/kalavattam/protocol_chipseq_signal_norm/issues) for known problems.
 >

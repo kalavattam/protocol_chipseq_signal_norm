@@ -897,12 +897,12 @@ def test_prose_quotes_accept_curly_prose_and_straight_syntax() -> None:
 
 def test_prose_quotes_reject_straight_quotes_in_prose() -> None:
     """
-    A straight quote in a heading, item, cell, or blockquote is advisory.
+    A straight quote in a heading, item, cell, or blockquote blocks.
     """
 
     assert quote_findings("rejected/quotes.md") == dict.fromkeys(
         [2, 3, 5, 9, 11],
-        "advisory",
+        "deterministic",
     )
 
 

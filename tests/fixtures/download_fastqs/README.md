@@ -25,7 +25,7 @@ Compressed FASTQ that the tests serve as downloads:
 - `fastq/pe/tiny_download_pe_R1.fastq.gz`
 - `fastq/pe/tiny_download_pe_R2.fastq.gz`
 - `fastq/se/tiny_download_se_truncated.fastq.gz` (the single-end file without its 8-byte gzip trailer)
-- `fastq/names/*.fastq.gz` (read-name sources; see "Read-name restoration")
+- `fastq/names/*.fastq.gz` (read-name sources; see “Read-name restoration”)
 
 Expected restored FASTQ:
 - `expected/names_pe.fastq` (both mates of the restored pair)
@@ -113,7 +113,7 @@ When the same accession/URL pair appears more than once with different custom na
 <br />
 
 ## Download verification
-`make.sh` computes each source file's MD5 and size when it generates the fixtures and writes them into the verification templates, which add the optional `fastq_md5` and `fastq_bytes` columns:
+`make.sh` computes each source file’s MD5 and size when it generates the fixtures and writes them into the verification templates, which add the optional `fastq_md5` and `fastq_bytes` columns:
 
 | Template                   | Content                                  | Expected behavior                                        |
 | :---                       | :---                                     | :---                                                     |
@@ -135,7 +135,7 @@ When the same accession/URL pair appears more than once with different custom na
 ## Read-name restoration
 The `tiny_download_*` sources have names that are not `<run>.<n>`, so their names need nothing: they stay as downloaded, with one note.
 
-The `fastq/names/` files have two 8-base records each in ENA's form, `@<run>.<n> <Illumina name>/<mate>`, with the Illumina names `VH00699:369:AACWKJJM5:1:1101:30009:1000` and `VH00699:369:AACWKJJM5:1:1101:30236:1000`. Each bad variant breaks exactly one check:
+The `fastq/names/` files have two 8-base records each in ENA’s form, `@<run>.<n> <Illumina name>/<mate>`, with the Illumina names `VH00699:369:AACWKJJM5:1:1101:30009:1000` and `VH00699:369:AACWKJJM5:1:1101:30236:1000`. Each bad variant breaks exactly one check:
 
 | Template                   | Sources                                                         | Expected behavior                                                                       |
 | :---                       | :---                                                            | :---                                                                                    |

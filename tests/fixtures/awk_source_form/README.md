@@ -13,7 +13,7 @@ Generated fixture outputs are ignored by Git. `tests/run_tests.sh` regenerates t
 
 Each directory names the verdict the checker must return for the file inside it. The recipe writes and does nothing else; which lines the checker must report is asserted in `tests/unit/dev_audit/test_awk_source_form.py`.
 
-Because the outputs are ignored, they are invisible to the checker's own discovery, which asks Git for maintained paths, so a rejected file never reaches a repository-wide run.
+Because the outputs are ignored, they are invisible to the checker’s own discovery, which asks Git for maintained paths, so a rejected file never reaches a repository-wide run.
 
 <br />
 

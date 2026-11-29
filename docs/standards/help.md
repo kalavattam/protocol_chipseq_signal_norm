@@ -89,7 +89,7 @@ Write help prose as complete sentences. Begin each prose paragraph with sentence
 
 This rule governs descriptions rather than usage synopses, metavariables, choice displays, tables, code blocks, machine-readable fragments, or exact external text. Language owners govern source quoting and wrapping while this shared owner governs the rendered prose contract.
 
-A table here is a GFM pipe table under [`MD.TABLE.CANONICAL`](markdown.md), whose scope already includes rendered help; the exemption covers a contiguous run of that table's rows, uninterrupted by a blank line or by non-row text, and nothing outside the run. A row is exempt from sentence shape because it is structure rather than a sentence. It is not exempt from width: each rendered row occupies at most 79 columns including the help surface's own indentation, so a terminal does not wrap it. Narrow or rewrite a row that cannot meet that budget rather than exempting it.
+A table here is a GFM pipe table under [`MD.TABLE.CANONICAL`](markdown.md), whose scope already includes rendered help; the exemption covers a contiguous run of that table’s rows, uninterrupted by a blank line or by non-row text, and nothing outside the run. A row is exempt from sentence shape because it is structure rather than a sentence. It is not exempt from width: each rendered row occupies at most 79 columns including the help surface’s own indentation, so a terminal does not wrap it. Narrow or rewrite a row that cannot meet that budget rather than exempting it.
 
 A paragraph ending in a colon that introduces the structure in the next paragraph is a lead-in rather than an incomplete sentence, and its colon satisfies the terminal-punctuation requirement. [`MD.COLON.STRUCTURE`](markdown.md) already owns this relationship for colon-introducing prose and its table. The allowance holds only when a table block or other structured paragraph immediately follows; a colon standing before ordinary prose, or ending the final paragraph, remains a finding.
 
@@ -127,7 +127,7 @@ Installed help remains independently useful and contains every fact required to 
 
 Write script help for people running the command and local function help for maintainers when a helper parses arguments, reads or creates globals, mutates state, emits structured output, or has non-obvious status. One centralized help function owns full help for each maintained top-level Shell command; wrappers call it instead of embedding competing copies. `repository_layout.md` owns placement.
 
-For a command with `--details`, that surface owns the required full document and concise `--help` may omit `Examples` only when it advertises `--details` accurately. Without `--details`, default `--help` owns the full document. `--all_help` may combine concise and full output but does not replace an otherwise valid full owner. A compatibility wrapper may delegate full-help ownership to one canonical wrapper only when argument forwarding and the rendered owner and interface are unambiguous. Do not add `--details` merely to relocate required content. A recognized function-help heredoc is that function's full document.
+For a command with `--details`, that surface owns the required full document and concise `--help` may omit `Examples` only when it advertises `--details` accurately. Without `--details`, default `--help` owns the full document. `--all_help` may combine concise and full output but does not replace an otherwise valid full owner. A compatibility wrapper may delegate full-help ownership to one canonical wrapper only when argument forwarding and the rendered owner and interface are unambiguous. Do not add `--details` merely to relocate required content. A recognized function-help heredoc is that function’s full document.
 
 **Automation:** Documentation-coverage tools inventory recognized owners and candidates but cannot decide usefulness.
 
@@ -176,7 +176,7 @@ Delimit the complete lexical object with straight single quotes. Do not split on
 
 **Scope:** Examples in maintained command, helper, and callable documentation when applicable.
 
-This owner alone decides whether examples apply and whether zero, one, or two are required. Every maintained nontrivial top-level command's full help normally provides at least two materially distinct examples. Callable examples apply when caller obligations are not self-evident. Exactly one example is permitted when exactly one meaningful invocation exists. Omission is permitted only for a genuinely trivial, context-obvious callable. Number examples consecutively, describe their purpose, and use a complete invocation owned by the documented interface.
+This owner alone decides whether examples apply and whether zero, one, or two are required. Every maintained nontrivial top-level command’s full help normally provides at least two materially distinct examples. Callable examples apply when caller obligations are not self-evident. Exactly one example is permitted when exactly one meaningful invocation exists. Omission is permitted only for a genuinely trivial, context-obvious callable. Number examples consecutively, describe their purpose, and use a complete invocation owned by the documented interface.
 
 Use this rendered form:
 ```text
@@ -196,7 +196,7 @@ A rendered CLI example uses the existing `'''bash` block because it shows invoca
 
 For an ordinary multiline CLI invocation, every continuation line begins four spaces beyond the first command line, tabs are forbidden, nonfinal lines render exactly one terminal backslash with no trailing whitespace, and the final line has none. An unquoted help heredoc therefore needs two literal source backslashes for each one intended in rendered output; a quoted heredoc needs one. Control flow, arrays, nested heredocs, structured pipelines, and other syntax with independent indentation are classified as complex snippets rather than forced into this simple-command shape.
 
-A synopsis example uses placeholders rather than concrete values to show an interface's operand shape. It takes the multiline invocation form above; this rule adds only the order of its operands. Put required operands first, then the optional operands most closely related to them under the applicable bracketing rules, and last the generic `[options]` placeholder, which stands for the remaining options detailed elsewhere in the same documentation. A synopsis never places `[options]` before an operand it does not govern. This ordering is a distinct obligation from [`HELP.OPTION.ORDER`](#semantic-option-order-helpoptionorder), which governs rendered `Usage`, option or parameter sections, and reporting; a synopsis is a compressed operand shape, not a total option projection.
+A synopsis example uses placeholders rather than concrete values to show an interface’s operand shape. It takes the multiline invocation form above; this rule adds only the order of its operands. Put required operands first, then the optional operands most closely related to them under the applicable bracketing rules, and last the generic `[options]` placeholder, which stands for the remaining options detailed elsewhere in the same documentation. A synopsis never places `[options]` before an operand it does not govern. This ordering is a distinct obligation from [`HELP.OPTION.ORDER`](#semantic-option-order-helpoptionorder), which governs rendered `Usage`, option or parameter sections, and reporting; a synopsis is a compressed operand shape, not a total option projection.
 
 Examples are materially distinct when they vary a meaningful mode, input shape, execution path, or output. Preserve safe quoting and explicit continuation structure. Unsafe commands, indirect owners, duplicate signatures, hidden aliases, and undispositioned review candidates are incomplete evidence. Concise default help may omit examples only when its documented detailed owner provides them.
 
@@ -274,7 +274,7 @@ File-format displays distinguish public choices, accepted aliases, internal cano
 ## Parameter applicability (`HELP.PARAMETER.APPLICABILITY`)
 **Classification:** `advisory` with deterministic tested-path portions.
 
-**Scope:** Every maintained Shell driver, Python CLI, sourced Shell function, and public Python function whose options or parameters have no effect under some condition, such as a mode, method, output format, input type, or another option's value.
+**Scope:** Every maintained Shell driver, Python CLI, sourced Shell function, and public Python function whose options or parameters have no effect under some condition, such as a mode, method, output format, input type, or another option’s value.
 
 Applicability is decided by the call itself, not by which files exist at run time or what they contain. A parameter that matters only for some disk state, such as an overwrite flag when no output exists yet or a reuse choice when nothing is installed, or only for some detected file content, such as a single-end fallback when the layout is detected per file, is outside this rule. The call includes how its values relate: a parameter that another given value makes inert, such as a zero threshold below a minimum the denominator is clamped to, is within this rule. A parameter that is inert only for some input data, such as dropping non-finite values when the data happen to produce none, is outside it.
 
@@ -290,9 +290,9 @@ Language realizations:
 
 **Automation:** Focused interface tests prove each recognized refuse or warn path for the drivers and CLIs that realize this rule, with `subset` coverage. No checker inventories conditional parameters.
 
-**Semantic remainder:** Identify each parameter's conditions, decide whether a user would expect it to change the result, and choose refusal or warning.
+**Semantic remainder:** Identify each parameter’s conditions, decide whether a user would expect it to change the result, and choose refusal or warning.
 
-**Exceptions:** A parameter whose condition depends on per-entry input within one call, such as a single-end suffix in a call that mixes single-end and paired-end entries, is exempt while any entry can use it. An existing replacement that coerces an invalid value with a warning, such as `--typ_out`, remains a warning. A Python CLI's parser checks a declared `choices` list or value type before this rule runs, so it may still reject a malformed value for an ignored option.
+**Exceptions:** A parameter whose condition depends on per-entry input within one call, such as a single-end suffix in a call that mixes single-end and paired-end entries, is exempt while any entry can use it. An existing replacement that coerces an invalid value with a warning, such as `--typ_out`, remains a warning. A Python CLI’s parser checks a declared `choices` list or value type before this rule runs, so it may still reject a malformed value for an ignored option.
 
 <br />
 

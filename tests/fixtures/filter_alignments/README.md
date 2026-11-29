@@ -30,7 +30,7 @@ Generated fixture outputs are ignored by Git. When required inputs are missing, 
   + The BAM input that BAM-input tests read in place.
 - `cram/filter_sc_sp.cram` and `cram/filter_sc_sp.cram.crai`
   + `sam/filter_sc_sp.sam` converted by `samtools view -C` against `reference/filter_sc_sp.fa`, and its index.
-  + The CRAM input that CRAM-input tests read in place. Its index is written last and is the runner's sentinel.
+  + The CRAM input that CRAM-input tests read in place. Its index is written last and is the runner’s sentinel.
 - `cram/filter_sc_sp_parallel_1.cram` and `cram/filter_sc_sp_parallel_2.cram`, with their indexes
   + Copies of `cram/filter_sc_sp.cram` under two sample names, so that the GNU Parallel test runs two jobs.
 - `sam/prior_record.sam`, `bam/prior_record.bam` with its index, and `cram/prior_record.cram`

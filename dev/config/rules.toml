@@ -3394,14 +3394,14 @@ source_checker = "dev/audit/markdown_policy.py"
 execution_kind = "original"
 execution_role = "checker"
 coverage_relation = "subset"
-covered_scope = "Report a line holding a straight quote outside fenced code, fences inside blockquotes and list items included, inline code spans, HTML tags and autolinks, link and image destinations and titles, reference-link definitions, and backslash escapes."
+covered_scope = "Report a line holding a straight quote outside fenced code, fences inside blockquotes and list items included, inline code spans, HTML tags and autolinks, link and image destinations and titles, reference-link definitions, backslash escapes, and a table whose header names a Canonical description column (blocking through tests/contract/repository/test_markdown_policy.sh)."
 remaining_scope = "Which curly form each straight quote takes, intended prime marks, indented code blocks, and code spans that cross a line break remain review-owned."
 parity_test = "tests/unit/dev_audit/test_markdown_policy.py"
 scope = "repository"
 command = ["python", "-m", "dev.audit.markdown_policy", "--root", "."]
 applicable_paths = ["**/*.md"]
-default_severity = "advisory"
-blocking = false
+default_severity = "error"
+blocking = true
 semantic_review = true
 required_environment = "python>=3.11"
 required_commands = ["python"]

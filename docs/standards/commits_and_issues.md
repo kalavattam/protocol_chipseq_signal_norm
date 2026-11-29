@@ -5,7 +5,7 @@ This document owns how commit messages and issues are written. It states the rul
 <br />
 
 ### Enabling the commit-msg hook
-Git does not copy hooks into a clone. Enable the hook once per clone with a link, `.git/hooks/commit-msg` to `../../dev/hooks/commit-msg`, made from the root of the clone's main checkout. `git config core.hooksPath` is not used, because it would stop the Git LFS hooks in `.git/hooks` from running:
+Git does not copy hooks into a clone. Enable the hook once per clone with a link, `.git/hooks/commit-msg` to `../../dev/hooks/commit-msg`, made from the root of the clone’s main checkout. `git config core.hooksPath` is not used, because it would stop the Git LFS hooks in `.git/hooks` from running:
 ```bash
 ln -s ../../dev/hooks/commit-msg .git/hooks/commit-msg
 ```
@@ -21,7 +21,7 @@ Every worktree of the clone shares that hooks directory. The hook needs `mamba` 
 
 Subject: `type(scope): description`, at most 72 characters, which is where GitHub cuts a subject short. Use as many characters as clarity needs, up to that limit. `!` after the type or scope marks a breaking change. The description says what the commit does, in the imperative (`fix(trim): validate discovered SE output`), never a bare statement that could be read as the problem or the result. Ruled 2026-11-06.
 
-**Automation:** `dev/audit/commit_message.py` checks it, and two places run that check. The `commit-msg` hook, `dev/hooks/commit-msg`, hands each new message to it in `env_protocol` after removing Git's comment lines and rejects a commit that fails. `tests/contract/repository/test_commit_history.sh` runs it on every commit from the recorded start commit to `HEAD` and asserts the number read, so a message that bypassed the hook, with `--no-verify` or from a clone without the hook, still fails the suite. It checks the form and the 72-character limit. Registry coverage is `subset`.
+**Automation:** `dev/audit/commit_message.py` checks it, and two places run that check. The `commit-msg` hook, `dev/hooks/commit-msg`, hands each new message to it in `env_protocol` after removing Git’s comment lines and rejects a commit that fails. `tests/contract/repository/test_commit_history.sh` runs it on every commit from the recorded start commit to `HEAD` and asserts the number read, so a message that bypassed the hook, with `--no-verify` or from a clone without the hook, still fails the suite. It checks the form and the 72-character limit. Registry coverage is `subset`.
 
 **Semantic remainder:** Decide whether the description is imperative and says what the commit does rather than the problem or the result.
 
@@ -40,7 +40,7 @@ Length: at most 3 paragraphs and 150 words. A breaking change may add one paragr
 
 File-by-file lists, test logs, measurements beyond a one-sentence proof, and session narrative go in the issue, which the message cites with a trailer.
 
-**Automation:** `dev/audit/commit_message.py` checks it, and two places run that check. The `commit-msg` hook, `dev/hooks/commit-msg`, hands each new message to it in `env_protocol` after removing Git's comment lines and rejects a commit that fails. `tests/contract/repository/test_commit_history.sh` runs it on every commit from the recorded start commit to `HEAD` and asserts the number read, so a message that bypassed the hook, with `--no-verify` or from a clone without the hook, still fails the suite. It checks the empty lines, one line per paragraph, trailers together after one empty line, at most 3 paragraphs, or 4 when the subject carries `!`, and at most 150 words in the first 3. As Git does, it reads a final block of `Key: value` lines as trailers only when one key is a known trailer key, so a paragraph such as `Note: ...` is prose. Registry coverage is `subset`. A message given with `-m` keeps its `#` lines in the commit while the hook removes them, so the history contract, which reads commits as stored, is the backstop for that case.
+**Automation:** `dev/audit/commit_message.py` checks it, and two places run that check. The `commit-msg` hook, `dev/hooks/commit-msg`, hands each new message to it in `env_protocol` after removing Git’s comment lines and rejects a commit that fails. `tests/contract/repository/test_commit_history.sh` runs it on every commit from the recorded start commit to `HEAD` and asserts the number read, so a message that bypassed the hook, with `--no-verify` or from a clone without the hook, still fails the suite. It checks the empty lines, one line per paragraph, trailers together after one empty line, at most 3 paragraphs, or 4 when the subject carries `!`, and at most 150 words in the first 3. As Git does, it reads a final block of `Key: value` lines as trailers only when one key is a known trailer key, so a paragraph such as `Note: ...` is prose. Registry coverage is `subset`. A message given with `-m` keeps its `#` lines in the commit while the hook removes them, so the history contract, which reads commits as stored, is the backstop for that case.
 
 **Semantic remainder:** Decide whether the body says what changed and why, whether a paragraph belongs in the issue instead, and whether an added paragraph tells users what a breaking change requires of them.
 
@@ -57,9 +57,9 @@ Trailers, from a fixed set: `Refs: #N`, `Closes: #N`, and `Co-authored-by`. Agen
 
 A commit may credit a person as co-author, `Co-authored-by: Name <email>`. The agent form above is required only when a `Co-authored-by` line names a model or an agent email. Ruled 2026-11-29, not yet in #105.
 
-**Automation:** `dev/audit/commit_message.py` checks it, and two places run that check. The `commit-msg` hook, `dev/hooks/commit-msg`, hands each new message to it in `env_protocol` after removing Git's comment lines and rejects a commit that fails. `tests/contract/repository/test_commit_history.sh` runs it on every commit from the recorded start commit to `HEAD` and asserts the number read, so a message that bypassed the hook, with `--no-verify` or from a clone without the hook, still fails the suite. It checks every line of the final trailer block against the fixed set and the attribution form, accepting a person's `Co-authored-by: Name <email>` line that names no model or agent email. It reads "names a model" as naming one of Claude, Codex, ChatGPT, GPT, Copilot, Gemini, Opus, Sonnet, or Haiku, and an agent email as an `anthropic.com` or `openai.com` address. Registry coverage is `subset`: a person whose name holds one of those words is rejected, and that case needs an exception.
+**Automation:** `dev/audit/commit_message.py` checks it, and two places run that check. The `commit-msg` hook, `dev/hooks/commit-msg`, hands each new message to it in `env_protocol` after removing Git’s comment lines and rejects a commit that fails. `tests/contract/repository/test_commit_history.sh` runs it on every commit from the recorded start commit to `HEAD` and asserts the number read, so a message that bypassed the hook, with `--no-verify` or from a clone without the hook, still fails the suite. It checks every line of the final trailer block against the fixed set and the attribution form, accepting a person’s `Co-authored-by: Name <email>` line that names no model or agent email. It reads “names a model” as naming one of Claude, Codex, ChatGPT, GPT, Copilot, Gemini, Opus, Sonnet, or Haiku, and an agent email as an `anthropic.com` or `openai.com` address. Registry coverage is `subset`: a person whose name holds one of those words is rejected, and that case needs an exception.
 
-**Semantic remainder:** `None` for trailer form. Whether a trailer is truthful, as for an agent that contributed, is the author's assertion.
+**Semantic remainder:** `None` for trailer form. Whether a trailer is truthful, as for an agent that contributed, is the author’s assertion.
 
 **Exceptions:** None.
 
@@ -72,7 +72,7 @@ A commit may credit a person as co-author, `Co-authored-by: Name <email>`. The a
 
 Plain ASCII: straight quotes and apostrophes, and code marked with straight single quotes (`'name'`), since backticks do not render in `git log`. Ruled 2026-11-04.
 
-**Automation:** `dev/audit/commit_message.py` checks it, and two places run that check. The `commit-msg` hook, `dev/hooks/commit-msg`, hands each new message to it in `env_protocol` after removing Git's comment lines and rejects a commit that fails. `tests/contract/repository/test_commit_history.sh` runs it on every commit from the recorded start commit to `HEAD` and asserts the number read, so a message that bypassed the hook, with `--no-verify` or from a clone without the hook, still fails the suite. It reports every character outside ASCII. Registry coverage is `exact`.
+**Automation:** `dev/audit/commit_message.py` checks it, and two places run that check. The `commit-msg` hook, `dev/hooks/commit-msg`, hands each new message to it in `env_protocol` after removing Git’s comment lines and rejects a commit that fails. `tests/contract/repository/test_commit_history.sh` runs it on every commit from the recorded start commit to `HEAD` and asserts the number read, so a message that bypassed the hook, with `--no-verify` or from a clone without the hook, still fails the suite. It reports every character outside ASCII. Registry coverage is `exact`.
 
 **Semantic remainder:** `None`.
 

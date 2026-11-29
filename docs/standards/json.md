@@ -9,7 +9,7 @@ JSON is data rather than implementation source, so this document deliberately ad
 ## JSON source form (`JSON.SOURCE.FORM`)
 **Classification:** `advisory` with a deterministic canonical rendering.
 
-**Scope:** Maintained authored JSON under `dev/config/`, `dev/schemas/`, and `tests/fixtures/`. Serialized inventories emitted by a maintained producer are excluded, because their form is chosen by the producer's serializer rather than by an author.
+**Scope:** Maintained authored JSON under `dev/config/`, `dev/schemas/`, and `tests/fixtures/`. Serialized inventories emitted by a maintained producer are excluded, because their form is chosen by the producer’s serializer rather than by an author.
 
 One canonical rendering defines the form. A maintained JSON document is conformant when it is byte-identical to that rendering of its own value:
 - the document parses, and no object declares the same key twice;
@@ -37,7 +37,7 @@ Applicability is the hard part of this rule, not style.
 | :---                                                                      | :---                                                                                                                                            |
 | **Authored configuration** — `dev/config/`, `tests/fixtures/*/cases.json` | This rule.                                                                                                                                      |
 | **JSON Schema** — `dev/schemas/*.schema.json`                             | This rule owns the *form*. The vocabulary is externally owned and delegates to `SOURCE.NAMING.SEMANTICS`; no naming obligation is imposed here. |
-| **Serialized inventories** — JSON emitted by a maintained producer        | The producer's serializer. An author-facing rule cannot reach a file no author writes, so changing its form means changing the emitting call.   |
+| **Serialized inventories** — JSON emitted by a maintained producer        | The producer’s serializer. An author-facing rule cannot reach a file no author writes, so changing its form means changing the emitting call.   |
 
 A record-per-line array — an expanded array whose elements are short inline objects — is a deliberate and good treatment for tabular data, and the canonical rendering preserves it wherever the rows fit the budget. It is the JSON analogue of the bounded cohesive continuation row that `SOURCE.DELIMITED.MULTILINE` already permits. Where the rows do not fit, they expand like anything else; a table is not a licence to run past the budget.
 
@@ -46,7 +46,7 @@ A record-per-line array — an expanded array whose elements are short inline ob
 ### Explicit non-obligations
 These are recorded so that a later pass does not adopt them as improvements.
 
-**Keys are not sorted.** No maintained JSON object has ever been key-sorted, and none will be. Alphabetical order would be a large migration that destroys meaningful grouping in exchange for nothing. A serialized inventory may well be sorted, because its serializer sorts it; that is the producer's choice and says nothing about authored configuration.
+**Keys are not sorted.** No maintained JSON object has ever been key-sorted, and none will be. Alphabetical order would be a large migration that destroys meaningful grouping in exchange for nothing. A serialized inventory may well be sorted, because its serializer sorts it; that is the producer’s choice and says nothing about authored configuration.
 
 **Mixed treatment of one key within a file is not a defect.** See the fit test above.
 

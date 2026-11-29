@@ -69,7 +69,7 @@ Repeat reference, reads, and indexes for keeping or dropping templates by MAPQ:
 - `fastq/se/repeat_se.atria.fastq.gz`
 - `fastq/pe/repeat_pe_R1.atria.fastq.gz`
 - `fastq/pe/repeat_pe_R2.atria.fastq.gz`
-- `bowtie2/repeat.*.bt2`, `bwa/repeat.fa.*`, and `bwa-mem2/repeat.fa.*`: index files with the same suffixes as `tiny`'s
+- `bowtie2/repeat.*.bt2`, `bwa/repeat.fa.*`, and `bwa-mem2/repeat.fa.*`: index files with the same suffixes as `tiny`’s
 
 Reads that test `--qname` on the repeat reference:
 - `fastq/pe/qname_pe_R1.atria.fastq.gz`: also the single-end input
@@ -90,13 +90,13 @@ Tie reference, reads, and indexes for the determinism checks:
 - `fastq/pe/tie_cmt_pe_R1.atria.fastq.gz` and `fastq/pe/tie_cmt_pe_R2.atria.fastq.gz`
 - `fastq/pe/tie_idx_pe_R1.atria.fastq.gz` and `fastq/pe/tie_idx_pe_R2.atria.fastq.gz`
 - `fastq/se/tie_se.atria.fastq.gz` and `fastq/se/tie_cmt_se.atria.fastq.gz`
-- `bowtie2/tie.*.bt2`, `bwa/tie.fa.*`, and `bwa-mem2/tie.fa.*`: index files with the same suffixes as `tiny`'s
+- `bowtie2/tie.*.bt2`, `bwa/tie.fa.*`, and `bwa-mem2/tie.fa.*`: index files with the same suffixes as `tiny`’s
 
 Bridge reference, reads, and indexes for a mate that runs from one contig into the next:
 - `reference/bridge.fa`
 - `reference/bridge.fa.fai`
 - `fastq/pe/bridge_pe_R1.atria.fastq.gz` and `fastq/pe/bridge_pe_R2.atria.fastq.gz`
-- `bowtie2/bridge.*.bt2`, `bwa/bridge.fa.*`, and `bwa-mem2/bridge.fa.*`: index files with the same suffixes as `tiny`'s
+- `bowtie2/bridge.*.bt2`, `bwa/bridge.fa.*`, and `bwa-mem2/bridge.fa.*`: index files with the same suffixes as `tiny`’s
 
 Pairs reference, reads, and indexes for `--unal_mode`. The reads hold one pair per pair class and a duplicate set:
 - `reference/pairs.fa`
@@ -105,22 +105,22 @@ Pairs reference, reads, and indexes for `--unal_mode`. The reads hold one pair p
 - `fastq/se/pairs_se.atria.fastq.gz`
 - `fastq/pe/dup_pe_R1.atria.fastq.gz` and `fastq/pe/dup_pe_R2.atria.fastq.gz`
 - `fastq/pe/pairs_fill_pe_R1.atria.fastq.gz` and `fastq/pe/pairs_fill_pe_R2.atria.fastq.gz`: the pair classes among 300 concordant filler pairs
-- `bowtie2/pairs.*.bt2`, `bwa/pairs.fa.*`, and `bwa-mem2/pairs.fa.*`: index files with the same suffixes as `tiny`'s
+- `bowtie2/pairs.*.bt2`, `bwa/pairs.fa.*`, and `bwa-mem2/pairs.fa.*`: index files with the same suffixes as `tiny`’s
 
 SAM records that test Step 2 on its own. They are grouped by queryname and hold templates that Step 1 split:
 - `sam/split_template_pe.sam`
-- `bam/split_template_pe.step1.remove.bam`: Step 1's split of those records under `remove`, the complete aligned proper pairs
-- `bam/split_template_pe.step1.separate.bam` and `bam/split_template_pe.step1.setU.bam`: Step 1's split under `separate`, the aligned records and Set U
+- `bam/split_template_pe.step1.remove.bam`: Step 1’s split of those records under `remove`, the complete aligned proper pairs
+- `bam/split_template_pe.step1.separate.bam` and `bam/split_template_pe.step1.setU.bam`: Step 1’s split under `separate`, the aligned records and Set U
 
-Inputs that test `<stem>.diag.tsv.gz` on its own. The four SAM files are grouped by coordinate and stand for the four files of a paired-end `--unal_mode separate` run. The three statistics files stand for Markdup 2's:
+Inputs that test `<stem>.diag.tsv.gz` on its own. The four SAM files are grouped by coordinate and stand for the four files of a paired-end `--unal_mode separate` run. The three statistics files stand for Markdup 2’s:
 - `sam/diag/main.sam`, `sam/diag/unal.sam`, `sam/diag/improp.sam`, and `sam/diag/mapq.sam`
 - `sam/diag/all.markdup.txt.gz`, `sam/diag/all_neg.markdup.txt.gz`, and `sam/diag/all_odd.markdup.txt.gz`
-- `sam/diag/improp_no_mc.sam` and `sam/diag/improp_no_first_mate.sam`: `improp.sam` without the `MC` tags of `10M` mates and without the first mate's primary record of `i_rf`, on which the improper-pair program must stop
+- `sam/diag/improp_no_mc.sam` and `sam/diag/improp_no_first_mate.sam`: `improp.sam` without the `MC` tags of `10M` mates and without the first mate’s primary record of `i_rf`, on which the improper-pair program must stop
 
 SAM records that test `_check_optical_names` on its own. One read name carries flow-cell coordinates. The other has the colons of a flow-cell name but a letter where x goes:
 - `sam/optical_names.sam`
 
-Reads for Step 4's `-d`: optical-duplicate sets on the repeat reference. Each set is one 300-bp fragment under several Illumina names. The first name has the highest base qualities, so `markdup` keeps it as the original:
+Reads for Step 4’s `-d`: optical-duplicate sets on the repeat reference. Each set is one 300-bp fragment under several Illumina names. The first name has the highest base qualities, so `markdup` keeps it as the original:
 - `fastq/pe/opt_pe_pe_R1.atria.fastq.gz` and `fastq/pe/opt_pe_pe_R2.atria.fastq.gz`:
   + an original on tile 1101
   + three reads 30, 2,000, and 6,000 pixels from it in x
@@ -179,7 +179,7 @@ R1 matches chromosome `I` in forward orientation. R2 is the reverse complement o
 
 With BWA-MEM and bwa-mem2, `chim` R1 is a split read with its primary record in the repeat. `rchm` R1 is a split read with its supplementary record in the repeat. The mates of `half` get different MAPQs from these aligners and from BWA-backtrack. Bowtie 2 writes no supplementary records. `test_align_fastqs_mapq_template.sh` checks the MAPQs each aligner writes before relying on them.
 
-The queryname-copy reads are three 50-base pairs from 300-base fragments of `chrR`. The fragment of `uniq` starts at zero-based offset 50. `dup_a` and `dup_b` are one fragment at offset 1,200 under two names, so duplicate marking marks one of them. R1 is the fragment's first 50 bases on the forward strand. R2 is the reverse complement of the fragment's last 50 bases.
+The queryname-copy reads are three 50-base pairs from 300-base fragments of `chrR`. The fragment of `uniq` starts at zero-based offset 50. `dup_a` and `dup_b` are one fragment at offset 1,200 under two names, so duplicate marking marks one of them. R1 is the fragment’s first 50 bases on the forward strand. R2 is the reverse complement of the fragment’s last 50 bases.
 
 In the SAM fixtures, template `sec_keep` has primary records at MAPQ 60 and a secondary record at MAPQ 0. Template `sec_drop` has a primary record at MAPQ 0 and a secondary record at MAPQ 255. A filter at MAPQ 30 that judges primary records keeps `sec_keep` with its secondary record and drops `sec_drop`. Template `unal_mate` has an aligned R1 and an R2 flagged unaligned (0x4) whose partner lacks 0x8. This is the shape `bwa sampe` writes in #75. The single-end file holds one unaligned read (`unal`). Both unaligned records keep MAPQ 60, so the filter must drop them by their flag rather than their MAPQ.
 
@@ -188,7 +188,7 @@ In the SAM fixtures, template `sec_keep` has primary records at MAPQ 60 and a se
 ### Tie fixtures
 `make.sh` runs `make_tie.py`, which draws the tie reference and reads through `random.Random(0).random()`. Python guarantees that stream across versions, so the data are random in content but identical on every run and every host. The reference has two chromosomes, `chrT1` and `chrT2`. Each chromosome holds three 3,000-base unique blocks. A copy of one shared 600-base repeat follows each block, and a 1,000-base unique block ends the chromosome. A read inside a repeat copy has six equally good placements, and Bowtie 2 picks one with a per-read random generator. The reads are 1,000 pairs of 50-base mates cut from 150- to 400-base fragments on either strand. About 30% of mates carry one mismatch.
 
-The same reads come under three header forms. Bowtie 2 seeds each read's generator from its sequence, its qualities, its whole FASTQ header line, and `--seed`. For a pair, it combines the two mates' seeds by exclusive or. That cancels every term the mates share:
+The same reads come under three header forms. Bowtie 2 seeds each read’s generator from its sequence, its qualities, its whole FASTQ header line, and `--seed`. For a pair, it combines the two mates’ seeds by exclusive or. That cancels every term the mates share:
 
 | Files     | R1 header                | R2 header                | Change from the row above |
 | :---      | :---                     | :---                     | :---                      |
@@ -198,24 +198,24 @@ The same reads come under three header forms. Bowtie 2 seeds each read's generat
 
 The single-end files `tie_se` and `tie_cmt_se` hold the R1 reads with the `tie_pe` and `tie_cmt` headers.
 
-Measured with Bowtie 2 2.5.5 and the pipeline's default paired-end call, about 164 of the 2,000 paired-end records and 144 of the 1,000 single-end records are tied (MAPQ 0 or 1). A record moves when its flag, reference, position, MAPQ, CIGAR, or mate fields change. About 136 paired-end records move from `tie_pe` to `tie_cmt`, and none move from `tie_cmt` to `tie_idx`. Changing `--seed` moves no paired-end record but about 123 single-end ones. `--seed 0` gives the same output as no `--seed`. With `-p 8`, the records match those of `-p 1` but come in a different order. `--reorder` restores the `-p 1` order. With BWA-MEM (0.7.19) and bwa-mem2 (2.3), changing `-K 100000000` to `-K 10000` moves 2 paired-end records because insert sizes are estimated per batch. The whole set is smaller than one default batch, so the thread count alone moves none.
+Measured with Bowtie 2 2.5.5 and the pipeline’s default paired-end call, about 164 of the 2,000 paired-end records and 144 of the 1,000 single-end records are tied (MAPQ 0 or 1). A record moves when its flag, reference, position, MAPQ, CIGAR, or mate fields change. About 136 paired-end records move from `tie_pe` to `tie_cmt`, and none move from `tie_cmt` to `tie_idx`. Changing `--seed` moves no paired-end record but about 123 single-end ones. `--seed 0` gives the same output as no `--seed`. With `-p 8`, the records match those of `-p 1` but come in a different order. `--reorder` restores the `-p 1` order. With BWA-MEM (0.7.19) and bwa-mem2 (2.3), changing `-K 100000000` to `-K 10000` moves 2 paired-end records because insert sizes are estimated per batch. The whole set is smaller than one default batch, so the thread count alone moves none.
 
 <br />
 
 ### Bridge fixtures
-`make.sh` joins the repeat fixtures' unique blocks into two contigs: `chrA` (blocks 0 and 1, 800 bases) and `chrB` (blocks 2 and 3, 800 bases). The 100-base pairs are cut from them:
+`make.sh` joins the repeat fixtures’ unique blocks into two contigs: `chrA` (blocks 0 and 1, 800 bases) and `chrB` (blocks 2 and 3, 800 bases). The 100-base pairs are cut from them:
 
 | Read name | R1                       | R2                                                                           |
 | :---      | :---                     | :---                                                                         |
 | `brdg`    | unique in `chrA`, at 501 | reverse complement of the last 70 bases of `chrA` and the first 30 of `chrB` |
 | `ctrl`    | unique in `chrB`         | unique in `chrB`                                                             |
 
-With BWA-backtrack (0.7.19), `bwa sampe` flags `brdg` R2 unaligned (0x4) but keeps its position. It leaves R1's mate-unaligned flag (0x8) clear, so a per-record `samtools view -F 12` keeps R1 alone. BWA-MEM and bwa-mem2 align R2 in part and write a supplementary record on `chrB`. Bowtie 2 end-to-end leaves R2 unaligned and flags R1's mate unaligned. Bowtie 2 local aligns R2 in part. `test_align_fastqs_unaligned.sh` checks the raw BWA-backtrack flags before relying on them.
+With BWA-backtrack (0.7.19), `bwa sampe` flags `brdg` R2 unaligned (0x4) but keeps its position. It leaves R1’s mate-unaligned flag (0x8) clear, so a per-record `samtools view -F 12` keeps R1 alone. BWA-MEM and bwa-mem2 align R2 in part and write a supplementary record on `chrB`. Bowtie 2 end-to-end leaves R2 unaligned and flags R1’s mate unaligned. Bowtie 2 local aligns R2 in part. `test_align_fastqs_unaligned.sh` checks the raw BWA-backtrack flags before relying on them.
 
 <br />
 
 ### Pairs fixtures
-`make.sh` runs `make_pairs.py`, which draws the pairs reference and reads through `random.Random(0).random()` as `make_tie.py` does. The reference has two chromosomes of random unique sequence. `chrP1` is 6,000 bases and holds copies of one 300-base repeat at zero-based offsets 1,000, 2,500, and 4,000. `chrP2` is 3,000 bases. Each 50-base pair belongs to one class (offsets are zero-based leftmost positions of each mate's alignment):
+`make.sh` runs `make_pairs.py`, which draws the pairs reference and reads through `random.Random(0).random()` as `make_tie.py` does. The reference has two chromosomes of random unique sequence. `chrP1` is 6,000 bases and holds copies of one 300-base repeat at zero-based offsets 1,000, 2,500, and 4,000. `chrP2` is 3,000 bases. Each 50-base pair belongs to one class (offsets are zero-based leftmost positions of each mate’s alignment):
 
 | Read name    | R1                    | R2                             | Class                         |
 | :---         | :---                  | :---                           | :---                          |
@@ -232,13 +232,13 @@ With BWA-backtrack (0.7.19), `bwa sampe` flags `brdg` R2 unaligned (0x4) but kee
 | `pair_rpt`   | forward, `chrP1` 2550 | reverse, `chrP1` 2850          | R1 in the repeat              |
 | `pair_conc2` | forward, `chrP2` 1000 | reverse, `chrP2` 1200          | concordant                    |
 
-With Bowtie 2 2.5.5's default paired-end call (`--no-mixed --no-discordant -X 1000`), the concordant, overlapping, contained, and repeat pairs align concordantly (mate rescue places `pair_rpt`). Every other pair is written with both mates unaligned (flags 77 and 141). With the relaxed call (`-I 0 -X 1000`), `pair_far`, `pair_dove`, and `pair_chrs` are discordant. `pair_rf` and `pair_ff` keep their orientations. `pair_one` has its R1 aligned (73 and 133). BWA-MEM (0.7.19) cannot estimate insert sizes from so few pairs, so it flags no pair as proper. It aligns every mate that the relaxed call aligns. `test_align_fastqs_unal_mode.sh` checks the side file's read names per call against these.
+With Bowtie 2 2.5.5’s default paired-end call (`--no-mixed --no-discordant -X 1000`), the concordant, overlapping, contained, and repeat pairs align concordantly (mate rescue places `pair_rpt`). Every other pair is written with both mates unaligned (flags 77 and 141). With the relaxed call (`-I 0 -X 1000`), `pair_far`, `pair_dove`, and `pair_chrs` are discordant. `pair_rf` and `pair_ff` keep their orientations. `pair_one` has its R1 aligned (73 and 133). BWA-MEM (0.7.19) cannot estimate insert sizes from so few pairs, so it flags no pair as proper. It aligns every mate that the relaxed call aligns. `test_align_fastqs_unal_mode.sh` checks the side file’s read names per call against these.
 
 The filled set holds the twelve pair classes under the same names and 300 concordant filler pairs (`fill_000` to `fill_299`). The filler pairs lie in the unique blocks away from the repeat copies, and their fragments are 200 to 300 bases. Each filler pair starts at its own position, so none is a duplicate. `make_pairs.py` draws nothing at random for this set, so the other sets are unchanged. With the fillers, BWA-MEM and bwa-mem2 estimate insert sizes and flag pairs proper. They flag every filler pair proper, and also `pair_conc`, `pair_ovlp`, `pair_cont`, `pair_rpt`, and `pair_conc2` (99 and 147). They leave `pair_far`, `pair_dove`, and `pair_chrs` improper (97 and 145). They also leave `pair_rf` (81 and 161) and `pair_ff` (65 and 129) improper. `pair_one` (73 and 133) and `pair_none` (77 and 141) are as in the pairs set. `test_align_fastqs_unal_mode.sh` checks that BWA flags at least 600 records proper before relying on them.
 
 The single-end file holds `se_uniq` (forward, `chrP1` 200), `se_uniq2` (reverse, `chrP2` 2000), `se_rpt` (in the repeat), and `se_none` (random).
 
-The duplicate set's names carry flow-cell coordinates (`A00123:8:HFLOWCELL:1:1101:<x>:<y>`). Its first pair is concordant on `chrP2`, with R1 at 1500 and x and y of 1000. The other five pairs have an aligned R1 and a random R2 that does not align. One R1 aligns at the first pair's R1 (x and y of 20000). Two align at 2200 and lie far apart on the tile. Two align at 2600 and lie 100 pixels apart in x and y. With BWA-MEM and `--unal_mode separate`, `samtools markdup` marks three of these R1s. It marks the one at the first pair's R1 as a duplicate of that R1, one of the two at 2200 as a library duplicate, and one of the two at 2600 as an optical duplicate.
+The duplicate set’s names carry flow-cell coordinates (`A00123:8:HFLOWCELL:1:1101:<x>:<y>`). Its first pair is concordant on `chrP2`, with R1 at 1500 and x and y of 1000. The other five pairs have an aligned R1 and a random R2 that does not align. One R1 aligns at the first pair’s R1 (x and y of 20000). Two align at 2200 and lie far apart on the tile. Two align at 2600 and lie 100 pixels apart in x and y. With BWA-MEM and `--unal_mode separate`, `samtools markdup` marks three of these R1s. It marks the one at the first pair’s R1 as a duplicate of that R1, one of the two at 2200 as a library duplicate, and one of the two at 2600 as an optical duplicate.
 
 `sam/split_template_pe.sam` holds these templates on two references (`chrS` and `chrS2`):
 - `t75` has an aligned R1 and an R2 flagged unaligned (0x4) whose partner lacks 0x8. This is the shape `bwa sampe` writes (#75). `supp` is the same with a supplementary record for R1.
@@ -267,7 +267,7 @@ Each template in `sam/diag/` stands for one `.diag.tsv.gz` case when the files a
   + `q_low` has one mate at MAPQ 5 and a secondary record.
 - Statistics:
   + `all.markdup.txt.gz` counts 3 primary duplicate records (both records of `m2` and the R1 of `u_one`).
-  + `all_neg.markdup.txt.gz` holds totals these SAM files cannot produce. Its duplicate total (0) is below the side file's one duplicate record, though its primary total still leaves the main file an even count (2).
+  + `all_neg.markdup.txt.gz` holds totals these SAM files cannot produce. Its duplicate total (0) is below the side file’s one duplicate record, though its primary total still leaves the main file an even count (2).
   + `all_odd.markdup.txt.gz` holds totals these SAM files cannot produce. Its primary total leaves the main file an odd count (1).
 
 <br />
@@ -275,7 +275,7 @@ Each template in `sam/diag/` stands for one `.diag.tsv.gz` case when the files a
 ### Thread fixtures
 `make.sh` runs `make_thr.py`, which draws the thread reference and reads through `random.Random(0).random()` as `make_tie.py` does. The reference `chrH` is 100,000 random bases. The 120,000 pairs of 50-base mates come in two blocks. The first holds 100,000 pairs from 190- to 210-base fragments, and one in every 50 of them is replaced by two random reads that do not align. The second holds 20,000 pairs from 590- to 610-base fragments. Each pair is on either strand.
 
-Without `-K`, BWA-MEM (0.7.19) reads 10,000,000 bases per batch per thread and estimates insert sizes per batch. At one thread, the long pairs fill their own batch and are flagged proper. At three threads, one batch holds both blocks, and the long pairs are not flagged proper. Measured: 118,000 proper pairs at one thread and 98,000 at three. With the pipeline's `-K 100000000`, one batch holds every pair at any thread count, and the 20,000 long pairs are improper. So under `--unal_mode separate --req_flg`, a batch that followed the thread count would move them between the alignment file and `<stem>.improp.bam`. Bowtie 2 needs about 25 seconds for the set at one thread. Its final files do not depend on `--reorder` because the coordinate sort fixes their order.
+Without `-K`, BWA-MEM (0.7.19) reads 10,000,000 bases per batch per thread and estimates insert sizes per batch. At one thread, the long pairs fill their own batch and are flagged proper. At three threads, one batch holds both blocks, and the long pairs are not flagged proper. Measured: 118,000 proper pairs at one thread and 98,000 at three. With the pipeline’s `-K 100000000`, one batch holds every pair at any thread count, and the 20,000 long pairs are improper. So under `--unal_mode separate --req_flg`, a batch that followed the thread count would move them between the alignment file and `<stem>.improp.bam`. Bowtie 2 needs about 25 seconds for the set at one thread. Its final files do not depend on `--reorder` because the coordinate sort fixes their order.
 
 <br />
 

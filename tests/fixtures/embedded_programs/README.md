@@ -20,7 +20,7 @@ Each verdict directory is a small repository root, since the checker judges a fi
 `accepted/`: programs within their limits and writes the rule allows:
 - `bin/short_programs.sh`: one-line `python -c`, `bash -c`, `awk`, and `sed` programs, and longer programs shown only inside help text in a heredoc
 - `tests/contract/test_marked.sh`: copies marked with a reason, two of them continued commands whose marker is on the last line, and redirections that capture output
-- `tests/unit/test_short.py`: a long docstring, a three-line literal, and a copy marked on its statement's last line
+- `tests/unit/test_short.py`: a long docstring, a three-line literal, and a copy marked on its statement’s last line
 - `tests/fixtures/demo/make.sh`: a recipe that copies a stub and makes that copy executable
 
 `rejected/`: one case of each finding:
@@ -38,7 +38,7 @@ Each verdict directory is a small repository root, since the checker judges a fi
 `nonapplicable/`: files the rule does not reach:
 - `tests/fixtures/demo/make.sh`: a recipe whose `chmod` sits inside a script it writes as data
 - `tests/fixtures/demo/generated/test_generated.sh`: a generated fixture that holds a Python heredoc
-- `tests/integration/helper.py`: a helper, not a test, that writes a file; written last, it is the runner's sentinel
+- `tests/integration/helper.py`: a helper, not a test, that writes a file; written last, it is the runner’s sentinel
 
 <br />
 
@@ -48,4 +48,4 @@ Current coverage:
 - the checker exits 1 only on a blocking finding, and its JSON report counts each diagnostic.
 
 Deferred:
-- judging whether an `awk` call in `lib/` or `bin/` reads sequencing or alignment records, which `SHELL.EMBED.PROGRAMS` routes to `lib/awk/`; the input can follow the program's closing quote, so the checker leaves it to review.
+- judging whether an `awk` call in `lib/` or `bin/` reads sequencing or alignment records, which `SHELL.EMBED.PROGRAMS` routes to `lib/awk/`; the input can follow the program’s closing quote, so the checker leaves it to review.

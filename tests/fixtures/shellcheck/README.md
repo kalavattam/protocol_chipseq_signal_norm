@@ -13,7 +13,7 @@ Generated fixture outputs are ignored by Git. `tests/run_tests.sh` regenerates t
 
 Neither directory names a verdict, because neither fixture carries one. `script/` holds inputs whose declared language is the whole subject, and `tool/` holds an executable standing in for ShellCheck itself. Naming the role rather than a verdict keeps a stub from being filed as though a rule had accepted it.
 
-The stub exists so the runner's behavior can be exercised without applying repository findings, which would make this test's result depend on the state of the repository it is testing.
+The stub exists so the runner’s behavior can be exercised without applying repository findings, which would make this test’s result depend on the state of the repository it is testing.
 
 <br />
 
@@ -32,9 +32,9 @@ Generated tooling:
 <br />
 
 ## Expected runner behavior
-The runner must select the stub through the configured prefix rather than through `PATH`, split the two scripts by declared language, parse the stub's structured JSON output, and propagate the stub's exit status. Status `0` yields no comments, status `1` yields exactly one warning-level comment, and any other status is an infrastructure failure that must not be reported as a clean run.
+The runner must select the stub through the configured prefix rather than through `PATH`, split the two scripts by declared language, parse the stub’s structured JSON output, and propagate the stub’s exit status. Status `0` yields no comments, status `1` yields exactly one warning-level comment, and any other status is an infrastructure failure that must not be reported as a clean run.
 
-The stub's findings payload is a single line of JSON. It is assembled from fragments inside the stub rather than typed as one long line, so the stub stays inside the Shell line-length budget while the emitted output is unchanged.
+The stub’s findings payload is a single line of JSON. It is assembled from fragments inside the stub rather than typed as one long line, so the stub stays inside the Shell line-length budget while the emitted output is unchanged.
 
 <br />
 

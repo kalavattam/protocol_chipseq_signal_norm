@@ -123,7 +123,7 @@ The rule heading contains each owned rule ID in inline code. `**Classification:*
 
 **Automation:** `dev/audit/markdown_policy.py` examines every H2 in maintained `docs/standards/*.md` files, rejects an H2 without a rule ID, and reports missing, duplicate, or out-of-order fields plus a nonadjacent classification field. `dev/audit/standards_registry.py` independently enumerates the same owner surface. Focused accepted and rejected fixtures exercise the deterministic structure. The structural findings of `dev/audit/markdown_policy.py` are deterministic and block through `tests/contract/repository/test_markdown_policy.sh`; neither check decides whether field contents are semantically accurate.
 
-**Semantic remainder:** Determine whether a section is normative, whether it owns the correct rule IDs, and whether each field accurately describes the rule's real boundary and implementation state.
+**Semantic remainder:** Determine whether a section is normative, whether it owns the correct rule IDs, and whether each field accurately describes the rule’s real boundary and implementation state.
 
 **Exceptions:** Literal fenced examples are outside scope. An H2 rule-owner section may not omit a required field; unavailable automation or exceptions are recorded explicitly rather than represented by omission.
 
@@ -161,7 +161,7 @@ For `MD.SECTION.BREAK`, a standalone, immediately adjacent anchor candidate rema
 
 **Scope:** Boundaries before formal H1-H6 and recognized structural informal H7/H8 sections outside fenced code, including headings inside and immediately after a `<details>` element.
 
-For section-boundary classification, an optional explicit HTML heading-anchor candidate and the heading on its immediately following source line form one structural heading unit. Evaluate the boundary exactly as if the heading appeared at the anchor candidate's position. Adding, removing, or making that immediately adjacent candidate noncanonical neither creates nor removes a required separator or an exemption. `MD.ANCHOR.CANONICAL` independently decides whether the candidate is valid.
+For section-boundary classification, an optional explicit HTML heading-anchor candidate and the heading on its immediately following source line form one structural heading unit. Evaluate the boundary exactly as if the heading appeared at the anchor candidate’s position. Adding, removing, or making that immediately adjacent candidate noncanonical neither creates nor removes a required separator or an exemption. `MD.ANCHOR.CANONICAL` independently decides whether the candidate is valid.
 
 A contiguous cluster of standalone anchor candidates immediately attached to one heading is likewise transparent to boundary classification. Consecutive, redundant, malformed, or duplicate candidates are reported under `MD.ANCHOR.CANONICAL`; they do not cause a consequential `MD.SECTION.BREAK` finding solely because they are invalid. A line containing genuine non-anchor content is not transparent and may change the boundary classification.
 
@@ -208,11 +208,11 @@ Automatic unwrapping is advisory until a parser proves that joining source lines
 
 Write quotation marks and apostrophes in prose as curly quotes: “ and ” for double quotes, ‘ and ’ for single quotes, and ’ for the apostrophe. Straight quotes (`"` and `'`) stay where they are syntax: in fenced code blocks, inline code spans, HTML tags, autolinks, link and image destinations and their titles, and reference-link definitions. A quote escaped with a backslash also stays straight. Adopted 2026-11-29 from the rule the study repositories hold.
 
-**Automation:** `dev/audit/markdown_policy.py` reports each line that holds a straight quote outside those contexts as an `MD.PROSE.QUOTES` finding, reading fences inside blockquotes and list items. The findings are advisory until maintained Markdown reports none, and they then block. The registry entry has `subset` coverage: an indented code block is not recognized, since the repository writes code in fences, and a code span that crosses a line break is read line by line.
+**Automation:** `dev/audit/markdown_policy.py` reports each line that holds a straight quote outside those contexts as an `MD.PROSE.QUOTES` finding, reading fences inside blockquotes and list items and skipping a table whose header names a `Canonical description` column. Maintained Markdown reports none, so the findings block through `tests/contract/repository/test_markdown_policy.sh`. The registry entry has `subset` coverage: an indented code block is not recognized, since the repository writes code in fences, and a code span that crosses a line break is read line by line.
 
 **Semantic remainder:** Choose which curly form a straight quote becomes (an opening or closing quote or an apostrophe), and decide whether a prime mark (′ or ″) is meant.
 
-**Exceptions:** Text that must stay byte-exact, such as quoted source, belongs in a code span or fence. Rejected fixtures may hold straight quotes.
+**Exceptions:** Text that must stay byte-exact, such as quoted source, belongs in a code span or fence. A table whose header names a `Canonical description` column, as the `PARAMETER.DESCRIPTIONS` table in [`help.md`](help.md) does, holds help text compared byte for byte with the help surfaces, so it keeps help’s straight-single-quote delimiters and is outside this rule. Rejected fixtures may hold straight quotes.
 
 <br />
 
@@ -271,11 +271,11 @@ Use spaces, never tabs, for structural indentation. Preserve tabs that are liter
 
 **Scope:** Ordered and unordered Markdown lists outside fenced code.
 
-Put a nested list exactly at its parent item's content column, counted from the parent's marker column: two spaces in under `-` or `+`, three under `1.`, and four under `10.`. A top-level list starts at column zero. Use this one form everywhere, even where CommonMark would also accept a deeper indent. Ruled 2026-11-29. Keep ordinary single-paragraph lists tight: put no blank lines between peer items at any nesting depth or between a parent item and its nested list. Use blank lines only when an item intentionally contains multiple block elements and the list must therefore be loose. A blank line between two lists of different types, such as a bulleted list followed by a numbered one, separates two lists rather than loosening one, and is permitted.
+Put a nested list exactly at its parent item’s content column, counted from the parent’s marker column: two spaces in under `-` or `+`, three under `1.`, and four under `10.`. A top-level list starts at column zero. Use this one form everywhere, even where CommonMark would also accept a deeper indent. Ruled 2026-11-29. Keep ordinary single-paragraph lists tight: put no blank lines between peer items at any nesting depth or between a parent item and its nested list. Use blank lines only when an item intentionally contains multiple block elements and the list must therefore be loose. A blank line between two lists of different types, such as a bulleted list followed by a numbered one, separates two lists rather than loosening one, and is permitted.
 
-Ordered lists retain decimal markers. List parsing follows marker width and content indentation under CommonMark, so the parent's content column, not a fixed width, sets a nested list's indent.
+Ordered lists retain decimal markers. List parsing follows marker width and content indentation under CommonMark, so the parent’s content column, not a fixed width, sets a nested list’s indent.
 
-**Automation:** `MD.LIST.SPACING` and `MD.LIST.INDENT` are registered with `subset` coverage for recognized simple lists, and both block through `tests/contract/repository/test_markdown_policy.sh`. Focused fixtures check tight peers, tight nested lists, tabs, and simple indentation without deciding complex CommonMark containers. A blank line before a list item whose marker type, its bullet character or its ordered delimiter, differs from that of the nearest item at its column is not an `MD.LIST.SPACING` finding, and the formatter keeps it, since CommonMark starts a new list there. A list item whose marker column differs from its parent item's content column, or from column zero at the top level, is an `MD.LIST.INDENT` finding. Maintained Markdown reports none, so the finding blocks through `tests/contract/repository/test_markdown_policy.sh`.
+**Automation:** `MD.LIST.SPACING` and `MD.LIST.INDENT` are registered with `subset` coverage for recognized simple lists, and both block through `tests/contract/repository/test_markdown_policy.sh`. Focused fixtures check tight peers, tight nested lists, tabs, and simple indentation without deciding complex CommonMark containers. A blank line before a list item whose marker type, its bullet character or its ordered delimiter, differs from that of the nearest item at its column is not an `MD.LIST.SPACING` finding, and the formatter keeps it, since CommonMark starts a new list there. A list item whose marker column differs from its parent item’s content column, or from column zero at the top level, is an `MD.LIST.INDENT` finding. Maintained Markdown reports none, so the finding blocks through `tests/contract/repository/test_markdown_policy.sh`.
 
 **Semantic remainder:** Review intentional loose lists, embedded blocks, lists inside complex containers, and ambiguous indentation.
 
@@ -297,7 +297,7 @@ Use `-` at the top level and alternate markers by depth: `+` for children, `-` f
 - Next top-level item.
 ```
 
-**Automation:** `dev/audit/markdown_policy.py` reports a `*` marker and a marker that breaks the alternation as `MD.LIST.MARKER` findings, outside fenced code. As in CommonMark, a line that starts left of an open item's content column closes that item, except a lazy continuation line, which directly follows paragraph text and keeps every item open; a fence opener closes only the items it starts left of, its body changes nothing, and a thematic break such as `* * *` is never an item. The registry entry has `subset` coverage. Maintained Markdown reports none, so the findings are blocking through `tests/contract/repository/test_markdown_policy.sh`.
+**Automation:** `dev/audit/markdown_policy.py` reports a `*` marker and a marker that breaks the alternation as `MD.LIST.MARKER` findings, outside fenced code. As in CommonMark, a line that starts left of an open item’s content column closes that item, except a lazy continuation line, which directly follows paragraph text and keeps every item open; a fence opener closes only the items it starts left of, its body changes nothing, and a thematic break such as `* * *` is never an item. The registry entry has `subset` coverage. Maintained Markdown reports none, so the findings are blocking through `tests/contract/repository/test_markdown_policy.sh`.
 
 **Semantic remainder:** Review marker depth inside complex ordered containers and embedded block structures.
 
@@ -376,7 +376,7 @@ This owner does not govern attachment to headings or colon-introduced structures
 
 Use leading and trailing pipes. Use `:---`, `---:`, and `:---:` for left, right, and center alignment, then pad cells for readable canonical source alignment. Escaped pipes and pipes inside matched inline-code spans are cell content rather than separators. Put no blank line between a heading and its first table. Put exactly one blank line between colon-introducing prose and its table.
 
-The heading relationship is enforced under `MD.HEADING.SPACING`, and the colon relationship is enforced under `MD.COLON.STRUCTURE`; this rule owns the supported table's canonical source form and records the same contextual split without emitting duplicate spacing diagnostics.
+The heading relationship is enforced under `MD.HEADING.SPACING`, and the colon relationship is enforced under `MD.COLON.STRUCTURE`; this rule owns the supported table’s canonical source form and records the same contextual split without emitting duplicate spacing diagnostics.
 
 Canonical alignment uses a deterministic display-width approximation for combining marks and East Asian wide or full-width code points. Emoji are prohibited in table cells because editor and renderer grapheme widths are not stable enough for canonical source padding. An emoji is a character with the Unicode `Emoji_Presentation` property, which renders as a picture by default, or any character followed by the emoji presentation selector U+FE0F. A text-presentation symbol without that selector, such as a check mark or a copyright sign, is not an emoji. This prohibition does not apply to ordinary prose. If literal tabular source data contains emoji, preserve it in a fenced representation or obtain an explicit exception rather than deleting or silently replacing data.
 

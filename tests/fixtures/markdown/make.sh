@@ -722,7 +722,7 @@ cat << 'EOM' > "${fil_acc_indent}"
 Single-digit ordered parent:
 1. One.
    + Child at the content column, three spaces in.
-     - Grandchild at its parent's content column, five spaces in.
+     - Grandchild at its parent’s content column, five spaces in.
 2. Two.
 
 A list that starts at 10 cannot interrupt a paragraph.
@@ -820,6 +820,12 @@ echo "it's straight"
 > ```bash
 > printf '%s\n' "it's straight"
 > ```
+
+Help text, compared with the help surfaces:
+
+| Parameter | Canonical description |
+| :---      | :---                  |
+| `pseudo`  | A spec 'A:B'.         |
 EOM
 
 # Rejected: a straight quote in prose on lines 2, 3, 5, 9, and 11: a heading, a

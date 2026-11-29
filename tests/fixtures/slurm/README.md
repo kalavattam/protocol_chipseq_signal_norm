@@ -29,7 +29,7 @@ Generated workflow inputs:
 <br />
 
 ## Expected wet-validation behavior
-The remote runner builds a Bowtie 2 index from `reference/tiny.fa` and converts `sam/tiny_signal.sam` into a sorted, indexed BAM beneath the isolated run's `results/artifacts/fixtures/` directory before submitting jobs. The bounded wet suite then submits exactly two single-CPU jobs.
+The remote runner builds a Bowtie 2 index from `reference/tiny.fa` and converts `sam/tiny_signal.sam` into a sorted, indexed BAM beneath the isolated run’s `results/artifacts/fixtures/` directory before submitting jobs. The bounded wet suite then submits exactly two single-CPU jobs.
 
 The SAM rows are written through `write_sam_line` rather than typed into a heredoc, so no tab is committed as an invisible control character that an editor could convert to spaces. A converted tab would be accepted by the recipe and rejected by Samtools on the remote host, which is the worst place to discover it.
 

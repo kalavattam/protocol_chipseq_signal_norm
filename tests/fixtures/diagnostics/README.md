@@ -28,8 +28,8 @@ Generated scripts:
 ## Current and deferred test coverage
 Current coverage in `tests/contract/interfaces/test_diagnostic_context.sh`:
 - each run-script case prints exactly the expected stderr, writes nothing to stdout, and succeeds;
-- under `bash -c`, with `$0` set to `bash` or to a login shell's `-bash`, a library function's diagnostic names the shell, the library, and the function; and
-- a real driver's library refusal names the run script, the library, and the function.
+- under `bash -c`, with `$0` set to `bash` or to a login shell’s `-bash`, a library function’s diagnostic names the shell, the library, and the function; and
+- a real driver’s library refusal names the run script, the library, and the function.
 
 Deferred:
 - the direct `echo` diagnostics in `source_helpers_*` bootstrap functions, which write their prefix by hand until the sweep tracked in [#37](https://github.com/kalavattam/protocol_chipseq_signal_norm/issues/37).

@@ -38,7 +38,7 @@ Apply the grammatical roles and evidence obligations in [`SOURCE.NAMING.SEMANTIC
 
 Periods are not ordinary project word separators because they carry S3 method-dispatch meaning. Preserve noncanonical spellings only at exact external data, API, serialization, or interoperability boundaries, and convert to project names internally when practical.
 
-R's `generic.class` lookup is defined by the [R Language Definition](https://stat.ethz.ch/R-manual/R-devel/doc/manual/R-lang.html#Method-dispatching). The ordinary `snake_case` choice and reservation of dots for S3 follow the [tidyverse naming guidance](https://style.tidyverse.org/syntax.html#object-names). S4 class construction is defined by [`setClass()`](https://stat.ethz.ch/R-manual/R-devel/library/methods/html/setClass.html); R6 and S7 class forms are described by the primary [R6](https://r6.r-lib.org/articles/Introduction.html) and [S7](https://rconsortium.github.io/S7/reference/new_class.html) documentation.
+R’s `generic.class` lookup is defined by the [R Language Definition](https://stat.ethz.ch/R-manual/R-devel/doc/manual/R-lang.html#Method-dispatching). The ordinary `snake_case` choice and reservation of dots for S3 follow the [tidyverse naming guidance](https://style.tidyverse.org/syntax.html#object-names). S4 class construction is defined by [`setClass()`](https://stat.ethz.ch/R-manual/R-devel/library/methods/html/setClass.html); R6 and S7 class forms are described by the primary [R6](https://r6.r-lib.org/articles/Introduction.html) and [S7](https://rconsortium.github.io/S7/reference/new_class.html) documentation.
 
 **Automation:** `dev/audit/r_source_form.py` reports an assigned name or function parameter that is not `snake_case`, `SCREAMING_SNAKE_CASE`, or an `UpperCamelCase` name assigned a `setClass()`, `setRefClass()`, `R6Class()`, or `new_class()` generator; a dotted name not assigned a function blocks, and a dotted function name is an advisory candidate for review as an S3 method. Registry coverage is `subset`. No inventory, proposal ledger, or length threshold exists.
 
@@ -61,7 +61,7 @@ Documentation must communicate applicable purpose, inputs, outputs or returned v
 
 Roxygen2 block and generated-document behavior follows the [roxygen2 documentation](https://roxygen2.r-lib.org/articles/roxygen2.html).
 
-**Automation:** `dev/audit/r_source_form.py` reports a comment that is not `#` alone, does not begin with `# `, and is not roxygen2's `#' `, outside strings, and the finding blocks through `tests/contract/repository/test_r_source_form_gate.sh`. Registry coverage is `subset`: whether `#'` documents an object, inline-comment spacing, and documentation content remain review-owned. No roxygen2, documentation-coverage, or rendered-documentation workflow is selected.
+**Automation:** `dev/audit/r_source_form.py` reports a comment that is not `#` alone, does not begin with `# `, and is not roxygen2’s `#' `, outside strings, and the finding blocks through `tests/contract/repository/test_r_source_form_gate.sh`. Registry coverage is `subset`: whether `#'` documents an object, inline-comment spacing, and documentation content remain review-owned. No roxygen2, documentation-coverage, or rendered-documentation workflow is selected.
 
 **Semantic remainder:** Decide when a comment should become maintained documentation, whether roxygen2 is appropriate to the project form, and which documentation concepts apply to each object.
 
@@ -90,7 +90,7 @@ rows <- load_table(
 )
 ```
 
-Use explicit `return()` when it makes a maintained function's terminal result or an early transfer clear. External code may use R's implicit final-value semantics; do not rewrite it without ownership. Apply compact-guard and transfer separation semantically to `return()`, `stop()`, `break`, and `next`.
+Use explicit `return()` when it makes a maintained function’s terminal result or an early transfer clear. External code may use R’s implicit final-value semantics; do not rewrite it without ownership. Apply compact-guard and transfer separation semantically to `return()`, `stop()`, `break`, and `next`.
 
 The multiline call form and ordinary naming baseline are grounded in the [tidyverse syntax guide](https://style.tidyverse.org/syntax.html#long-lines). R evaluation and function behavior remain governed by the [R Language Definition](https://stat.ethz.ch/R-manual/R-devel/doc/manual/R-lang.html).
 

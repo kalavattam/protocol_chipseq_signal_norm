@@ -156,7 +156,7 @@ curl "${lnk_sp_1}/${lnk_sp_2}/gff/${fil_sp_g3%.gz}" \
 <summary><i>Text: Prepare </i>S. cerevisiae<i> FASTA file for concatenation</i></summary>
 <br />
 
-This step processes the *S. cerevisiae* FASTA file to standardize chromosome names and simplify headers for downstream analysis. The script removes unnecessary prefixes (e.g., "chr"), renames the mitochondrial chromosome to "Mito," and retains only relevant sequence information. The processed FASTA file is then compressed and stored in the designated directory for further use in genome concatenation.
+This step processes the *S. cerevisiae* FASTA file to standardize chromosome names and simplify headers for downstream analysis. The script removes unnecessary prefixes (e.g., “chr”), renames the mitochondrial chromosome to “Mito,” and retains only relevant sequence information. The processed FASTA file is then compressed and stored in the designated directory for further use in genome concatenation.
 </details>
 <br />
 
@@ -208,7 +208,7 @@ zcat "${dir_sc_fa_un}/${fil_sc_fa_un}" \
 <summary><i>Text: Prepare </i>S. cerevisiae<i> GFF3 file for concatenation</i></summary>
 <br />
 
-This step processes the *S. cerevisiae* GFF3 file to standardize chromosome names and convert systematic gene names to standard names to improve readability. The [AWK](https://en.wikipedia.org/wiki/AWK) scripting removes unnecessary prefixes (e.g., "chr"), renames "mt" to "Mito," and decodes URL-encoded characters and HTML entities. Additionally, it ensures that gene and ARS names follow standard conventions for increased legibility in downstream analysis and visualization. The processed GFF3 file is then compressed and stored for later use in genome concatenation.
+This step processes the *S. cerevisiae* GFF3 file to standardize chromosome names and convert systematic gene names to standard names to improve readability. The [AWK](https://en.wikipedia.org/wiki/AWK) scripting removes unnecessary prefixes (e.g., “chr”), renames “mt” to “Mito,” and decodes URL-encoded characters and HTML entities. Additionally, it ensures that gene and ARS names follow standard conventions for increased legibility in downstream analysis and visualization. The processed GFF3 file is then compressed and stored for later use in genome concatenation.
 </details>
 <br />
 
@@ -313,7 +313,7 @@ zcat "${dir_sc_g3_pr}/${fil_sc_g3_pr}" \
 <summary><i>Text: Prepare </i>S. pombe<i> FASTA file for concatenation</i></summary>
 <br />
 
-This step standardizes *S. pombe* chromosome names by prefixing them with "SP_" and simplifying longer names. These modifications ensure that *S. pombe* alignments are distinguishable from *S. cerevisiae* alignments after `bowtie2` alignment&mdash;which is essential for computing spike-in scaling factors.
+This step standardizes *S. pombe* chromosome names by prefixing them with “SP_” and simplifying longer names. These modifications ensure that *S. pombe* alignments are distinguishable from *S. cerevisiae* alignments after `bowtie2` alignment&mdash;which is essential for computing spike-in scaling factors.
 </details>
 <br />
 
@@ -350,7 +350,7 @@ zcat "${dir_sp_fa_un}/${fil_sp_fa_un}" \
 <summary><i>Text: Prepare </i>S. pombe<i> GFF3 file for concatenation</i></summary>
 <br />
 
-This step processes the *S. pombe* GFF3 file by standardizing chromosome names, prefixing them with "SP_" to distinguish them from *S. cerevisiae* chromosomes, and simplifying chromosome and DNA region names. These modifications ensure consistency with the processed FASTA file and facilitate downstream parsing and annotation.
+This step processes the *S. pombe* GFF3 file by standardizing chromosome names, prefixing them with “SP_” to distinguish them from *S. cerevisiae* chromosomes, and simplifying chromosome and DNA region names. These modifications ensure consistency with the processed FASTA file and facilitate downstream parsing and annotation.
 </details>
 <br />
 

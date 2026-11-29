@@ -15,7 +15,7 @@ Each directory names the verdict the checker must return for the module inside i
 
 The recipe writes and does nothing else. An earlier revision ran the checker over its own output and required eleven rule owners before it would report success, which inverted the separation the standard states: `make.sh` generates, and tests and checkers validate. Those claims now live in `tests/unit/dev_audit/test_python_source_policy.py`, where deciding which owners a fixture must provoke is a property of the checker rather than a precondition of having a fixture at all.
 
-Because the outputs are ignored, they are also invisible to the checker's own discovery. `maintained_python_paths()` is the exception that proves the point: it globs the filesystem rather than asking Git, so it cannot see that these modules are ignored and excludes `tests/fixtures` explicitly.
+Because the outputs are ignored, they are also invisible to the checker’s own discovery. `maintained_python_paths()` is the exception that proves the point: it globs the filesystem rather than asking Git, so it cannot see that these modules are ignored and excludes `tests/fixtures` explicitly.
 
 <br />
 

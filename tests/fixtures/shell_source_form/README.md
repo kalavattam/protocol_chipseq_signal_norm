@@ -13,7 +13,7 @@ Generated fixture outputs are ignored by Git. `tests/run_tests.sh` regenerates t
 
 Each directory names the verdict the checker must return for the script inside it, except `format/`, whose pair claims a rewrite by `dev/tools/comment_wrap_format.py` rather than a verdict. The recipe writes and does nothing else; which lines the checker must report is asserted in `tests/unit/dev_audit/test_shell_source_form.py`.
 
-Because the outputs are ignored, they are invisible to the checker's own discovery, which asks Git for maintained Shell paths, so the rejected script never reaches a repository-wide run.
+Because the outputs are ignored, they are invisible to the checker’s own discovery, which asks Git for maintained Shell paths, so the rejected script never reaches a repository-wide run.
 
 <br />
 
@@ -52,7 +52,7 @@ Formulas and other multiword units the facet cannot recognize, comment usefulnes
 Current coverage in `tests/unit/dev_audit/test_shell_source_form.py`:
 - accepted and boundary scripts report no finding;
 - each rejected block reports exactly one wrap finding; and
-- each facet's accepted script reports nothing and its rejected script reports that facet on the named lines.
+- each facet’s accepted script reports nothing and its rejected script reports that facet on the named lines.
 
 Current coverage in `tests/unit/dev_audit/test_comment_wrap_format.py`:
 - the formatter turns the input into the expected file, is idempotent, and leaves for review exactly the lines the checker still reports.

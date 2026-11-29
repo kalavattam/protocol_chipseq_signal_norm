@@ -9,7 +9,7 @@ This document owns Rust-specific source syntax, naming, documentation markers, s
 
 **Scope:** Any future maintained Rust crate, package, binary, library, workspace, build script, example, benchmark, or test source.
 
-Before maintained Rust source is added, approve its repository root, crate and package role, dependency direction, public interface, build outputs, runtime integration, and proportional proof. Use Cargo's conventional layout unless repository evidence justifies an explicitly governed alternative. A workspace, multiple package roots, build script, or generated bindings require separate ownership because they expand execution and artifact boundaries.
+Before maintained Rust source is added, approve its repository root, crate and package role, dependency direction, public interface, build outputs, runtime integration, and proportional proof. Use Cargo’s conventional layout unless repository evidence justifies an explicitly governed alternative. A workspace, multiple package roots, build script, or generated bindings require separate ownership because they expand execution and artifact boundaries.
 
 The official [Cargo package-layout guidance](https://doc.rust-lang.org/cargo/guide/project-layout.html) is the primary basis for the future package decision.
 
@@ -35,7 +35,7 @@ Apply [`SOURCE.NAMING.SEMANTICS`](source_layout.md) using Rust-native casing:
 
 Adapt externally owned names at serialization, FFI, protocol, or generated-code boundaries when the interface permits it. Do not corrupt an external contract merely to satisfy project casing, and do not propagate an external spelling through internal code when a bounded adapter can contain it.
 
-Rust's standard nonstandard-style lint group includes casing checks for types, names, and globals; see the [rustc lint documentation](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#nonstandard-style). Compiler availability does not by itself select lint levels or prove grammatical clarity.
+Rust’s standard nonstandard-style lint group includes casing checks for types, names, and globals; see the [rustc lint documentation](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#nonstandard-style). Compiler availability does not by itself select lint levels or prove grammatical clarity.
 
 **Automation:** No dedicated checker or registry entry exists for Rust naming. No compiler invocation, naming inventory, proposal ledger, fixture, or threshold exists; candidate thresholds remain unset until maintained Rust symbols provide role-aware evidence.
 
@@ -104,7 +104,7 @@ The multiline form follows the official [Rust Style Guide for expressions](https
 
 Maintained Rust policy is written against stable Rust unless a separately approved toolchain boundary states otherwise. Do not present an unstable or nightly-only feature as available stable syntax. Any proposal that mentions an unstable feature must label it explicitly, identify its feature gate and channel, isolate it from stable requirements, and state why stable alternatives are insufficient.
 
-Stable Rust currently has no general project rule for generator-style `yield`; do not import Python's `yield` layout into Rust. If a future stable release changes the relevant language boundary, update this owner from the then-current official documentation and repository compiler floor before using the feature.
+Stable Rust currently has no general project rule for generator-style `yield`; do not import Python’s `yield` layout into Rust. If a future stable release changes the relevant language boundary, update this owner from the then-current official documentation and repository compiler floor before using the feature.
 
 The Rust release-channel and feature-gate model is described in [The Rust Programming Language](https://doc.rust-lang.org/book/appendix-07-nightly-rust.html).
 
