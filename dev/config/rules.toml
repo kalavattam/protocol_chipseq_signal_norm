@@ -3410,3 +3410,30 @@ output_paths = []
 output_parser = "generic"
 strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = []
+
+[[rule]]
+rule_id = "SOURCE.TEXT.TABS"
+description = "Report literal tab characters in maintained non-Shell source."
+normative_document = "docs/standards/source_layout.md"
+normative_section = "Literal tabs (`SOURCE.TEXT.TABS`)"
+owner_classification = "deterministic"
+source_checker = "dev/audit/source_text.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "exact"
+covered_scope = "Report each line holding a literal tab in maintained Python, AWK, R, TOML, and JSON source, skipping Shell, which SHELL.SOURCE.FORM reports (blocking through tests/contract/repository/test_source_text_gate.sh)."
+remaining_scope = "None"
+parity_test = "tests/unit/dev_audit/test_source_text.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.source_text", "--root", "."]
+applicable_paths = ["**/*.py", "**/*.awk", "**/*.R", "**/*.toml", "**/*.json"]
+default_severity = "error"
+blocking = true
+semantic_review = false
+required_environment = "python>=3.11"
+required_commands = ["python3"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []

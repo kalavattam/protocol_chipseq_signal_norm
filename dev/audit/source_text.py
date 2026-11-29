@@ -21,7 +21,9 @@ Shell by the Shell checker's quote and comment scanner, and AWK and R by their
 '#' comments. 'SOURCE.COMPARISON.CONTEXT' asks for ASCII comparison operators
 in executable and machine contexts and allows the mathematical symbols in
 genuine mathematical prose, so a symbol in code blocks and one in a comment,
-string, or docstring is an advisory review candidate.
+string, or docstring is an advisory review candidate. 'SOURCE.TEXT.TABS' allows
+no literal tab, so each line holding one blocks, outside Shell, which the Shell
+checker reports.
 """
 
 from __future__ import annotations
@@ -42,12 +44,17 @@ from dev.audit.shell_source_form import (
 )
 
 RULE_COMPARISON = "SOURCE.COMPARISON.CONTEXT"
+RULE_TABS = "SOURCE.TEXT.TABS"
+TAB_MESSAGE = (
+    "write a tab that is data as the language's escape, or use '|' for a "
+    "chosen separator"
+)
 SYMBOLS = (chr(0x2265), chr(0x2264))
 PATTERNS = ("*.py", "*.sh", "*.awk", "*.R", "*.toml", "*.json")
 
 # A facet blocks once maintained source reports none of it; a review-candidate
 # facet stays advisory, because a reader decides whether the text is prose.
-BLOCKING_FACETS = frozenset({"comparison_code"})
+BLOCKING_FACETS = frozenset({"comparison_code", "literal_tab"})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -230,6 +237,37 @@ def check_comparison_text(text: str, path: str) -> list[Finding]:
     return findings
 
 
+def check_tab_text(text: str, path: str) -> list[Finding]:
+    """
+    Report each line that holds a literal tab, outside Shell.
+
+    'SOURCE.TEXT.TABS' allows no literal tab in maintained source. Shell is
+    left to 'shell_source_form.py', which reports it under its own rule, so one
+    tab yields one finding.
+
+    Parameters
+    ----------
+    text : str
+        Source to inspect without running it.
+    path : str
+        Repository-relative path of the file.
+
+    Returns
+    -------
+    findings : list[Finding]
+        A blocking finding for each line that holds a tab.
+    """
+
+    if path.endswith(".sh"):
+        return []
+
+    return [
+        Finding(RULE_TABS, path, number, TAB_MESSAGE, "literal_tab")
+        for number, line in enumerate(text.splitlines(), 1)
+        if "\t" in line
+    ]
+
+
 def maintained_paths(root: Path) -> list[str]:
     """
     Return tracked and nonignored untracked maintained source paths.
@@ -292,6 +330,7 @@ def scan(
 
         text = source.read_text(encoding="utf-8")
         findings.extend(check_comparison_text(text, path))
+        findings.extend(check_tab_text(text, path))
         inspected += 1
 
     return inspected, findings

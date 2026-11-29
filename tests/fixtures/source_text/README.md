@@ -23,6 +23,9 @@ Generated files the checker must accept:
 - `accepted/comparison.py`: ASCII comparison operators in code, a comment, and a docstring
 
 Generated files the checker must reject:
+- `accepted/tabs.py`: a tab written as the escape `\t`
+- `rejected/tabs.py`, `rejected/tabs.awk`, `rejected/tabs.R`, and `rejected/tabs.toml`: a literal tab on line 1, in a Python string, an AWK program, an R comment, and a TOML value, each blocking
+- `rejected/tabs.sh`: a literal tab in a Shell string on line 3, which `source_text.py` leaves to `shell_source_form.py`
 - `rejected/comparison.py`: a symbol in code on line 5, blocking; a symbol in a docstring on line 2 and two in a comment on line 6, advisory
 - `rejected/comparison.sh`: a symbol in code on line 3, blocking; one each in a quoted string on line 4, a comment on line 5, and a heredoc body on line 7, advisory
 - `rejected/comparison.awk`: a symbol in code on line 1, blocking, and one in a comment on line 2, advisory

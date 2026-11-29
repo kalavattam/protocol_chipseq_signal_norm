@@ -20,11 +20,11 @@ Each language standard owns:
 - applicability exclusions and approved exceptions; and
 - language-specific migration and proof.
 
-Maintained source in every language holds no literal tab character, in indentation or inside a line: a tab that is data is written as the language’s escape, such as `\t`, and a separator the code chooses is `|`. Common meaning does not require identical source spelling or numeric policy. A formatter may decide a language-native representation without deciding semantic grouping, naming clarity, comment usefulness, or whether a measured candidate requires change.
+Common meaning does not require identical source spelling or numeric policy. A formatter may decide a language-native representation without deciding semantic grouping, naming clarity, comment usefulness, or whether a measured candidate requires change.
 
 The Shell and Python realizations apply to their current maintained source. The R and Rust realizations become applicable when maintained source in those languages is introduced; the deterministic portions of the R realization are checked from the start by `dev/audit/r_source_form.py` (ruled 2026-11-29). Introducing such source requires selecting its owned repository boundary and proportional proof; it does not require duplicating this shared standard.
 
-**Automation:** No checker can decide this ownership boundary. The standards-registry reconciliation inventories unique owner IDs and indexed standards but does not determine whether two differently worded provisions compete semantically. The literal-tab sentence is checked in Shell by the blocking `literal_tab` facet of `dev/audit/shell_source_form.py`; no checker reads Python, AWK, R, TOML, or JSON for it, so review owns those, which held no literal tab when the rule was adopted.
+**Automation:** No checker can decide this ownership boundary. The standards-registry reconciliation inventories unique owner IDs and indexed standards but does not determine whether two differently worded provisions compete semantically.
 
 **Semantic remainder:** Review new or changed language provisions to determine whether they realize a shared concept or establish a genuinely language-specific requirement.
 
@@ -292,3 +292,18 @@ A character inventory can identify source regions and symbols but cannot decide 
 **Semantic remainder:** Determine whether each relation is executable syntax, machine-oriented text, quoted code, or mathematical prose.
 
 **Exceptions:** Exact upstream quotations, immutable historical evidence, and externally owned interface text may retain their original symbols with a recorded disposition.
+
+<br />
+
+## Literal tabs (`SOURCE.TEXT.TABS`)
+**Classification:** `deterministic`.
+
+**Scope:** Maintained Shell, Python, AWK, R, TOML, and JSON source, strings, comments, and heredoc bodies included.
+
+Maintained source holds no literal tab character, in indentation or inside a line. Write a tab that is part of the data as the language’s escape, such as `\t`, with `printf` or `$'\t'` in Shell, and use `|` for a separator the code chooses. A literal tab looks like spaces, so a reader cannot see it, and an editor or a copy can turn it into spaces unnoticed.
+
+**Automation:** `dev/audit/shell_source_form.py` reports a tab in Shell under the `literal_tab` facet of [`SHELL.SOURCE.FORM`](shell.md#shell-source-form-shellsourceform), leaving a tab in a code line’s leading indentation to that rule’s indentation facet; `dev/audit/source_text.py` reports each line holding a tab in Python, AWK, R, TOML, and JSON under this rule and skips Shell. Both block, through `tests/contract/repository/test_shell_source_form_gate.sh` and `tests/contract/repository/test_source_text_gate.sh`, and a seeded test shows one finding per tab. Registry coverage is `exact` for the files these checkers read.
+
+**Semantic remainder:** `None`.
+
+**Exceptions:** Data files such as `.tsv` and `.txt` hold tabs by design and are outside scope. A fixture that must hold a tab writes it from an escape in its recipe.

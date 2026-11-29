@@ -49,6 +49,12 @@ fil_rej_py="${dir_rej}/comparison.py"
 fil_rej_sh="${dir_rej}/comparison.sh"
 fil_rej_awk="${dir_rej}/comparison.awk"
 fil_rej_toml="${dir_rej}/comparison.toml"
+fil_acc_tab_py="${dir_acc}/tabs.py"
+fil_rej_tab_py="${dir_rej}/tabs.py"
+fil_rej_tab_awk="${dir_rej}/tabs.awk"
+fil_rej_tab_r="${dir_rej}/tabs.R"
+fil_rej_tab_toml="${dir_rej}/tabs.toml"
+fil_rej_tab_sh="${dir_rej}/tabs.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -57,7 +63,13 @@ rm_files "${dir_fix}" \
     "${fil_rej_py}" \
     "${fil_rej_sh}" \
     "${fil_rej_awk}" \
-    "${fil_rej_toml}"
+    "${fil_rej_toml}" \
+    "${fil_acc_tab_py}" \
+    "${fil_rej_tab_py}" \
+    "${fil_rej_tab_awk}" \
+    "${fil_rej_tab_r}" \
+    "${fil_rej_tab_toml}" \
+    "${fil_rej_tab_sh}"
 
 mkdirs "${dir_acc}" "${dir_rej}"
 
@@ -112,6 +124,21 @@ printf '%s\n' \
 printf '%s\n' \
     "threshold = \"${ge} 5\"" \
     > "${fil_rej_toml}"
+
+
+# Literal tabs, written through '$tab' so the recipe holds none. Accepted: a
+# Python tab written as an escape. Rejected: a tab in a Python string on line
+# 1, an AWK program on line 1, an R comment on line 1, a TOML value on line 1,
+# and a Shell string on line 3, which 'source_text.py' leaves to the Shell
+# checker.
+tab=$'\t'
+printf '%s\n' 'row = "a\tb"' > "${fil_acc_tab_py}"
+printf '%s\n' "row = \"a${tab}b\"" > "${fil_rej_tab_py}"
+printf '%s\n' "{ print \$1 \"${tab}\" \$2 }" > "${fil_rej_tab_awk}"
+printf '%s\n' "#${tab}A comment with a tab." > "${fil_rej_tab_r}"
+printf '%s\n' "sep = \"${tab}\"" > "${fil_rej_tab_toml}"
+printf '%s\n' '#!/usr/bin/env bash' '' "row=\"a${tab}b\"" \
+    > "${fil_rej_tab_sh}"
 
 
 succeed "generated source-text fixtures under ${dir_fix}"
