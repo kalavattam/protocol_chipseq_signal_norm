@@ -26,6 +26,7 @@ Generated scripts the checker must accept:
 - `accepted/function_form.sh`: `function name() {` with a body below or on the same line, an AWK function with parameters inside a quoted program, and look-alikes in a comment, a string, and a heredoc body
 - `accepted/case_pair.sh`: one `[_-]` pattern, distinct aliases, the same name in two separate `case` statements, one of them nested, and a pair inside a heredoc body
 - `accepted/inline_comment.sh`: two spaces before an inline `#`, an aligned run with more, a parameter expansion, a `#` in quotes or inside a word, an empty inline comment, a full-line comment, and a heredoc body
+- `accepted/literal_tab.sh`: a tab written as an escape with `printf` and `$'\t'`, and a chosen separator written as `|`
 - `accepted/echo_empty.sh`: a bare `echo`, `echo` with text or options, and `echo ""` only in quotes, a comment, and a heredoc body
 - `accepted/herestring.sh`: herestrings with one space, also inside command substitutions within double quotes, and `<<<` look-alikes in quotes, in a string after a closed `$(...)` or backtick substitution, a comment, a heredoc body, and an arithmetic shift
 
@@ -38,6 +39,7 @@ Generated scripts the checker must reject:
 - `rejected/case_pair.sh`: a spelling pair as two alternatives on line 4, in two arms on line 12, with two underscores on line 16, and a `[_-]` form beside a spelling it covers on line 20
 - `rejected/posix_bootstrap.sh`: read under the POSIX bootstrap’s path, a bare function that `sh` needs and a spelling pair on line 8, which is the only finding
 - `rejected/inline_comment.sh`: one space before the `#` on line 3, no space after it on line 4, and neither on line 5
+- `rejected/literal_tab.sh`: a literal tab inside a string on line 3 and inside a heredoc body on line 5, and a tab in a code line’s leading indentation on line 8, which the indentation facet reports instead
 - `rejected/echo_empty.sh`: `echo ""` or `echo ''` as a whole command on lines 3 to 7, alone, before a redirection, after an operator, and inside an `if`
 - `rejected/herestring.sh`: five herestrings on lines 3 to 7 with no space or two spaces after `<<<`, the last two in a `$(...)` and a backtick substitution inside double quotes
 

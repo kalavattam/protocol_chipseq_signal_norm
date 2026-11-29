@@ -20,7 +20,7 @@ Each language standard owns:
 - applicability exclusions and approved exceptions; and
 - language-specific migration and proof.
 
-Common meaning does not require identical source spelling or numeric policy. A formatter may decide a language-native representation without deciding semantic grouping, naming clarity, comment usefulness, or whether a measured candidate requires change.
+Maintained source in every language holds no literal tab character, in indentation or inside a line: a tab that is data is written as the language’s escape, such as `\t`, and a separator the code chooses is `|`. Common meaning does not require identical source spelling or numeric policy. A formatter may decide a language-native representation without deciding semantic grouping, naming clarity, comment usefulness, or whether a measured candidate requires change.
 
 The Shell and Python realizations apply to their current maintained source. The R and Rust realizations become applicable when maintained source in those languages is introduced; the deterministic portions of the R realization are checked from the start by `dev/audit/r_source_form.py` (ruled 2026-11-29). Introducing such source requires selecting its owned repository boundary and proportional proof; it does not require duplicating this shared standard.
 

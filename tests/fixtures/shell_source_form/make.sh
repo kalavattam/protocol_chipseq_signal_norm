@@ -63,6 +63,8 @@ fil_rej_pair="${dir_rej}/case_pair.sh"
 fil_rej_posix="${dir_rej}/posix_bootstrap.sh"
 fil_acc_inline="${dir_acc}/inline_comment.sh"
 fil_rej_inline="${dir_rej}/inline_comment.sh"
+fil_acc_tab="${dir_acc}/literal_tab.sh"
+fil_rej_tab="${dir_rej}/literal_tab.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -82,7 +84,9 @@ rm_files "${dir_fix}" \
     "${fil_rej_pair}" \
     "${fil_rej_posix}" \
     "${fil_acc_inline}" \
-    "${fil_rej_inline}"
+    "${fil_rej_inline}" \
+    "${fil_acc_tab}" \
+    "${fil_rej_tab}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -570,6 +574,37 @@ value=1 # One space before.
 value=2  #No space after.
 value=3 #Neither.
 EOM
+
+
+# Accepted: a tab written as an escape with printf and $'\t', and a chosen
+# separator written as '|'.
+cat << 'EOM' > "${fil_acc_tab}"
+#!/usr/bin/env bash
+
+printf '%s\t%s\n' "chrI" "0"
+row="chrI"$'\t'"10"
+while IFS='|' read -r label value; do
+    :
+done <<< "name|value"
+EOM
+
+
+# Rejected: a literal tab inside a string on line 3 and inside a heredoc body
+# on line 5, and a tab in a code line's leading indentation on line 8, which
+# the indentation facet reports instead. The recipe writes the tabs through
+# '$tab' so that it holds none itself.
+tab=$'\t'
+printf '%s\n' \
+    '#!/usr/bin/env bash' \
+    '' \
+    "value=\"a${tab}b\"" \
+    "cat << 'EOS'" \
+    "x${tab}y" \
+    'EOS' \
+    'if true; then' \
+    "${tab}:" \
+    'fi' \
+    > "${fil_rej_tab}"
 
 
 succeed "generated Shell source-form fixtures under ${dir_fix}"

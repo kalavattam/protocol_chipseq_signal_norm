@@ -597,6 +597,32 @@ def test_inline_comment_rejects_tight_spacing_as_blocking() -> None:
     assert all(item.blocking for item in findings)
 
 
+def test_literal_tab_accepts_escapes_and_pipe_separators() -> None:
+    """
+    Tabs written as escapes and '|' separators pass.
+    """
+
+    assert facet_lines("accepted/literal_tab.sh", "literal_tab") == []
+
+
+def test_literal_tab_rejects_each_tab_line_once() -> None:
+    """
+    Report a tab in a string or heredoc body; leading tabs go elsewhere.
+    """
+
+    relative = "rejected/literal_tab.sh"
+
+    findings = check_text(
+        (FIXTURES / relative).read_text(encoding="utf-8"),
+        relative,
+    )
+
+    assert facet_lines(relative, "literal_tab") == [3, 5]
+    assert [
+        item.line for item in findings if item.message.startswith("leading")
+    ] == [8]
+
+
 def test_echo_empty_accepts_bare_echo_and_lookalikes() -> None:
     """
     A bare echo passes, as do echo "" in quotes, a comment, and a heredoc.

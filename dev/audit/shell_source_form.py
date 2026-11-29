@@ -44,6 +44,10 @@ SUPERSEDED_MESSAGE = (
     "ordinary comment must begin with '# '; the '#  ' and '#+ ' forms are "
     "superseded"
 )
+LITERAL_TAB_MESSAGE = (
+    "write a tab that is data as '\\t' with printf or $'\\t', or use '|' for "
+    "a chosen separator"
+)
 INLINE_COMMENT_MESSAGE = (
     "inline comment needs at least two spaces before '#' and one space after"
 )
@@ -415,6 +419,51 @@ def _case_pair_findings(
             findings.append(
                 Finding(RULE_ID, path, index, CASE_PAIR_MESSAGE, "case_pair"),
             )
+
+    return findings
+
+
+def _literal_tab_findings(
+    lines: list[str],
+    code_lines: list[tuple[int, str]],
+    path: str,
+) -> list[Finding]:
+    """
+    Report each line that holds a literal tab, heredoc bodies included.
+
+    A tab in a code line's leading indentation is left to the indentation
+    facet, so one tab yields one finding.
+
+    Parameters
+    ----------
+    lines : list[str]
+        Physical Shell source lines.
+    code_lines : list[tuple[int, str]]
+        One-based line numbers and lines outside heredoc bodies.
+    path : str
+        Repository-relative path for findings.
+
+    Returns
+    -------
+    findings : list[Finding]
+        'literal_tab' findings, one per line.
+    """
+
+    code = {index for index, _ in code_lines}
+    findings: list[Finding] = []
+
+    for index, line in enumerate(lines, 1):
+        if "\t" not in line:
+            continue
+
+        leading = line[: len(line) - len(line.lstrip(" \t"))]
+
+        if index in code and "\t" in leading:
+            continue
+
+        findings.append(
+            Finding(RULE_ID, path, index, LITERAL_TAB_MESSAGE, "literal_tab"),
+        )
 
     return findings
 
@@ -954,6 +1003,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
         )
 
     findings.extend(_case_pair_findings(code_lines, path))
+    findings.extend(_literal_tab_findings(lines, code_lines, path))
 
     return findings
 
