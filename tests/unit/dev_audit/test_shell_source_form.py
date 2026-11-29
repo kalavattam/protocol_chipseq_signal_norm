@@ -569,6 +569,34 @@ def test_posix_bootstrap_reports_case_pairs_only() -> None:
     assert [(item.line, item.facet) for item in findings] == [(8, "case_pair")]
 
 
+def test_inline_comment_accepts_two_spaces_and_lookalikes() -> None:
+    """
+    Two or more spaces before '#', and '#' outside a comment, pass.
+    """
+
+    assert facet_lines("accepted/inline_comment.sh", "inline_comment") == []
+
+
+def test_inline_comment_rejects_tight_spacing_as_advisory() -> None:
+    """
+    Report one space before '#', or text directly after it.
+    """
+
+    relative = "rejected/inline_comment.sh"
+
+    findings = [
+        item
+        for item in check_text(
+            (FIXTURES / relative).read_text(encoding="utf-8"),
+            relative,
+        )
+        if item.facet == "inline_comment"
+    ]
+
+    assert [item.line for item in findings] == [3, 4, 5]
+    assert not any(item.blocking for item in findings)
+
+
 def test_echo_empty_accepts_bare_echo_and_lookalikes() -> None:
     """
     A bare echo passes, as do echo "" in quotes, a comment, and a heredoc.

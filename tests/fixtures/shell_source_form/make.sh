@@ -61,6 +61,8 @@ fil_rej_func="${dir_rej}/function_form.sh"
 fil_acc_pair="${dir_acc}/case_pair.sh"
 fil_rej_pair="${dir_rej}/case_pair.sh"
 fil_rej_posix="${dir_rej}/posix_bootstrap.sh"
+fil_acc_inline="${dir_acc}/inline_comment.sh"
+fil_rej_inline="${dir_rej}/inline_comment.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -78,7 +80,9 @@ rm_files "${dir_fix}" \
     "${fil_rej_func}" \
     "${fil_acc_pair}" \
     "${fil_rej_pair}" \
-    "${fil_rej_posix}"
+    "${fil_rej_posix}" \
+    "${fil_acc_inline}" \
+    "${fil_rej_inline}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -535,6 +539,36 @@ case "${1}" in
         :
         ;;
 esac
+EOM
+
+
+# Accepted: two spaces before an inline '#', an aligned run with more, a
+# parameter expansion, a '#' in quotes or inside a word, an empty inline
+# comment, a full-line comment, and a heredoc body.
+cat << 'EOM' > "${fil_acc_inline}"
+#!/usr/bin/env bash
+
+value=1  # Two spaces before.
+other=22   # An aligned run may use more.
+count="${#arr[@]}"  # A parameter expansion is not a comment.
+url="https://example.org/#frag"  # A '#' inside quotes is literal.
+word=a#b
+note=1  #
+# A full-line comment is not inline.
+cat << 'EOS'
+value=1 #heredoc
+EOS
+EOM
+
+
+# Rejected: one space before the '#' on line 3, no space after it on line 4,
+# and neither on line 5.
+cat << 'EOM' > "${fil_rej_inline}"
+#!/usr/bin/env bash
+
+value=1 # One space before.
+value=2  #No space after.
+value=3 #Neither.
 EOM
 
 

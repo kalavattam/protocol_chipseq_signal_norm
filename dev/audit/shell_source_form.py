@@ -44,6 +44,9 @@ SUPERSEDED_MESSAGE = (
     "ordinary comment must begin with '# '; the '#  ' and '#+ ' forms are "
     "superseded"
 )
+INLINE_COMMENT_MESSAGE = (
+    "inline comment needs at least two spaces before '#' and one space after"
+)
 
 
 def _superseded_comment_marker(line: str, index: int) -> bool:
@@ -298,6 +301,27 @@ def find_comment_start(line: str) -> int | None:
             return index
 
     return None
+
+
+def _breaks_inline_spacing(line: str) -> bool:
+    """
+    Return whether a line's inline comment breaks the spacing rule.
+
+    An inline comment follows code on its line. It needs at least two spaces
+    before its '#', since two is a minimum and an aligned run may use more, and
+    one space after the '#' when text follows.
+    """
+
+    comment = find_comment_start(line)
+
+    if comment is None or not line[:comment].strip():
+        return False
+
+    code = line[:comment]
+    gap = len(code) - len(code.rstrip(" "))
+    after = line[comment + 1 : comment + 2]
+
+    return gap < 2 or after not in {"", " "}
 
 
 def _quoted_or_commented(line: str, position: int) -> bool:
@@ -785,6 +809,17 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                     path,
                     index,
                     SUPERSEDED_MESSAGE,
+                ),
+            )
+
+        if _breaks_inline_spacing(line):
+            findings.append(
+                Finding(
+                    RULE_COMMENT,
+                    path,
+                    index,
+                    INLINE_COMMENT_MESSAGE,
+                    "inline_comment",
                 ),
             )
 
