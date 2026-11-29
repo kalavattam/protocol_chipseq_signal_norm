@@ -105,6 +105,12 @@ FUNCTION_KEYWORD = re.compile(
 FUNCTION_CANONICAL_REST = re.compile(r"^\(\) \{(?:$|[ \t])")
 AWK_PARAMETERS = re.compile(r"^[ \t]*\([^)]")
 FUNCTION_FORM_MESSAGE = "declare a Bash function as 'function name() {'"
+CASE_OPEN = re.compile(r"^[ \t]*case[ \t].*[ \t]in[ \t]*(?:#.*)?$")
+CASE_CLOSE = re.compile(r"^[ \t]*esac\b")
+CASE_OPTION_ARM = re.compile(r"^[ \t]*\(?(?P<pattern>-[^()\s]*)\)")
+CASE_PAIR_MESSAGE = (
+    "write an underscore and hyphen spelling pair as one '[_-]' pattern"
+)
 RULE_LAYOUT = "SHELL.SOURCE.LAYOUT"
 COMMAND_START = r"(?:^|[;&|({]|\bthen|\bdo|\belse)[ \t]*"
 COMMAND_END = r"[ \t]*(?=$|[;&|)}<>#])"
@@ -326,6 +332,67 @@ def _breaks_function_form(line: str) -> bool:
     )
 
 
+def _case_pair_findings(
+    lines: list[tuple[int, str]],
+    path: str,
+) -> list[Finding]:
+    """
+    Report option arms that spell one name with '_' and '-' separately.
+
+    'SHELL.SOURCE.FORM' asks for one bounded '[_-]' pattern, such as
+    '--chunk[_-]size', instead of two alternatives or two arms of one 'case'
+    statement that differ only by underscores and hyphens. Each 'case' keeps
+    its own names, so nested and later statements are read apart.
+
+    Parameters
+    ----------
+    lines : list[tuple[int, str]]
+        One-based line numbers and lines outside heredoc bodies.
+    path : str
+        Repository-relative path for findings.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Blocking 'case_pair' findings, one per arm line.
+    """
+
+    findings: list[Finding] = []
+    blocks: list[dict[str, str]] = []
+
+    for index, line in lines:
+        if CASE_OPEN.match(line):
+            blocks.append({})
+
+            continue
+
+        if CASE_CLOSE.match(line):
+            if blocks:
+                blocks.pop()
+
+            continue
+
+        arm = CASE_OPTION_ARM.match(line)
+
+        if arm is None or not blocks:
+            continue
+
+        names = blocks[-1]
+        paired = False
+
+        for spelling in arm.group("pattern").split("|"):
+            key = spelling.replace("_", "-")
+            paired = paired or names.get(key, spelling) != spelling
+            names.setdefault(key, spelling)
+
+        if paired:
+            findings.append(
+                Finding(RULE_ID, path, index, CASE_PAIR_MESSAGE, "case_pair"),
+            )
+
+    return findings
+
+
 def read_heredoc_delimiter(match: re.Match[str]) -> str:
     """
     Return one heredoc's delimiter name, whatever quoting it carries.
@@ -342,7 +409,7 @@ def read_heredoc_delimiter(match: re.Match[str]) -> str:
 # stays an advisory inventory. Moving a facet here is a governed change that
 # its owner section records.
 BLOCKING_FACETS = frozenset(
-    {"herestring_separator", "echo_empty", "function_form"},
+    {"herestring_separator", "echo_empty", "function_form", "case_pair"},
 )
 
 
@@ -675,6 +742,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
         return findings
 
     heredoc_delimiter: str | None = None
+    code_lines: list[tuple[int, str]] = []
 
     for index, line in enumerate(lines, 1):
         if heredoc_delimiter is not None:
@@ -682,6 +750,8 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                 heredoc_delimiter = None
 
             continue
+
+        code_lines.append((index, line))
 
         if _superseded_comment_marker(line, index):
             findings.append(
@@ -816,6 +886,8 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                 f"{WRAP_COLUMN}; fill ordinary comment prose greedily",
             ),
         )
+
+    findings.extend(_case_pair_findings(code_lines, path))
 
     return findings
 

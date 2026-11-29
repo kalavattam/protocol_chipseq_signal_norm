@@ -58,6 +58,8 @@ fil_acc_echo="${dir_acc}/echo_empty.sh"
 fil_rej_echo="${dir_rej}/echo_empty.sh"
 fil_acc_func="${dir_acc}/function_form.sh"
 fil_rej_func="${dir_rej}/function_form.sh"
+fil_acc_pair="${dir_acc}/case_pair.sh"
+fil_rej_pair="${dir_rej}/case_pair.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -72,7 +74,9 @@ rm_files "${dir_fix}" \
     "${fil_acc_echo}" \
     "${fil_rej_echo}" \
     "${fil_acc_func}" \
-    "${fil_rej_func}"
+    "${fil_rej_func}" \
+    "${fil_acc_pair}" \
+    "${fil_rej_pair}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -447,6 +451,66 @@ function brace_below()
 function tight(){
     :
 }
+EOM
+
+
+# Accepted: one '[_-]' pattern, distinct aliases, the same name in two separate
+# case statements, one of them nested, and a pair inside a heredoc body.
+cat << 'EOM' > "${fil_acc_pair}"
+#!/usr/bin/env bash
+
+case "${1}" in
+    -c|--chunk[_-]size)
+        :
+        ;;
+
+    -o|--out)
+        case "${2}" in
+            --max_job)
+                :
+                ;;
+        esac
+        ;;
+
+    --max-job)
+        :
+        ;;
+esac
+
+case "${2}" in
+    --chunk_size)
+        :
+        ;;
+esac
+
+cat << 'EOS'
+--a_b|--a-b)
+EOS
+EOM
+
+
+# Rejected: a spelling pair as two alternatives on line 4, in two arms on line
+# 12, and with two underscores on line 16.
+cat << 'EOM' > "${fil_rej_pair}"
+#!/usr/bin/env bash
+
+case "${1}" in
+    --a_b|--a-b)
+        :
+        ;;
+
+    --c_d)
+        :
+        ;;
+
+    --c-d)
+        :
+        ;;
+
+    --e_f_g|--e-f-g)
+        :
+        ;;
+esac
 EOM
 
 

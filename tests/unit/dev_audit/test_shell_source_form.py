@@ -526,6 +526,34 @@ def test_function_form_rejects_other_declarations_as_blocking() -> None:
     assert all(item.blocking for item in findings)
 
 
+def test_case_pair_accepts_one_pattern_per_name() -> None:
+    """
+    A '[_-]' pattern, distinct aliases, and separate statements pass.
+    """
+
+    assert facet_lines("accepted/case_pair.sh", "case_pair") == []
+
+
+def test_case_pair_rejects_split_spellings_as_blocking() -> None:
+    """
+    Report a name spelled with '_' and '-' apart in one case statement.
+    """
+
+    relative = "rejected/case_pair.sh"
+
+    findings = [
+        item
+        for item in check_text(
+            (FIXTURES / relative).read_text(encoding="utf-8"),
+            relative,
+        )
+        if item.facet == "case_pair"
+    ]
+
+    assert [item.line for item in findings] == [4, 12, 16]
+    assert all(item.blocking for item in findings)
+
+
 def test_echo_empty_accepts_bare_echo_and_lookalikes() -> None:
     """
     A bare echo passes, as do echo "" in quotes, a comment, and a heredoc.
