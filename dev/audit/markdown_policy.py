@@ -6,8 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.6) were used in design, development, and
-# documentation, with all output reviewed, edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -586,6 +588,99 @@ def check_explicit_links(
     return findings
 
 
+LIST_ITEM = re.compile(
+    r"^(?P<indent> *)(?P<marker>[-+*]|[0-9]{1,9}[.)])(?P<gap>[ \t]+)\S",
+)
+
+
+def _list_marker_findings(
+    lines: list[str],
+    literal: set[int],
+) -> list[Finding]:
+    """
+    Report unordered-list markers that break the depth alternation.
+
+    'MD.LIST.MARKER' asks for '-' at the top level, '+' for children, '-' for
+    grandchildren, and so on, and never '*'. Depth counts every enclosing list
+    level, ordered levels included, so an unordered list inside an ordered list
+    takes '+'. The parser tracks the content column of each open item, as
+    CommonMark does: a later line, list item or not, that starts left of an
+    open item's content column closes that item. A heading or fence closes
+    every level. Complex containers, such as a list inside a blockquote, are
+    left to review.
+
+    Parameters
+    ----------
+    lines : list[str]
+        Physical Markdown source lines.
+    literal : set[int]
+        Zero-based indexes of fenced lines, which are never list structure.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Advisory 'MD.LIST.MARKER' findings.
+    """
+
+    findings: list[Finding] = []
+    open_items: list[tuple[int, int]] = []
+
+    # Each open item is its marker column and its content column.
+
+    for index, line in enumerate(lines):
+        if index in literal or ATX.match(line):
+            open_items = []
+
+            continue
+
+        if not line.strip():
+            continue
+
+        item = LIST_ITEM.match(line)
+
+        if item is None:
+            width = len(line) - len(line.lstrip(" "))
+
+            while open_items and width < open_items[-1][1]:
+                open_items.pop()
+
+            continue
+
+        marker_column = len(item.group("indent"))
+
+        while open_items and marker_column < open_items[-1][1]:
+            open_items.pop()
+
+        depth = len(open_items)
+        marker = item.group("marker")
+        content_column = marker_column + len(marker) + len(item.group("gap"))
+        open_items.append((marker_column, content_column))
+
+        if marker not in "-+*":
+            continue
+
+        expected = "-" if depth % 2 == 0 else "+"
+
+        if marker == "*":
+            message = (
+                f"unordered-list marker '*' is not used; depth {depth} "
+                f"takes '{expected}'"
+            )
+        elif marker != expected:
+            message = (
+                f"unordered-list marker '{marker}' at depth {depth} should "
+                f"be '{expected}'; markers alternate '-', '+', '-' by depth"
+            )
+        else:
+            continue
+
+        findings.append(
+            Finding("MD.LIST.MARKER", index + 1, message, "advisory"),
+        )
+
+    return findings
+
+
 def check_text(text: str) -> list[Finding]:
     """
     Return deterministic and advisory findings for one Markdown source.
@@ -650,6 +745,7 @@ def check_text(text: str) -> list[Finding]:
     findings.extend(_heading_spacing_findings(lines, units))
     findings.extend(_section_findings(lines, literal, units))
     findings.extend(_ambiguous_informal_findings(lines, literal, units))
+    findings.extend(_list_marker_findings(lines, literal))
 
     index = 0
 
@@ -671,6 +767,7 @@ def check_text(text: str) -> list[Finding]:
             )
 
         canonical_quote = canonical_blockquote(line)
+
         if canonical_quote is not None and canonical_quote != line:
             findings.append(
                 Finding(
@@ -690,7 +787,7 @@ def check_text(text: str) -> list[Finding]:
                 list_or_fence = bool(
                     FENCE.match(lines[following])
                     or LIST.match(lines[following])
-                    or BLOCKQUOTE.match(lines[following])
+                    or BLOCKQUOTE.match(lines[following]),
                 )
                 table_follows = False
 
@@ -800,6 +897,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--json", action="store_true")
     parser.add_argument(
+        "--counts",
+        action="store_true",
+        help=(
+            "print the inspected-file count and the finding count of each "
+            "class and rule as '|'-separated lines instead of the findings"
+        ),
+    )
+    parser.add_argument(
         "--fail-on",
         choices=("deterministic", "all", "none"),
         default="deterministic",
@@ -838,7 +943,18 @@ def main(argv: list[str] | None = None) -> int:
         for finding in findings:
             output.append({"path": relative, **dataclasses.asdict(finding)})
 
-    if args.json:
+    if args.counts:
+        counts: dict[tuple[str, str], int] = {}
+
+        for item in output:
+            key = (str(item["classification"]), str(item["rule_id"]))
+            counts[key] = counts.get(key, 0) + 1
+
+        print(f"inspected|{len(texts)}")
+
+        for (classification, rule_id), number in sorted(counts.items()):
+            print(f"{classification}|{rule_id}|{number}")
+    elif args.json:
         print(json.dumps(output, indent=2, sort_keys=True))
     else:
         for finding in output:

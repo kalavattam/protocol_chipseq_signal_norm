@@ -282,7 +282,7 @@ Use `-` at the top level and alternate markers by depth: `+` for children, `-` f
 - Next top-level item.
 ```
 
-**Automation:** `MD.LIST.MARKER` is new and has no registry entry or checker. The current list parser recognizes all three unordered markers but does not enforce alternating depth.
+**Automation:** `dev/audit/markdown_policy.py` reports a `*` marker and a marker that breaks the alternation as advisory `MD.LIST.MARKER` findings, outside fenced code. Depth counts every enclosing list level, ordered levels included. As in CommonMark, a later line that starts left of an open item's content column closes that item, and a heading or fence closes every level. The registry entry has `subset` coverage. Repository-wide findings are an advisory inventory until maintained Markdown reports none, and the finding then becomes blocking.
 
 **Semantic remainder:** Review marker depth inside complex ordered containers and embedded block structures.
 

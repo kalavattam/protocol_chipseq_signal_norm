@@ -28,6 +28,7 @@ Generated documents the checker must accept:
 - `accepted/nested_fences.md`: a fenced block containing fences
 - `accepted/section_boundaries.md`: canonical section breaks
 - `accepted/standard_section.md`: the standard-document section form
+- `accepted/list_markers.md`: unordered markers alternating `-` and `+` by depth, through an ordered level, with a fenced `*` list
 
 Generated documents the checker must reject:
 - `rejected/anchors.md`: a noncanonical anchor
@@ -37,6 +38,7 @@ Generated documents the checker must reject:
 - `rejected/spacing.md`: file-boundary, heading, colon, and list spacing faults
 - `rejected/standard_section.md`: a malformed standard section
 - `rejected/unclosed_fence.md`: a fence that never closes
+- `rejected/list_markers.md`: six advisory `MD.LIST.MARKER` faults: a `*`, a child and a grandchild that break the alternation, a top-level `+`, an unordered child of an ordered item marked `-`, and a `+` left of an ordered item's content column, which starts a new top-level list
 
 Generated documents on a decision edge, which must still pass:
 - `boundary/blockquotes.md`

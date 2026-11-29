@@ -55,6 +55,7 @@ def read(relative: str) -> str:
         "accepted/basic.md",
         "accepted/anchors.md",
         "accepted/section_boundaries.md",
+        "accepted/list_markers.md",
     ],
 )
 def test_accepted_fixture_has_no_deterministic_findings(
@@ -548,6 +549,7 @@ def test_nested_fence_fixtures_preserve_outer_literal_bytes() -> None:
 
 def test_shorter_nested_fence_does_not_close_outer_fence() -> None:
     rejected = read("rejected/nested_fences.md")
+
     findings = check_text(rejected)
 
     assert [item for item in findings if item.rule_id == "MD.FENCE.CLOSED"]
@@ -674,3 +676,37 @@ def test_standard_rule_sections_reject_idless_h2() -> None:
     assert [item.message for item in findings] == [
         "maintained standards H2 is missing a rule ID",
     ]
+
+
+def marker_lines(relative: str) -> list[int]:
+    """
+    Return the lines of one fixture's list-marker findings.
+    """
+
+    findings = check_text(read(relative))
+
+    return [item.line for item in findings if item.rule_id == "MD.LIST.MARKER"]
+
+
+def test_list_markers_accept_depth_alternation() -> None:
+    """
+    Alternating markers, an ordered level, and a fenced star pass.
+    """
+
+    assert marker_lines("accepted/list_markers.md") == []
+
+
+def test_list_markers_report_each_break_as_advisory() -> None:
+    """
+    A star, a repeated marker, and an unordered child of an ordered item fail.
+    """
+
+    findings = [
+        item
+        for item in check_text(read("rejected/list_markers.md"))
+        if item.rule_id == "MD.LIST.MARKER"
+    ]
+
+    assert [item.line for item in findings] == [3, 5, 6, 7, 9, 11]
+    assert {item.classification for item in findings} == {"advisory"}
+    assert "'*' is not used" in findings[0].message

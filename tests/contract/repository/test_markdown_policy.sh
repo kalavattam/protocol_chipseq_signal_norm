@@ -29,6 +29,7 @@ source "$(
 readonly OUT_DIR="${TEST_DIR_OUT}/current_inventory"
 readonly REPORT="${OUT_DIR}/markdown_findings.json"
 readonly PREVIEW="${OUT_DIR}/markdown_format_preview.txt"
+readonly COUNTS="${OUT_DIR}/markdown_counts.txt"
 
 mkdir -p "${OUT_DIR}"
 cd "${ROOT_REPO}"
@@ -56,6 +57,55 @@ if \
 then
     record_fail "Markdown checker reported deterministic findings"
 fi
+
+"${python_cmd[@]}" -m dev.audit.markdown_policy --root . --counts \
+    > "${COUNTS}"
+
+# The checker must have inspected every maintained Markdown file: an argument
+# or discovery change that silently drops files would otherwise pass as clean.
+# Count the same scope independently from Git.
+n_want=0
+
+while IFS= read -r -d '' path; do
+    [[ -f "${path}" ]] || continue
+
+    [[ "${path}" == docs/standards/bak.*.md ]] && continue
+
+    n_want=$(( n_want + 1 ))
+done < <(
+    {
+        git ls-files -z -- '*.md'
+        git ls-files -z --others --exclude-standard -- '*.md'
+    } | sort -zu
+)
+
+n_seen=""
+arr_warn=()
+
+while IFS='|' read -r kind rule_id n_rule; do
+    case "${kind}" in
+        inspected)
+            n_seen="${rule_id}"
+            ;;
+
+        advisory)
+            arr_warn+=( "${rule_id}: ${n_rule} advisory finding(s) left" )
+            ;;
+    esac
+done < "${COUNTS}"
+
+if [[ "${n_seen}" == "${n_want}" ]] && (( n_want > 0 )); then
+    record_pass "Markdown checker inspected all ${n_want} maintained files"
+else
+    record_fail \
+        "Markdown checker inspected '${n_seen}' files; Git lists ${n_want}"
+fi
+
+# Each advisory rule with findings left warns once with its count, so the
+# migration's progress shows without one warning per finding.
+for msg in "${arr_warn[@]}"; do
+    record_warn "${msg}"
+done
 
 printf 'Markdown deterministic policy: status=%d report=%s\n' \
     "${status}" "${REPORT#"${ROOT_REPO}/"}"

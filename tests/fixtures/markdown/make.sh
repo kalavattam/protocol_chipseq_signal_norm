@@ -55,6 +55,7 @@ fil_acc_quotes="${dir_acc}/blockquotes.md"
 fil_acc_fences="${dir_acc}/nested_fences.md"
 fil_acc_sections="${dir_acc}/section_boundaries.md"
 fil_acc_standard="${dir_acc}/standard_section.md"
+fil_acc_markers="${dir_acc}/list_markers.md"
 
 fil_bnd_quotes="${dir_bnd}/blockquotes.md"
 fil_bnd_fences="${dir_bnd}/nested_fences.md"
@@ -69,6 +70,7 @@ fil_rej_sections="${dir_rej}/section_boundaries.md"
 fil_rej_spacing="${dir_rej}/spacing.md"
 fil_rej_standard="${dir_rej}/standard_section.md"
 fil_rej_unclosed="${dir_rej}/unclosed_fence.md"
+fil_rej_markers="${dir_rej}/list_markers.md"
 
 fil_fmt_input="${dir_fmt}/input.md"
 fil_fmt_expected="${dir_fmt}/expected.md"
@@ -86,6 +88,7 @@ rm_files "${dir_fix}" \
     "${fil_acc_fences}" \
     "${fil_acc_sections}" \
     "${fil_acc_standard}" \
+    "${fil_acc_markers}" \
     "${fil_bnd_quotes}" \
     "${fil_bnd_fences}" \
     "${fil_nap_quotes}" \
@@ -97,6 +100,7 @@ rm_files "${dir_fix}" \
     "${fil_rej_spacing}" \
     "${fil_rej_standard}" \
     "${fil_rej_unclosed}" \
+    "${fil_rej_markers}" \
     "${fil_fmt_input}" \
     "${fil_fmt_expected}" \
     "${fil_fmt_quotes_input}" \
@@ -614,6 +618,44 @@ Literal prose
 stays split.
 `````````
 ````````````
+EOM
+
+# Accepted: unordered markers that alternate '-', '+', '-' by depth, counted
+# through an ordered level, with a literal '*' list kept inside a fence.
+cat << 'EOM' > "${fil_acc_markers}"
+
+# List markers
+- Top-level item.
+  + Child item.
+    - Grandchild item.
+      + Great-grandchild item.
+- Next top-level item.
+
+Ordered parent:
+1. First step.
+    + Unordered child of an ordered item.
+      - Its child.
+2. Second step.
+
+Literal example:
+```markdown
+* A star item inside a fence.
+```
+EOM
+
+# Rejected: one marker finding on each list line below the heading.
+cat << 'EOM' > "${fil_rej_markers}"
+
+# List markers
+* A star at the top level.
+- Top-level item.
+  - A child that repeats the parent's marker.
+    + A grandchild that takes the child's marker.
++ A plus at the top level.
+1. Ordered parent.
+    - An unordered child of an ordered item.
+2. Ordered sibling.
+  + Left of the ordered content column, so a new top-level list.
 EOM
 
 

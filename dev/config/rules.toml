@@ -1096,6 +1096,33 @@ strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = []
 
 [[rule]]
+rule_id = "MD.LIST.MARKER"
+description = "Report unordered-list markers that are '*' or break the '-', '+' depth alternation."
+normative_document = "docs/standards/markdown.md"
+normative_section = "Unordered-list markers (`MD.LIST.MARKER`)"
+owner_classification = "advisory"
+source_checker = "dev/audit/markdown_policy.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Outside fenced code, report a '*' unordered-list marker and a marker other than '-' at even depth or '+' at odd depth, counting every enclosing list level, ordered levels included, from item marker and content columns."
+remaining_scope = "Marker depth inside blockquotes, HTML blocks, lazy continuation lines, and other complex CommonMark containers remains review-owned."
+parity_test = "tests/unit/dev_audit/test_markdown_policy.py"
+scope = "repository"
+command = ["python", "-m", "dev.audit.markdown_policy", "--root", "."]
+applicable_paths = ["**/*.md"]
+default_severity = "advisory"
+blocking = false
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []
+
+[[rule]]
 rule_id = "MD.TABLE.CANONICAL"
 description = "Check supported GFM pipe-table source and record its contextual spacing split."
 normative_document = "docs/standards/markdown.md"
