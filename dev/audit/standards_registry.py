@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -934,6 +934,18 @@ def _registry_manifest(root: Path) -> dict[str, object]:
         "finding_count": len(findings),
         "findings": findings,
     }
+
+
+def list_owner_rules(root: Path) -> list[dict[str, object]]:
+    """
+    Return each uniquely owned rule of the maintained standards below *root*.
+
+    Each record holds the 'OwnerRule' fields, such as 'rule_id',
+    'normative_document', 'owner_classification', and 'semantic_remainder',
+    plus the rule's coverage status and registered executions.
+    """
+
+    return list(_registry_manifest(root)["owners"])
 
 
 def audit_registry(root: Path) -> list[dict[str, str]]:

@@ -42,40 +42,32 @@ source "${dir_scr}/../../support/fixture_helpers.sh"
 # transcripts, 'config/' the hooks' local configuration and the file it names
 # as required reading, and 'repo/' two plain trees standing in for repositories
 # whose staged files the tests name: one whose Shell file breaks a blocking
-# facet, and one that adopts the hand-check gate.
+# facet, and one whose Shell file has only an advisory finding.
 dir_tsc="${dir_fix}/transcript"
 dir_cfg="${dir_fix}/config"
 dir_bad="${dir_fix}/repo/blocking"
 dir_adv="${dir_fix}/repo/advisory"
-dir_hnd="${dir_fix}/repo/hand_check"
 
 fil_read="${dir_tsc}/read.jsonl"
 fil_unread="${dir_tsc}/unread.jsonl"
+fil_commit="${dir_tsc}/commit.jsonl"
 fil_cfg="${dir_cfg}/local.toml"
 fil_std="${dir_cfg}/standards.md"
 fil_bad="${dir_bad}/tool.sh"
 fil_adv="${dir_adv}/tool.sh"
-fil_chk="${dir_hnd}/checked.sh"
-fil_unc="${dir_hnd}/unchecked.sh"
-fil_rul="${dir_hnd}/dev/config/hand_check_rules.toml"
-fil_tab="${dir_hnd}/dev/config/hand_checks.csv"
 
 
 # Remove stale outputs so regeneration is idempotent.
 rm_files "${dir_fix}" \
     "${fil_read}" \
     "${fil_unread}" \
+    "${fil_commit}" \
     "${fil_cfg}" \
     "${fil_std}" \
     "${fil_bad}" \
-    "${fil_adv}" \
-    "${fil_chk}" \
-    "${fil_unc}" \
-    "${fil_rul}" \
-    "${fil_tab}"
+    "${fil_adv}"
 
-mkdirs \
-    "${dir_tsc}" "${dir_cfg}" "${dir_bad}" "${dir_adv}" "${dir_hnd}/dev/config"
+mkdirs "${dir_tsc}" "${dir_cfg}" "${dir_bad}" "${dir_adv}"
 
 
 # The required-reading file and the configuration that names it. The read gate
@@ -108,25 +100,26 @@ printf '%s\n' \
     "{\"message\": {\"content\": [${tool_use}\"${fil_cfg}\"}}]}}" \
     > "${fil_unread}"
 
+# A transcript whose last record is a pending Bash tool use that runs 'git
+# commit', as Claude Code writes it before PreToolUse hooks run, after an
+# earlier tool use and the record of its result, which names that use's ID.
+bash_use='{"message": {"content": [{"type": "tool_use", "name": "Bash", '
+input_cmd='"input": {"command": '
+cmd_commit="git commit -m 'fix(x): a'"
+end_use='}}]}}'
+tool_result='{"message": {"content": [{"type": "tool_result", "tool_use_id": '
+printf '%s\n' \
+    "${bash_use}\"id\": \"toolu_1\", ${input_cmd}\"git status\"${end_use}" \
+    "${tool_result}\"toolu_1\", \"content\": \"clean\"}]}}" \
+    "${bash_use}\"id\": \"toolu_2\", ${input_cmd}\"${cmd_commit}\"${end_use}" \
+    > "${fil_commit}"
+
 # A Shell file that breaks the blocking herestring facet on line 3.
 printf '%s\n' '#!/usr/bin/env bash' '' 'read -r value <<<word' > "${fil_bad}"
 
 # A Shell file with only an advisory finding: two-space indentation on line 4.
 printf '%s\n' '#!/usr/bin/env bash' '' 'if true; then' '  :' 'fi' \
     > "${fil_adv}"
-
-# A tree that adopts the hand-check gate: Shell files need one rule checked by
-# hand. 'checked.sh' has a passing row for its blob, and 'unchecked.sh' has
-# none. The blob is derived from the authored file, as Git stages it.
-printf '%s\n' '#!/usr/bin/env bash' '' 'echo checked' > "${fil_chk}"
-printf '%s\n' '#!/usr/bin/env bash' '' 'echo unchecked' > "${fil_unc}"
-printf '%s\n' '[suffix.".sh"]' 'rules = ["SOURCE.NAMING.SEMANTICS"]' \
-    > "${fil_rul}"
-blob="$(git hash-object "${fil_chk}")"
-printf '%s\n' \
-    'path,rule_id,result,blob,checked_by,date' \
-    "checked.sh,SOURCE.NAMING.SEMANTICS,pass,${blob},reviewer,2026-11-29" \
-    > "${fil_tab}"
 
 
 succeed "generated agent-hook fixtures under ${dir_fix}"

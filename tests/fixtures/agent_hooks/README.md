@@ -22,6 +22,7 @@ Readable provenance:
 Generated transcripts:
 - `transcript/read.jsonl`: the Read tool opened the required file
 - `transcript/unread.jsonl`: the Read tool opened another file only
+- `transcript/commit.jsonl`: a pending Bash tool use, `toolu_2`, that runs `git commit`, after an earlier tool use, `toolu_1`, and the record of its result, which names `toolu_1` too
 
 Generated configuration:
 - `config/local.toml`: the read gate’s configuration, guarding the checkout the recipe runs in, by its main directory’s name, and requiring `config/standards.md`; and the commit gate’s, guarding checkouts named by the glob `guarded*`, the name the tests give the trees in `repo/`
@@ -30,19 +31,19 @@ Generated configuration:
 Generated trees:
 - `repo/blocking/tool.sh`: a Shell file that breaks the blocking herestring facet on line 3
 - `repo/advisory/tool.sh`: a Shell file with only an advisory finding, two-space indentation on line 4
-- `repo/hand_check/`: a tree that adopts the hand-check gate, with one Shell rule checked by hand, a passing row for `checked.sh`’s blob, and no row for `unchecked.sh`
 
 <br />
 
 ## Expected hook behavior
-The read gate allows an edit after `read.jsonl` and denies it after `unread.jsonl`. The post-edit hook reports the line-3 finding of `tool.sh` for a Write and nothing for an Edit of line 1. The commit gate denies a commit staging `repo/blocking/tool.sh` and one whose message breaks the commit rules, including a message given as a `$(cat <<EOF ...)` heredoc, and allows one staging `repo/advisory/tool.sh`. The hand-check gate accepts `checked.sh` and reports `unchecked.sh`.
+The read gate allows an edit after `read.jsonl` and denies it after `unread.jsonl`. The post-edit hook reports the line-3 finding of `tool.sh` for a Write and nothing for an Edit of line 1. The commit gate denies a commit staging `repo/blocking/tool.sh` and one whose message breaks the commit rules, including a message given as a `$(cat <<EOF ...)` heredoc, and allows one staging `repo/advisory/tool.sh`. The semantic review’s helper reads the command of `toolu_2` from `commit.jsonl`, the command of `toolu_1` though a later record names that ID too, and an empty command for an ID the transcript lacks.
 
 <br />
 
 ## Current and deferred test coverage
 Current coverage in `tests/unit/dev_audit/test_agent_hooks.py`:
-- each decision above, with Git’s staged listing and blob lookup replaced by test doubles for the plain trees; and
+- each decision above, with Git’s staged listing replaced by test doubles for the plain trees;
+- the semantic review helper’s diff numbering, standards selection, and output, with Git’s staged diff replaced by a test double; and
 - the command parser’s handling of `cd`, `git -C`, and `-m`.
 
 Deferred:
-- an end-to-end run through Claude Code, which registration in `~/.claude/settings.json` makes possible.
+- an end-to-end run through Claude Code, which registration in `~/.claude/settings.json` makes possible; the semantic review’s agent was proved only by the measured sessions that `dev/agent_hooks/README.md` records.

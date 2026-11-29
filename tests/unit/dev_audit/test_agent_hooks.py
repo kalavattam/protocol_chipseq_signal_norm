@@ -18,7 +18,6 @@ Tests for the agent hooks in 'dev/agent_hooks/'.
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -26,8 +25,8 @@ from dev.agent_hooks import (
     check_after_edit,
     commit_gate,
     common,
-    hand_check_gate,
     read_gate,
+    review_input,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -188,7 +187,7 @@ def test_commit_gate_denies_a_bad_message(
     A message that breaks the commit rules denies the commit.
     """
 
-    repo = FIXTURES / "repo" / "hand_check"
+    repo = FIXTURES / "repo" / "advisory"
     stand_in(monkeypatch, repo, [])
 
     reason = commit_gate.decide(
@@ -198,63 +197,6 @@ def test_commit_gate_denies_a_bad_message(
 
     assert reason is not None
     assert "COMMIT.SUBJECT" in reason
-
-
-def hash_object(path: Path) -> str:
-    """
-    Return the Git blob ID of one file's content.
-    """
-
-    result = subprocess.run(
-        ["git", "hash-object", str(path)],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-
-    return result.stdout.strip()
-
-
-@pytest.mark.parametrize(
-    ("staged", "missing"),
-    [
-        (["checked.sh"], []),
-        (
-            ["checked.sh", "unchecked.sh"],
-            ["unchecked.sh: SOURCE.NAMING.SEMANTICS"],
-        ),
-    ],
-)
-def test_hand_check_gate_requires_a_row_for_the_staged_blob(
-    staged: list[str],
-    missing: list[str],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """
-    Each staged file needs an accepted row for its blob and each rule.
-    """
-
-    repo = FIXTURES / "repo" / "hand_check"
-    monkeypatch.setattr(hand_check_gate, "staged_files", lambda _: staged)
-    monkeypatch.setattr(
-        hand_check_gate,
-        "staged_blob",
-        lambda root, relative: hash_object(root / relative),
-    )
-
-    assert hand_check_gate.missing_rows(repo) == missing
-
-
-def test_hand_check_gate_ignores_a_repository_that_has_not_adopted_it(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """
-    Without the rule map and table, the gate does nothing.
-    """
-
-    monkeypatch.setattr(hand_check_gate, "staged_files", lambda _: ["x.sh"])
-
-    assert hand_check_gate.missing_rows(FIXTURES / "repo" / "blocking") is None
 
 
 def test_commit_gate_allows_a_file_with_advisory_findings_only(
@@ -291,7 +233,7 @@ def test_commit_gate_reads_a_heredoc_message(
     A '$(cat <<EOF ...)' message is read as its body, not as literal text.
     """
 
-    repo = FIXTURES / "repo" / "hand_check"
+    repo = FIXTURES / "repo" / "advisory"
     stand_in(monkeypatch, repo, [])
     command = f"git commit -m \"$(cat <<'EOF'\n{subject}\n\nWhy.\nEOF\n)\""
 
@@ -307,10 +249,195 @@ def test_commit_gate_leaves_an_unreadable_message_to_the_hook(
     A message built by another command substitution is not judged here.
     """
 
-    repo = FIXTURES / "repo" / "hand_check"
+    repo = FIXTURES / "repo" / "advisory"
     stand_in(monkeypatch, repo, [])
     command = 'git commit -m "$(git log -1 --format=%s)"'
 
     reason = commit_gate.decide({"tool_input": {"command": command}}, CONFIG)
 
     assert reason is None
+
+
+def test_review_input_numbers_the_new_side_of_a_diff() -> None:
+    """
+    Added and context lines carry their staged line numbers; removed do not.
+    """
+
+    diff = "\n".join(
+        [
+            "diff --git a/x.py b/x.py",
+            "--- a/x.py",
+            "+++ b/x.py",
+            "@@ -4,3 +4,3 @@ def f():",
+            " kept",
+            "-gone",
+            "+++new",
+            " last",
+            "@@ -9 +9 @@",
+            "-old",
+            "+new",
+        ],
+    )
+
+    assert review_input.number_diff(diff).splitlines()[4:] == [
+        "     4  kept",
+        "       -gone",
+        "     5 +++new",
+        "     6  last",
+        "@@ -9 +9 @@",
+        "       -old",
+        "     9 +new",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("paths", "documents"),
+    [
+        (
+            ["tests/unit/x/test_a.py"],
+            [
+                "python.md",
+                "source_layout.md",
+                "help.md",
+                "source_headers.md",
+                "testing.md",
+            ],
+        ),
+        (
+            ["docs/standards/shell.md"],
+            ["markdown.md", "source_layout.md", "governance.md"],
+        ),
+        (["notes.txt"], []),
+    ],
+)
+def test_review_input_selects_the_standards_for_each_path(
+    paths: list[str],
+    documents: list[str],
+) -> None:
+    """
+    A path's suffix and place select the standards that govern it.
+    """
+
+    assert review_input.select_documents(paths) == documents
+
+
+@pytest.mark.parametrize(
+    ("transcript", "tool_use_id", "command"),
+    [
+        ("commit.jsonl", "toolu_2", "git commit -m 'fix(x): a'"),
+        ("commit.jsonl", "toolu_1", "git status"),
+        ("commit.jsonl", "toolu_9", ""),
+        ("absent.jsonl", "toolu_2", ""),
+    ],
+)
+def test_review_input_finds_the_pending_command_by_its_id(
+    transcript: str,
+    tool_use_id: str,
+    command: str,
+) -> None:
+    """
+    The command comes from the tool use with the given ID, or is empty.
+    """
+
+    path = FIXTURES / "transcript" / transcript
+
+    assert review_input.find_command(path, tool_use_id) == command
+
+
+def stand_in_review(
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    staged: list[str],
+) -> None:
+    """
+    Stand in for Git: the checkout a commit lands in and its staged diff.
+    """
+
+    diff = "\n".join(
+        [
+            "diff --git a/tool.py b/tool.py",
+            "--- a/tool.py",
+            "+++ b/tool.py",
+            "@@ -2,0 +3 @@",
+            "+# 1. Step.",
+        ],
+    )
+    repo = FIXTURES / "repo" / "advisory"
+
+    monkeypatch.setattr(
+        review_input,
+        "find_repository",
+        lambda _: (repo, name),
+    )
+    monkeypatch.setattr(
+        review_input,
+        "read_staged_diff",
+        lambda _: (staged, diff if staged else ""),
+    )
+
+
+def test_review_input_lists_the_diff_and_the_candidate_rules(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    A guarded commit prints its numbered diff and its files' candidate rules.
+    """
+
+    stand_in_review(monkeypatch, "guarded", ["tool.py"])
+
+    text = review_input.describe_review("git commit -m 'x'", ".", CONFIG)
+
+    assert "     3 +# 1. Step." in text
+    assert "SOURCE.COMMENT.ATTACHMENT (advisory) docs/standards/" in text
+    assert "\n  Scope: Ordinary full-line, continuation," in text
+    assert "\n  Semantic remainder: Classify comment role," in text
+    assert "PY.API.PUBLIC (semantic-only) docs/standards/python.md:" in text
+    assert "PY.CLI.MAIN (" not in text
+    assert "SHELL.SOURCE.FORM (" not in text
+
+
+@pytest.mark.parametrize(
+    ("name", "staged"),
+    [("unguarded", ["tool.py"]), ("guarded", [])],
+)
+def test_review_input_prints_none_with_nothing_to_review(
+    name: str,
+    staged: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    An unlisted repository, or a commit that stages nothing, prints 'none'.
+    """
+
+    stand_in_review(monkeypatch, name, staged)
+
+    assert review_input.describe_review("git commit", ".", CONFIG) == "none"
+
+
+def test_review_input_main_reads_the_command_from_the_transcript(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    The command line names the transcript and ID, never the command itself.
+    """
+
+    monkeypatch.setattr(
+        review_input,
+        "describe_review",
+        lambda command, cwd, _: f"{cwd}|{command}",
+    )
+
+    status = review_input.main(
+        [
+            "--transcript_path",
+            str(FIXTURES / "transcript" / "commit.jsonl"),
+            "--tool_use_id",
+            "toolu_2",
+            "--cwd",
+            "/work",
+        ],
+    )
+
+    assert status == 0
+    assert capsys.readouterr().out == "/work|git commit -m 'fix(x): a'\n"

@@ -1,30 +1,42 @@
 
 # Agent hooks
-These are Claude Code hooks that apply the repository’s rules to an agent’s edits and commits. Each hook holds no rule of its own: it runs the checkers in `dev/audit/` and reports or blocks on what they say.
+These are Claude Code hooks that apply the repository’s rules to an agent’s edits and commits. Each hook holds no rule of its own: the command hooks run the checkers in `dev/audit/` and report or block on what they say, and the agent hook reviews a commit against the rules the standards leave to judgment.
 
-| Hook                  | Event                                      | What it does                                                                                                                     |
-| :---                  | :---                                       | :---                                                                                                                             |
-| `read_gate.py`        | `PreToolUse` on Edit, Write, NotebookEdit  | Denies an edit in a guarded repository until the session has opened every required file with the Read tool                       |
-| `check_after_edit.py` | `PostToolUse` on Edit, Write, NotebookEdit | Shows the checkers’ findings on the lines the edit wrote                                                                         |
-| `commit_gate.py`      | `PreToolUse` on Bash                       | Denies a `git commit` in a guarded repository whose staged files have blocking findings or whose message breaks the commit rules |
-| `hand_check_gate.py`  | `PreToolUse` on Bash                       | Denies a `git commit` until each staged file has hand-check rows for the rules its suffix names                                  |
+| Hook                  | Event                                      | What it does                                                                                                                      |
+| :---                  | :---                                       | :---                                                                                                                              |
+| `read_gate.py`        | `PreToolUse` on Edit, Write, NotebookEdit  | Denies an edit in a guarded repository until the session has opened every required file with the Read tool                        |
+| `check_after_edit.py` | `PostToolUse` on Edit, Write, NotebookEdit | Shows the checkers’ findings on the lines the edit wrote                                                                          |
+| `commit_gate.py`      | `PreToolUse` on Bash                       | Denies a `git commit` in a guarded repository whose staged files have blocking findings or whose message breaks the commit rules  |
+| `semantic_review.md`  | `PreToolUse` on Bash, an agent hook        | Denies a `git commit` in a guarded repository whose added lines clearly break a rule no checker decides, citing the rule and line |
 
 <br />
 
 ## Private values
-Which repositories the read gate and the commit gate guard, and which files the read gate requires, are private, so they live in `dev/agent_hooks/local.toml`, which Git ignores. Copy `local.example.toml` to `local.toml` and fill it in. Each gate reads the `repositories` list in its own table, `[read_gate]` or `[commit_gate]`: globs matched against the name of a repository’s main checkout, so a worktree counts as the repository it belongs to. A gate enforces only in a repository its list matches and passes every other repository through. Without `local.toml`, or with an empty list, a gate enforces nowhere. `check_after_edit.py` only shows findings, so it runs in every repository.
+Which repositories the read gate, the commit gate, and the semantic review guard, and which files the read gate requires, are private, so they live in `dev/agent_hooks/local.toml`, which Git ignores. Copy `local.example.toml` to `local.toml` and fill it in. The read gate reads the `repositories` list in `[read_gate]`, and the commit gate and the semantic review share the list in `[commit_gate]`: globs matched against the name of a repository’s main checkout, so a worktree counts as the repository it belongs to. A gate enforces only in a repository its list matches and passes every other repository through. Without `local.toml`, or with an empty list, a gate enforces nowhere. `check_after_edit.py` only shows findings, so it runs in every repository.
 
 <br />
 
-## Hand-check records
-A repository adopts the hand-check gate with two tracked files. `dev/config/hand_check_rules.toml` names, for each file suffix, the rule IDs checked by hand, as `[suffix.".sh"]` with `rules = [...]`. `dev/config/hand_checks.csv` holds one row per rule, file, and result, with the columns `path`, `rule_id`, `result` (`pass`, `fail`, or `n/a`), `blob` (the Git blob of the content checked, from `git rev-parse :<path>` once staged), `checked_by`, and `date`. The table is public, so `checked_by` names a role or a tool, never a person. A row counts only while its blob matches the staged content, so any change to a file asks for a new check. A repository without both files has not adopted the gate.
+## Semantic review
+`semantic_review.md` instructs a Claude Code agent hook (`"type": "agent"`) that reviews each commit in a repository the `[commit_gate]` list names. Its helper, `review_input.py`, reads the pending command from the session transcript by its tool use ID and prints `none` outside those repositories or when nothing is staged. Otherwise it prints the staged diff, each added line numbered as in the staged file, and the candidate rules: the owner rules classified `semantic-only` or `advisory` in the standards that govern the staged files, from the inventory `dev/audit/standards_registry.py` builds, with no rule list of its own. The agent denies a commit only for a clear violation, each finding citing a rule ID and `path:line`, and returns nothing for a judgment call. Like the commit gate, it reviews what is staged when the command runs, so a commit that stages more itself, as with `-a` or named paths, is reviewed only for what was staged before.
+
+Measured on 2026-11-29 with Claude Code 2.1.326, by `claude -p --settings` sessions in scratch repositories:
+- The hook agent runs in “don’t ask” mode under the session’s permission rules, so it needs the two `allow` rules in the entry below. A Read rule names an absolute path with a leading `//`; one leading `/` is read relative to the settings file. With neither rule, its Read of `semantic_review.md` was refused and the hook allowed a staged numbered comment, as the entry’s prompt says; with the Read rule alone, the same comment also passed. The hook denies only for a violation it can cite, so a missing rule turns the review off rather than blocking every commit.
+- `"if": "Bash(git commit:*)"` starts the hook for a command holding `git commit`, also inside a compound command, and also when `git commit` appears only in the text of a heredoc. The helper therefore takes the transcript path and tool use ID instead of the command; Claude Code has written the pending tool use to the transcript when PreToolUse hooks run. The filter then fired once per commit.
+- PreToolUse hooks also fire on the hook agent’s own tool calls, whose input carries an `agent_id` beginning `hook-agent`.
+- A staged numbered comment and a staged British spelling were denied, citing `SOURCE.COMMENT.ATTACHMENT` and `SOURCE.SPELLING.AMERICAN` at `value.py:11`, and a clean comment and one whose usefulness is a judgment call passed with no hook output. Each whole session took 24 to 33 s; one committing 2,990 added lines in 8 Python modules took 35 s, against the entry’s 300 s timeout.
 
 <br />
 
 ## Registration
-Registration is a person’s step. Add the hooks to `~/.claude/settings.json`, replacing `<protocol>` with the absolute path of this checkout and `<python>` with the `env_protocol` Python:
+Registration is a person’s step. Add the hooks and the semantic review’s two permission rules to `~/.claude/settings.json`, replacing `<protocol>` with the absolute path of this checkout and `<python>` with the `env_protocol` Python. The Read rule’s `/<protocol>` becomes `//` and the path, as the measured facts above explain:
 ```json
 {
+  "permissions": {
+    "allow": [
+      "Read(/<protocol>/**)",
+      "Bash(PYTHONPATH=<protocol> <python> -m dev.agent_hooks.review_input:*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -35,7 +47,13 @@ Registration is a person’s step. Add the hooks to `~/.claude/settings.json`, r
         "matcher": "Bash",
         "hooks": [
           {"type": "command", "command": "PYTHONPATH=<protocol> <python> -m dev.agent_hooks.commit_gate", "timeout": 120},
-          {"type": "command", "command": "PYTHONPATH=<protocol> <python> -m dev.agent_hooks.hand_check_gate", "timeout": 30}
+          {
+            "type": "agent",
+            "if": "Bash(git commit:*)",
+            "model": "claude-opus-5-5",
+            "timeout": 300,
+            "prompt": "Read <protocol>/dev/agent_hooks/semantic_review.md with the Read tool and follow it. The protocol checkout is <protocol> and its Python is <python>. If you cannot read it, return {\"ok\": true}. The hook input is: $ARGUMENTS"
+          }
         ]
       }
     ],
@@ -49,4 +67,4 @@ Registration is a person’s step. Add the hooks to `~/.claude/settings.json`, r
 }
 ```
 
-The commit gate runs the checkers on the working tree, so a file staged and then edited again is judged as edited; the `commit-msg` hook and the repository’s contracts check what was committed. Merge these entries with any hooks already registered rather than replacing them. Each hook reads the tool call from stdin and prints a decision or context as JSON; the tests in `tests/unit/dev_audit/test_agent_hooks.py` exercise every decision.
+The commit gate runs the checkers on the working tree, so a file staged and then edited again is judged as edited; the `commit-msg` hook and the repository’s contracts check what was committed. Merge these entries with any hooks already registered rather than replacing them. Each command hook reads the tool call from stdin and prints a decision or context as JSON. The tests in `tests/unit/dev_audit/test_agent_hooks.py` exercise every command hook’s decisions and the helper’s output; the agent’s own judgment is proved only by the measured sessions above.
