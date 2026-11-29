@@ -63,6 +63,11 @@ data/processed/compute_signal/bowtie2_global_flag-2_mapq-1/*
 !data/processed/compute_signal/bowtie2_global_flag-2_mapq-1/tables/
 
 # In 'tests/', retain fixture docs, ignore generated test fixture outputs.
+tests/fixtures/agent_hooks/**
+!tests/fixtures/agent_hooks/
+!tests/fixtures/agent_hooks/README.md
+!tests/fixtures/agent_hooks/make.sh
+
 tests/fixtures/ai_attribution/**
 !tests/fixtures/ai_attribution/
 !tests/fixtures/ai_attribution/README.md
@@ -220,3 +225,6 @@ tests/fixtures/utilities/**
 !tests/fixtures/utilities/
 !tests/fixtures/utilities/README.md
 !tests/fixtures/utilities/make.sh
+
+# Private values of the agent hooks; 'local.example.toml' shows the form.
+dev/agent_hooks/local.toml

@@ -116,6 +116,9 @@ function ensure_checker_fixtures() {
     local rel_help="tests/fixtures/help/expected"
     rel_help+="/combine_parts_scaling_factor.examples.txt"
 
+    ensure_fixture agent_hooks \
+        "${repo_root}/tests/fixtures/agent_hooks/transcript/read.jsonl"
+
     ensure_fixture ai_attribution \
         "${repo_root}/tests/fixtures/ai_attribution/accepted/multi_vendor.sh"
 

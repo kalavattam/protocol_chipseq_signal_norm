@@ -1,0 +1,47 @@
+
+# Agent-hook test fixtures
+These fixtures are synthetic micro-fixtures for fast, deterministic tests of the agent hooks in `dev/agent_hooks/`, which call the repository checkers from Claude Code.
+
+They are intentionally small and hand-checkable. Running `make.sh` regenerates the fixture set deterministically; the transcripts and configuration name absolute paths in the fixture root, so they follow the checkout.
+
+Regenerate fixtures from the repository root with:
+```bash
+bash tests/fixtures/agent_hooks/make.sh
+```
+
+Generated fixture outputs are ignored by Git. `tests/run_tests.sh` regenerates this fixture set automatically when required inputs are missing.
+
+The directories name the role each file plays: `transcript/` holds session transcripts, `config/` a local configuration and the file it names as required reading, and `repo/` plain trees that stand in for repositories, whose staged files the tests name. The recipe writes and does nothing else; what each hook must decide is asserted in `tests/unit/dev_audit/test_agent_hooks.py`.
+
+<br />
+
+## Files
+Readable provenance:
+- `make.sh`
+
+Generated transcripts:
+- `transcript/read.jsonl`: the Read tool opened the required file
+- `transcript/unread.jsonl`: the Read tool opened another file only
+
+Generated configuration:
+- `config/local.toml`: the read gate's configuration, guarding the protocol checkout and requiring `config/standards.md`
+- `config/standards.md`: the required-reading file
+
+Generated trees:
+- `repo/blocking/tool.sh`: a Shell file that breaks the blocking herestring facet on line 3
+- `repo/hand_check/`: a tree that adopts the hand-check gate, with one Shell rule checked by hand, a passing row for `checked.sh`'s blob, and no row for `unchecked.sh`
+
+<br />
+
+## Expected hook behavior
+The read gate allows an edit after `read.jsonl` and denies it after `unread.jsonl`. The post-edit hook reports the line-3 finding of `tool.sh` for a Write and nothing for an Edit of line 1. The commit gate denies a commit staging `tool.sh` and one whose message breaks the commit rules. The hand-check gate accepts `checked.sh` and reports `unchecked.sh`.
+
+<br />
+
+## Current and deferred test coverage
+Current coverage in `tests/unit/dev_audit/test_agent_hooks.py`:
+- each decision above, with Git's staged listing and blob lookup replaced by test doubles for the plain trees; and
+- the command parser's handling of `cd`, `git -C`, and `-m`.
+
+Deferred:
+- an end-to-end run through Claude Code, which registration in `~/.claude/settings.json` makes possible.

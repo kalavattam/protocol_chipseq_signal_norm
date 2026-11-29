@@ -76,9 +76,9 @@ TRAILERS = (
     ),
 )
 
-# A person may be credited as 'Co-authored-by: Name <email>'. A co-author
-# line that names a model or an AI tool, or gives an agent email, must take
-# the agent form above instead (ruled 2026-11-29).
+# A person may be credited as 'Co-authored-by: Name <email>'. A co-author line
+# that names a model or gives an agent email must take the agent form above
+# instead (ruled 2026-11-29).
 PERSON_COAUTHOR = re.compile(
     r"^Co-authored-by: [^<>()\s][^<>()]*[^<>()\s] <[^<>@\s]+@[^<>\s]+>$",
 )

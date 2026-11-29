@@ -1,0 +1,9 @@
+# Copy this file to 'local.toml' beside it; Git ignores that copy, which holds
+# private values. The hooks run without it and then guard nothing.
+
+[read_gate]
+# Absolute paths of the files an agent must open with the Read tool before it
+# edits in a guarded repository.
+required_reading = ["<absolute path of the required standards file>"]
+# Globs matched against the name of each repository's main checkout.
+repositories = ["<repository name glob>"]
