@@ -32,6 +32,7 @@ from dev.audit.shell_source_form import (
     SUPERSEDED_MESSAGE,
     check_text,
 )
+from dev.tools.comment_wrap_format import LICENSE_ROW, find_header_end
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures" / "shell_source_form"
@@ -386,13 +387,35 @@ def test_superseded_marker_check_spares_owned_syntax() -> None:
 
     header = "\n" * 16
     directive = f"{header}#  shellcheck disable=SC2034\nvalue=1\n"
-    in_header = "#  Copyright row spacing.\n" + "\n" * 16 + "value=1\n"
+    in_header = (
+        "#  Copyright row spacing.\n# Distributed under the MIT license.\n"
+        "\nvalue=1\n"
+    )
     heredoc = f"{header}cat << 'EOM'\n#  Literal body row.\nEOM\n"
     expected = SUPERSEDED_MESSAGE
 
     assert expected not in messages(directive)
     assert expected not in messages(in_header)
     assert expected not in messages(heredoc)
+
+
+def test_comment_facets_end_the_header_at_its_license_row() -> None:
+    """
+    The header ends at its license row, however many rows it has.
+
+    A retired marker just below a short header is reported, and a wrapped
+    attribution row inside a long header is not.
+    """
+
+    relative = "rejected/short_header.sh"
+    short = facet_lines(relative, "")
+    text = (FIXTURES / relative).read_text(encoding="utf-8")
+    long = facet_lines("accepted/long_header.sh", "")
+
+    assert [line for line in short if line < 16] == [12, 13]
+    assert wrap_lines(text, relative) == [13]
+    assert long == []
+    assert find_header_end(["value=1", LICENSE_ROW]) == 0
 
 
 def wrap_lines(text: str, path: str) -> list[int]:

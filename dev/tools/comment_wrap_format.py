@@ -31,7 +31,7 @@ from pathlib import Path
 # 'dev/audit/markdown_policy.py' imports 'dev/tools/markdown_format.py', so the
 # checker and the formatter cannot disagree. 'SOURCE.PROSE.WRAP' owns the rule.
 WRAP_COLUMN = 79
-HEADER_ROWS = 16
+LICENSE_ROW = "# Distributed under the MIT license."
 COMMENT_LINE = re.compile(r"^(?P<indent>[ \t]*)# (?P<pad> *)(?P<body>\S.*)$")
 COMMENT_FENCE = re.compile(r"^[ \t]*#[ \t]*(?:'''|```|~~~)\S*[ \t]*$")
 LIST_ITEM = re.compile(r"^(?:[-*]|\d+[.)]|[A-Z]{2,}:)\s")
@@ -50,6 +50,35 @@ HEREDOC = re.compile(
 PYTHON_DIRECTIVE = re.compile(
     r"^#\s*(?:fmt|noqa|type|pragma|pylint|ruff|mypy|isort|pyright)\b",
 )
+
+
+def find_header_end(lines: list[str]) -> int:
+    """
+    Return the one-based row that ends a file's source header, or 0.
+
+    'SOURCE.HEADER.STRUCTURE' bounds the header by its structure, an opening
+    run of comment rows that ends at the license row, not by a row count. A
+    file whose opening comment run holds no license row has no header.
+
+    Parameters
+    ----------
+    lines : list[str]
+        The file's lines.
+
+    Returns
+    -------
+    row : int
+        The license row's one-based number, or 0.
+    """
+
+    for number, line in enumerate(lines, 1):
+        if not line.startswith("#"):
+            return 0
+
+        if line.rstrip() == LICENSE_ROW:
+            return number
+
+    return 0
 
 
 def shell_candidates(lines: list[str]) -> set[int]:
@@ -289,6 +318,7 @@ def premature_breaks(
 
     breaks: list[tuple[int, str]] = []
     fenced = False
+    header_end = find_header_end(lines)
 
     for number, (line, following_line) in enumerate(
         itertools.pairwise(lines),
@@ -300,7 +330,7 @@ def premature_breaks(
 
         if (
             fenced
-            or number <= HEADER_ROWS
+            or number <= header_end
             or number not in candidates
             or number + 1 not in candidates
             or "shellcheck" in line

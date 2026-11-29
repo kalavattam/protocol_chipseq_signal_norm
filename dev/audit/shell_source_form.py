@@ -29,6 +29,7 @@ from pathlib import Path
 
 from dev.tools.comment_wrap_format import (
     WRAP_COLUMN,
+    find_header_end,
     premature_breaks,
     shell_candidates,
 )
@@ -36,9 +37,6 @@ from dev.tools.comment_wrap_format import (
 RULE_ID = "SHELL.SOURCE.FORM"
 RULE_COMMENT = "SHELL.COMMENT.FORM"
 
-# A governed header occupies the opening rows, and its continuation rows are
-# not ordinary comments. Nothing below that boundary is header material.
-HEADER_ROWS = 16
 SUPERSEDED_COMMENT = re.compile(r"^\s*#(?:  (?=\S)|\+ )")
 SUPERSEDED_MESSAGE = (
     "ordinary comment must begin with '# '; the '#  ' and '#+ ' forms are "
@@ -53,7 +51,11 @@ INLINE_COMMENT_MESSAGE = (
 )
 
 
-def _superseded_comment_marker(line: str, index: int) -> bool:
+def _superseded_comment_marker(
+    line: str,
+    index: int,
+    header_end: int,
+) -> bool:
     """
     Report whether one line uses a retired ordinary-comment marker.
 
@@ -69,6 +71,8 @@ def _superseded_comment_marker(line: str, index: int) -> bool:
         One physical source line outside any heredoc body.
     index : int
         One-based line number, used to skip the bounded header.
+    header_end : int
+        The header's last row, from 'find_header_end', or 0 without one.
 
     Returns
     -------
@@ -76,7 +80,7 @@ def _superseded_comment_marker(line: str, index: int) -> bool:
         Whether the line begins with a retired ordinary-comment marker.
     """
 
-    if index <= HEADER_ROWS or "shellcheck" in line:
+    if index <= header_end or "shellcheck" in line:
         return False
 
     return SUPERSEDED_COMMENT.match(line) is not None
@@ -934,6 +938,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
         )
 
     heredoc_delimiter: str | None = None
+    header_end = find_header_end(lines)
 
     for index, line in enumerate(lines, 1):
         if heredoc_delimiter is not None:
@@ -942,7 +947,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
 
             continue
 
-        if _superseded_comment_marker(line, index):
+        if _superseded_comment_marker(line, index, header_end):
             findings.append(
                 Finding(
                     RULE_COMMENT,

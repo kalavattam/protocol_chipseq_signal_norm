@@ -67,6 +67,8 @@ fil_acc_inline="${dir_acc}/inline_comment.sh"
 fil_rej_inline="${dir_rej}/inline_comment.sh"
 fil_acc_tab="${dir_acc}/literal_tab.sh"
 fil_rej_tab="${dir_rej}/literal_tab.sh"
+fil_rej_short="${dir_rej}/short_header.sh"
+fil_acc_long="${dir_acc}/long_header.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -90,7 +92,9 @@ rm_files "${dir_fix}" \
     "${fil_acc_inline}" \
     "${fil_rej_inline}" \
     "${fil_acc_tab}" \
-    "${fil_rej_tab}"
+    "${fil_rej_tab}" \
+    "${fil_rej_short}" \
+    "${fil_acc_long}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -680,5 +684,53 @@ printf '%s\n' \
     'fi' \
     > "${fil_rej_tab}"
 
+
+# Rejected: a retired marker on line 12 and a comment that breaks early on line
+# 13, just below a nine-row header that ends at its license row, inside the
+# sixteen rows a fixed bound once skipped.
+cat << 'EOM' > "${fil_rej_short}"
+#!/usr/bin/env bash
+# -*- coding: utf-8 -*-
+#
+# Script: short_header.sh
+#
+# Copyright 2026 by Kris Alavattam
+# Email: kalavattam@gmail.com
+#
+# Distributed under the MIT license.
+
+
+#  Retired marker below the header.
+# This comment breaks
+# early.
+value=1
+EOM
+
+
+# Accepted: an eighteen-row header whose wrapped attribution rows, on lines
+# 13 and 17, belong to the header, which ends at its license row.
+cat << 'EOM' > "${fil_acc_long}"
+#!/usr/bin/env bash
+# -*- coding: utf-8 -*-
+#
+# Script: long_header.sh
+#
+# Copyright 2026 by Kris Alavattam
+# Email: kalavattam@gmail.com
+#
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
+#   GPT-5.6);
+#  Wrapped row inside the header.
+# - Anthropic Claude Code (Opus 5.5).
+#
+# Another row.
+#  Wrapped row inside the header.
+# Distributed under the MIT license.
+
+
+value=1
+EOM
 
 succeed "generated Shell source-form fixtures under ${dir_fix}"
