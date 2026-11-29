@@ -55,6 +55,9 @@ def test_accepted_files_report_nothing(relative: str) -> None:
         ("rejected/shebang.awk", "shebang", [1]),
         ("rejected/header.awk", "header", [1, 1, 8]),
         ("rejected/caller.sh", "caller", [3, 4, 5, 7, 8]),
+        ("rejected/help_order.awk", "help_order", [19, 24]),
+        ("rejected/help_underline.awk", "help_underline", [12, 15]),
+        ("rejected/help_missing.awk", "help_missing", [11]),
     ],
 )
 def test_rejected_files_report_their_facet(
@@ -68,7 +71,7 @@ def test_rejected_files_report_their_facet(
 
     findings = findings_for(relative)
 
-    assert [item.line for item in findings] == lines
+    assert sorted(item.line for item in findings) == lines
     assert {item.facet for item in findings} == {facet}
     assert all(item.blocking for item in findings)
 

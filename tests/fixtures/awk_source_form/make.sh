@@ -49,6 +49,9 @@ fil_acc_call="${dir_acc}/caller.sh"
 fil_rej_bang="${dir_rej}/shebang.awk"
 fil_rej_head="${dir_rej}/header.awk"
 fil_rej_call="${dir_rej}/caller.sh"
+fil_rej_order="${dir_rej}/help_order.awk"
+fil_rej_under="${dir_rej}/help_underline.awk"
+fil_rej_miss="${dir_rej}/help_missing.awk"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -57,7 +60,10 @@ rm_files "${dir_fix}" \
     "${fil_acc_call}" \
     "${fil_rej_bang}" \
     "${fil_rej_head}" \
-    "${fil_rej_call}"
+    "${fil_rej_call}" \
+    "${fil_rej_order}" \
+    "${fil_rej_under}" \
+    "${fil_rej_miss}"
 
 mkdirs "${dir_acc}" "${dir_rej}"
 
@@ -190,6 +196,83 @@ samtools view "${fil_bam}" | awk -F '\t' -f "${fil_awk}"
 n_shift=$(( 1<<width ))
 awk -f "${fil_awk}" < "${fil_in}"
 echo "a #b" | awk -f "${fil_awk}"
+EOM
+
+
+# Rejected: 'Parameters' after 'Returns', reported on line 19, and a
+# 'Description' heading over an underline, reported on line 24.
+cat << 'EOM' > "${fil_rej_order}"
+# -*- coding: utf-8 -*-
+#
+# Script: help_order.awk
+#
+# Copyright 2026 by Kris Alavattam
+# Email: kalavattam@gmail.com
+#
+# Distributed under the MIT license.
+
+
+# Usage
+# -----
+#   gawk -f help_order.awk
+#
+# Returns
+# -------
+#   Exits 0.
+#
+# Parameters
+# ----------
+#   min : int
+#     Smallest value to keep.
+#
+# Description
+# -----------
+#   A section name AWK help does not use.
+
+
+{ print }
+EOM
+
+
+# Rejected: 'Usage' with no underline row and 'Returns' with too short a one,
+# both reported on the row beneath the name, lines 12 and 15.
+cat << 'EOM' > "${fil_rej_under}"
+# -*- coding: utf-8 -*-
+#
+# Script: help_underline.awk
+#
+# Copyright 2026 by Kris Alavattam
+# Email: kalavattam@gmail.com
+#
+# Distributed under the MIT license.
+
+
+# Usage
+#   gawk -f help_underline.awk
+#
+# Returns
+# -----
+#   Exits 0.
+
+
+{ print }
+EOM
+
+
+# Rejected: a header and a body with no documentation block between them,
+# reported on line 11.
+cat << 'EOM' > "${fil_rej_miss}"
+# -*- coding: utf-8 -*-
+#
+# Script: help_missing.awk
+#
+# Copyright 2026 by Kris Alavattam
+# Email: kalavattam@gmail.com
+#
+# Distributed under the MIT license.
+
+
+{ print }
 EOM
 
 

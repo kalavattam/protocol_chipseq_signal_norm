@@ -36,7 +36,7 @@ AWK has no heredoc or docstring, so an `.awk` file documents itself in `#` comme
 
 A fact that a design page or another owner already states is cited, not copied, so the two cannot drift. The block wraps at column 79 like any other comment.
 
-**Automation:** No dedicated checker or registry entry implements this rule yet.
+**Automation:** `dev/audit/awk_source_form.py` reads the comment block after the header's blank lines and reports a file with no section from the list above, a section name without an underline row of exactly as many dashes beneath it, a section out of the listed order, and any other capitalized heading over an underline row. Every facet blocks, since maintained source reports none, through `tests/contract/repository/test_awk_source_form_gate.sh`. Registry coverage is `subset`: section text indentation, the content of each section, and the `Examples` form stay with review.
 
 **Semantic remainder:** Decide which optional sections help the caller, and which facts belong in a design page instead.
 

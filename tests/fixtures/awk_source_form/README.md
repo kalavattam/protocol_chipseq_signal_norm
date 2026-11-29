@@ -1,6 +1,6 @@
 
 # AWK source-form test fixtures
-These fixtures are synthetic micro-fixtures for fast, deterministic tests of `dev/audit/awk_source_form.py`, which checks parts of [`AWK.FILE.FORM`](../../../docs/standards/awk.md) in maintained `.awk` files and in the Shell that calls them.
+These fixtures are synthetic micro-fixtures for fast, deterministic tests of `dev/audit/awk_source_form.py`, which checks parts of [`AWK.FILE.FORM`](../../../docs/standards/awk.md) and [`AWK.HELP.FORM`](../../../docs/standards/awk.md) in maintained `.awk` files and in the Shell that calls them.
 
 They are intentionally small and hand-checkable. Running `make.sh` regenerates the fixture set deterministically.
 
@@ -29,6 +29,9 @@ Generated files the checker must reject:
 - `rejected/shebang.awk`: an otherwise canonical file that opens with a shebang, reported on line 1
 - `rejected/header.awk`: a header whose `Script:` row names another basename and that lacks the email row, reported on line 1, and one blank line after it, reported on line 8
 - `rejected/caller.sh`: five calls on lines 3 to 5, 7, and 8 that run an AWK file with `awk -f`, one after an arithmetic shift and one after a `#` inside a string
+- `rejected/help_order.awk`: `Parameters` after `Returns`, reported on line 19, and a `Description` heading over an underline row, reported on line 24
+- `rejected/help_underline.awk`: `Usage` with no underline row and `Returns` with too short a one, reported on lines 12 and 15
+- `rejected/help_missing.awk`: a header and a body with no documentation block, reported on line 11
 
 <br />
 

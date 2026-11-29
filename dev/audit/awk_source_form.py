@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import itertools
 import json
 import re
 import subprocess
@@ -33,6 +34,7 @@ from dev.audit.shell_source_form import (
 )
 
 RULE_FILE = "AWK.FILE.FORM"
+RULE_HELP = "AWK.HELP.FORM"
 
 # Every facet blocks once maintained source reports none of it. Moving a facet
 # out of this set, or adding one that starts advisory, is a governed change
@@ -42,9 +44,13 @@ BLOCKING_FACETS = frozenset(
         "shebang",
         "header",
         "caller",
+        "help_missing",
+        "help_order",
+        "help_underline",
     },
 )
 
+SECTIONS = ("Usage", "Parameters", "Returns", "Output", "Notes", "Examples")
 CODING_ROW = "# -*- coding: utf-8 -*-"
 LICENSE_ROW = "# Distributed under the MIT license."
 SHELL_ROOTS = ("bin/", "lib/bash/", "install/scripts/", "tests/")
@@ -54,6 +60,9 @@ SHELL_ROOTS = ("bin/", "lib/bash/", "install/scripts/", "tests/")
 AWK_FILE_CALL = re.compile(
     r"(?:^|[\s;|&(`])awk(?:\s+-[^\s]+(?:\s+[^\s-][^\s]*)?)*?\s+-f\b",
 )
+
+HEADING = re.compile(r"^# (?P<name>[A-Z][A-Za-z ]*[a-z])$")
+UNDERLINE = re.compile(r"^# (?P<dashes>-+)$")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -180,9 +189,110 @@ def _check_header(lines: list[str], path: str) -> list[Finding]:
     return findings
 
 
+def _check_help(lines: list[str], path: str) -> list[Finding]:
+    """
+    Check the order and underlines of one AWK file's documentation block.
+
+    The block is the comment run after the header's blank lines. A section name
+    is a comment line naming one of 'Usage', 'Parameters', 'Returns', 'Output',
+    'Notes', or 'Examples', with an underline row of exactly as many dashes
+    beneath it. Sections take that order. Any other capitalized heading over an
+    underline is not an AWK help section.
+
+    Parameters
+    ----------
+    lines : list[str]
+        Physical source lines of the file.
+    path : str
+        Repository-relative path reported with each finding.
+
+    Returns
+    -------
+    findings : list[Finding]
+        'AWK.HELP.FORM' findings.
+    """
+
+    findings: list[Finding] = []
+
+    start = 1 if lines and lines[0].startswith("#!") else 0
+    index = _header_end(lines[start:]) + start
+
+    while index < len(lines) and not lines[index].strip():
+        index += 1
+
+    block_end = _header_end(lines[index:]) + index
+    seen: list[tuple[str, int]] = []
+
+    for row in range(index, block_end):
+        heading = HEADING.match(lines[row])
+
+        if heading is None:
+            continue
+
+        name = heading.group("name")
+        below = lines[row + 1] if row + 1 < block_end else ""
+        underline = UNDERLINE.match(below)
+
+        if name not in SECTIONS:
+            if underline is not None:
+                findings.append(
+                    Finding(
+                        RULE_HELP,
+                        path,
+                        row + 1,
+                        f"'{name}' is not an AWK help section; use "
+                        + ", ".join(SECTIONS),
+                        "help_order",
+                    ),
+                )
+
+            continue
+
+        seen.append((name, row + 1))
+
+        if underline is None or len(underline.group("dashes")) != len(name):
+            findings.append(
+                Finding(
+                    RULE_HELP,
+                    path,
+                    row + 2,
+                    f"section '{name}' needs an underline row of "
+                    f"{len(name)} dashes beneath it",
+                    "help_underline",
+                ),
+            )
+
+    if not seen:
+        findings.append(
+            Finding(
+                RULE_HELP,
+                path,
+                index + 1,
+                "no documentation block with AWK help sections follows the "
+                "header",
+                "help_missing",
+            ),
+        )
+
+    for (before, _), (name, line) in itertools.pairwise(seen):
+        if SECTIONS.index(name) <= SECTIONS.index(before):
+            findings.append(
+                Finding(
+                    RULE_HELP,
+                    path,
+                    line,
+                    f"section '{name}' follows '{before}'; sections run in "
+                    "the order " + ", ".join(SECTIONS),
+                    "help_order",
+                ),
+            )
+
+    return findings
+
+
 def check_awk_text(text: str, path: str) -> list[Finding]:
     """
-    Check one AWK file's shebang and source header.
+    Check one AWK file's shebang, header, and documentation block.
 
     Parameters
     ----------
@@ -194,10 +304,12 @@ def check_awk_text(text: str, path: str) -> list[Finding]:
     Returns
     -------
     findings : list[Finding]
-        'AWK.FILE.FORM' findings.
+        'AWK.FILE.FORM' and 'AWK.HELP.FORM' findings.
     """
 
-    return _check_header(text.splitlines(), path)
+    lines = text.splitlines()
+
+    return _check_header(lines, path) + _check_help(lines, path)
 
 
 def check_caller_text(text: str, path: str) -> list[Finding]:
@@ -343,7 +455,7 @@ def scan(
 
 def main(argv: list[str] | None = None) -> int:
     """
-    Report AWK file-form and caller findings.
+    Report AWK file-form, documentation-block, and caller findings.
 
     Parameters
     ----------
