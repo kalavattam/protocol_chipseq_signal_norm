@@ -69,6 +69,8 @@ fil_acc_tab="${dir_acc}/literal_tab.sh"
 fil_rej_tab="${dir_rej}/literal_tab.sh"
 fil_rej_short="${dir_rej}/short_header.sh"
 fil_acc_long="${dir_acc}/long_header.sh"
+fil_acc_cond="${dir_acc}/conditional.sh"
+fil_rej_cond="${dir_rej}/conditional.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -94,7 +96,9 @@ rm_files "${dir_fix}" \
     "${fil_acc_tab}" \
     "${fil_rej_tab}" \
     "${fil_rej_short}" \
-    "${fil_acc_long}"
+    "${fil_acc_long}" \
+    "${fil_acc_cond}" \
+    "${fil_rej_cond}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -731,6 +735,199 @@ cat << 'EOM' > "${fil_acc_long}"
 
 
 value=1
+EOM
+
+# Accepted: each #46 form, chains that stay chains, '<' between strings, a
+# shift, a redirection beside a test, and look-alikes in a string, an AWK
+# program, and a heredoc body, none of which the conditional facets report.
+cat << 'EOM' > "${fil_acc_cond}"
+#!/usr/bin/env bash
+
+if
+    ! grep -q 'x' "${fil}"
+then
+    :
+fi
+
+if [[
+    "${rc}" -eq 0
+        && "$(print_ids "${fil_1}")" \
+            == "$(print_ids "${fil_8}")"
+        && -s "${fil}"
+]]; then
+    :
+fi
+
+if ((
+    BASH_VERSINFO[0] < 4
+        || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
+)); then
+    :
+fi
+
+if [[ -n "${x}" ]] && grep -q y "${fil}"; then
+    :
+fi
+
+if ! [[ -n "${x}" ]] || [[ -z "${y}" ]]; then
+    :
+fi
+
+if (( i + 1 < n )) && [[ -n "${arr[i + 1]}" ]]; then
+    :
+fi
+
+if
+    ! build_bam \
+        "${in_sam}" \
+        "${in_bam}" \
+||
+    ! build_cram \
+        "${in_sam}" \
+        "${in_cram}"
+then
+    :
+fi
+
+if
+    ! {
+        step_a && step_b
+    } > "${log}" 2>&1
+then
+    :
+fi
+
+if
+    ! (
+        set -o pipefail
+        step_a | step_b
+    )
+then
+    :
+fi
+
+[[ -n "${x}" ]] \
+    || die "x is required."
+
+for retired in \
+    scripts \
+    analysis
+do
+    :
+done
+
+for item in a b c; do
+    :
+done
+
+if [[ "${a}" < "${b}" ]]; then
+    :
+fi
+
+(( mask = 1 << 2 ))
+[[ -s "${fil}" ]] && sort < "${fil}" > "${out}"
+
+msg="ends with &&"
+awk '
+    $1 > 0 &&
+    $2 < 9
+' "${fil}"
+
+cat << 'EOS'
+if \
+    true
+then
+fi
+for x in a b \
+    c; do
+EOS
+EOM
+
+
+# Rejected, one finding each: 'if \' on line 3, 'if ! \' on line 9, a group
+# opened on the 'if' line on line 15, a test opened and continued on the 'if'
+# line on line 21 with its closer sharing line 22, a '\' after the opener on
+# line 26 and inside the brackets on line 27, a trailing '&&' on line 34, '>'
+# on a number on line 40, two mergeable chains on lines 44 and 48, items on a
+# 'for' line on line 52, 'do' sharing a header's last line on line 60, a
+# trailing '&&' outside a test on line 64, and a bare '||' line after a block
+# with no '\' on line 70.
+cat << 'EOM' > "${fil_rej_cond}"
+#!/usr/bin/env bash
+
+if \
+    true
+then
+    :
+fi
+
+if ! \
+    false
+then
+    :
+fi
+
+if ! {
+    step_a
+}; then
+    :
+fi
+
+if [[ "${a}" == "b" \
+    && -n "${c}" ]]; then
+    :
+fi
+
+if [[ \
+    -n "${a}" \
+        && -n "${b}"
+]]; then
+    :
+fi
+
+if [[
+    -n "${a}" &&
+        -n "${b}"
+]]; then
+    :
+fi
+
+if [[ "${#arr[@]}" > 0 ]]; then
+    :
+fi
+
+if [[ -n "${a}" ]] || [[ -n "${b}" ]]; then
+    :
+fi
+
+if (( rc != 0 )) || [[ ! -s "${fil}" ]]; then
+    :
+fi
+
+for item in a b \
+    c
+do
+    :
+done
+
+for item in \
+    a \
+    b; do
+    :
+done
+
+cd "${dir}" &&
+    ls
+
+if
+    ! build_a \
+        "${x}"
+||
+    ! build_b \
+        "${y}"
+then
+    :
+fi
 EOM
 
 succeed "generated Shell source-form fixtures under ${dir_fix}"

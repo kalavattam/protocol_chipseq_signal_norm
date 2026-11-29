@@ -23,6 +23,15 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from dev.audit.shell_conditionals import (
+    FACET_CHAIN,
+    FACET_FOR,
+    FACET_KEYWORD,
+    FACET_LAYOUT,
+    FACET_NUMBER,
+    FACET_OPERATOR,
+    mask_code,
+)
 from dev.audit.shell_source_form import (
     DIAGNOSTIC_RULE_ID,
     HEREDOC_SEPARATOR_MESSAGE,
@@ -36,6 +45,16 @@ from dev.tools.comment_wrap_format import LICENSE_ROW, find_header_end
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures" / "shell_source_form"
+CONDITIONAL_FACETS = frozenset(
+    {
+        FACET_CHAIN,
+        FACET_FOR,
+        FACET_KEYWORD,
+        FACET_LAYOUT,
+        FACET_NUMBER,
+        FACET_OPERATOR,
+    },
+)
 
 
 def messages(text: str, path: str = "tool.sh") -> list[str]:
@@ -703,3 +722,81 @@ def test_echo_empty_rejects_an_empty_argument_as_blocking() -> None:
 
     assert facet_lines(relative, "echo_empty") == [3, 4, 5, 6, 7]
     assert all(item.blocking for item in findings if item.facet)
+
+
+def conditional_findings(relative: str) -> list[tuple[int, str]]:
+    """
+    Return the line and facet of one fixture's #46 findings.
+    """
+
+    path = FIXTURES / relative
+    findings = check_text(path.read_text(encoding="utf-8"), relative)
+
+    return [
+        (item.line, item.facet)
+        for item in findings
+        if item.facet in CONDITIONAL_FACETS
+    ]
+
+
+def test_conditional_facets_accept_the_46_forms_and_lookalikes() -> None:
+    """
+    Each #46 form, chains that stay chains, and look-alikes report nothing.
+    """
+
+    assert conditional_findings("accepted/conditional.sh") == []
+
+
+def test_conditional_facets_report_each_departure_once() -> None:
+    """
+    Report each #46 departure once, under its own facet, as advisory.
+    """
+
+    relative = "rejected/conditional.sh"
+    text = (FIXTURES / relative).read_text(encoding="utf-8")
+
+    findings = conditional_findings(relative)
+
+    assert findings == [
+        (3, "conditional_keyword"),
+        (9, "conditional_keyword"),
+        (15, "conditional_keyword"),
+        (21, "test_layout"),
+        (22, "test_layout"),
+        (26, "test_layout"),
+        (27, "test_layout"),
+        (34, "leading_operator"),
+        (40, "number_comparison"),
+        (44, "test_chain"),
+        (48, "test_chain"),
+        (52, "for_header"),
+        (60, "for_header"),
+        (64, "leading_operator"),
+        (70, "leading_operator"),
+    ]
+    assert not any(
+        item.blocking
+        for item in check_text(text, relative)
+        if item.facet in CONDITIONAL_FACETS
+    )
+
+
+def test_mask_code_carries_quotes_across_lines_and_keeps_columns() -> None:
+    """
+    Mask a string that spans lines, a comment, and a nested substitution.
+    """
+
+    lines = [
+        (1, "x='a &&"),
+        (2, "b' && y  # c ||"),
+        (3, 'z="$(f "q ||")" ||'),
+    ]
+
+    masked = mask_code(lines)
+
+    assert [code for _, _, code in masked] == [
+        "x='xxxx",
+        "x' && y",
+        'z="xxxx"xxxx"x" ||',
+    ]
+    assert [len(code) for _, _, code in masked] == [7, 7, 18]

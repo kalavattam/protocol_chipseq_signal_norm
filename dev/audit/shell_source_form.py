@@ -27,6 +27,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from dev.audit.shell_conditionals import find_conditional_findings
 from dev.tools.comment_wrap_format import (
     WRAP_COLUMN,
     find_header_end,
@@ -1095,6 +1096,10 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
     findings.extend(_case_pair_findings(code_lines, path))
     findings.extend(_dry_run_findings(code_lines, path))
     findings.extend(_literal_tab_findings(lines, code_lines, path))
+    findings.extend(
+        Finding(RULE_ID, path, index, message, facet)
+        for index, facet, message in find_conditional_findings(code_lines)
+    )
 
     return findings
 
