@@ -47,7 +47,36 @@ The canonical test runner uses `set -u` and aggregates individual failures inten
 
 Use four-space code indentation and spaces rather than tabs. Never write a literal tab character anywhere in a line, heredoc bodies included: write a tab that is part of the data as `\t`, with `printf` or `$'\t'`, and use `|` for a separator the code chooses, read with `IFS='|'`, as [`SOURCE.TEXT.TABS`](source_layout.md#literal-tabs-sourcetexttabs) requires. Put lifecycle and public functions before their invocation. Declare every maintained Bash function as `function name() {`, the brace on the declaration line; a one-line body follows the brace on that line. The POSIX bootstrap and the Git hooks, whose `sh` has no `function` keyword, write `name() {`. Keep conditionals and continuations readable, quote expansions unless intentional splitting or globbing is documented, and use arrays for command construction rather than assembled command strings.
 
-When a conditional’s test does not fit one readable line, put `if` alone on the first physical line — carrying a leading `!` when the test is negated — end that line with `\`, put the complete test on continuation lines indented one additional level, and put `then` on its own line at the `if` indentation. Do not open the test on the `if` line and continue it from there, as in `if [[ \`: that shape splits the test’s own delimiters across the construct and lands `then` on the closing-delimiter row, so neither the first nor the last line reads as a complete unit. This is the conditional realization of the continuation shape [`SHELL.DIAGNOSTIC.FORM`](#shell-diagnostic-source-form-shelldiagnosticform) prescribes for direct `echo` diagnostics. When `if` or `if !` tests a command, including an assignment from a command substitution, put `if \` (or `if ! \`) on its own line, the command on the next line, indented, and `then` on the line after it; quote the substitution as `"$(...)"`. A bracket or arithmetic test (`[[ ]]`, `(( ))`) stays on the `if` line.
+When a bracket or arithmetic test (`[[ ]]`, `(( ))`) does not fit one readable line, end its opening line with the opener (`if [[`, `elif [[`, `while [[`, `if ! [[`, or `((` in those positions) and nothing after it, not even `\`. Indent the first operand one level from the opener, put one operand on each line, and begin each continuation line with its operator, `&&` or `||`, one level deeper than the first operand; an operator never ends a line. A parenthesized group inside the test indents its own operators one level further than the group. Put the closer, `]]; then`, `)); then`, or `]]` alone where no `then` follows, on its own line at the opener’s indentation. Write no `\` inside the brackets, since Bash allows a newline there between terms. The one exception is a comparison too long for one line: end the left operand’s line with `\` and begin the next line with the comparison operator (`==`, `!=`, `=~`, and the like), one level further. `(( ))` allows a newline before an operator and needs no exception. The form applies to multi-line tests outside `if` and `while` too:
+```bash
+if [[
+    "${rc}" -eq 0
+        && "${out}" == *"'--len_def' has no effect"*
+        && -s "${dir_out}/sf.tsv.part.000000"
+]]; then
+```
+
+Never compare numbers with `<` or `>` inside `[[ ]]`, where those operators compare strings, so `[[ 10 < 9 ]]` is true; write `-lt`, `-gt`, and their kin, or use `(( ))`.
+
+A chain of tests joined by `&&` or `||` becomes one `[[ ]]` when each member is a `[[ ]]` test or a `(( ))` test holding a single comparison of two plain operands (a variable, `${#arr[@]}`, `$#`, or a literal), which the merged test writes with `-eq`, `-ne`, `-lt`, `-le`, `-gt`, or `-ge`. A chain that fits on one line merges too, so `if (( rc != 0 )) || [[ ! -s "${fil_out}" ]]; then` becomes `if [[ "${rc}" -ne 0 || ! -s "${fil_out}" ]]; then` (ruled 2026-11-29). Any other chain, one with a command member or a `(( ))` member that holds arithmetic, `&&`, `||`, or a bare truth test, stays a chain. When it does not fit one line, put `if` alone on its line with nothing after it, one member on each line, the first indented one level and each operator-led line one level further, `\` at the end of every member line but the last, since Bash needs it outside the brackets, and `then` alone at the `if` indentation. A negated member carries its own `!` at the start of its line. A member’s brackets stay on one line; hoist a member too long for one line into a variable before the test. A guard, a test whose failure runs a handler, also begins its continuation line with the operator: `[[ -n "${x}" ]] \` then `|| die "..."`.
+
+When a chain member is a command that spans lines, write each member as a block: its invocation one level in, with its `!` at the start of that line when negated, and its arguments and any `|` continuation one level further. Between blocks, put the operator, `&&` or `||`, alone on its own line at the `if` indentation, with no `\` after it, and keep the bare `if` and `then`. The block form applies only when a member spans lines, and `elif` and `while` take it too (ruled 2026-11-29):
+```bash
+if
+    ! build_filter_alignments_fixture_bam \
+        "${in_sam}" \
+        "${in_bam}" \
+||
+    ! build_filter_alignments_fixture_cram \
+        "${in_sam}" \
+        "${ref_fa}" \
+        "${in_cram}"
+then
+```
+
+When `if`, `elif`, or `while` tests a single command, including an assignment from a command substitution, a brace group, or a subshell, and the test does not fit one line, put the keyword alone on its line with nothing after it, neither `\` nor `!`. Put the command on the next line, indented one level and beginning with `!` when negated, and put `then` or `do` alone at the keyword’s indentation. Bash 5 parses `if !` followed by a newline and silently drops the negation, so `!` never ends a line. A brace group or subshell opens on the command’s line as `{` or `(`, after any `!`, and closes alone on its own line at that indentation, with any redirection after the closer; it never opens on the `if` line, as in `if ! {` closed by `}; then`. Quote a command substitution as `"$(...)"`.
+
+A `for` header that runs over more than one line puts `for name in \` alone on its first line, the items on continuation lines indented one level, one per line or a few that read together, each line but the last ending in `\`, and `do` alone at the `for` indentation. Unlike the `if` line, the `\` after `in` stays, since without it Bash reads the next line as a new command. A header that fits on one line keeps `for name in a b c; do`.
 
 In argument-parsing `case` patterns, represent a deliberately supported underscore/hyphen spelling pair with one bounded `[_-]` form, such as `--chunk[_-]size`, rather than duplicating equivalent arms. Keep distinct semantic aliases explicit, and do not use broader `?` or `*` patterns that accept unintended near misses. An arm that accepts dry run spells it exactly `-dr|--dry[_-]run`, the Shell form of the three spellings [`HELP.ALIAS.PUBLIC`](help.md#public-aliases-helpaliaspublic) accepts, so it names no other dry-run spelling and leaves none of the three out.
 
