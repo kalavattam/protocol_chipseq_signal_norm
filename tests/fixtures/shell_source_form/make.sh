@@ -60,6 +60,8 @@ fil_acc_func="${dir_acc}/function_form.sh"
 fil_rej_func="${dir_rej}/function_form.sh"
 fil_acc_pair="${dir_acc}/case_pair.sh"
 fil_rej_pair="${dir_rej}/case_pair.sh"
+fil_acc_dry="${dir_acc}/dry_run_spelling.sh"
+fil_rej_dry="${dir_rej}/dry_run_spelling.sh"
 fil_rej_posix="${dir_rej}/posix_bootstrap.sh"
 fil_acc_inline="${dir_acc}/inline_comment.sh"
 fil_rej_inline="${dir_rej}/inline_comment.sh"
@@ -82,6 +84,8 @@ rm_files "${dir_fix}" \
     "${fil_rej_func}" \
     "${fil_acc_pair}" \
     "${fil_rej_pair}" \
+    "${fil_acc_dry}" \
+    "${fil_rej_dry}" \
     "${fil_rej_posix}" \
     "${fil_acc_inline}" \
     "${fil_rej_inline}" \
@@ -529,8 +533,74 @@ esac
 EOM
 
 
-# Rejected under the POSIX bootstrap's path: a bare function, which sh needs,
-# and a spelling pair on line 8, the only finding there.
+# Accepted: the exact dry-run arm, alone and among other aliases, in a nested
+# case statement, names that only start like a dry-run spelling, another tool's
+# '--dry-run' closing a command substitution outside any case statement, and a
+# dry-run look-alike inside a heredoc body.
+cat << 'EOM' > "${fil_acc_dry}"
+#!/usr/bin/env bash
+
+case "${1}" in
+    -dr|--dry[_-]run)
+        :
+        ;;
+
+    -d|--dir|--dry_mode|--dryer)
+        :
+        ;;
+
+    -y|--yes|-dr|--dry[_-]run)
+        case "${2}" in
+            -dr|--dry[_-]run)
+                :
+                ;;
+        esac
+        ;;
+esac
+
+out="$(
+    rsync -a src/ dst/ \
+        --dry-run)"
+
+cat << 'EOS'
+    -dr|--dry)
+EOS
+EOM
+
+
+# Rejected: an added '--dry' on line 4, a lone '--dry_run' on line 8, no '-dr'
+# on line 12, a dry-run spelling with capitals on line 16, and '--dr' on line
+# 20.
+cat << 'EOM' > "${fil_rej_dry}"
+#!/usr/bin/env bash
+
+case "${1}" in
+    -dr|--dry|--dry[_-]run)
+        :
+        ;;
+
+    -dr|--dry_run)
+        :
+        ;;
+
+    --dry[_-]run)
+        :
+        ;;
+
+    -dr|--DryRun|--dry[_-]run)
+        :
+        ;;
+
+    -n|--dr)
+        :
+        ;;
+esac
+EOM
+
+
+# Rejected under the POSIX bootstrap's path: a bare function, which sh needs, a
+# spelling pair on line 8, and an added '--dry' on line 12, the only findings
+# there.
 cat << 'EOM' > "${fil_rej_posix}"
 #!/bin/sh
 
@@ -540,6 +610,10 @@ show_help() {
 
 case "${1}" in
     --a_b|--a-b)
+        :
+        ;;
+
+    -dr|--dry|--dry[_-]run)
         :
         ;;
 esac

@@ -555,9 +555,40 @@ def test_case_pair_rejects_split_spellings_as_blocking() -> None:
     assert all(item.blocking for item in findings)
 
 
-def test_posix_bootstrap_reports_case_pairs_only() -> None:
+def test_dry_run_spelling_accepts_the_exact_arm_and_lookalikes() -> None:
     """
-    Under the bootstrap's path, only the case-pair facet reads the file.
+    The exact '-dr|--dry[_-]run' arm and names that only start alike pass.
+    """
+
+    lines = facet_lines("accepted/dry_run_spelling.sh", "dry_run_spelling")
+
+    assert lines == []
+
+
+def test_dry_run_spelling_rejects_other_dry_run_arms_as_advisory() -> None:
+    """
+    Report an arm that adds a dry-run spelling or leaves one of the three out.
+    """
+
+    relative = "rejected/dry_run_spelling.sh"
+
+    findings = [
+        item
+        for item in check_text(
+            (FIXTURES / relative).read_text(encoding="utf-8"),
+            relative,
+        )
+        if item.facet == "dry_run_spelling"
+    ]
+
+    assert [item.line for item in findings] == [4, 8, 12, 16, 20]
+    assert "found '--dry|--dry[_-]run|-dr'" in findings[0].message
+    assert not any(item.blocking for item in findings)
+
+
+def test_posix_bootstrap_reports_case_arm_facets_only() -> None:
+    """
+    Under the bootstrap's path, only the two case-arm facets read the file.
     """
 
     text = (FIXTURES / "rejected/posix_bootstrap.sh").read_text(
@@ -566,7 +597,10 @@ def test_posix_bootstrap_reports_case_pairs_only() -> None:
 
     findings = check_text(text, POSIX_BOOTSTRAP)
 
-    assert [(item.line, item.facet) for item in findings] == [(8, "case_pair")]
+    assert [(item.line, item.facet) for item in findings] == [
+        (8, "case_pair"),
+        (12, "dry_run_spelling"),
+    ]
 
 
 def test_inline_comment_accepts_two_spaces_and_lookalikes() -> None:

@@ -119,6 +119,9 @@ BRACKET_PAIR = re.compile(r"\[(?:_-|-_)\]")
 CASE_PAIR_MESSAGE = (
     "write an underscore and hyphen spelling pair as one '[_-]' pattern"
 )
+DRY_RUN_NAMES = frozenset({"dr", "dry", "dryrun"})
+DRY_RUN_ARM = frozenset({"-dr", "--dry[_-]run"})
+DRY_RUN_MESSAGE = "spell a dry-run option arm exactly '-dr|--dry[_-]run'"
 RULE_LAYOUT = "SHELL.SOURCE.LAYOUT"
 COMMAND_START = r"(?:^|[;&|({]|\bthen|\bdo|\belse)[ \t]*"
 COMMAND_END = r"[ \t]*(?=$|[;&|)}<>#])"
@@ -418,6 +421,81 @@ def _case_pair_findings(
         if paired:
             findings.append(
                 Finding(RULE_ID, path, index, CASE_PAIR_MESSAGE, "case_pair"),
+            )
+
+    return findings
+
+
+def _names_dry_run(spelling: str) -> bool:
+    """
+    Return whether one case-arm alternative spells the dry-run option.
+    """
+
+    letters = re.sub(r"[-_]", "", BRACKET_PAIR.sub("", spelling))
+
+    return letters.lower() in DRY_RUN_NAMES
+
+
+def _dry_run_findings(
+    lines: list[tuple[int, str]],
+    path: str,
+) -> list[Finding]:
+    """
+    Report option arms whose dry-run spellings are not '-dr|--dry[_-]run'.
+
+    'HELP.ALIAS.PUBLIC' accepts exactly '-dr', '--dry_run', and '--dry-run',
+    which a 'case' arm writes as '-dr|--dry[_-]run'. An alternative is a
+    dry-run spelling when, with its hyphens, underscores, and '[_-]' removed
+    and case ignored, it reads 'dr', 'dry', or 'dryrun', so '--dry' and a lone
+    '--dry_run' are reported while '--dry_mode' is not.
+
+    Parameters
+    ----------
+    lines : list[tuple[int, str]]
+        One-based line numbers and lines outside heredoc bodies.
+    path : str
+        Repository-relative path for findings.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Advisory 'dry_run_spelling' findings, one per arm line.
+    """
+
+    findings: list[Finding] = []
+    depth = 0
+
+    for index, line in lines:
+        if CASE_OPEN.match(line):
+            depth += 1
+
+            continue
+
+        if CASE_CLOSE.match(line):
+            depth -= 1
+
+            continue
+
+        arm = CASE_OPTION_ARM.match(line)
+
+        if arm is None or not depth:
+            continue
+
+        spellings = {
+            spelling
+            for spelling in arm.group("pattern").split("|")
+            if _names_dry_run(spelling)
+        }
+
+        if spellings and spellings != DRY_RUN_ARM:
+            findings.append(
+                Finding(
+                    RULE_ID,
+                    path,
+                    index,
+                    f"{DRY_RUN_MESSAGE}; found '{'|'.join(sorted(spellings))}'",
+                    "dry_run_spelling",
+                ),
             )
 
     return findings
@@ -845,9 +923,13 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
     findings = check_diagnostic_forms(lines, path)
     code_lines = _read_code_lines(lines)
 
-    # The POSIX bootstrap is sh, not Bash; only the case-arm rule binds it.
+    # The POSIX bootstrap is sh, not Bash; only the case-arm rules bind it.
     if path == POSIX_BOOTSTRAP:
-        return findings + _case_pair_findings(code_lines, path)
+        return (
+            findings
+            + _case_pair_findings(code_lines, path)
+            + _dry_run_findings(code_lines, path)
+        )
 
     heredoc_delimiter: str | None = None
 
@@ -1004,6 +1086,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
         )
 
     findings.extend(_case_pair_findings(code_lines, path))
+    findings.extend(_dry_run_findings(code_lines, path))
     findings.extend(_literal_tab_findings(lines, code_lines, path))
 
     return findings
