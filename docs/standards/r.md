@@ -61,7 +61,7 @@ Documentation must communicate applicable purpose, inputs, outputs or returned v
 
 Roxygen2 block and generated-document behavior follows the [roxygen2 documentation](https://roxygen2.r-lib.org/articles/roxygen2.html).
 
-**Automation:** `dev/audit/r_source_form.py` reports a comment that is not `#` alone, does not begin with `# `, and is not roxygen2's `#' `, outside strings. Registry coverage is `subset`: whether `#'` documents an object, inline-comment spacing, and documentation content remain review-owned. No roxygen2, documentation-coverage, or rendered-documentation workflow is selected.
+**Automation:** `dev/audit/r_source_form.py` reports a comment that is not `#` alone, does not begin with `# `, and is not roxygen2's `#' `, outside strings, and the finding blocks through `tests/contract/repository/test_r_source_form_gate.sh`. Registry coverage is `subset`: whether `#'` documents an object, inline-comment spacing, and documentation content remain review-owned. No roxygen2, documentation-coverage, or rendered-documentation workflow is selected.
 
 **Semantic remainder:** Decide when a comment should become maintained documentation, whether roxygen2 is appropriate to the project form, and which documentation concepts apply to each object.
 

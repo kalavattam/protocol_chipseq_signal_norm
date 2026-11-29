@@ -121,7 +121,7 @@ The rule heading contains each owned rule ID in inline code. `**Classification:*
 
 [`governance.md`](governance.md) owns what the fields mean and when a provision needs an independent rule ID. This rule owns only their canonical Markdown representation. Maintained owner documents reserve H2 for rule-owner sections. Use the document introduction or an H3-or-lower subsection for non-normative explanation; indexes and literal fenced examples do not become rule-owner sections merely because they use headings.
 
-**Automation:** `dev/audit/markdown_policy.py` examines every H2 in maintained `docs/standards/*.md` files, rejects an H2 without a rule ID, and reports missing, duplicate, or out-of-order fields plus a nonadjacent classification field. `dev/audit/standards_registry.py` independently enumerates the same owner surface. Focused accepted and rejected fixtures exercise the deterministic structure. Both checks remain nonblocking and do not decide whether field contents are semantically accurate.
+**Automation:** `dev/audit/markdown_policy.py` examines every H2 in maintained `docs/standards/*.md` files, rejects an H2 without a rule ID, and reports missing, duplicate, or out-of-order fields plus a nonadjacent classification field. `dev/audit/standards_registry.py` independently enumerates the same owner surface. Focused accepted and rejected fixtures exercise the deterministic structure. The structural findings of `dev/audit/markdown_policy.py` are deterministic and block through `tests/contract/repository/test_markdown_policy.sh`; neither check decides whether field contents are semantically accurate.
 
 **Semantic remainder:** Determine whether a section is normative, whether it owns the correct rule IDs, and whether each field accurately describes the rule's real boundary and implementation state.
 
@@ -260,7 +260,7 @@ Put a nested list exactly at its parent item's content column, counted from the 
 
 Ordered lists retain decimal markers. List parsing follows marker width and content indentation under CommonMark, so the parent's content column, not a fixed width, sets a nested list's indent.
 
-**Automation:** `MD.LIST.SPACING` and `MD.LIST.INDENT` are registered with `subset` coverage for recognized simple lists. Focused fixtures check tight peers, tight nested lists, tabs, and simple indentation without deciding complex CommonMark containers. A blank line before a list item whose marker type, its bullet character or its ordered delimiter, differs from that of the nearest item at its column is not an `MD.LIST.SPACING` finding, and the formatter keeps it, since CommonMark starts a new list there. A list item whose marker column differs from its parent item's content column, or from column zero at the top level, is an `MD.LIST.INDENT` finding. Maintained Markdown reports none, so the finding blocks through `tests/contract/repository/test_markdown_policy.sh`.
+**Automation:** `MD.LIST.SPACING` and `MD.LIST.INDENT` are registered with `subset` coverage for recognized simple lists, and both block through `tests/contract/repository/test_markdown_policy.sh`. Focused fixtures check tight peers, tight nested lists, tabs, and simple indentation without deciding complex CommonMark containers. A blank line before a list item whose marker type, its bullet character or its ordered delimiter, differs from that of the nearest item at its column is not an `MD.LIST.SPACING` finding, and the formatter keeps it, since CommonMark starts a new list there. A list item whose marker column differs from its parent item's content column, or from column zero at the top level, is an `MD.LIST.INDENT` finding. Maintained Markdown reports none, so the finding blocks through `tests/contract/repository/test_markdown_policy.sh`.
 
 **Semantic remainder:** Review intentional loose lists, embedded blocks, lists inside complex containers, and ambiguous indentation.
 
@@ -346,7 +346,7 @@ Use one space after every text-bearing `>` marker. Use exactly `>` for an empty 
 
 This owner does not govern attachment to headings or colon-introduced structures, file boundaries, or section separators. Those defects remain exclusively with `MD.HEADING.SPACING`, `MD.COLON.STRUCTURE`, `MD.FILE.BOUNDARY`, and `MD.SECTION.BREAK`.
 
-**Automation:** `dev/audit/markdown_policy.py` reports only marker, empty-separator, and nesting defects. `dev/tools/markdown_format.py` canonicalizes only those recognized forms outside fences. Coverage is `exact` for recognized physical blockquote lines.
+**Automation:** `dev/audit/markdown_policy.py` reports only marker, empty-separator, and nesting defects. `dev/tools/markdown_format.py` canonicalizes only those recognized forms outside fences. Coverage is `exact` for recognized physical blockquote lines, and the findings block through `tests/contract/repository/test_markdown_policy.sh`.
 
 **Semantic remainder:** Decide whether prose should be quoted and whether nesting is meaningful.
 

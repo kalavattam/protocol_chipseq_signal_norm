@@ -120,7 +120,7 @@ scope = "repository"
 command = ["python3", "-m", "dev.audit.markdown_policy", "--root", "."]
 applicable_paths = ["**/*.md"]
 default_severity = "error"
-blocking = false
+blocking = true
 semantic_review = false
 required_environment = "python>=3.11"
 required_commands = ["python3"]
@@ -1030,8 +1030,8 @@ parity_test = "tests/unit/dev_audit/test_markdown_policy.py"
 scope = "repository"
 command = ["python", "-m", "dev.audit.markdown_policy", "--root", "."]
 applicable_paths = ["docs/standards/*.md"]
-default_severity = "advisory"
-blocking = false
+default_severity = "error"
+blocking = true
 semantic_review = true
 required_environment = "python>=3.11"
 required_commands = ["python"]
@@ -1084,8 +1084,8 @@ parity_test = "tests/unit/dev_audit/test_markdown_policy.py"
 scope = "repository"
 command = ["python", "-m", "dev.audit.markdown_policy", "--root", "."]
 applicable_paths = ["**/*.md"]
-default_severity = "advisory"
-blocking = false
+default_severity = "error"
+blocking = true
 semantic_review = true
 required_environment = "python>=3.11"
 required_commands = ["python"]
@@ -3347,7 +3347,7 @@ scope = "repository"
 command = ["python3", "-m", "dev.audit.r_source_form", "--root", "."]
 applicable_paths = ["**/*.R", "**/*.r"]
 default_severity = "error"
-blocking = false
+blocking = true
 semantic_review = true
 required_environment = "python>=3.11"
 required_commands = ["python3"]
@@ -3374,7 +3374,7 @@ scope = "repository"
 command = ["python3", "-m", "dev.audit.r_source_form", "--root", "."]
 applicable_paths = ["**/*.R", "**/*.r"]
 default_severity = "error"
-blocking = false
+blocking = true
 semantic_review = true
 required_environment = "python>=3.11"
 required_commands = ["python3"]
