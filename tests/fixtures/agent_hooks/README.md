@@ -24,7 +24,7 @@ Generated transcripts:
 - `transcript/unread.jsonl`: the Read tool opened another file only
 
 Generated configuration:
-- `config/local.toml`: the read gate's configuration, guarding the checkout the recipe runs in, by its main directory's name, and requiring `config/standards.md`
+- `config/local.toml`: the read gate's configuration, guarding the checkout the recipe runs in, by its main directory's name, and requiring `config/standards.md`; and the commit gate's, guarding checkouts named by the glob `guarded*`, the name the tests give the trees in `repo/`
 - `config/standards.md`: the required-reading file
 
 Generated trees:

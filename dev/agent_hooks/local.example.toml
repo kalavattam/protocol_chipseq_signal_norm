@@ -7,3 +7,8 @@
 required_reading = ["<absolute path of the required standards file>"]
 # Globs matched against the name of each repository's main checkout.
 repositories = ["<repository name glob>"]
+
+[commit_gate]
+# Globs matched the same way; the commit gate enforces only in these
+# repositories and passes every other one through.
+repositories = ["<repository name glob>"]

@@ -28,6 +28,7 @@ hooks import the checkers without changing 'sys.path'.
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import re
 import subprocess
@@ -106,6 +107,36 @@ def read_local_config(path: Path = LOCAL_CONFIG) -> dict[str, Any]:
         return tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
         return {}
+
+
+def is_guarded(name: str, config: dict[str, Any], hook: str) -> bool:
+    """
+    Return whether a hook's table in the local configuration lists a checkout.
+
+    Parameters
+    ----------
+    name : str
+        Name of the repository's main checkout, as 'find_repository' gives it.
+    config : dict[str, Any]
+        Private local configuration.
+    hook : str
+        Name of the hook's table, such as 'read_gate' or 'commit_gate'.
+
+    Returns
+    -------
+    guarded : bool
+        True when a glob in the table's 'repositories' matches the name; False
+        without the table or with an empty list.
+    """
+
+    table = config.get(hook)
+
+    if not isinstance(table, dict):
+        return False
+
+    globs = [str(item) for item in table.get("repositories", [])]
+
+    return any(fnmatch.fnmatch(name, pattern) for pattern in globs)
 
 
 def find_repository(path: Path) -> tuple[Path, str] | None:

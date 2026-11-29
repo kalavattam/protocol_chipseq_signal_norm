@@ -124,6 +124,20 @@ def test_parse_commits_finds_folders_and_messages(
     assert [text for _, found in commits for text in found] == messages
 
 
+def stand_in(
+    monkeypatch: pytest.MonkeyPatch,
+    repo: Path,
+    staged: list[str],
+    name: str = "guarded",
+) -> None:
+    """
+    Stand in for Git: the checkout a commit lands in and its staged files.
+    """
+
+    monkeypatch.setattr(commit_gate, "find_repository", lambda _: (repo, name))
+    monkeypatch.setattr(commit_gate, "staged_files", lambda _: staged)
+
+
 def test_commit_gate_denies_a_blocking_staged_file(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -132,15 +146,39 @@ def test_commit_gate_denies_a_blocking_staged_file(
     """
 
     repo = FIXTURES / "repo" / "blocking"
-    monkeypatch.setattr(commit_gate, "find_repository", lambda _: (repo, "x"))
-    monkeypatch.setattr(commit_gate, "staged_files", lambda _: ["tool.sh"])
+    stand_in(monkeypatch, repo, ["tool.sh"])
 
     reason = commit_gate.decide(
         {"tool_input": {"command": "git commit -m 'fix(x): a'"}},
+        CONFIG,
     )
 
     assert reason is not None
     assert "tool.sh:3" in reason
+
+
+@pytest.mark.parametrize(
+    ("name", "config"),
+    [("unguarded", CONFIG), ("guarded", {})],
+)
+def test_commit_gate_passes_a_repository_it_does_not_guard(
+    name: str,
+    config: dict[str, object],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    A blocking file passes in an unlisted repository or without configuration.
+    """
+
+    repo = FIXTURES / "repo" / "blocking"
+    stand_in(monkeypatch, repo, ["tool.sh"], name)
+
+    reason = commit_gate.decide(
+        {"tool_input": {"command": "git commit -m 'Fix things.'"}},
+        config,
+    )
+
+    assert reason is None
 
 
 def test_commit_gate_denies_a_bad_message(
@@ -151,11 +189,11 @@ def test_commit_gate_denies_a_bad_message(
     """
 
     repo = FIXTURES / "repo" / "hand_check"
-    monkeypatch.setattr(commit_gate, "find_repository", lambda _: (repo, "x"))
-    monkeypatch.setattr(commit_gate, "staged_files", lambda _: [])
+    stand_in(monkeypatch, repo, [])
 
     reason = commit_gate.decide(
         {"tool_input": {"command": "git commit -m 'Fix things.'"}},
+        CONFIG,
     )
 
     assert reason is not None
@@ -227,12 +265,12 @@ def test_commit_gate_allows_a_file_with_advisory_findings_only(
     """
 
     repo = FIXTURES / "repo" / "advisory"
-    monkeypatch.setattr(commit_gate, "find_repository", lambda _: (repo, "x"))
-    monkeypatch.setattr(commit_gate, "staged_files", lambda _: ["tool.sh"])
+    stand_in(monkeypatch, repo, ["tool.sh"])
 
     findings, blocking = common.run_checkers(repo, "tool.sh")
     reason = commit_gate.decide(
         {"tool_input": {"command": "git commit -m 'fix(x): a'"}},
+        CONFIG,
     )
 
     assert findings
@@ -254,11 +292,10 @@ def test_commit_gate_reads_a_heredoc_message(
     """
 
     repo = FIXTURES / "repo" / "hand_check"
-    monkeypatch.setattr(commit_gate, "find_repository", lambda _: (repo, "x"))
-    monkeypatch.setattr(commit_gate, "staged_files", lambda _: [])
+    stand_in(monkeypatch, repo, [])
     command = f"git commit -m \"$(cat <<'EOF'\n{subject}\n\nWhy.\nEOF\n)\""
 
-    reason = commit_gate.decide({"tool_input": {"command": command}})
+    reason = commit_gate.decide({"tool_input": {"command": command}}, CONFIG)
 
     assert (reason is not None) == denied
 
@@ -271,8 +308,9 @@ def test_commit_gate_leaves_an_unreadable_message_to_the_hook(
     """
 
     repo = FIXTURES / "repo" / "hand_check"
-    monkeypatch.setattr(commit_gate, "find_repository", lambda _: (repo, "x"))
-    monkeypatch.setattr(commit_gate, "staged_files", lambda _: [])
+    stand_in(monkeypatch, repo, [])
     command = 'git commit -m "$(git log -1 --format=%s)"'
 
-    assert commit_gate.decide({"tool_input": {"command": command}}) is None
+    reason = commit_gate.decide({"tool_input": {"command": command}}, CONFIG)
+
+    assert reason is None

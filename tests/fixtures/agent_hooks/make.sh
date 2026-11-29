@@ -78,9 +78,11 @@ mkdirs \
     "${dir_tsc}" "${dir_cfg}" "${dir_bad}" "${dir_adv}" "${dir_hnd}/dev/config"
 
 
-# The required-reading file and the configuration that names it. The guarded
-# repository is the checkout the recipe runs in, by the name of the directory
-# that holds its shared Git directory, so the fixture holds in any clone.
+# The required-reading file and the configuration that names it. The read gate
+# guards the checkout the recipe runs in, by the name of the directory that
+# holds its shared Git directory, so the fixture holds in any clone. The commit
+# gate guards checkouts named by the glob 'guarded*', which the tests give the
+# fixture trees in place of a real checkout's name.
 dir_git="$(
     git -C "${dir_fix}" rev-parse --path-format=absolute --git-common-dir
 )"
@@ -91,6 +93,9 @@ printf '%s\n' \
     '[read_gate]' \
     "required_reading = [\"${fil_std}\"]" \
     "repositories = [\"${nam_repo}\"]" \
+    '' \
+    '[commit_gate]' \
+    'repositories = ["guarded*"]' \
     > "${fil_cfg}"
 
 # A transcript in which the Read tool opened the required file, and one in

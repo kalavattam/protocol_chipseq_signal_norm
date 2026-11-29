@@ -25,13 +25,13 @@ without it the hook allows every edit.
 
 from __future__ import annotations
 
-import fnmatch
 import json
 from pathlib import Path
 
 from dev.agent_hooks.common import (
     deny,
     find_repository,
+    is_guarded,
     read_input,
     read_local_config,
 )
@@ -113,9 +113,8 @@ def decide(data: dict[str, object], config: dict[str, object]) -> str | None:
         return None
 
     name = repository[1]
-    globs = [str(item) for item in gate.get("repositories", [])]
 
-    if not any(fnmatch.fnmatch(name, pattern) for pattern in globs):
+    if not is_guarded(name, config, "read_gate"):
         return None
 
     required = [

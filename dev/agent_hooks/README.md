@@ -2,17 +2,17 @@
 # Agent hooks
 These are Claude Code hooks that apply the repository's rules to an agent's edits and commits. Each hook holds no rule of its own: it runs the checkers in `dev/audit/` and reports or blocks on what they say.
 
-| Hook                  | Event                                      | What it does                                                                                               |
-| :---                  | :---                                       | :---                                                                                                       |
-| `read_gate.py`        | `PreToolUse` on Edit, Write, NotebookEdit  | Denies an edit in a guarded repository until the session has opened every required file with the Read tool |
-| `check_after_edit.py` | `PostToolUse` on Edit, Write, NotebookEdit | Shows the checkers' findings on the lines the edit wrote                                                   |
-| `commit_gate.py`      | `PreToolUse` on Bash                       | Denies a `git commit` whose staged files have blocking findings or whose message breaks the commit rules   |
-| `hand_check_gate.py`  | `PreToolUse` on Bash                       | Denies a `git commit` until each staged file has hand-check rows for the rules its suffix names            |
+| Hook                  | Event                                      | What it does                                                                                                                     |
+| :---                  | :---                                       | :---                                                                                                                             |
+| `read_gate.py`        | `PreToolUse` on Edit, Write, NotebookEdit  | Denies an edit in a guarded repository until the session has opened every required file with the Read tool                       |
+| `check_after_edit.py` | `PostToolUse` on Edit, Write, NotebookEdit | Shows the checkers' findings on the lines the edit wrote                                                                         |
+| `commit_gate.py`      | `PreToolUse` on Bash                       | Denies a `git commit` in a guarded repository whose staged files have blocking findings or whose message breaks the commit rules |
+| `hand_check_gate.py`  | `PreToolUse` on Bash                       | Denies a `git commit` until each staged file has hand-check rows for the rules its suffix names                                  |
 
 <br />
 
 ## Private values
-Which repositories the read gate guards and which files it requires are private, so they live in `dev/agent_hooks/local.toml`, which Git ignores. Copy `local.example.toml` to `local.toml` and fill it in. Without it the read gate allows every edit.
+Which repositories the read gate and the commit gate guard, and which files the read gate requires, are private, so they live in `dev/agent_hooks/local.toml`, which Git ignores. Copy `local.example.toml` to `local.toml` and fill it in. Each gate reads the `repositories` list in its own table, `[read_gate]` or `[commit_gate]`: globs matched against the name of a repository's main checkout, so a worktree counts as the repository it belongs to. A gate enforces only in a repository its list matches and passes every other repository through. Without `local.toml`, or with an empty list, a gate enforces nowhere. `check_after_edit.py` only shows findings, so it runs in every repository.
 
 <br />
 

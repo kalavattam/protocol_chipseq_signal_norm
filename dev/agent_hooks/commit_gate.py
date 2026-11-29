@@ -20,6 +20,10 @@ checkers that match each staged file's suffix and denies the command when any
 reports a blocking finding, and it runs the commit-message checker on each
 message it can read from '-m' or '-F'. The checkers read the working tree, so a
 file staged and then edited again is judged as edited.
+
+It enforces only in a repository whose main checkout's name matches a glob in
+the 'commit_gate' table of 'local.toml', and passes every other repository
+through; without that file or with an empty list it enforces nowhere.
 """
 
 from __future__ import annotations
@@ -27,8 +31,10 @@ from __future__ import annotations
 from dev.agent_hooks.common import (
     deny,
     find_repository,
+    is_guarded,
     parse_commits,
     read_input,
+    read_local_config,
     run_checkers,
     staged_files,
 )
@@ -37,7 +43,7 @@ from dev.audit.commit_message import check_message
 LIMIT = 20
 
 
-def decide(data: dict[str, object]) -> str | None:
+def decide(data: dict[str, object], config: dict[str, object]) -> str | None:
     """
     Return the reason to deny one Bash command, or None to allow it.
 
@@ -45,6 +51,8 @@ def decide(data: dict[str, object]) -> str | None:
     ----------
     data : dict[str, object]
         Hook input.
+    config : dict[str, object]
+        Private local configuration.
 
     Returns
     -------
@@ -63,6 +71,9 @@ def decide(data: dict[str, object]) -> str | None:
         repository = find_repository(folder)
 
         if repository is None:
+            continue
+
+        if not is_guarded(repository[1], config, "commit_gate"):
             continue
 
         root = repository[0]
@@ -101,7 +112,7 @@ def main() -> int:
         Always 0; a denial is printed as a PreToolUse decision.
     """
 
-    reason = decide(read_input())
+    reason = decide(read_input(), read_local_config())
 
     return deny(reason) if reason else 0
 
