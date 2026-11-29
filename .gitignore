@@ -95,6 +95,11 @@ tests/fixtures/calculate_scaling_factor/**
 !tests/fixtures/calculate_scaling_factor/make.sh
 !tests/fixtures/calculate_scaling_factor/stub_*.py
 
+tests/fixtures/clean_artifacts/**
+!tests/fixtures/clean_artifacts/
+!tests/fixtures/clean_artifacts/README.md
+!tests/fixtures/clean_artifacts/make.sh
+
 tests/fixtures/commit_message/**
 !tests/fixtures/commit_message/
 !tests/fixtures/commit_message/README.md

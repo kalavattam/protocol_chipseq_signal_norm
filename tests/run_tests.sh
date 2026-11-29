@@ -128,6 +128,9 @@ function ensure_checker_fixtures() {
     ensure_fixture bedgraph \
         "${repo_root}/tests/fixtures/bedgraph/sum/two_widths.bedGraph"
 
+    ensure_fixture clean_artifacts \
+        "${repo_root}/tests/fixtures/clean_artifacts/repo/artifacts/tests/logs/tracked.txt"
+
     ensure_fixture commit_message \
         "${repo_root}/tests/fixtures/commit_message/rejected/words.txt"
 
