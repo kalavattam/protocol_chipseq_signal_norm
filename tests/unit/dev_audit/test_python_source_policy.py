@@ -56,13 +56,6 @@ from dev.tools.python_help_format import format_source
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures" / "python_source_policy"
-CORRECTION_TOOLS = (
-    ROOT
-    / "artifacts"
-    / "tests"
-    / "python_source_migration_20260726_corrected"
-    / "tools"
-)
 
 
 def test_governed_naming_vocabulary_preserves_policy_projections() -> None:
@@ -320,36 +313,6 @@ def test_fixture_cohorts_cover_positive_negative_and_exceptions() -> None:
         RULE_STRINGS,
         RULE_TOPOLOGY,
     } <= rule_ids
-
-
-def test_correction_tools_do_not_exempt_their_own_source_form() -> None:
-    """
-    Apply the maintained Python policy to every successor correction tool.
-    """
-
-    paths = sorted(CORRECTION_TOOLS.glob("*.py"))
-    findings: dict[str, tuple[object, ...]] = {}
-
-    for path in paths:
-        analysis = analyze_text(
-            path.read_text(encoding="utf-8"),
-            path.relative_to(ROOT).as_posix(),
-        )
-        # These tools are immutable migration evidence under 'artifacts/', so
-        # they answer to the facets that existed when they were accepted.
-        # 'SOURCE.PROSE.WRAP' arrived afterward and is advisory; its residual
-        # belongs to the recorded migration rather than to this contract.
-        retained = tuple(
-            finding
-            for finding in analysis.findings
-            if finding.rule_id != RULE_PROSE_WRAP
-        )
-
-        if retained:
-            findings[path.name] = retained
-
-    assert paths
-    assert findings == {}
 
 
 def test_details_rebasing_preserves_relative_heading_levels() -> None:

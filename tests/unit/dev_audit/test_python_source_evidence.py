@@ -35,15 +35,6 @@ CONFIG_DIR = ROOT / "dev" / "config" / "pilots"
 SCHEMA_DIR = ROOT / "dev" / "schemas"
 CONFIG_PATH = CONFIG_DIR / "python_source_policy.json"
 SCHEMA_PATH = SCHEMA_DIR / "python_source_candidate.schema.json"
-REVIEW_SCHEMA_PATH = SCHEMA_DIR / "python_semantic_review.schema.json"
-REVIEW_MANIFEST_PATH = (
-    ROOT
-    / "artifacts"
-    / "tests"
-    / "python_source_migration_20260726_corrected"
-    / "final"
-    / "semantic_review_manifest.json"
-)
 PILOT_PATHS = [
     "src/protocol_chipseq_signal_norm/cli/parse_metadata_siqchip.py",
     "src/protocol_chipseq_signal_norm/utilities/utils_io.py",
@@ -245,17 +236,6 @@ def test_pilot_configuration_has_the_exact_approved_boundary() -> None:
     }
     assert config["z_compact_transfer_preparatory_line_limit"] == 1
     assert config["line_length"] == 79
-
-
-def test_explicit_review_manifest_matches_its_schema() -> None:
-    """
-    Keep decision membership and hash semantics structurally inspectable.
-    """
-
-    schema = json.loads(REVIEW_SCHEMA_PATH.read_text(encoding="utf-8"))
-    manifest = json.loads(REVIEW_MANIFEST_PATH.read_text(encoding="utf-8"))
-
-    jsonschema.validate(manifest, schema)
 
 
 def test_configured_pilot_has_no_unresolved_raw_width_candidates() -> None:

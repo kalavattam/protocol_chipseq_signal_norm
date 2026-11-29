@@ -6,7 +6,7 @@ All repository-generated, non-source outputs live under this boundary and are ig
 - `dev/audit/` contains generated audit reports.
 - `slurm/sessions/` contains immutable prepared transfer bundles.
 - `slurm/results/` contains checksummed pulls from isolated remote runs.
-- `reviews/` contains review evidence. It is **not** regenerable: a unit test imports a validator from `reviews/2026-07-30_post_pilot_standards_phase_c/follow_up`, so this tree must not be cleared with the rest. Pass `T1` removes that dependency, after which it can go.
+- `reviews/` contains review evidence. It is **not** regenerable, so this tree must not be cleared with the rest; no test reads it.
 
 Everything else here regenerates from the checkers and test runs, so it may be deleted to reclaim space.
 
