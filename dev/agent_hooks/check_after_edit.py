@@ -40,6 +40,11 @@ def edited_lines(text: str, new_text: str | None) -> set[int] | None:
     """
     Return the one-based lines an edit wrote, or None for the whole file.
 
+    The new text is located at its first occurrence, so text that also stands
+    earlier in the file, or an Edit with 'replace_all', maps to the first place
+    it occurs. A MultiEdit carries no single new text and is read as a
+    whole-file write.
+
     Parameters
     ----------
     text : str

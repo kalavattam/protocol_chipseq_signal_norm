@@ -44,11 +44,16 @@ FINDING = re.compile(
 )
 
 # Each checker that reads one file, by suffix. A checker reports one finding
-# per line as 'RULE: path:line: message' and exits 1 on a blocking finding.
+# per line as 'RULE: path:line: message'. Its exit status means a blocking
+# finding only under the options given here: 'markdown_policy' fails on
+# deterministic findings, 'python_source_policy' on deterministic findings, and
+# the awk, source-text, and R checkers on blocking facets. 'shell_source_form'
+# exits 1 on any finding, so its blocking status comes from a second run with
+# '--counts', which exits 1 only on a blocking facet.
 CHECKERS = {
     ".md": (("dev.audit.markdown_policy", ("--fail-on", "deterministic")),),
     ".sh": (
-        ("dev.audit.shell_source_form", ()),
+        ("dev.audit.shell_source_form", ("--counts",)),
         ("dev.audit.awk_source_form", ()),
         ("dev.audit.source_text", ()),
     ),
@@ -150,6 +155,32 @@ def find_repository(path: Path) -> tuple[Path, str] | None:
     return root, common_dir.parent.name
 
 
+def _run_checker(
+    module: str,
+    root: Path,
+    options: tuple[str, ...],
+    relative: str,
+) -> subprocess.CompletedProcess[str]:
+    """
+    Run one checker module on one file of a repository.
+    """
+
+    return subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            module,
+            "--root",
+            str(root),
+            *options,
+            relative,
+        ],
+        cwd=PROTOCOL_ROOT,
+        capture_output=True,
+        text=True,
+    )
+
+
 def run_checkers(
     root: Path,
     relative: str,
@@ -175,21 +206,17 @@ def run_checkers(
     blocking = False
 
     for module, options in CHECKERS.get(Path(relative).suffix, ()):
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                module,
-                "--root",
-                str(root),
-                *options,
-                relative,
-            ],
-            cwd=PROTOCOL_ROOT,
-            capture_output=True,
-            text=True,
-        )
-        blocking = blocking or result.returncode == 1
+        counts = "--counts" in options
+        status_options = options
+        report_options = tuple(item for item in options if item != "--counts")
+
+        result = _run_checker(module, root, report_options, relative)
+
+        if counts:
+            status = _run_checker(module, root, status_options, relative)
+            blocking = blocking or status.returncode == 1
+        else:
+            blocking = blocking or result.returncode == 1
 
         for line in result.stdout.splitlines():
             match = FINDING.match(line)
@@ -307,20 +334,27 @@ def _messages(arguments: list[str], folder: Path) -> list[str]:
 
     parts: list[str] = []
     files: list[str] = []
+    readable = True
 
     for index, token in enumerate(arguments):
         following = (
             arguments[index + 1] if index + 1 < len(arguments) else None
         )
+        value: str | None = None
 
         if token in {"-m", "--message"} and following is not None:
-            parts.append(following)
+            value = following
         elif token.startswith("--message="):
-            parts.append(token.split("=", 1)[1])
+            value = token.split("=", 1)[1]
+
+        if value is not None:
+            text = _unwrap_heredoc(value)
+            readable = readable and "$(" not in text and "`" not in text
+            parts.append(text)
         elif token in {"-F", "--file"} and following not in {None, "-"}:
             files.append(str(following))
 
-    messages = ["\n\n".join(parts)] if parts else []
+    messages = ["\n\n".join(parts)] if parts and readable else []
 
     for name in files:
         path = (folder / Path(name).expanduser()).resolve()
@@ -331,6 +365,24 @@ def _messages(arguments: list[str], folder: Path) -> list[str]:
             continue
 
     return messages
+
+
+def _unwrap_heredoc(value: str) -> str:
+    """
+    Return the body of a '$(cat <<EOF ... EOF)' message, or the value as is.
+
+    A value that still holds a command substitution or a backtick after this
+    step is one the hook cannot read, and the 'commit-msg' hook checks it.
+    """
+
+    match = re.match(
+        r"^\s*\$\(cat <<-?\s*['\"]?(?P<tag>\w+)['\"]?\n(?P<body>.*)\n"
+        r"\s*(?P=tag)\s*\n?\)\s*$",
+        value,
+        re.DOTALL,
+    )
+
+    return match.group("body") if match else value
 
 
 def staged_files(folder: Path) -> list[str]:

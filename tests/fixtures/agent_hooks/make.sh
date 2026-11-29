@@ -46,6 +46,7 @@ source "${dir_scr}/../../support/fixture_helpers.sh"
 dir_tsc="${dir_fix}/transcript"
 dir_cfg="${dir_fix}/config"
 dir_bad="${dir_fix}/repo/blocking"
+dir_adv="${dir_fix}/repo/advisory"
 dir_hnd="${dir_fix}/repo/hand_check"
 
 fil_read="${dir_tsc}/read.jsonl"
@@ -53,6 +54,7 @@ fil_unread="${dir_tsc}/unread.jsonl"
 fil_cfg="${dir_cfg}/local.toml"
 fil_std="${dir_cfg}/standards.md"
 fil_bad="${dir_bad}/tool.sh"
+fil_adv="${dir_adv}/tool.sh"
 fil_chk="${dir_hnd}/checked.sh"
 fil_unc="${dir_hnd}/unchecked.sh"
 fil_rul="${dir_hnd}/dev/config/hand_check_rules.toml"
@@ -66,21 +68,29 @@ rm_files "${dir_fix}" \
     "${fil_cfg}" \
     "${fil_std}" \
     "${fil_bad}" \
+    "${fil_adv}" \
     "${fil_chk}" \
     "${fil_unc}" \
     "${fil_rul}" \
     "${fil_tab}"
 
-mkdirs "${dir_tsc}" "${dir_cfg}" "${dir_bad}" "${dir_hnd}/dev/config"
+mkdirs \
+    "${dir_tsc}" "${dir_cfg}" "${dir_bad}" "${dir_adv}" "${dir_hnd}/dev/config"
 
 
-# The required-reading file and the configuration that names it, with the
-# protocol checkout as the guarded repository.
+# The required-reading file and the configuration that names it. The guarded
+# repository is the checkout the recipe runs in, by the name of the directory
+# that holds its shared Git directory, so the fixture holds in any clone.
+dir_git="$(
+    git -C "${dir_fix}" rev-parse --path-format=absolute --git-common-dir
+)"
+nam_repo="$(basename "$(dirname "${dir_git}")")"
+
 printf '%s\n' '' '# Standards' 'Read this first.' > "${fil_std}"
 printf '%s\n' \
     '[read_gate]' \
     "required_reading = [\"${fil_std}\"]" \
-    'repositories = ["protocol_chipseq_signal_norm*"]' \
+    "repositories = [\"${nam_repo}\"]" \
     > "${fil_cfg}"
 
 # A transcript in which the Read tool opened the required file, and one in
@@ -95,6 +105,10 @@ printf '%s\n' \
 
 # A Shell file that breaks the blocking herestring facet on line 3.
 printf '%s\n' '#!/usr/bin/env bash' '' 'read -r value <<<word' > "${fil_bad}"
+
+# A Shell file with only an advisory finding: two-space indentation on line 4.
+printf '%s\n' '#!/usr/bin/env bash' '' 'if true; then' '  :' 'fi' \
+    > "${fil_adv}"
 
 # A tree that adopts the hand-check gate: Shell files need one rule checked by
 # hand. 'checked.sh' has a passing row for its blob, and 'unchecked.sh' has

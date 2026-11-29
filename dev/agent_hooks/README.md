@@ -17,7 +17,7 @@ Which repositories the read gate guards and which files it requires are private,
 <br />
 
 ## Hand-check records
-A repository adopts the hand-check gate with two tracked files. `dev/config/hand_check_rules.toml` names, for each file suffix, the rule IDs checked by hand, as `[suffix.".sh"]` with `rules = [...]`. `dev/config/hand_checks.csv` holds one row per rule, file, and result, with the columns `path`, `rule_id`, `result` (`pass`, `fail`, or `n/a`), `blob` (the Git blob of the content checked, from `git rev-parse :<path>` once staged), `checked_by`, and `date`. A row counts only while its blob matches the staged content, so any change to a file asks for a new check. A repository without both files has not adopted the gate.
+A repository adopts the hand-check gate with two tracked files. `dev/config/hand_check_rules.toml` names, for each file suffix, the rule IDs checked by hand, as `[suffix.".sh"]` with `rules = [...]`. `dev/config/hand_checks.csv` holds one row per rule, file, and result, with the columns `path`, `rule_id`, `result` (`pass`, `fail`, or `n/a`), `blob` (the Git blob of the content checked, from `git rev-parse :<path>` once staged), `checked_by`, and `date`. The table is public, so `checked_by` names a role or a tool, never a person. A row counts only while its blob matches the staged content, so any change to a file asks for a new check. A repository without both files has not adopted the gate.
 
 <br />
 
@@ -49,4 +49,4 @@ Registration is a person's step. Add the hooks to `~/.claude/settings.json`, rep
 }
 ```
 
-Merge these entries with any hooks already registered rather than replacing them. Each hook reads the tool call from stdin and prints a decision or context as JSON; the tests in `tests/unit/dev_audit/test_agent_hooks.py` exercise every decision.
+The commit gate runs the checkers on the working tree, so a file staged and then edited again is judged as edited; the `commit-msg` hook and the repository's contracts check what was committed. Merge these entries with any hooks already registered rather than replacing them. Each hook reads the tool call from stdin and prints a decision or context as JSON; the tests in `tests/unit/dev_audit/test_agent_hooks.py` exercise every decision.

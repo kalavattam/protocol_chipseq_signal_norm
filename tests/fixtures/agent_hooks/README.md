@@ -24,17 +24,18 @@ Generated transcripts:
 - `transcript/unread.jsonl`: the Read tool opened another file only
 
 Generated configuration:
-- `config/local.toml`: the read gate's configuration, guarding the protocol checkout and requiring `config/standards.md`
+- `config/local.toml`: the read gate's configuration, guarding the checkout the recipe runs in, by its main directory's name, and requiring `config/standards.md`
 - `config/standards.md`: the required-reading file
 
 Generated trees:
 - `repo/blocking/tool.sh`: a Shell file that breaks the blocking herestring facet on line 3
+- `repo/advisory/tool.sh`: a Shell file with only an advisory finding, two-space indentation on line 4
 - `repo/hand_check/`: a tree that adopts the hand-check gate, with one Shell rule checked by hand, a passing row for `checked.sh`'s blob, and no row for `unchecked.sh`
 
 <br />
 
 ## Expected hook behavior
-The read gate allows an edit after `read.jsonl` and denies it after `unread.jsonl`. The post-edit hook reports the line-3 finding of `tool.sh` for a Write and nothing for an Edit of line 1. The commit gate denies a commit staging `tool.sh` and one whose message breaks the commit rules. The hand-check gate accepts `checked.sh` and reports `unchecked.sh`.
+The read gate allows an edit after `read.jsonl` and denies it after `unread.jsonl`. The post-edit hook reports the line-3 finding of `tool.sh` for a Write and nothing for an Edit of line 1. The commit gate denies a commit staging `repo/blocking/tool.sh` and one whose message breaks the commit rules, including a message given as a `$(cat <<EOF ...)` heredoc, and allows one staging `repo/advisory/tool.sh`. The hand-check gate accepts `checked.sh` and reports `unchecked.sh`.
 
 <br />
 

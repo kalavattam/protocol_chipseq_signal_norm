@@ -217,3 +217,62 @@ def test_hand_check_gate_ignores_a_repository_that_has_not_adopted_it(
     monkeypatch.setattr(hand_check_gate, "staged_files", lambda _: ["x.sh"])
 
     assert hand_check_gate.missing_rows(FIXTURES / "repo" / "blocking") is None
+
+
+def test_commit_gate_allows_a_file_with_advisory_findings_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    An advisory finding does not deny a commit; only a blocking one does.
+    """
+
+    repo = FIXTURES / "repo" / "advisory"
+    monkeypatch.setattr(commit_gate, "find_repository", lambda _: (repo, "x"))
+    monkeypatch.setattr(commit_gate, "staged_files", lambda _: ["tool.sh"])
+
+    findings, blocking = common.run_checkers(repo, "tool.sh")
+    reason = commit_gate.decide(
+        {"tool_input": {"command": "git commit -m 'fix(x): a'"}},
+    )
+
+    assert findings
+    assert not blocking
+    assert reason is None
+
+
+@pytest.mark.parametrize(
+    ("subject", "denied"),
+    [("fix(x): keep the order", False), ("Fix things.", True)],
+)
+def test_commit_gate_reads_a_heredoc_message(
+    subject: str,
+    denied: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    A '$(cat <<EOF ...)' message is read as its body, not as literal text.
+    """
+
+    repo = FIXTURES / "repo" / "hand_check"
+    monkeypatch.setattr(commit_gate, "find_repository", lambda _: (repo, "x"))
+    monkeypatch.setattr(commit_gate, "staged_files", lambda _: [])
+    command = f"git commit -m \"$(cat <<'EOF'\n{subject}\n\nWhy.\nEOF\n)\""
+
+    reason = commit_gate.decide({"tool_input": {"command": command}})
+
+    assert (reason is not None) == denied
+
+
+def test_commit_gate_leaves_an_unreadable_message_to_the_hook(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    A message built by another command substitution is not judged here.
+    """
+
+    repo = FIXTURES / "repo" / "hand_check"
+    monkeypatch.setattr(commit_gate, "find_repository", lambda _: (repo, "x"))
+    monkeypatch.setattr(commit_gate, "staged_files", lambda _: [])
+    command = 'git commit -m "$(git log -1 --format=%s)"'
+
+    assert commit_gate.decide({"tool_input": {"command": command}}) is None
