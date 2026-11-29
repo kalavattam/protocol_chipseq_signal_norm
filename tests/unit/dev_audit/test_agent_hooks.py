@@ -606,3 +606,45 @@ def test_semantic_review_helper_command_matches_its_allow_rule() -> None:
     command = command.replace("<protocol>", str(ROOT))
 
     assert command.replace("<python>", sys.executable).startswith(prefix)
+
+
+def test_semantic_review_helper_ignores_a_dev_package_in_the_cwd(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    The prompt's helper command runs from beside another 'dev' package.
+
+    Git stops at the fixture root, so the decoy directory is outside every work
+    tree and the commit lands in no guarded repository.
+    """
+
+    decoy = FIXTURES / "decoy"
+    prompt = (ROOT / "dev" / "agent_hooks" / "semantic_review.md").read_text(
+        encoding="utf-8",
+    )
+    command = next(
+        line.strip()
+        for line in prompt.splitlines()
+        if line.lstrip().startswith("PYTHONPATH=")
+    )
+    values = {
+        "<protocol>": str(ROOT),
+        "<python>": sys.executable,
+        "<transcript_path>": str(FIXTURES / "transcript" / "commit.jsonl"),
+        "<tool_use_id>": "toolu_2",
+        "<cwd>": str(decoy),
+    }
+
+    for placeholder, value in values.items():
+        command = command.replace(placeholder, value)
+
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(FIXTURES))
+
+    result = subprocess.run(
+        ["bash", "-c", command],
+        cwd=decoy,
+        capture_output=True,
+        text=True,
+    )
+
+    assert (result.returncode, result.stdout) == (0, "none\n"), result.stderr
