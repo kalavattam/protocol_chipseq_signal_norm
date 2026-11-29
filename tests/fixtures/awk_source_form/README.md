@@ -32,6 +32,8 @@ Generated files the checker must reject:
 - `rejected/help_order.awk`: `Parameters` after `Returns`, reported on line 19, and a `Description` heading over an underline row, reported on line 24
 - `rejected/help_underline.awk`: `Usage` with no underline row and `Returns` with too short a one, reported on lines 12 and 15
 - `rejected/help_missing.awk`: a header and a body with no documentation block, reported on line 11
+- `rejected/help_required.awk`: a block with only `Notes`, which lacks the required `Usage` and `Returns`, both reported on line 11
+- `rejected/help_repeat.awk`: `Returns` repeated directly after itself, reported on line 19
 
 <br />
 

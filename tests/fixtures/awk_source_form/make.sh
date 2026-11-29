@@ -52,6 +52,8 @@ fil_rej_call="${dir_rej}/caller.sh"
 fil_rej_order="${dir_rej}/help_order.awk"
 fil_rej_under="${dir_rej}/help_underline.awk"
 fil_rej_miss="${dir_rej}/help_missing.awk"
+fil_rej_reqd="${dir_rej}/help_required.awk"
+fil_rej_rept="${dir_rej}/help_repeat.awk"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -63,7 +65,9 @@ rm_files "${dir_fix}" \
     "${fil_rej_call}" \
     "${fil_rej_order}" \
     "${fil_rej_under}" \
-    "${fil_rej_miss}"
+    "${fil_rej_miss}" \
+    "${fil_rej_reqd}" \
+    "${fil_rej_rept}"
 
 mkdirs "${dir_acc}" "${dir_rej}"
 
@@ -270,6 +274,58 @@ cat << 'EOM' > "${fil_rej_miss}"
 # Email: kalavattam@gmail.com
 #
 # Distributed under the MIT license.
+
+
+{ print }
+EOM
+
+
+# Rejected: a block with only 'Notes', which lacks the required 'Usage' and
+# 'Returns', both reported on line 11.
+cat << 'EOM' > "${fil_rej_reqd}"
+# -*- coding: utf-8 -*-
+#
+# Script: help_required.awk
+#
+# Copyright 2026 by Kris Alavattam
+# Email: kalavattam@gmail.com
+#
+# Distributed under the MIT license.
+
+
+# Notes
+# -----
+#   Runtime requirements:
+#     - gawk
+
+
+{ print }
+EOM
+
+
+# Rejected: 'Returns' repeated directly after itself, reported on line 19.
+cat << 'EOM' > "${fil_rej_rept}"
+# -*- coding: utf-8 -*-
+#
+# Script: help_repeat.awk
+#
+# Copyright 2026 by Kris Alavattam
+# Email: kalavattam@gmail.com
+#
+# Distributed under the MIT license.
+
+
+# Usage
+# -----
+#   gawk -f help_repeat.awk
+#
+# Returns
+# -------
+#   Exits 0.
+#
+# Returns
+# -------
+#   A second returns section.
 
 
 { print }

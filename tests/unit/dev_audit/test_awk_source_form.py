@@ -58,6 +58,8 @@ def test_accepted_files_report_nothing(relative: str) -> None:
         ("rejected/help_order.awk", "help_order", [19, 24]),
         ("rejected/help_underline.awk", "help_underline", [12, 15]),
         ("rejected/help_missing.awk", "help_missing", [11]),
+        ("rejected/help_required.awk", "help_missing", [11, 11]),
+        ("rejected/help_repeat.awk", "help_order", [19]),
     ],
 )
 def test_rejected_files_report_their_facet(

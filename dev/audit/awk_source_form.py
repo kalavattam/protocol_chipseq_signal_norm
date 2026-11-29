@@ -51,6 +51,7 @@ BLOCKING_FACETS = frozenset(
 )
 
 SECTIONS = ("Usage", "Parameters", "Returns", "Output", "Notes", "Examples")
+REQUIRED_SECTIONS = ("Usage", "Returns")
 CODING_ROW = "# -*- coding: utf-8 -*-"
 LICENSE_ROW = "# Distributed under the MIT license."
 SHELL_ROOTS = ("bin/", "lib/bash/", "install/scripts/", "tests/")
@@ -196,8 +197,9 @@ def _check_help(lines: list[str], path: str) -> list[Finding]:
     The block is the comment run after the header's blank lines. A section name
     is a comment line naming one of 'Usage', 'Parameters', 'Returns', 'Output',
     'Notes', or 'Examples', with an underline row of exactly as many dashes
-    beneath it. Sections take that order. Any other capitalized heading over an
-    underline is not an AWK help section.
+    beneath it. Sections take that order, none repeats, and 'Usage' and
+    'Returns' are required, as for any function help. Any other capitalized
+    heading over an underline is not an AWK help section.
 
     Parameters
     ----------
@@ -262,6 +264,8 @@ def _check_help(lines: list[str], path: str) -> list[Finding]:
                 ),
             )
 
+    names = {name for name, _ in seen}
+
     if not seen:
         findings.append(
             Finding(
@@ -272,6 +276,18 @@ def _check_help(lines: list[str], path: str) -> list[Finding]:
                 "header",
                 "help_missing",
             ),
+        )
+    else:
+        findings.extend(
+            Finding(
+                RULE_HELP,
+                path,
+                index + 1,
+                f"the documentation block lacks the required '{name}' section",
+                "help_missing",
+            )
+            for name in REQUIRED_SECTIONS
+            if name not in names
         )
 
     for (before, _), (name, line) in itertools.pairwise(seen):
