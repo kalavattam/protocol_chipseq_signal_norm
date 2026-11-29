@@ -447,12 +447,29 @@ def test_review_input_main_reads_the_command_from_the_transcript(
     assert capsys.readouterr().out == "/work|git commit -m 'fix(x): a'\n"
 
 
-def test_review_input_main_fails_without_the_pending_command(
+@pytest.mark.parametrize(
+    ("options", "folders"),
+    [
+        ([], ["/work"]),
+        (["--dir", "sub"], ["/work/sub"]),
+        (["--dir", "/other", "--dir", "sub"], ["/other", "/work/sub"]),
+    ],
+)
+def test_review_input_main_falls_back_to_the_named_folders(
+    options: list[str],
+    folders: list[str],
     capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    A command the transcript lacks is a review that did not run, not a pass.
+    Without the command in the transcript, the commit runs in each '--dir'.
     """
+
+    monkeypatch.setattr(
+        review_input,
+        "describe_folders",
+        lambda found, _: "|".join(str(item) for item in found),
+    )
 
     status = review_input.main(
         [
@@ -462,11 +479,14 @@ def test_review_input_main_fails_without_the_pending_command(
             "toolu_9",
             "--cwd",
             "/work",
+            *options,
         ],
     )
 
-    assert status == 1
-    assert capsys.readouterr().out.startswith("review failed: ")
+    expected = "|".join(str(Path(item).resolve()) for item in folders)
+
+    assert status == 0
+    assert capsys.readouterr().out == expected + "\n"
 
 
 def test_review_input_fails_when_git_cannot_read_the_staged_state(

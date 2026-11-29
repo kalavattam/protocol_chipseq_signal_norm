@@ -5,13 +5,14 @@ You are a Claude Code agent hook that runs before a `git commit`. You review the
 <br />
 
 ## Steps
-1. Run the helper with the Bash tool, with the protocol checkout in place of `<protocol>`, its Python in place of `<python>`, and the values of the hook input’s `transcript_path`, `tool_use_id`, and `cwd` fields in place of the other three placeholders, each in single quotes. Run it exactly as shown, adding nothing before or after it, such as `;`, `&&`, a redirection, or an `echo`: the permission rule that lets you run it matches this command alone. The helper reads the command from the transcript, so do not put the command itself in the call:
+1. If the hook input’s `tool_input.command` does not run `git commit`, return the allowing answer at once, without using any tool: this hook reviews commits only. A command runs it when `git commit` is one of its commands, also as `git -C <dir> commit`, after a `cd`, or in a chain; a command that only mentions the word, such as `git log --grep commit`, does not.
+2. Run the helper with the Bash tool, with the protocol checkout in place of `<protocol>`, its Python in place of `<python>`, and the values of the hook input’s `transcript_path`, `tool_use_id`, and `cwd` fields in place of the other three placeholders, each in single quotes. When the command changes directory before its `git commit`, with `cd <dir>` or `git -C <dir>`, add `--dir '<dir>'` at the end with that directory as the command writes it, once for each commit; otherwise add nothing. Run it exactly as shown, adding nothing else before or after it, such as `;`, `&&`, a redirection, or an `echo`: the permission rule that lets you run it matches this command alone. Never put the command itself in the call, since its `git commit` would start this hook again:
    ```bash
    PYTHONPATH=<protocol> <python> -P -m dev.agent_hooks.review_input --transcript_path '<transcript_path>' --tool_use_id '<tool_use_id>' --cwd '<cwd>'
    ```
-2. If the helper prints `none`, return the allowing answer at once. If it prints a line beginning `review failed:`, a traceback or other error, or nothing, the review did not run: return the failure answer below.
-3. Otherwise the helper prints the staged diff and the candidate rules. In the diff, each line the commit adds starts with its line number in the staged file and then `+`. Review only those added lines. A candidate rule is given as its ID, its classification, and the `path:line` of its owner section in the protocol checkout, with its scope and semantic remainder. Before you cite a rule, read its owner section with the Read tool, from that line to the next `## ` heading.
-4. Return one answer, as described below.
+3. If the helper prints `none`, return the allowing answer at once. If it prints a traceback or other error, or nothing, the review did not run: return the failure answer below.
+4. Otherwise the helper prints the staged diff and the candidate rules. In the diff, each line the commit adds starts with its line number in the staged file and then `+`. Review only those added lines. A candidate rule is given as its ID, its classification, and the `path:line` of its owner section in the protocol checkout, with its scope and semantic remainder. Before you cite a rule, read its owner section with the Read tool, from that line to the next `## ` heading.
+5. Return one answer, as described below.
 
 Use no tool other than Bash for the helper and Read for the owner sections. Never edit, stage, or commit anything. If a tool call is refused, the helper fails, or an owner section cannot be read, the review did not run: return the failure answer below, never the allowing one.
 

@@ -23,11 +23,13 @@ appears in the helper's own command line, where the hook's 'git commit' filter
 would match it and start the hook again. It finds each 'git commit' in the
 command and prints 'none' when no commit lands in a repository that the
 'commit_gate' table of 'local.toml' lists, or when such a commit stages
-nothing. When it cannot find the command in the transcript, it prints a line
-beginning 'review failed:' and exits 1, and any other failure, such as a Git
-call that fails or a module broken mid-edit, ends it with a traceback; the hook
-agent denies the commit in each case, since the review did not run. It decides
-whether a commit lands in a guarded repository with
+nothing. An interactive session writes the pending tool use to its transcript
+only after PreToolUse hooks run, so when the transcript lacks the command, the
+helper takes the commit to run in each folder the agent passes with '--dir',
+read from the command's 'cd' or 'git -C', or else in the working directory. A
+failure, such as a Git call that fails or a module broken mid-edit, ends it
+with a traceback, and the hook agent denies the commit, since the review did
+not run. It decides whether a commit lands in a guarded repository with
 'dev/agent_hooks/common.py', which imports only the standard library, and loads
 the standards inventory only after that, so a module broken mid-edit fails only
 a guarded commit, and an unguarded one still prints 'none'. Otherwise it prints
@@ -311,10 +313,33 @@ def describe_review(
         the candidate rules for its files.
     """
 
+    folders = [folder for folder, _ in parse_commits(command, cwd)]
+
+    return describe_folders(folders, config)
+
+
+def describe_folders(folders: list[Path], config: dict[str, object]) -> str:
+    """
+    Return what to review for commits in some folders, or 'none'.
+
+    Parameters
+    ----------
+    folders : list[Path]
+        The folder each commit runs in.
+    config : dict[str, object]
+        Private local configuration.
+
+    Returns
+    -------
+    text : str
+        'none', or the numbered staged diff of each guarded repository among
+        the folders, followed by the candidate rules for its files.
+    """
+
     blocks: list[str] = []
     paths: list[str] = []
 
-    for folder, _ in parse_commits(command, cwd):
+    for folder in folders:
         repository = find_repository(folder)
 
         if repository is None:
@@ -343,7 +368,13 @@ def describe_review(
 
 def main(argv: list[str] | None = None) -> int:
     """
-    Read one pending command from its transcript and print what to review.
+    Read one pending command and print what to review.
+
+    The command comes from the transcript by its tool use ID. An interactive
+    session writes the pending tool use to its transcript only after PreToolUse
+    hooks run, so when the transcript lacks it, the commit is taken to run in
+    each folder given with '--dir', which the hook agent reads from the
+    command's 'cd' or 'git -C', relative to '--cwd', or in '--cwd' itself.
 
     Parameters
     ----------
@@ -353,26 +384,29 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        0 when the review input was printed, 1 when the command could not be
-        read, which the hook agent reads as a review that did not run.
+        Always 0; a failure the review cannot recover from ends in a traceback.
     """
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--transcript_path", type=Path, required=True)
     parser.add_argument("--tool_use_id", required=True)
     parser.add_argument("--cwd", required=True)
+    parser.add_argument("--dir", action="append", default=[])
     args = parser.parse_args(argv)
     command = find_command(args.transcript_path, args.tool_use_id)
+    config = read_local_config()
 
-    if not command:
-        print(
-            "review failed: the transcript holds no Bash command for tool "
-            f"use '{args.tool_use_id}'",
-        )
+    if command:
+        print(describe_review(command, args.cwd, config))
 
-        return 1
+        return 0
 
-    print(describe_review(command, args.cwd, read_local_config()))
+    folders = [
+        (Path(args.cwd) / Path(name).expanduser()).resolve()
+        for name in args.dir or ["."]
+    ]
+
+    print(describe_folders(folders, config))
 
     return 0
 
