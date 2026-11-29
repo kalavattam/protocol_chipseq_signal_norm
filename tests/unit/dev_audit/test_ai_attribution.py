@@ -249,7 +249,7 @@ class AiAttributionTest(unittest.TestCase):
                     "# OpenAI Codex (GPT-5.6) were used in "
                     "development, with all output reviewed,\n# "
                     "edited, and approved by the author."
-                )
+                ),
             ),
             "tool.sh",
         )
@@ -267,7 +267,7 @@ class AiAttributionTest(unittest.TestCase):
                 "# OpenAI Codex (GPT-5.6) was used in "
                 "development, with all output reviewed,\n# "
                 "edited, and approved by the author."
-            )
+            ),
         )
 
         self.assertEqual(
@@ -310,7 +310,7 @@ class AiAttributionTest(unittest.TestCase):
                 "# OpenAI Codex (GPT-5.6) was used in "
                 "development, with all output reviewed,\n# "
                 "edited, and approved by the author."
-            )
+            ),
         )
 
         findings = check_attribution_source(
@@ -442,7 +442,7 @@ class AiAttributionTest(unittest.TestCase):
                 "# OpenAI Codex (GPT-5.6) was used in "
                 "development, with all output reviewed,\n# "
                 "edited, and approved by the author."
-            )
+            ),
         )
 
         with self.assertRaisesRegex(ValueError, "generic-series requirement"):
@@ -513,14 +513,13 @@ class AiAttributionTest(unittest.TestCase):
                 "# Copyright 2024-2026 by Kris Alavattam\n",
             ),
             valid.replace("# Script: tool.sh\n#\n", "# Script: tool.sh\n# \n"),
+            # Otherwise valid, but one physical line is too wide, so only the
+            # width rule may reject it.
             source_file(
                 (
-                    # Otherwise valid, but one physical line is too wide, so
-                    # only the width rule may reject it.
-                    "# OpenAI ChatGPT and Codex (GPT-5.4, GPT-5.5, "
-                    "GPT-5.6) were used in development and "
-                    "documentation, with all output reviewed, edited, "
-                    "and approved by the author."
+                    "# OpenAI ChatGPT and Codex (GPT-5.4, GPT-5.5, GPT-5.6) "
+                    "were used in development and documentation, with all "
+                    "output reviewed, edited, and approved by the author."
                 ),
             ),
             source_file(

@@ -1362,6 +1362,7 @@ def _rename_aware_commits(root: Path) -> list[tuple[str, set[str], list[str]]]:
                 current = renames.get(fields[2], fields[2])
                 renames[fields[1]] = current
                 paths.append(current)
+
                 continue
 
             path = fields[-1]
