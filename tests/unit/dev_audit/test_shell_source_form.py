@@ -496,3 +496,27 @@ def test_herestring_separator_rejects_missing_or_doubled_space() -> None:
     assert facet_lines(relative, "herestring_separator") == [3, 4, 5, 6, 7]
     assert {item.message for item in findings} == {HERESTRING_MESSAGE}
     assert all(item.blocking for item in findings)
+
+
+def test_echo_empty_accepts_bare_echo_and_lookalikes() -> None:
+    """
+    A bare echo passes, as do echo "" in quotes, a comment, and a heredoc.
+    """
+
+    assert facet_lines("accepted/echo_empty.sh", "echo_empty") == []
+
+
+def test_echo_empty_rejects_an_empty_argument_as_blocking() -> None:
+    """
+    Report echo with one empty argument as a whole command.
+    """
+
+    relative = "rejected/echo_empty.sh"
+
+    findings = check_text(
+        (FIXTURES / relative).read_text(encoding="utf-8"),
+        relative,
+    )
+
+    assert facet_lines(relative, "echo_empty") == [3, 4, 5, 6, 7]
+    assert all(item.blocking for item in findings if item.facet)

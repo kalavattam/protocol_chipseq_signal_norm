@@ -96,6 +96,15 @@ HERESTRING = re.compile(r"(?<!<)<<<(?!<)(?P<separator>[ \t]*)")
 HERESTRING_MESSAGE = (
     "herestring operator and word must be separated by exactly one space"
 )
+RULE_LAYOUT = "SHELL.SOURCE.LAYOUT"
+COMMAND_START = r"(?:^|[;&|({]|\bthen|\bdo|\belse)[ \t]*"
+COMMAND_END = r"[ \t]*(?=$|[;&|)}<>#])"
+ECHO_EMPTY = re.compile(
+    COMMAND_START + r"(?P<echo>echo)[ \t]+(?:\"\"|'')" + COMMAND_END,
+)
+ECHO_EMPTY_MESSAGE = (
+    "write one blank output line as a bare 'echo', not 'echo \"\"'"
+)
 
 MESSAGE_TYPE = r"[a-z][a-z0-9_]*(?:_[a-z0-9]+)*"
 DIAGNOSTIC = re.compile(
@@ -298,7 +307,7 @@ def read_heredoc_delimiter(match: re.Match[str]) -> str:
 # A facet blocks once maintained Shell reports none of it; every other facet
 # stays an advisory inventory. Moving a facet here is a governed change that
 # its owner section records.
-BLOCKING_FACETS = frozenset({"herestring_separator"})
+BLOCKING_FACETS = frozenset({"herestring_separator", "echo_empty"})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -710,6 +719,12 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
             for herestring in HERESTRING.finditer(line)
             if herestring.group("separator") != " "
             and not _quoted_or_commented(line, herestring.start())
+        )
+
+        findings.extend(
+            Finding(RULE_LAYOUT, path, index, ECHO_EMPTY_MESSAGE, "echo_empty")
+            for empty in ECHO_EMPTY.finditer(line)
+            if read_context(line, empty.start("echo")) == "code"
         )
 
         heredoc = HEREDOC.search(line)

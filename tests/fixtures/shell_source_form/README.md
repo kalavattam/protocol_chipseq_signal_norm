@@ -23,6 +23,7 @@ Readable provenance:
 
 Generated scripts the checker must accept:
 - `accepted/comment_wrap.sh`: greedily wrapped comment prose, a blank-comment paragraph separator, a list with an indented continuation, a `TODO:` item, a function inventory, a ShellCheck directive, an indented comment inside a function, and comment-like lines in a heredoc body
+- `accepted/echo_empty.sh`: a bare `echo`, `echo` with text or options, and `echo ""` only in quotes, a comment, and a heredoc body
 - `accepted/herestring.sh`: herestrings with one space, also inside command substitutions within double quotes, and `<<<` look-alikes in quotes, in a string after a closed `$(...)` or backtick substitution, a comment, a heredoc body, and an arithmetic shift
 
 Generated scripts on the exact edge of the fit test, which must also pass:
@@ -30,6 +31,7 @@ Generated scripts on the exact edge of the fit test, which must also pass:
 
 Generated scripts the checker must reject:
 - `rejected/comment_wrap.sh`: five blocks, each with one premature break: plain prose whose next word ends at column 79, a list-item continuation, a hyphenated join that fits only without a separator, a bracketed unit that fits whole, and a comment indented inside a function
+- `rejected/echo_empty.sh`: `echo ""` or `echo ''` as a whole command on lines 3 to 7, alone, before a redirection, after an operator, and inside an `if`
 - `rejected/herestring.sh`: five herestrings on lines 3 to 7 with no space or two spaces after `<<<`, the last two in a `$(...)` and a backtick substitution inside double quotes
 
 Generated formatter pair:

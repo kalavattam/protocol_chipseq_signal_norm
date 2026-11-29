@@ -102,7 +102,7 @@ Use `printf` or a role-appropriate diagnostic helper when formatting, escaping, 
 <br />
 
 ## Shell source layout (`SHELL.SOURCE.LAYOUT`)
-**Classification:** `semantic-only`.
+**Classification:** `advisory` with deterministic simple-form portions.
 
 **Scope:** Maintained Shell commands, assignments, arrays, multiline invocations, pipelines, conditionals, loops, `case` arms, functions, heredocs, and result or status-transfer regions.
 
@@ -127,7 +127,7 @@ Use `echo` for one simple blank output line, and write it with no argument at al
 
 `X`, `Y`, and `Z` remain evidence concepts under [`SOURCE.LAYOUT.CANDIDATES`](source_layout.md). This standard establishes no numeric values before a representative Shell pilot that measures multiline commands, arrays, assignments, pipelines, and status-transfer regions.
 
-**Automation:** No Shell semantic-layout checker, density producer, candidate schema, threshold fixture, or registry entry currently implements this rule. Existing source-form, line-length, wrapper, and ShellCheck audits cover only their registered subsets.
+**Automation:** `dev/audit/shell_source_form.py` reports `echo ""` or `echo ''` as a whole command, outside quotes, comments, and heredoc bodies, under this rule; maintained Shell has none, so the facet blocks through `tests/contract/repository/test_shell_source_form_gate.sh`. No Shell semantic-layout checker, density producer, candidate schema, or threshold fixture implements the rest of this rule. Existing source-form, line-length, wrapper, and ShellCheck audits cover only their registered subsets.
 
 **Semantic remainder:** Review paragraph boundaries, pipeline and command grouping, guard compactness, transfer separation, quoting-sensitive wraps, and whether comments, arrays, intermediate state, or helper extraction best resolve a candidate.
 

@@ -3221,3 +3221,30 @@ output_paths = []
 output_parser = "generic"
 strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = []
+
+[[rule]]
+rule_id = "SHELL.SOURCE.LAYOUT"
+description = "Report an echo with one empty argument where a bare echo belongs."
+normative_document = "docs/standards/shell.md"
+normative_section = "Shell source layout (`SHELL.SOURCE.LAYOUT`)"
+owner_classification = "advisory"
+source_checker = "dev/audit/shell_source_form.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Report echo \"\" or echo '' as a whole command, at a line start or after ';', '&', '|', '(', '{', then, do, or else, and followed by the end of the line, a separator, a redirection, or a comment, outside quotes, comments, and heredoc bodies; the facet blocks through tests/contract/repository/test_shell_source_form_gate.sh."
+remaining_scope = "Paragraph boundaries, pipeline and command grouping, guard compactness, transfer separation, multiline invocation shape, echo with options such as -n, and blank output written by printf remain review-owned."
+parity_test = "tests/unit/dev_audit/test_shell_source_form.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.shell_source_form", "--root", "."]
+applicable_paths = ["bin/**/*.sh", "lib/bash/**/*.sh", "install/scripts/**/*.sh", "tests/**/*.sh"]
+default_severity = "advisory"
+blocking = false
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python3"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []

@@ -54,6 +54,8 @@ fil_fmt_input="${dir_fmt}/comment_wrap_input.sh"
 fil_fmt_expected="${dir_fmt}/comment_wrap_expected.sh"
 fil_acc_here="${dir_acc}/herestring.sh"
 fil_rej_here="${dir_rej}/herestring.sh"
+fil_acc_echo="${dir_acc}/echo_empty.sh"
+fil_rej_echo="${dir_rej}/echo_empty.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -64,7 +66,9 @@ rm_files "${dir_fix}" \
     "${fil_fmt_input}" \
     "${fil_fmt_expected}" \
     "${fil_acc_here}" \
-    "${fil_rej_here}"
+    "${fil_rej_here}" \
+    "${fil_acc_echo}" \
+    "${fil_rej_echo}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -348,6 +352,39 @@ read -r value <<<"${csv_values}"
 read -r value <<<  word
 n_line="$(wc -l <<<"${value}")"
 n_word="`wc -w <<<"${value}"`"
+EOM
+
+
+# Accepted: a bare echo, echo with text or options, and echo "" only in quotes,
+# a comment, and a heredoc body.
+cat << 'EOM' > "${fil_acc_echo}"
+#!/usr/bin/env bash
+
+echo
+echo "text"
+echo "" text
+echo -n ""
+printf '%s\n' 'echo ""'
+note="echo \"\" in a string"
+value=1  # A comment may mention echo "".
+value=2  # done; echo ""
+msg='x; echo ""'
+cat << 'EOS'
+echo ""
+EOS
+EOM
+
+
+# Rejected: echo "" or echo '' as a whole command on lines 3 to 7, alone,
+# before a redirection, after an operator, and inside an if.
+cat << 'EOM' > "${fil_rej_echo}"
+#!/usr/bin/env bash
+
+echo ""
+echo ''
+echo "" >&2
+[[ -n "${x}" ]] || echo ""
+if true; then echo ""; fi
 EOM
 
 
