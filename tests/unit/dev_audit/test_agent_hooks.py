@@ -18,6 +18,7 @@ Tests for the agent hooks in 'dev/agent_hooks/'.
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -441,3 +442,64 @@ def test_review_input_main_reads_the_command_from_the_transcript(
 
     assert status == 0
     assert capsys.readouterr().out == "/work|git commit -m 'fix(x): a'\n"
+
+
+def test_review_input_main_fails_without_the_pending_command(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """
+    A command the transcript lacks is a review that did not run, not a pass.
+    """
+
+    status = review_input.main(
+        [
+            "--transcript_path",
+            str(FIXTURES / "transcript" / "commit.jsonl"),
+            "--tool_use_id",
+            "toolu_9",
+            "--cwd",
+            "/work",
+        ],
+    )
+
+    assert status == 1
+    assert capsys.readouterr().out.startswith("review failed: ")
+
+
+def test_review_input_fails_when_git_cannot_read_the_staged_state(
+    tmp_path: Path,
+) -> None:
+    """
+    A failing Git call raises, so the review fails rather than passing.
+    """
+
+    with pytest.raises(subprocess.CalledProcessError):
+        review_input.read_staged_diff(tmp_path)
+
+
+@pytest.mark.parametrize("failing", [1, 2])
+def test_review_input_fails_when_either_git_call_fails(
+    failing: int,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    The staged listing and the staged diff each raise when Git fails.
+    """
+
+    calls: list[list[str]] = []
+
+    def run(
+        command: list[str],
+        **options: object,
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+
+        if len(calls) == failing and options.get("check"):
+            raise subprocess.CalledProcessError(128, command)
+
+        return subprocess.CompletedProcess(command, 0, "x.py\n", "")
+
+    monkeypatch.setattr(review_input.subprocess, "run", run)
+
+    with pytest.raises(subprocess.CalledProcessError):
+        review_input.read_staged_diff(Path("."))

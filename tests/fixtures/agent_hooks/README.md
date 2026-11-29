@@ -35,7 +35,7 @@ Generated trees:
 <br />
 
 ## Expected hook behavior
-The read gate allows an edit after `read.jsonl` and denies it after `unread.jsonl`. The post-edit hook reports the line-3 finding of `tool.sh` for a Write and nothing for an Edit of line 1. The commit gate denies a commit staging `repo/blocking/tool.sh` and one whose message breaks the commit rules, including a message given as a `$(cat <<EOF ...)` heredoc, and allows one staging `repo/advisory/tool.sh`. The semantic review’s helper reads the command of `toolu_2` from `commit.jsonl`, the command of `toolu_1` though a later record names that ID too, and an empty command for an ID the transcript lacks.
+The read gate allows an edit after `read.jsonl` and denies it after `unread.jsonl`. The post-edit hook reports the line-3 finding of `tool.sh` for a Write and nothing for an Edit of line 1. The commit gate denies a commit staging `repo/blocking/tool.sh` and one whose message breaks the commit rules, including a message given as a `$(cat <<EOF ...)` heredoc, and allows one staging `repo/advisory/tool.sh`. The semantic review’s helper reads the command of `toolu_2` from `commit.jsonl`, the command of `toolu_1` though a later record names that ID too, and an empty command for an ID the transcript lacks, for which the helper reports a review that did not run.
 
 <br />
 

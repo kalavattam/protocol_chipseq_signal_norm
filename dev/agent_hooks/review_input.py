@@ -23,12 +23,15 @@ appears in the helper's own command line, where the hook's 'git commit' filter
 would match it and start the hook again. It finds each 'git commit' in the
 command and prints 'none' when no commit lands in a repository that the
 'commit_gate' table of 'local.toml' lists, or when such a commit stages
-nothing. Otherwise it prints the staged diff, with each added and context line
-numbered as in the staged file, and then the candidate rules: the owner rules
-whose classification is 'semantic-only' or 'advisory', from the standards that
-govern the staged files. The rules come from the inventory that
-'dev/audit/standards_registry.py' builds from the standards; this module holds
-no rule of its own.
+nothing. When it cannot find the command in the transcript, it prints a line
+beginning 'review failed:' and exits 1, and any other failure, such as a Git
+call that fails or a module broken mid-edit, ends it with a traceback; the hook
+agent denies the commit in each case, since the review did not run. Otherwise
+it prints the staged diff, with each added and context line numbered as in the
+staged file, and then the candidate rules: the owner rules whose classification
+is 'semantic-only' or 'advisory', from the standards that govern the staged
+files. The rules come from the inventory that 'dev/audit/standards_registry.py'
+builds from the standards; this module holds no rule of its own.
 """
 
 from __future__ import annotations
@@ -215,7 +218,8 @@ def read_staged_diff(root: Path) -> tuple[list[str], str]:
     Return the staged paths that a commit adds or changes, and their diff.
 
     The paths are those that Git's '--diff-filter=ACMR' selects: added, copied,
-    modified, or renamed.
+    modified, or renamed. A failing Git call raises 'CalledProcessError', so a
+    review that cannot read the staged state fails rather than passing.
     """
 
     command = ["git", "-C", str(root), "diff", "--cached", "--no-color"]
@@ -224,8 +228,9 @@ def read_staged_diff(root: Path) -> tuple[list[str], str]:
         [*command, "--name-only"],
         capture_output=True,
         text=True,
+        check=True,
     )
-    diff = subprocess.run(command, capture_output=True, text=True)
+    diff = subprocess.run(command, capture_output=True, text=True, check=True)
     paths = [line for line in names.stdout.splitlines() if line]
 
     return paths, diff.stdout
@@ -340,7 +345,8 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Always 0.
+        0 when the review input was printed, 1 when the command could not be
+        read, which the hook agent reads as a review that did not run.
     """
 
     parser = argparse.ArgumentParser()
@@ -349,6 +355,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cwd", required=True)
     args = parser.parse_args(argv)
     command = find_command(args.transcript_path, args.tool_use_id)
+
+    if not command:
+        print(
+            "review failed: the transcript holds no Bash command for tool "
+            f"use '{args.tool_use_id}'",
+        )
+
+        return 1
 
     print(describe_review(command, args.cwd, read_local_config()))
 
