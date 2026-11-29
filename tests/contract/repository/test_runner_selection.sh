@@ -47,8 +47,10 @@ if [[ "${PYTHONPYCACHEPREFIX}" == "${TEST_ARTIFACT_ROOT}/pycache" ]]; then
 else
     record_fail "runner bytecode state diverges from the artifact root"
 fi
-if [[ "${PYTEST_ADDOPTS}" == \
-    *"cache_dir=${TEST_ARTIFACT_ROOT}/pytest_cache"* ]]
+if [[
+    "${PYTEST_ADDOPTS}" \
+        == *"cache_dir=${TEST_ARTIFACT_ROOT}/pytest_cache"*
+]]
 then
     record_pass "runner derives pytest state from the exact artifact root"
 else

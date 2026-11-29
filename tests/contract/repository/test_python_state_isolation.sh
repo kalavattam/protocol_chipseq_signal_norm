@@ -6,8 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.6) were used in design, development, and
-# documentation, with all output reviewed, edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -66,8 +68,10 @@ else
     record_fail "Python cache prefix is not rooted in the exact artifact root"
 fi
 
-if [[ "${PYTEST_ADDOPTS:-}" == \
-    *"cache_dir=${TEST_ARTIFACT_ROOT}/pytest_cache"* ]]
+if [[
+    "${PYTEST_ADDOPTS:-}" \
+        == *"cache_dir=${TEST_ARTIFACT_ROOT}/pytest_cache"*
+]]
 then
     record_pass "nested pytest cache is rooted in the exact artifact root"
 else

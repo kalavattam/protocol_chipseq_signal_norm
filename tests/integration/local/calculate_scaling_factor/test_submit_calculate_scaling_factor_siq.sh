@@ -977,8 +977,10 @@ assert_file_nonempty \
     "${fil_prt_pe_len_override}" \
     "submit scaling-factor siQ PE length overrides indexed part"
 
-if [[ "$(cat "${fil_prt_pe_len_override}")" == \
-    "${row_exp_pe_len_override}" ]]
+if [[
+    "$(cat "${fil_prt_pe_len_override}")" \
+        == "${row_exp_pe_len_override}"
+]]
 then
     record_pass \
         "submit scaling-factor siQ PE length overrides part has expected row"
@@ -1023,8 +1025,10 @@ assert_file_nonempty \
     "${fil_prt_pe_dep_override}" \
     "submit scaling-factor siQ PE depth overrides indexed part"
 
-if [[ "$(cat "${fil_prt_pe_dep_override}")" == \
-    "${row_exp_pe_dep_override}" ]]
+if [[
+    "$(cat "${fil_prt_pe_dep_override}")" \
+        == "${row_exp_pe_dep_override}"
+]]
 then
     record_pass \
         "submit scaling-factor siQ PE depth overrides part has expected row"

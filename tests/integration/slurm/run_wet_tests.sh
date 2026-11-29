@@ -145,9 +145,11 @@ function main() {
     require_wet_gate WAIT_SLURM
     require_wet_gate CONFIRM_SLURM_WET
 
-    if [[ -z "${SLURM_REMOTE_PYTHON:-}" || \
-        "${SLURM_REMOTE_PYTHON}" != /* || \
-        ! -x "${SLURM_REMOTE_PYTHON}" ]]
+    if [[
+        -z "${SLURM_REMOTE_PYTHON:-}"
+            || "${SLURM_REMOTE_PYTHON}" != /*
+            || ! -x "${SLURM_REMOTE_PYTHON}"
+    ]]
     then
         echo "error($(basename "${BASH_SOURCE[0]}")):" \
             "SLURM_REMOTE_PYTHON must name an executable absolute path." >&2

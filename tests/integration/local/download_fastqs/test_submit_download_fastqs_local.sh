@@ -253,10 +253,10 @@ assert_pattern_found \
     "submit canonical SE worker reports the mapped custom name"
 
 if [[
-    ! -e "${dir_out_se}/${srr_se}_R2.fastq.gz" \
-    && ! -e "${dir_sym_se}/${nam_cus_se}_R2.fastq.gz" \
-    && ! -e "${dir_eo_se}/${nam_job_se}.${srr_se}_R2.stdout.txt" \
-    && ! -e "${dir_eo_se}/${nam_job_se}.${srr_se}_R2.stderr.txt"
+    ! -e "${dir_out_se}/${srr_se}_R2.fastq.gz"
+        && ! -e "${dir_sym_se}/${nam_cus_se}_R2.fastq.gz"
+        && ! -e "${dir_eo_se}/${nam_job_se}.${srr_se}_R2.stdout.txt"
+        && ! -e "${dir_eo_se}/${nam_job_se}.${srr_se}_R2.stderr.txt"
 ]]; then
     record_pass "submit canonical SE worker creates no second mate"
 else
@@ -370,8 +370,8 @@ assert_pattern_found \
     "submit hidden PE worker reports the mapped custom name"
 
 if [[
-    ! -e "${dir_out_pe}/${srr_pe}.fastq.gz" \
-    && ! -e "${dir_sym_pe}/${nam_cus_pe}.fastq.gz"
+    ! -e "${dir_out_pe}/${srr_pe}.fastq.gz"
+        && ! -e "${dir_sym_pe}/${nam_cus_pe}.fastq.gz"
 ]]; then
     record_pass "submit hidden PE worker creates no unsuffixed SE output"
 else

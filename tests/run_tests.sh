@@ -18,8 +18,8 @@ if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(run_tests.sh): Bash >= 4.4 is required." >&2
     exit 1
 elif ((
-    BASH_VERSINFO[0] < 4 ||
-    (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4)
+    BASH_VERSINFO[0] < 4
+        || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4)
 )); then
     echo \
         "error(run_tests.sh): Bash >= 4.4 is required; found" \
@@ -59,8 +59,8 @@ function gate_enabled() {
     local name="${1}"
     local value="${!name:-}"
 
-    value="$(normalize_bool "${value:-false}" "${name}")" ||
-        die "invalid Boolean gate ${name}='${!name}'"
+    value="$(normalize_bool "${value:-false}" "${name}")" \
+        || die "invalid Boolean gate ${name}='${!name}'"
     [[ "${value}" == "true" ]]
 }
 
@@ -274,8 +274,8 @@ function validate_group() {
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=lib/bash/core/check_args.sh
-source "${repo_root}/lib/bash/core/check_args.sh" ||
-    die "failed to source the canonical Boolean normalizer"
+source "${repo_root}/lib/bash/core/check_args.sh" \
+    || die "failed to source the canonical Boolean normalizer"
 
 list_only=0
 if [[ "${1:-}" == "--list" ]]; then
@@ -303,8 +303,8 @@ declare -A arr_seen_tests=()
 declare -a arr_unique_tests=()
 for test_script in "${arr_shell_tests[@]}"; do
     test_script="$(
-        cd "$(dirname "${test_script}")" > /dev/null 2>&1 &&
-            printf '%s/%s\n' "$(pwd -P)" "$(basename "${test_script}")"
+        cd "$(dirname "${test_script}")" > /dev/null 2>&1 \
+            && printf '%s/%s\n' "$(pwd -P)" "$(basename "${test_script}")"
     )"
     if [[ -z "${arr_seen_tests[${test_script}]:-}" ]]; then
         arr_seen_tests["${test_script}"]=1
@@ -352,8 +352,10 @@ log_root="${artifact_root}/logs"
 mkdir -p "${log_root}"
 
 # shellcheck disable=SC2016
-if [[ "${CONDA_DEFAULT_ENV:-}" == "env_protocol" && \
-    -n "${CONDA_PREFIX:-}" ]]
+if [[
+    "${CONDA_DEFAULT_ENV:-}" == "env_protocol"
+        && -n "${CONDA_PREFIX:-}"
+]]
 then
     target_prefix="${CONDA_PREFIX}"
 else
@@ -422,8 +424,8 @@ failed=0
 if (( run_unit == 1 )); then
     arr_unit_python=( "${managed_python}" )
 
-    "${managed_python}" -c 'import pytest' > /dev/null 2>&1 || \
-        die "pytest is unavailable in env_protocol"
+    "${managed_python}" -c 'import pytest' > /dev/null 2>&1 \
+        || die "pytest is unavailable in env_protocol"
 
     echo "==== unit ===="
 

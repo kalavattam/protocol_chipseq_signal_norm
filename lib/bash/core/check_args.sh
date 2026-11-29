@@ -879,8 +879,8 @@ EOM
 
     # Check for spaces before/after commas.
     if [[
-        "${val}" =~ [[:space:]]+,[[:space:]]* \
-        || "${val}" =~ [[:space:]]*,[[:space:]]+
+        "${val}" =~ [[:space:]]+,[[:space:]]*
+            || "${val}" =~ [[:space:]]*,[[:space:]]+
     ]]; then
         echo_err_func "${FUNCNAME[0]}" \
             "improperly formatted '${nam}' value: '${val}' (spaces around" \
@@ -890,8 +890,8 @@ EOM
 
     # Check for spaces before/after semicolons.
     if [[
-        "${val}" =~ [[:space:]]+\;[[:space:]]* \
-        || "${val}" =~ [[:space:]]*\;[[:space:]]+
+        "${val}" =~ [[:space:]]+\;[[:space:]]*
+            || "${val}" =~ [[:space:]]*\;[[:space:]]+
     ]]; then
         echo_err_func "${FUNCNAME[0]}" \
             "improperly formatted '${nam}' value: '${val}' (spaces around" \

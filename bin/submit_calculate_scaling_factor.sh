@@ -702,8 +702,8 @@ function validate_args() {
 
         if [[ "${aln_typ}" == "se" ]]; then
             if [[
-                     -z "${len_def}" \
-                && ( -z "${csv_len_mip}" || -z "${csv_len_min}" )
+                -z "${len_def}"
+                    && ( -z "${csv_len_mip}" || -z "${csv_len_min}" )
             ]]; then
                 echo_err \
                     "for '--mode siq' with SE data, supply '--len_def' or" \

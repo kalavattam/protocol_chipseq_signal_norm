@@ -675,8 +675,13 @@ rm_file "${dir_fix}" "${fq_qn_r2_tmp}"
 # complement of the fragment's last 50 bases.
 : > "${fq_frg_r1_tmp}"
 : > "${fq_frg_r2_tmp}"
-for frg in mid_a:50:300 mid_b:1700:300 shrt_a:600:80 shrt_b:1200:80 \
-    long_a:100:800 long_b:1150:800
+for frg in \
+    mid_a:50:300 \
+    mid_b:1700:300 \
+    shrt_a:600:80 \
+    shrt_b:1200:80 \
+    long_a:100:800 \
+    long_b:1150:800
 do
     IFS=':' read -r nam beg len <<< "${frg}"
     print_fq "${nam}" "${seq_rpt:beg:50}" >> "${fq_frg_r1_tmp}"

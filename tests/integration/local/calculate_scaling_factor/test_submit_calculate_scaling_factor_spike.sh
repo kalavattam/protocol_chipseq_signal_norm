@@ -437,8 +437,10 @@ assert_pattern_absent \
     $'^main_ip\tspike_ip\tmain_in\tspike_in\tspike\tcoef' \
     "submit scaling-factor spike PE CRAM part stays data-only"
 
-if [[ "$(cat "${fil_prt_pe_cram_alpha_ip}")" == \
-    "${row_exp_pe_cram_alpha_ip}" ]]
+if [[
+    "$(cat "${fil_prt_pe_cram_alpha_ip}")" \
+        == "${row_exp_pe_cram_alpha_ip}"
+]]
 then
     record_pass "submit scaling-factor spike PE CRAM part has expected row"
 else

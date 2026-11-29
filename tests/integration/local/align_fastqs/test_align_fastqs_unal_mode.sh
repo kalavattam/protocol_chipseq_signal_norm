@@ -473,7 +473,11 @@ for ent in "${ins[@]}"; do
                     ok_fil=false
                 fi
             done
-            for sfx in unal.bam improp.bam mapq.bam all.markdup.txt.gz \
+            for sfx in \
+                unal.bam \
+                improp.bam \
+                mapq.bam \
+                all.markdup.txt.gz \
                 diag.tsv.gz
             do
                 if [[ -e "${stm}.remove.${sfx}" ]]; then ok_fil=false; fi

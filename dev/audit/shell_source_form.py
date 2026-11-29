@@ -601,6 +601,8 @@ BLOCKING_FACETS = frozenset(
         "inline_comment",
         "literal_tab",
         "conditional_keyword",
+        "leading_operator",
+        "for_header",
     },
 )
 

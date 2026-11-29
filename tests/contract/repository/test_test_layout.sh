@@ -126,9 +126,10 @@ function check_production_boundary() {
 
     if
         rg -n \
-        '^[[:space:]]*(source|\.)[[:space:]].*tests/(fixtures|support)/' \
-        "${ROOT_REPO}/bin" "${ROOT_REPO}/lib/bash" \
-        > /dev/null ||
+            '^[[:space:]]*(source|\.)[[:space:]].*tests/(fixtures|support)/' \
+            "${ROOT_REPO}/bin" "${ROOT_REPO}/lib/bash" \
+            > /dev/null \
+    ||
         rg -n '^(from|import)[[:space:]]+tests([.]|[[:space:]])' \
             "${ROOT_REPO}/src" > /dev/null
     then

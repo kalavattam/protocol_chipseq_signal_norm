@@ -307,8 +307,10 @@ assert_custom_symlink \
     "${sym_dup_h27_r2}" \
     "execute download-fastqs duplicate PE H3K27ac R2 custom FASTQ"
 
-if [[ "$(readlink "${sym_dup_h18_r1}")" == "${out_dup_r1}" \
-    && "$(readlink "${sym_dup_h27_r1}")" == "${out_dup_r1}" ]]
+if [[
+    "$(readlink "${sym_dup_h18_r1}")" == "${out_dup_r1}"
+        && "$(readlink "${sym_dup_h27_r1}")" == "${out_dup_r1}"
+]]
 then
     record_pass "duplicate PE R1 custom names point to one raw download"
 else

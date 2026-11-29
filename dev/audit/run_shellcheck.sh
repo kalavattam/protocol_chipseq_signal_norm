@@ -35,8 +35,8 @@ function absolute_file() {
     if [[ "${supplied}" != /* ]]; then
         supplied="${root}/${supplied}"
     fi
-    parent="$(cd "$(dirname "${supplied}")" > /dev/null 2>&1 && pwd -P)" ||
-        return 1
+    parent="$(cd "$(dirname "${supplied}")" > /dev/null 2>&1 && pwd -P)" \
+        || return 1
     printf '%s/%s\n' "${parent}" "$(basename "${supplied}")"
 }
 
@@ -81,8 +81,8 @@ while (( "$#" > 0 )); do
 done
 
 # Require the managed environment before deriving any tool path.
-[[ -n "${CONDA_PREFIX:-}" ]] || \
-    die_infrastructure "CONDA_PREFIX must identify env_protocol."
+[[ -n "${CONDA_PREFIX:-}" ]] \
+    || die_infrastructure "CONDA_PREFIX must identify env_protocol."
 
 # Resolve managed tools directly, never through PATH.
 shellcheck_path="${CONDA_PREFIX}/bin/shellcheck"
@@ -91,11 +91,11 @@ python_path="${CONDA_PREFIX}/bin/python"
 # Merges the batches and writes the summary JSON.
 report_py="${root}/dev/audit/shellcheck_report.py"
 
-[[ -x "${shellcheck_path}" ]] || \
-    die_infrastructure \
+[[ -x "${shellcheck_path}" ]] \
+    || die_infrastructure \
         "managed ShellCheck is not executable: ${shellcheck_path}"
-[[ -x "${python_path}" ]] || \
-    die_infrastructure "managed Python is not executable: ${python_path}"
+[[ -x "${python_path}" ]] \
+    || die_infrastructure "managed Python is not executable: ${python_path}"
 
 # Verify the pinned ShellCheck version from its own reported provenance.
 version=""
@@ -107,8 +107,8 @@ while IFS=':' read -r key value; do
     fi
 done < <("${shellcheck_path}" --version)
 
-[[ "${version}" == "0.10.0" ]] || \
-    die_infrastructure \
+[[ "${version}" == "0.10.0" ]] \
+    || die_infrastructure \
         "expected ShellCheck 0.10.0; found ${version:-unknown}."
 
 printf 'ShellCheck environment prefix: %s\n' "${CONDA_PREFIX}"
@@ -116,8 +116,8 @@ printf 'ShellCheck executable: %s\n' "${shellcheck_path}"
 printf 'ShellCheck version: %s\n' "${version}"
 
 if [[ "${provenance_only}" == "true" ]]; then
-    (( ${#arr_requested[@]} == 0 )) || \
-        die_infrastructure "--provenance-only accepts no paths."
+    (( ${#arr_requested[@]} == 0 )) \
+        || die_infrastructure "--provenance-only accepts no paths."
 
     exit 0
 fi
@@ -128,10 +128,10 @@ declare -a arr_sh_paths=()
 
 if (( ${#arr_requested[@]} > 0 )); then
     for supplied in "${arr_requested[@]}"; do
-        resolved="$(absolute_file "${supplied}")" || \
-            die_infrastructure "cannot resolve path: ${supplied}"
-        [[ -f "${resolved}" ]] || \
-            die_infrastructure "ShellCheck path is not a file: ${resolved}"
+        resolved="$(absolute_file "${supplied}")" \
+            || die_infrastructure "cannot resolve path: ${supplied}"
+        [[ -f "${resolved}" ]] \
+            || die_infrastructure "ShellCheck path is not a file: ${resolved}"
 
         if [[
             "${resolved}" == "${posix_bootstrap}"
@@ -224,8 +224,8 @@ function run_language() {
         return 0
     fi
 
-    parts_dir="$(mktemp -d "${output_dir}/.${shell_mode}.parts.XXXXXX")" || \
-        return 2
+    parts_dir="$(mktemp -d "${output_dir}/.${shell_mode}.parts.XXXXXX")" \
+        || return 2
 
     # Scan in bounded batches, keeping the worst observed status.
     for (( index = 0; index < ${#arr_files[@]}; index += batch_size )); do

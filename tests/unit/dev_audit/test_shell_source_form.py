@@ -769,8 +769,9 @@ def test_conditional_facets_report_each_departure_once() -> None:
     """
     Report each #46 departure once, under its own facet.
 
-    'conditional_keyword' blocks, since maintained Shell reports none; the
-    other facets stay advisory until their sweeps finish.
+    'conditional_keyword', 'leading_operator', and 'for_header' block, since
+    maintained Shell reports none of them; the other facets stay advisory until
+    their sweeps finish.
     """
 
     relative = "rejected/conditional.sh"
@@ -801,11 +802,11 @@ def test_conditional_facets_report_each_departure_once() -> None:
         if item.facet in CONDITIONAL_FACETS
     } == {
         FACET_CHAIN: False,
-        FACET_FOR: False,
+        FACET_FOR: True,
         FACET_KEYWORD: True,
         FACET_LAYOUT: False,
         FACET_NUMBER: False,
-        FACET_OPERATOR: False,
+        FACET_OPERATOR: True,
     }
 
 

@@ -70,15 +70,19 @@ fi
     TEST_ENV_PREFIX="${TEST_MANAGED_PREFIX:-}"
 
     if [[ -z "${TEST_ENV_PREFIX}" ]]; then
-        if [[ "${CONDA_DEFAULT_ENV:-}" == "env_protocol" && \
-            -n "${CONDA_PREFIX:-}" ]]
+        if [[
+            "${CONDA_DEFAULT_ENV:-}" == "env_protocol"
+                && -n "${CONDA_PREFIX:-}"
+        ]]
         then
             TEST_ENV_PREFIX="${CONDA_PREFIX}"
         else
             CONDA_EXECUTABLE="${CONDA_EXE:-}"
 
-            if [[ -z "${CONDA_EXECUTABLE}" || \
-                ! -x "${CONDA_EXECUTABLE}" ]]
+            if [[
+                -z "${CONDA_EXECUTABLE}"
+                    || ! -x "${CONDA_EXECUTABLE}"
+            ]]
             then
                 CONDA_EXECUTABLE="$(command -v conda || true)"
             fi

@@ -273,8 +273,8 @@ arr_fix=()
 while IFS= read -r dir_rcp; do
     arr_fix+=( "${dir_rcp}" )
 done < <(
-    cd "${dir_rep}" &&
-        find tests/fixtures -mindepth 2 -maxdepth 2 -type f -name make.sh \
+    cd "${dir_rep}" \
+        && find tests/fixtures -mindepth 2 -maxdepth 2 -type f -name make.sh \
             -print \
             | sed 's#/make\.sh$##' \
             | LC_ALL=C sort
@@ -365,9 +365,9 @@ fi
 
 print_targets
 
-if [[ \
-    "${dry_run}" == "false" && \
-    "${CONFIRM_TEST_CLEANUP:-}" != "1"
+if [[
+    "${dry_run}" == "false"
+        && "${CONFIRM_TEST_CLEANUP:-}" != "1"
 ]]; then
     die "destructive cleanup requires exact CONFIRM_TEST_CLEANUP=1."
 fi

@@ -706,9 +706,9 @@ function print_dry_run() {
     # the stop path, no install happens and the file is removed on the way out,
     # so naming it here would print a path that no longer exists.
     if [[
-        "${env_action}" != "stop" \
-        && -n "${pth_yml_eff}" \
-        && "${pth_yml_eff}" != "${pth_yml}"
+        "${env_action}" != "stop"
+            && -n "${pth_yml_eff}"
+            && "${pth_yml_eff}" != "${pth_yml}"
     ]]; then
         echo "Rendered YAML: ${pth_yml_eff}"
         echo "Rendered channels:"
@@ -965,8 +965,8 @@ function main() {
             # whether channel redirection was suppressed.
             if [[ -n "${dir_tmp}" && -d "${dir_tmp}" ]]; then
                 if [[
-                    -n "${pth_yml_eff}" \
-                    && "${pth_yml_eff}" != "${pth_yml}"
+                    -n "${pth_yml_eff}"
+                        && "${pth_yml_eff}" != "${pth_yml}"
                 ]]; then
                     echo_err \
                         "the rendered environment YAML was kept for" \

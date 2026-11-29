@@ -712,8 +712,8 @@ EOM
     fi
 
     if [[
-        ! "${arr_nam_1}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ \
-        || ! "${arr_nam_2}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$
+        ! "${arr_nam_1}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$
+            || ! "${arr_nam_2}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$
     ]]; then
         echo_err_func "${FUNCNAME[0]}" \
             "invalid array name '${arr_nam_1}' and/or '${arr_nam_2}'."

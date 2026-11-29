@@ -357,8 +357,8 @@ for idx in "${!rows_wrn[@]}"; do
         "${rc}" -eq 0
             && "${out}" == *"warning("*"${msg}"*
             && -s "${dir_out}/tiny_se.bam"
-    ]] &&
-        ! grep -rq "has no effect" "${dir_out}/logs"
+    ]] \
+        && ! grep -rq "has no effect" "${dir_out}/logs"
     then
         record_pass "submit '${opt}' warns once and aligns"
     else
@@ -395,8 +395,8 @@ if [[
         && "${out}" != *"has no effect"*
         && -s "${dir_out}/tiny_se.bam"
         && -s "${dir_out}/tiny_pe.bam"
-]] &&
-    ! grep -rq "has no effect" "${dir_out}/logs"
+]] \
+    && ! grep -rq "has no effect" "${dir_out}/logs"
 then
     record_pass "submit passes '--req_flg' only to a mixed list's PE entry"
 else

@@ -1070,9 +1070,9 @@ function validate_args() {
         esac
 
         if [[
-                 "${aln_typ}" == "se" \
-            &&   -z "${len_def}" \
-            && ( -z "${csv_len_mip}" || -z "${csv_len_min}" )
+            "${aln_typ}" == "se"
+                &&   -z "${len_def}"
+                && ( -z "${csv_len_mip}" || -z "${csv_len_min}" )
         ]]; then
             echo_err \
                 "for '--mode siq' with SE data, supply '--len_def' or both" \
