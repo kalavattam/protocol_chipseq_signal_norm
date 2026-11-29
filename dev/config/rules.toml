@@ -3302,3 +3302,84 @@ output_paths = []
 output_parser = "generic"
 strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = []
+
+[[rule]]
+rule_id = "R.NAMING.IDENTIFIERS"
+description = "Report assigned names and function parameters that are not snake_case, SCREAMING_SNAKE_CASE, or an UpperCamelCase class generator, blocking for a dotted non-function name and advisory for a dotted function name as an S3-method candidate."
+normative_document = "docs/standards/r.md"
+normative_section = "R identifiers (`R.NAMING.IDENTIFIERS`)"
+owner_classification = "advisory"
+source_checker = "dev/audit/r_source_form.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Report assigned names and function parameters that are not snake_case, SCREAMING_SNAKE_CASE, or an UpperCamelCase class generator, blocking for a dotted non-function name and advisory for a dotted function name as an S3-method candidate. Blocking facets block through tests/contract/repository/test_r_source_form_gate.sh."
+remaining_scope = "Grammatical role, S3 dispatch intent, class-system role, external ownership, abbreviation clarity, length, names created by assign() or list fields, and names inside multiline function signatures remain review-owned."
+parity_test = "tests/unit/dev_audit/test_r_source_form.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.r_source_form", "--root", "."]
+applicable_paths = ["**/*.R", "**/*.r"]
+default_severity = "error"
+blocking = false
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python3"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []
+
+[[rule]]
+rule_id = "R.COMMENT.DOCUMENTATION"
+description = "Report a comment outside strings that is not '#' alone and begins with neither '# ' nor the roxygen2 marker."
+normative_document = "docs/standards/r.md"
+normative_section = "R comments and documentation (`R.COMMENT.DOCUMENTATION`)"
+owner_classification = "advisory"
+source_checker = "dev/audit/r_source_form.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Report a comment outside strings that is not '#' alone and begins with neither '# ' nor the roxygen2 marker. Blocking facets block through tests/contract/repository/test_r_source_form_gate.sh."
+remaining_scope = "Whether the roxygen2 marker documents an object, inline-comment spacing, attachment, and documentation content remain review-owned."
+parity_test = "tests/unit/dev_audit/test_r_source_form.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.r_source_form", "--root", "."]
+applicable_paths = ["**/*.R", "**/*.r"]
+default_severity = "error"
+blocking = false
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python3"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []
+
+[[rule]]
+rule_id = "R.SOURCE.LAYOUT"
+description = "Report indentation that is not four-space or holds a tab, a multiline if, for, while, or repeat block without a blank line before and after it beside a sibling statement, and a multiline call whose first line does not end with its opener, that holds two arguments on a line, that ends its last argument with a comma, or whose ')' does not stand alone."
+normative_document = "docs/standards/r.md"
+normative_section = "R source layout (`R.SOURCE.LAYOUT`)"
+owner_classification = "advisory"
+source_checker = "dev/audit/r_source_form.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Report indentation that is not four-space or holds a tab, a multiline if, for, while, or repeat block without a blank line before and after it beside a sibling statement, and a multiline call whose first line does not end with its opener, that holds two arguments on a line, that ends its last argument with a comma, or whose ')' does not stand alone. Blocking facets block through tests/contract/repository/test_r_source_form_gate.sh."
+remaining_scope = "Paragraph boundaries, pipeline stages, constructed-object density, guard compactness, result clarity, and calls opened by brackets other than a named call remain review-owned."
+parity_test = "tests/unit/dev_audit/test_r_source_form.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.r_source_form", "--root", "."]
+applicable_paths = ["**/*.R", "**/*.r"]
+default_severity = "error"
+blocking = false
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python3"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []

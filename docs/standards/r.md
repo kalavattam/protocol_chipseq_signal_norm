@@ -1,6 +1,6 @@
 
 # R standard
-This document owns R-specific source syntax, naming, documentation markers, layout realization, applicability, and future toolchain decisions. The requirements become applicable when maintained R source is introduced. [`source_layout.md`](source_layout.md) owns shared semantics, [`help.md`](help.md) owns shared documentation concepts, [`repository_layout.md`](repository_layout.md) owns placement, and [`testing.md`](testing.md) owns repository test operations.
+This document owns R-specific source syntax, naming, documentation markers, layout realization, applicability, and future toolchain decisions. The requirements become applicable when maintained R source is introduced, and `dev/audit/r_source_form.py` checks their deterministic portions in any maintained R file from the start (ruled 2026-11-29; see `R.TOOLCHAIN.PROMOTION`). [`source_layout.md`](source_layout.md) owns shared semantics, [`help.md`](help.md) owns shared documentation concepts, [`repository_layout.md`](repository_layout.md) owns placement, and [`testing.md`](testing.md) owns repository test operations.
 
 <br />
 
@@ -40,7 +40,7 @@ Periods are not ordinary project word separators because they carry S3 method-di
 
 R's `generic.class` lookup is defined by the [R Language Definition](https://stat.ethz.ch/R-manual/R-devel/doc/manual/R-lang.html#Method-dispatching). The ordinary `snake_case` choice and reservation of dots for S3 follow the [tidyverse naming guidance](https://style.tidyverse.org/syntax.html#object-names). S4 class construction is defined by [`setClass()`](https://stat.ethz.ch/R-manual/R-devel/library/methods/html/setClass.html); R6 and S7 class forms are described by the primary [R6](https://r6.r-lib.org/articles/Introduction.html) and [S7](https://rconsortium.github.io/S7/reference/new_class.html) documentation.
 
-**Automation:** No dedicated checker or registry entry exists for R naming. No inventory, proposal ledger, or fixture exists; candidate thresholds remain unset until maintained R symbols provide role-aware evidence.
+**Automation:** `dev/audit/r_source_form.py` reports an assigned name or function parameter that is not `snake_case`, `SCREAMING_SNAKE_CASE`, or an `UpperCamelCase` name assigned a `setClass()`, `setRefClass()`, `R6Class()`, or `new_class()` generator; a dotted name not assigned a function blocks, and a dotted function name is an advisory candidate for review as an S3 method. Registry coverage is `subset`. No inventory, proposal ledger, or length threshold exists.
 
 **Semantic remainder:** Review grammatical role, S3 dispatch intent, class-system role, external ownership, abbreviation clarity, and too-short or too-long candidates.
 
@@ -61,7 +61,7 @@ Documentation must communicate applicable purpose, inputs, outputs or returned v
 
 Roxygen2 block and generated-document behavior follows the [roxygen2 documentation](https://roxygen2.r-lib.org/articles/roxygen2.html).
 
-**Automation:** No dedicated checker or registry entry exists for R comments or documentation. No roxygen2, documentation-coverage, rendered-documentation, or fixture workflow is selected.
+**Automation:** `dev/audit/r_source_form.py` reports a comment that is not `#` alone, does not begin with `# `, and is not roxygen2's `#' `, outside strings. Registry coverage is `subset`: whether `#'` documents an object, inline-comment spacing, and documentation content remain review-owned. No roxygen2, documentation-coverage, or rendered-documentation workflow is selected.
 
 **Semantic remainder:** Decide when a comment should become maintained documentation, whether roxygen2 is appropriate to the project form, and which documentation concepts apply to each object.
 
@@ -70,11 +70,11 @@ Roxygen2 block and generated-document behavior follows the [roxygen2 documentati
 <br />
 
 ## R source layout (`R.SOURCE.LAYOUT`)
-**Classification:** `semantic-only`.
+**Classification:** `advisory` with deterministic indentation, boundary, and call-form portions.
 
 **Scope:** Assignments, calls, pipelines, constructed vectors, lists, data frames, formulas, control flow, guards, transfers, and top-level organization in maintained R source.
 
-Realize [`SOURCE.LAYOUT.PARAGRAPHS`](source_layout.md) using two-space R indentation unless an approved formatter decision establishes another compatible source form. Keep related assignments, vectorized operations, and short pipeline stages together; separate setup, acquisition, validation, transformation, constructed-object assembly, side effects, and results when they are distinct phases.
+Realize [`SOURCE.LAYOUT.PARAGRAPHS`](source_layout.md) using four-space R indentation, as in Python and Shell (ruled 2026-11-29), unless an approved formatter decision establishes another compatible source form. Keep related assignments, vectorized operations, and short pipeline stages together; separate setup, acquisition, validation, transformation, constructed-object assembly, side effects, and results when they are distinct phases.
 
 Put a blank-line boundary before and after each noncompact sibling `if`, `for`, `while`, `repeat`, or handler-oriented control-flow unit. Keep `else` attached to its owning `if`, and retain a direct single-transfer guard as a compact exception.
 
@@ -83,10 +83,10 @@ Review calls, assignments, pipelines, and constructed vectors, lists, and data f
 Keep a call on one line when it fits and remains readable. Once broken, place the opening call on its own line, one argument on each indented line, and the closing `)` on its own aligned line. Multiline R calls do not use the Python/Rust trailing comma:
 ```r
 rows <- load_table(
-  args$tbl_met,
-  skp_pfx = skp_pfx,
-  verbose = args$verbose,
-  other_arg = args$other_val
+    args$tbl_met,
+    skp_pfx = skp_pfx,
+    verbose = args$verbose,
+    other_arg = args$other_val
 )
 ```
 
@@ -94,7 +94,7 @@ Use explicit `return()` when it makes a maintained function's terminal result or
 
 The multiline call form and ordinary naming baseline are grounded in the [tidyverse syntax guide](https://style.tidyverse.org/syntax.html#long-lines). R evaluation and function behavior remain governed by the [R Language Definition](https://stat.ethz.ch/R-manual/R-devel/doc/manual/R-lang.html).
 
-**Automation:** No formatter, parser-aware checker, density producer, candidate threshold, fixture, or registry entry exists for R. `X`, `Y`, and `Z` values remain unset pending representative R source and a focused pilot.
+**Automation:** `dev/audit/r_source_form.py` masks strings and comments with a small R lexer and reports indentation that is not a multiple of four spaces or holds a tab, a multiline `if`, `for`, `while`, or `repeat` block without a blank line before and after it where a sibling statement touches it, and a call broken across lines whose first line does not end with its opening parenthesis, that holds more than one argument on a line, that ends its last argument with a comma, or whose `)` does not stand alone. Every facet blocks through `tests/contract/repository/test_r_source_form_gate.sh`, since no maintained R source exists. Registry coverage is `subset`. No formatter, density producer, or candidate threshold exists, and `X`, `Y`, and `Z` values remain unset pending representative R source and a focused pilot.
 
 **Semantic remainder:** Review paragraph boundaries, pipeline stages, constructed-object density, guard compactness, result clarity, and whether wrapping or extraction is the clearer repair.
 
@@ -117,7 +117,9 @@ Do not select tools before the maintained R role and representative source are k
 
 Promotion requires selected versions and invocation options, positive and negative fixtures for repository-added behavior, current-source findings, representative formatter previews, threshold evidence, applicability exclusions, registry coverage metadata, focused contracts, idempotence, and a bounded migration plan. Tool defaults do not silently become repository policy.
 
-**Automation:** No R tool is selected, installed, configured, registered, or claimed as conformance evidence by this standard.
+Ruled 2026-11-29, as the decision this rule asks for: R is checked now, before maintained R source exists, by a repository checker rather than a selected external tool. `dev/audit/r_source_form.py` realizes the deterministic portions of `R.NAMING.IDENTIFIERS`, `R.COMMENT.DOCUMENTATION`, and `R.SOURCE.LAYOUT` with positive and negative fixtures, R indentation is four spaces, and the multiline-call trailing comma stays forbidden because R rejects it: on R 4.4.3, `c(1, 2, )`, `list(a = 1, b = 2, )`, a user function `f(1, 2, )`, `paste("a", "b", )`, and `data.frame(x = 1, y = 2, )` all fail (measured 2026-11-29).
+
+**Automation:** No external R tool (formatter, linter, documentation generator, or test framework) is selected, installed, configured, or claimed as conformance evidence. The repository checker `dev/audit/r_source_form.py` and its registry entries carry the ruling above.
 
 **Semantic remainder:** Choose the smallest toolchain that proves the maintained R boundary without duplicating upstream behavior or obscuring semantic review.
 

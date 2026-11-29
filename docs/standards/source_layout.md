@@ -22,7 +22,7 @@ Each language standard owns:
 
 Common meaning does not require identical source spelling or numeric policy. A formatter may decide a language-native representation without deciding semantic grouping, naming clarity, comment usefulness, or whether a measured candidate requires change.
 
-The Shell and Python realizations apply to their current maintained source. The R and Rust realizations become applicable when maintained source in those languages is introduced. Introducing such source requires selecting its owned repository boundary and proportional proof; it does not require duplicating this shared standard.
+The Shell and Python realizations apply to their current maintained source. The R and Rust realizations become applicable when maintained source in those languages is introduced; the deterministic portions of the R realization are checked from the start by `dev/audit/r_source_form.py` (ruled 2026-11-29). Introducing such source requires selecting its owned repository boundary and proportional proof; it does not require duplicating this shared standard.
 
 **Automation:** No checker can decide this ownership boundary. The standards-registry reconciliation inventories unique owner IDs and indexed standards but does not determine whether two differently worded provisions compete semantically.
 

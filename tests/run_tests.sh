@@ -163,6 +163,9 @@ function ensure_checker_fixtures() {
     ensure_fixture python_source_policy \
         "${repo_root}/tests/fixtures/python_source_policy/accepted/canonical.py"
 
+    ensure_fixture r_source_form \
+        "${repo_root}/tests/fixtures/r_source_form/rejected/layout.R"
+
     ensure_fixture semantic_movement \
         "${repo_root}/tests/fixtures/semantic_movement/cases.json"
 
