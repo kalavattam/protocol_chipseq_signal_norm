@@ -6,8 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.6) were used in design, development, and
-# documentation, with all output reviewed, edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -102,23 +104,17 @@ else
     record_fail "list mode evaluated an optional gate"
 fi
 
+# The safe interface contract reads the download_fastqs fixtures, so the runner
+# builds them with the checker fixtures for every group, not under RUN_DOWNLOAD.
 runner_source="${ROOT_REPO}/tests/run_tests.sh"
-download_gate_line="$(
-    grep -n 'if gate_enabled RUN_DOWNLOAD; then' "${runner_source}" \
-        | cut -d: -f1
+checker_fixtures="$(
+    sed -n '/^function ensure_checker_fixtures() {$/,/^}$/p' "${runner_source}"
 )"
-download_fixture_line="$(
-    grep -n 'ensure_fixture download_fastqs' "${runner_source}" \
-        | cut -d: -f1
-)"
-if [[ \
-    "${download_gate_line}" =~ ^[0-9]+$ \
-    && "${download_fixture_line}" =~ ^[0-9]+$ \
-    && "${download_gate_line}" -lt "${download_fixture_line}" \
-]]; then
-    record_pass "download fixture preparation follows the explicit gate"
+
+if [[ "${checker_fixtures}" == *"ensure_fixture download_fastqs"* ]]; then
+    record_pass "download fixtures build with the checker fixtures"
 else
-    record_fail "download fixture preparation is not explicitly gated"
+    record_fail "download fixtures do not build with the checker fixtures"
 fi
 
 invalid_log="${TEST_DIR_TMP}/runner_invalid_group.log"
