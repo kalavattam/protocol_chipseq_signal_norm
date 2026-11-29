@@ -25,7 +25,9 @@ from __future__ import annotations
 
 import re
 
-KEYWORDS = ("if", "elif", "while", "until")
+# A command substitution is code wherever it stands, inside double quotes
+# included, so its contents are judged; only string text is masked.
+CODE_STATES = frozenset({"code", "sub", "paren"})
 KEYWORD_ALONE = re.compile(r"^\s*(?:if|elif|while|until)\s*\\$")
 KEYWORD_BANG = re.compile(r"^\s*(?:if|elif|while|until)\s+!\s*\\?$")
 KEYWORD_GROUP = re.compile(r"^\s*(?:if|elif|while|until)\s+(?:!\s*)?[{(]$")
@@ -99,8 +101,9 @@ def mask_code(lines: list[tuple[int, str]]) -> list[tuple[int, str, str]]:
     Quote state carries across lines, so a string or an embedded program that
     spans lines stays masked. A quote character itself is kept, and every
     character between two quotes becomes 'x', so columns are preserved. A
-    command substitution or parameter expansion inside double quotes is masked
-    with its string, and quotes inside it nest.
+    command substitution is code even inside double quotes, as in the
+    multi-line capture form 'x="$(', so its contents stay unmasked, while a
+    parameter expansion inside double quotes is masked with its string.
 
     Parameters
     ----------
@@ -125,6 +128,7 @@ def mask_code(lines: list[tuple[int, str]]) -> list[tuple[int, str, str]]:
             char = line[index]
             state = stack[-1] if stack else "code"
             pair = line[index : index + 2]
+            code_like = state in CODE_STATES
 
             if state == "single":
                 out.append("'" if char == "'" else "x")
@@ -138,7 +142,7 @@ def mask_code(lines: list[tuple[int, str]]) -> list[tuple[int, str, str]]:
 
             if char == "\\":
                 chunk = line[index : index + 2]
-                out.append("x" * len(chunk) if stack else chunk)
+                out.append(chunk if code_like else "x" * len(chunk))
                 index += 2
 
                 continue
@@ -147,9 +151,15 @@ def mask_code(lines: list[tuple[int, str]]) -> list[tuple[int, str, str]]:
                 if char == '"':
                     out.append('"')
                     stack.pop()
-                elif pair in ("$(", "${"):
+                elif pair == "$(":
+                    out.append(pair)
+                    stack.append("sub")
+                    index += 2
+
+                    continue
+                elif pair == "${":
                     out.append("xx")
-                    stack.append("sub" if pair == "$(" else "brace")
+                    stack.append("brace")
                     index += 2
 
                     continue
@@ -160,38 +170,37 @@ def mask_code(lines: list[tuple[int, str]]) -> list[tuple[int, str, str]]:
 
                 continue
 
-            if state in ("sub", "brace") and char in ")}":
-                closer = ")" if state == "sub" else "}"
-
-                if char == closer:
+            if state == "brace":
+                if char == "{":
+                    stack.append("brace")
+                elif char == "}":
                     stack.pop()
 
-                out.append("x" if stack else char)
+                out.append("x")
                 index += 1
 
                 continue
 
-            if state == "code" and char == "#" and _starts_word(line, index):
+            if char == "#" and _starts_word(line, index):
                 break
 
-            if char == "'":
-                out.append("'")
-                stack.append("single")
-            elif char == '"':
-                out.append('"')
-                stack.append("double")
-            elif state in ("sub", "brace") and pair in ("$(", "${"):
-                out.append("xx")
-                stack.append("sub" if pair == "$(" else "brace")
+            if state != "code" and pair == "$(":
+                out.append(pair)
+                stack.append("sub")
                 index += 2
 
                 continue
-            elif state in ("sub", "brace") and char in "({":
-                out.append("x")
-                stack.append("sub" if char == "(" else "brace")
-            else:
-                out.append("x" if state in ("sub", "brace") else char)
 
+            if char == "'":
+                stack.append("single")
+            elif char == '"':
+                stack.append("double")
+            elif state != "code" and char == "(":
+                stack.append("paren")
+            elif state != "code" and char == ")":
+                stack.pop()
+
+            out.append(char)
             index += 1
 
         masked.append((number, line, "".join(out).rstrip()))

@@ -773,6 +773,7 @@ def test_conditional_facets_report_each_departure_once() -> None:
         (60, "for_header"),
         (64, "leading_operator"),
         (70, "leading_operator"),
+        (78, "leading_operator"),
     ]
     assert not any(
         item.blocking
@@ -783,7 +784,7 @@ def test_conditional_facets_report_each_departure_once() -> None:
 
 def test_mask_code_carries_quotes_across_lines_and_keeps_columns() -> None:
     """
-    Mask a string that spans lines, a comment, and a nested substitution.
+    Mask a string that spans lines and a comment, but not a substitution.
     """
 
     lines = [
@@ -797,6 +798,6 @@ def test_mask_code_carries_quotes_across_lines_and_keeps_columns() -> None:
     assert [code for _, _, code in masked] == [
         "x='xxxx",
         "x' && y",
-        'z="xxxx"xxxx"x" ||',
+        'z="$(f "xxxx")" ||',
     ]
     assert [len(code) for _, _, code in masked] == [7, 7, 18]

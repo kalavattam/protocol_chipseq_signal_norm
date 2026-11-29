@@ -52,7 +52,7 @@ while IFS= read -r -d '' path; do
     [[ -f "${path}" ]] || continue
 
     case "${path}" in
-        bin/* | lib/bash/* | install/scripts/* | tests/*)
+        bin/* | dev/* | lib/bash/* | install/scripts/* | tests/*)
             n_want=$(( n_want + 1 ))
             ;;
     esac

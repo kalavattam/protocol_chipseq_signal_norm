@@ -828,6 +828,8 @@ fi
 [[ -s "${fil}" ]] && sort < "${fil}" > "${out}"
 
 msg="ends with &&"
+note="a plain string that spans lines &&
+ends on the next one"
 awk '
     $1 > 0 &&
     $2 < 9
@@ -850,8 +852,9 @@ EOM
 # line 26 and inside the brackets on line 27, a trailing '&&' on line 34, '>'
 # on a number on line 40, two mergeable chains on lines 44 and 48, items on a
 # 'for' line on line 52, 'do' sharing a header's last line on line 60, a
-# trailing '&&' outside a test on line 64, and a bare '||' line after a block
-# with no '\' on line 70.
+# trailing '&&' outside a test on line 64, a bare '||' line after a block with
+# no '\' on line 70, and a trailing '&&' inside a quoted multi-line command
+# substitution on line 78.
 cat << 'EOM' > "${fil_rej_cond}"
 #!/usr/bin/env bash
 
@@ -928,6 +931,12 @@ if
 then
     :
 fi
+
+out="$(
+    step_a &&
+        step_b
+)"
 EOM
+
 
 succeed "generated Shell source-form fixtures under ${dir_fix}"
