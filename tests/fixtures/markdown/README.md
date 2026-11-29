@@ -29,6 +29,7 @@ Generated documents the checker must accept:
 - `accepted/section_boundaries.md`: canonical section breaks
 - `accepted/standard_section.md`: the standard-document section form
 - `accepted/list_markers.md`: unordered markers alternating `-` and `+` by depth, through an ordered level, with a fenced `*` list, a `+` child after a fence inside its item, and a `+` child after a lazy continuation line
+- `accepted/heading_stops.md`: headings ending in a question mark, an ellipsis, and an ATX closing sequence, and a fenced heading with a full stop
 
 Generated documents the checker must reject:
 - `rejected/anchors.md`: a noncanonical anchor
@@ -38,7 +39,8 @@ Generated documents the checker must reject:
 - `rejected/spacing.md`: file-boundary, heading, colon, and list spacing faults
 - `rejected/standard_section.md`: a malformed standard section
 - `rejected/unclosed_fence.md`: a fence that never closes
-- `rejected/list_markers.md`: six advisory `MD.LIST.MARKER` faults: a `*`, a child and a grandchild that break the alternation, a top-level `+`, an unordered child of an ordered item marked `-`, and a `+` left of an ordered item's content column, which starts a new top-level list
+- `rejected/list_markers.md`: seven advisory `MD.LIST.MARKER` faults: a `*`, a child and a grandchild that break the alternation, a top-level `+`, an unordered child of an ordered item marked `-`, a `+` left of an ordered item's content column, which starts a new top-level list, and a `+` indented under a `- - -` thematic break, which is no item
+- `rejected/heading_stops.md`: three advisory `MD.HEADING.CASE` faults: a formal heading, a heading with an ATX closing sequence, and an informal H7 heading, each ending in a full stop
 
 Generated documents on a decision edge, which must still pass:
 - `boundary/blockquotes.md`

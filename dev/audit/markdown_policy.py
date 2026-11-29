@@ -702,6 +702,49 @@ def _list_marker_findings(
     return findings
 
 
+CLOSING_ATX = re.compile(r"(?:^|[ \t]+)#+[ \t]*$")
+
+
+def _heading_stop_findings(units: list[HeadingUnit]) -> list[Finding]:
+    """
+    Report formal and recognized informal headings that end in a full stop.
+
+    'MD.HEADING.CASE' forbids a terminal period and leaves capitalization and
+    other punctuation to review. An optional ATX closing sequence is not part
+    of the title. A trailing ellipsis is other punctuation, so a title ending
+    in two or more periods is left to review.
+
+    Parameters
+    ----------
+    units : list[HeadingUnit]
+        Heading units from the shared fence-aware parser.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Advisory 'MD.HEADING.CASE' findings.
+    """
+
+    findings: list[Finding] = []
+
+    for unit in units:
+        title = CLOSING_ATX.sub("", unit.text).rstrip()
+
+        if not title.endswith(".") or title.endswith(".."):
+            continue
+
+        findings.append(
+            Finding(
+                "MD.HEADING.CASE",
+                unit.heading + 1,
+                "heading ends with a full stop; drop the terminal period",
+                "advisory",
+            ),
+        )
+
+    return findings
+
+
 def check_text(text: str) -> list[Finding]:
     """
     Return deterministic and advisory findings for one Markdown source.
@@ -767,6 +810,7 @@ def check_text(text: str) -> list[Finding]:
     findings.extend(_section_findings(lines, literal, units))
     findings.extend(_ambiguous_informal_findings(lines, literal, units))
     findings.extend(_list_marker_findings(lines, literal))
+    findings.extend(_heading_stop_findings(units))
 
     index = 0
 

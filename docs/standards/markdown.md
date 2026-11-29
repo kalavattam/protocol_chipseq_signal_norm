@@ -88,7 +88,7 @@ Prefer sentence-like capitalization rather than Title-Like Capitalization. Capit
 
 Do not mechanically recase heading text. A checker may report title-case candidates and terminal full stops, but a human reviews words whose capitalization may be semantically required.
 
-**Automation:** No registry entry or checker currently owns this rule. Terminal full stops are a bounded deterministic finding; capitalization remains advisory evidence.
+**Automation:** `dev/audit/markdown_policy.py` reports a formal or recognized informal heading whose title ends in one full stop as an advisory `MD.HEADING.CASE` finding, outside fenced code; an ATX closing sequence is not part of the title, and a trailing ellipsis is left to review. The registry entry has `subset` coverage. The finding becomes blocking once maintained Markdown reports none. No checker judges capitalization or other terminal punctuation.
 
 **Semantic remainder:** Determine which words require capitalization and whether question marks, exclamation marks, colons, or other punctuation are semantically meaningful.
 

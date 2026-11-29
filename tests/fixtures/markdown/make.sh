@@ -56,6 +56,7 @@ fil_acc_fences="${dir_acc}/nested_fences.md"
 fil_acc_sections="${dir_acc}/section_boundaries.md"
 fil_acc_standard="${dir_acc}/standard_section.md"
 fil_acc_markers="${dir_acc}/list_markers.md"
+fil_acc_stops="${dir_acc}/heading_stops.md"
 
 fil_bnd_quotes="${dir_bnd}/blockquotes.md"
 fil_bnd_fences="${dir_bnd}/nested_fences.md"
@@ -72,6 +73,7 @@ fil_rej_spacing="${dir_rej}/spacing.md"
 fil_rej_standard="${dir_rej}/standard_section.md"
 fil_rej_unclosed="${dir_rej}/unclosed_fence.md"
 fil_rej_markers="${dir_rej}/list_markers.md"
+fil_rej_stops="${dir_rej}/heading_stops.md"
 
 fil_fmt_input="${dir_fmt}/input.md"
 fil_fmt_expected="${dir_fmt}/expected.md"
@@ -90,6 +92,7 @@ rm_files "${dir_fix}" \
     "${fil_acc_sections}" \
     "${fil_acc_standard}" \
     "${fil_acc_markers}" \
+    "${fil_acc_stops}" \
     "${fil_bnd_quotes}" \
     "${fil_bnd_fences}" \
     "${fil_nap_quotes}" \
@@ -103,6 +106,7 @@ rm_files "${dir_fix}" \
     "${fil_rej_standard}" \
     "${fil_rej_unclosed}" \
     "${fil_rej_markers}" \
+    "${fil_rej_stops}" \
     "${fil_fmt_input}" \
     "${fil_fmt_expected}" \
     "${fil_fmt_quotes_input}" \
@@ -684,6 +688,55 @@ cat << 'EOM' > "${fil_rej_markers}"
     - An unordered child of an ordered item.
 2. Ordered sibling.
   + Left of the ordered content column, so a new top-level list.
+
+- - -
+  + After a thematic break, so a top-level '+'.
+EOM
+
+# Accepted: headings that end without a full stop, including a question, an
+# ellipsis left to review, a closing ATX sequence, and a fenced literal.
+cat << 'EOM' > "${fil_acc_stops}"
+
+# Heading stops
+Opening content.
+
+<br />
+
+## Does a question mark pass?
+Yes.
+
+<br />
+
+## An ellipsis is left to review...
+Content.
+
+<br />
+
+## A closing sequence ##
+Content.
+
+```markdown
+## A fenced heading.
+```
+EOM
+
+# Rejected: a formal heading, a closing ATX sequence, and an informal H7
+# heading, each ending in a full stop.
+cat << 'EOM' > "${fil_rej_stops}"
+
+# Heading stops.
+Opening content.
+
+<br />
+
+## A closing sequence. ##
+Content.
+
+<br />
+
+###### Parent section
+**An informal heading.**
+- Content in a list, which the prose formatter leaves alone.
 EOM
 
 

@@ -56,6 +56,7 @@ def read(relative: str) -> str:
         "accepted/anchors.md",
         "accepted/section_boundaries.md",
         "accepted/list_markers.md",
+        "accepted/heading_stops.md",
     ],
 )
 def test_accepted_fixture_has_no_deterministic_findings(
@@ -715,6 +716,33 @@ def test_list_markers_report_each_break_as_advisory() -> None:
         if item.rule_id == "MD.LIST.MARKER"
     ]
 
-    assert [item.line for item in findings] == [3, 5, 6, 7, 9, 11]
+    assert [item.line for item in findings] == [3, 5, 6, 7, 9, 11, 14]
     assert {item.classification for item in findings} == {"advisory"}
     assert "'*' is not used" in findings[0].message
+
+
+def test_heading_stops_accept_other_endings() -> None:
+    """
+    A question, an ellipsis, a closing sequence, and a fenced heading pass.
+    """
+
+    findings = check_text(read("accepted/heading_stops.md"))
+
+    assert [
+        item for item in findings if item.rule_id == "MD.HEADING.CASE"
+    ] == []
+
+
+def test_heading_stops_report_formal_and_informal_headings() -> None:
+    """
+    A terminal full stop fails in formal and informal headings alike.
+    """
+
+    findings = [
+        item
+        for item in check_text(read("rejected/heading_stops.md"))
+        if item.rule_id == "MD.HEADING.CASE"
+    ]
+
+    assert [item.line for item in findings] == [2, 7, 13]
+    assert {item.classification for item in findings} == {"advisory"}

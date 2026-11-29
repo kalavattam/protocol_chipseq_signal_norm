@@ -988,6 +988,33 @@ strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = []
 
 [[rule]]
+rule_id = "MD.HEADING.CASE"
+description = "Report headings whose title ends in a full stop."
+normative_document = "docs/standards/markdown.md"
+normative_section = "Heading text (`MD.HEADING.CASE`)"
+owner_classification = "advisory"
+source_checker = "dev/audit/markdown_policy.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Outside fenced code, report a formal H1-H6 or safely recognized informal H7/H8 heading whose title, without an ATX closing sequence, ends in one full stop."
+remaining_scope = "Sentence-like capitalization, required capitalization of proper nouns and identifiers, the meaning of other terminal punctuation, trailing ellipses, and preserved upstream titles remain review-owned."
+parity_test = "tests/unit/dev_audit/test_markdown_policy.py"
+scope = "repository"
+command = ["python", "-m", "dev.audit.markdown_policy", "--root", "."]
+applicable_paths = ["**/*.md"]
+default_severity = "advisory"
+blocking = false
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []
+
+[[rule]]
 rule_id = "MD.STANDARD.SECTION"
 description = "Inventory canonical fields and order in standards rule sections."
 normative_document = "docs/standards/markdown.md"
