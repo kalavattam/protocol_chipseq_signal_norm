@@ -3059,3 +3059,30 @@ output_parser = "generic"
 strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = []
 diagnostic_ids = ["PY.EMBED.STRING_INPUT"]
+
+[[rule]]
+rule_id = "AWK.FILE.FORM"
+description = "Check the shebang, source header, and Shell callers of maintained AWK files."
+normative_document = "docs/standards/awk.md"
+normative_section = "AWK file form (`AWK.FILE.FORM`)"
+owner_classification = "advisory"
+source_checker = "dev/audit/awk_source_form.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Report a shebang in a maintained .awk file, a source header lacking the coding, Script, copyright, email, or license row, opening or closing on another row, or not followed by two blank lines, and a maintained Shell line outside comments and heredoc bodies that runs a file with 'awk -f'; every facet blocks through tests/contract/repository/test_awk_source_form_gate.sh."
+remaining_scope = "Whether a gawk --lint warning marks a defect or an accepted idiom, comment wrapping, block indentation, one program per file, and 'awk -f' built from variables or command strings that span lines remain review-owned."
+parity_test = "tests/unit/dev_audit/test_awk_source_form.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.awk_source_form", "--root", "."]
+applicable_paths = ["**/*.awk", "bin/**/*.sh", "lib/bash/**/*.sh", "install/scripts/**/*.sh", "tests/**/*.sh"]
+default_severity = "error"
+blocking = true
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python3"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []

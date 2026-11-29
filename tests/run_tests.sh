@@ -119,6 +119,9 @@ function ensure_checker_fixtures() {
     ensure_fixture ai_attribution \
         "${repo_root}/tests/fixtures/ai_attribution/accepted/multi_vendor.sh"
 
+    ensure_fixture awk_source_form \
+        "${repo_root}/tests/fixtures/awk_source_form/rejected/caller.sh"
+
     ensure_fixture bedgraph \
         "${repo_root}/tests/fixtures/bedgraph/sum/two_widths.bedGraph"
 

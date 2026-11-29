@@ -1,0 +1,48 @@
+
+# AWK source-form test fixtures
+These fixtures are synthetic micro-fixtures for fast, deterministic tests of `dev/audit/awk_source_form.py`, which checks parts of [`AWK.FILE.FORM`](../../../docs/standards/awk.md) in maintained `.awk` files and in the Shell that calls them.
+
+They are intentionally small and hand-checkable. Running `make.sh` regenerates the fixture set deterministically.
+
+Regenerate fixtures from the repository root with:
+```bash
+bash tests/fixtures/awk_source_form/make.sh
+```
+
+Generated fixture outputs are ignored by Git. `tests/run_tests.sh` regenerates this fixture set automatically when required inputs are missing.
+
+Each directory names the verdict the checker must return for the file inside it. The recipe writes and does nothing else; which lines the checker must report is asserted in `tests/unit/dev_audit/test_awk_source_form.py`.
+
+Because the outputs are ignored, they are invisible to the checker's own discovery, which asks Git for maintained paths, so a rejected file never reaches a repository-wide run.
+
+<br />
+
+## Files
+Readable provenance:
+- `make.sh`
+
+Generated files the checker must accept:
+- `accepted/canonical.awk`: the full source header with no shebang, a documentation block with every section in order, and a body
+- `accepted/caller.sh`: calls that run an AWK file with `gawk -f`, an inline `awk` program, and `awk -f` only in a comment and a heredoc body
+
+Generated files the checker must reject:
+- `rejected/shebang.awk`: an otherwise canonical file that opens with a shebang, reported on line 1
+- `rejected/header.awk`: a header whose `Script:` row names another basename and that lacks the email row, reported on line 1, and one blank line after it, reported on line 8
+- `rejected/caller.sh`: three calls on lines 3 to 5 that run an AWK file with `awk -f`
+
+<br />
+
+## Expected checker behavior
+The accepted files produce no findings. Each rejected file produces findings of its facet only, on the lines its description names.
+
+Whether a `gawk --lint` warning marks a defect, comment wrapping, block indentation, and calls built from variables are deliberately outside what these fixtures decide.
+
+<br />
+
+## Current and deferred test coverage
+Current coverage in `tests/unit/dev_audit/test_awk_source_form.py`:
+- each accepted file reports no finding; and
+- each rejected file reports its facet on the named lines.
+
+Deferred:
+- `awk -f` assembled from variables or command strings that span lines.

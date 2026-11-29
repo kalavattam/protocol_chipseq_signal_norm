@@ -74,6 +74,11 @@ tests/fixtures/align_fastqs/**
 !tests/fixtures/align_fastqs/make.sh
 !tests/fixtures/align_fastqs/make_*.py
 
+tests/fixtures/awk_source_form/**
+!tests/fixtures/awk_source_form/
+!tests/fixtures/awk_source_form/README.md
+!tests/fixtures/awk_source_form/make.sh
+
 tests/fixtures/bedgraph/**
 !tests/fixtures/bedgraph/
 !tests/fixtures/bedgraph/README.md
