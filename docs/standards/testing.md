@@ -171,7 +171,7 @@ Tests must not replace shared counters or emit a second competing final summary.
 
 **Scope:** `tests/support/clean_artifacts.sh` and any operation that deletes generated fixture or test-output paths.
 
-Cleanup requires an explicit target class and supports a dry run. Before deletion, resolve the exact repository root, reject a mismatched checkout, verify that output roots contain no tracked paths, and verify that generated fixture roots contain only their permitted tracked README and recipe. Delete ignored content only through explicitly enumerated roots.
+Cleanup requires an explicit target class and supports a dry run. Before deletion, resolve the exact repository root, reject a mismatched checkout, verify that output roots contain no tracked paths, and verify that generated fixture roots track only the files [`TEST.FIXTURES`](#fixtures-testfixtures) permits there: `README.md`, `make.sh`, and generators `make_<name>.py` and stubs `stub_<name>.sh` or `stub_<name>.py` at the root. Delete ignored content only through explicitly enumerated roots.
 
 Cleanup is destructive maintenance, not ordinary validation. Never infer authority to clean from a test request, a failed run, or the presence of ignored files.
 

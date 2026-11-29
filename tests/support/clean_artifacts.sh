@@ -135,10 +135,12 @@ function require_git_repo() {
 }
 
 
-# Require fixture roots to contain only their hand-written source files.
+# Require fixture roots to track only the files TEST.FIXTURES permits: the
+# README, the recipe, and the generators and stubs at the root.
 function check_fixture_safe() {
     local dir_fix=""
     local file=""
+    local name=""
     local readme=""
     local recipe=""
     local -a arr_tracked=()
@@ -155,11 +157,20 @@ function check_fixture_safe() {
         )
 
         for file in "${arr_tracked[@]}"; do
-            if [[ "${file}" != "${readme}" && "${file}" != "${recipe}" ]]; then
-                die \
-                    "refusing fixture cleanup; unexpected tracked path:" \
-                    "'${file}'."
-            fi
+            name="${file#"${dir_fix}/"}"
+
+            case "${name}" in
+                */*)
+                    ;;
+
+                README.md | make.sh | make_*.py | stub_*.sh | stub_*.py)
+                    continue
+                    ;;
+            esac
+
+            die \
+                "refusing fixture cleanup; unexpected tracked path:" \
+                "'${file}'."
         done
     done
 }
