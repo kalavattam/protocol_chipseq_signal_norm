@@ -321,6 +321,64 @@ def visual_width(text: str) -> int:
     return width
 
 
+def starts_new_list(lines: Sequence[str], index: int) -> bool:
+    """
+    Return whether a list item starts a list of another type than its peer's.
+
+    CommonMark starts a new list when an item's marker type differs from that
+    of the item before it at the same column: a bullet character, or an ordered
+    delimiter, '.' or ')'. A blank line before such an item separates two lists
+    rather than loosening one. The scan walks back over blank lines and deeper
+    content to the nearest line at or left of the item's column; a line left of
+    it, or a line at it that is not a list item, means the item has no peer.
+
+    Parameters
+    ----------
+    lines : Sequence[str]
+        Physical Markdown source lines.
+    index : int
+        Zero-based index of a list-item line.
+
+    Returns
+    -------
+    new_list : bool
+        True when the nearest peer item has another marker type.
+    """
+
+    item = LIST.match(lines[index])
+
+    if item is None:
+        return False
+
+    column = len(item.group("indent"))
+
+    for line in reversed(lines[:index]):
+        if not line.strip():
+            continue
+
+        width = len(line) - len(line.lstrip(" "))
+
+        if width > column:
+            continue
+
+        if width < column or LIST.match(line) is None:
+            return False
+
+        return _marker_kind(line) != _marker_kind(lines[index])
+
+    return False
+
+
+def _marker_kind(line: str) -> str:
+    """
+    Return a list item's bullet character or its ordered delimiter.
+    """
+
+    marker = line.split(maxsplit=1)[0]
+
+    return marker[-1]
+
+
 def contains_emoji(text: str) -> bool:
     """
     Return whether text holds an emoji, which table cells must not.
@@ -938,7 +996,11 @@ def _canonicalize_deterministic_gaps(lines: list[str]) -> list[str]:
                 or table_follows
             ):
                 desired = 1 if table_follows else 0
-            elif LIST.match(previous) and LIST.match(following):
+            elif (
+                LIST.match(previous)
+                and LIST.match(following)
+                and not starts_new_list(lines, following_index)
+            ):
                 desired = 0
 
         count = (
@@ -1237,7 +1299,11 @@ def format_document(text: str) -> str:
         ):
             continue
 
-        if LIST.match(previous) and LIST.match(following):
+        if (
+            LIST.match(previous)
+            and LIST.match(following)
+            and not starts_new_list(compact, index + 1)
+        ):
             continue
 
         spaced.append(line)

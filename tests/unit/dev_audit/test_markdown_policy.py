@@ -59,6 +59,7 @@ def read(relative: str) -> str:
         "accepted/list_markers.md",
         "accepted/list_indent.md",
         "accepted/table_emoji.md",
+        "accepted/list_kinds.md",
         "accepted/heading_stops.md",
         "accepted/fence_style.md",
     ],
@@ -822,6 +823,55 @@ def test_table_emoji_rejects_each_row_as_blocking() -> None:
 
     assert [item.line for item in findings] == [5, 6, 8, 9]
     assert {item.classification for item in findings} == {"deterministic"}
+
+
+def spacing_lines(relative: str) -> list[int]:
+    """
+    Return the lines of one fixture's list-spacing findings.
+    """
+
+    findings = check_text(read(relative))
+
+    return [
+        item.line for item in findings if item.rule_id == "MD.LIST.SPACING"
+    ]
+
+
+def test_list_spacing_allows_a_blank_between_list_types() -> None:
+    """
+    A blank line between a bulleted and a numbered list passes.
+    """
+
+    assert spacing_lines("accepted/list_kinds.md") == []
+
+
+def test_formatter_keeps_a_blank_between_list_types() -> None:
+    """
+    Both formatter modes keep the blank lines between lists of two types.
+    """
+
+    text = read("accepted/list_kinds.md")
+
+    assert format_deterministic(text) == text
+    assert format_document(text) == text
+
+
+def test_formatter_removes_only_blanks_inside_one_list() -> None:
+    """
+    The blank before a new list type stays; the two inside one list go.
+    """
+
+    lines = format_deterministic(read("rejected/list_kinds.md")).split("\n")
+
+    assert [index for index, line in enumerate(lines) if not line] == [0, 3, 8]
+
+
+def test_list_spacing_rejects_a_blank_inside_one_list() -> None:
+    """
+    A blank line before a nested list or between peers still fails.
+    """
+
+    assert spacing_lines("rejected/list_kinds.md") == [7, 10]
 
 
 def test_heading_stops_accept_other_endings() -> None:

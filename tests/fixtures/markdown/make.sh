@@ -58,6 +58,7 @@ fil_acc_standard="${dir_acc}/standard_section.md"
 fil_acc_markers="${dir_acc}/list_markers.md"
 fil_acc_indent="${dir_acc}/list_indent.md"
 fil_acc_emoji="${dir_acc}/table_emoji.md"
+fil_acc_kinds="${dir_acc}/list_kinds.md"
 fil_acc_stops="${dir_acc}/heading_stops.md"
 fil_acc_fstyle="${dir_acc}/fence_style.md"
 
@@ -78,6 +79,7 @@ fil_rej_unclosed="${dir_rej}/unclosed_fence.md"
 fil_rej_markers="${dir_rej}/list_markers.md"
 fil_rej_indent="${dir_rej}/list_indent.md"
 fil_rej_emoji="${dir_rej}/table_emoji.md"
+fil_rej_kinds="${dir_rej}/list_kinds.md"
 fil_rej_stops="${dir_rej}/heading_stops.md"
 fil_rej_fstyle="${dir_rej}/fence_style.md"
 
@@ -100,6 +102,7 @@ rm_files "${dir_fix}" \
     "${fil_acc_markers}" \
     "${fil_acc_indent}" \
     "${fil_acc_emoji}" \
+    "${fil_acc_kinds}" \
     "${fil_acc_stops}" \
     "${fil_acc_fstyle}" \
     "${fil_bnd_quotes}" \
@@ -117,6 +120,7 @@ rm_files "${dir_fix}" \
     "${fil_rej_markers}" \
     "${fil_rej_indent}" \
     "${fil_rej_emoji}" \
+    "${fil_rej_kinds}" \
     "${fil_rej_stops}" \
     "${fil_rej_fstyle}" \
     "${fil_fmt_input}" \
@@ -750,6 +754,43 @@ A list that starts at 10 cannot interrupt a paragraph.
      + Five spaces under a multi-digit ordered parent.
 EOM
 
+# Accepted: a blank line between two lists of different types, in both orders
+# and after a nested list, separates two lists rather than loosening one.
+cat << 'EOM' > "${fil_acc_kinds}"
+
+# List kinds
+Bulleted, then numbered:
+- First bullet.
+- Second bullet.
+
+1. First number.
+2. Second number.
+
+Numbered, then bulleted:
+1. First number.
+
+- First bullet.
+  + Nested bullet.
+
+1. A numbered list after a nested bullet.
+EOM
+
+# Rejected: a blank line before a nested list on line 7 and between numbered
+# peers on line 10; the blank line between the two lists of different types on
+# line 4 is not a fault.
+cat << 'EOM' > "${fil_rej_kinds}"
+
+# List kinds
+- Bulleted item.
+
+1. A numbered list after a blank line is a new list.
+
+   + A nested list after a blank line loosens its parent.
+2. Numbered peer.
+
+3. Numbered peer after a blank line.
+EOM
+
 # Emoji written as byte escapes, so the recipe itself holds none: a face, a
 # heavy check mark followed by the emoji presentation selector, a flag made of
 # two regional indicators, and a keycap.
@@ -759,38 +800,39 @@ emo_flag=$'\xf0\x9f\x87\xba\xf0\x9f\x87\xb8'
 emo_key=$'1\xef\xb8\x8f\xe2\x83\xa3'
 
 # Accepted: text-presentation symbols and a wide character in table cells, an
-# emoji in prose, and an emoji in a table inside a fence.
-cat << EOM > "${fil_acc_emoji}"
-
-# Table emoji
-| Mark | Meaning        |
-| :--- | :---           |
-| ✓    | check mark     |
-| ©    | copyright sign |
-| 界   | wide character |
-
-Prose may hold an emoji: ${emo_face}.
-
-Literal example:
-\`\`\`markdown
-| Mark |
-| :--- |
-| ${emo_face} |
-\`\`\`
-EOM
+# emoji in prose, and an emoji in a table inside a fence. These two fixtures
+# are written with 'printf', since a quoted heredoc cannot expand the escapes.
+printf '%s\n' \
+    '' \
+    '# Table emoji' \
+    '| Mark | Meaning        |' \
+    '| :--- | :---           |' \
+    '| ✓    | check mark     |' \
+    '| ©    | copyright sign |' \
+    '| 界   | wide character |' \
+    '' \
+    "Prose may hold an emoji: ${emo_face}." \
+    '' \
+    'Literal example:' \
+    '```markdown' \
+    '| Mark |' \
+    '| :--- |' \
+    "| ${emo_face} |" \
+    '```' \
+    > "${fil_acc_emoji}"
 
 # Rejected: an emoji in the table rows on lines 5, 6, 8, and 9.
-cat << EOM > "${fil_rej_emoji}"
-
-# Table emoji
-| Mark | Meaning |
-| :--- | :--- |
-| ${emo_face} | a picture by default |
-| ${emo_check} | a check mark drawn as a picture |
-| ok | plain text |
-| ${emo_flag} | a flag |
-| ${emo_key} | a keycap |
-EOM
+printf '%s\n' \
+    '' \
+    '# Table emoji' \
+    '| Mark | Meaning |' \
+    '| :--- | :--- |' \
+    "| ${emo_face} | a picture by default |" \
+    "| ${emo_check} | a check mark drawn as a picture |" \
+    '| ok | plain text |' \
+    "| ${emo_flag} | a flag |" \
+    "| ${emo_key} | a keycap |" \
+    > "${fil_rej_emoji}"
 
 # Accepted: headings that end without a full stop, including a question, an
 # ellipsis left to review, a closing ATX sequence, and a fenced literal.

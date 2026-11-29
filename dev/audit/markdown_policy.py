@@ -48,6 +48,7 @@ from dev.tools.markdown_format import (
     maintained_markdown,
     parse_table,
     split_pipe_row,
+    starts_new_list,
 )
 
 STANDARD_RULE_ID = re.compile(r"`[A-Z][A-Z0-9]*(?:\.[A-Z0-9_]+)+`")
@@ -1024,6 +1025,7 @@ def check_text(text: str) -> list[Finding]:
                 following < len(lines)
                 and LIST.match(lines[following])
                 and blanks != 0
+                and not starts_new_list(lines, following)
             ):
                 findings.append(
                     Finding(

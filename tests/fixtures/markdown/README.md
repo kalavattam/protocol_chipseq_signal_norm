@@ -32,6 +32,7 @@ Generated documents the checker must accept:
 - `accepted/fence_style.md`: backtick fences with info strings, and unlabeled and tilde fence lines that are literal content of a longer outer fence
 - `accepted/list_indent.md`: nested items at their parent's content column, three spaces in under `1.`, four under `10.`, and two-space levels under unordered markers
 - `accepted/table_emoji.md`: a check mark, a copyright sign, and a wide character in table cells, an emoji in prose, and an emoji in a fenced table
+- `accepted/list_kinds.md`: a blank line between a bulleted and a numbered list, in both orders and after a nested list
 - `accepted/heading_stops.md`: headings ending in a question mark, an ellipsis, and an ATX closing sequence, and a fenced heading with a full stop
 
 Generated documents the checker must reject:
@@ -46,6 +47,7 @@ Generated documents the checker must reject:
 - `rejected/fence_style.md`: two advisory `MD.FENCE.STYLE` candidates: a tilde fence on line 4 and a backtick fence without an info string on line 9
 - `rejected/list_indent.md`: six `MD.LIST.INDENT` faults, items off their parent's content column: three and four spaces under `-`, five under `1.`, five under `10.`, and a `+` one or two spaces in after an ordered item, which starts a top-level list off column zero
 - `rejected/table_emoji.md`: four `MD.TABLE.CANONICAL` emoji faults, one per table row: a face, a check mark with the emoji presentation selector, a flag, and a keycap
+- `rejected/list_kinds.md`: two `MD.LIST.SPACING` faults, a blank line before a nested list and one between numbered peers, beside an allowed blank line between a bulleted and a numbered list
 - `rejected/heading_stops.md`: three `MD.HEADING.CASE` faults: a formal heading, a heading with an ATX closing sequence, and an informal H7 heading, each ending in a full stop
 
 Generated documents on a decision edge, which must still pass:
