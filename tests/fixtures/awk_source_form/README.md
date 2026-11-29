@@ -23,12 +23,12 @@ Readable provenance:
 
 Generated files the checker must accept:
 - `accepted/canonical.awk`: the full source header with no shebang, a documentation block with every section in order, and a body
-- `accepted/caller.sh`: calls that run an AWK file with `gawk -f`, an inline `awk` program, and `awk -f` only in a comment and a heredoc body
+- `accepted/caller.sh`: calls that run an AWK file with `gawk -f`, an inline `awk` program, and `awk -f` only in a comment, also one after a `#` inside a string, and in a heredoc body
 
 Generated files the checker must reject:
 - `rejected/shebang.awk`: an otherwise canonical file that opens with a shebang, reported on line 1
 - `rejected/header.awk`: a header whose `Script:` row names another basename and that lacks the email row, reported on line 1, and one blank line after it, reported on line 8
-- `rejected/caller.sh`: three calls on lines 3 to 5 that run an AWK file with `awk -f`
+- `rejected/caller.sh`: five calls on lines 3 to 5, 7, and 8 that run an AWK file with `awk -f`, one after an arithmetic shift and one after a `#` inside a string
 
 <br />
 

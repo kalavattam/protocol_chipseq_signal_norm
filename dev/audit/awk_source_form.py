@@ -25,6 +25,13 @@ import re
 import subprocess
 from pathlib import Path
 
+from dev.audit.shell_source_form import (
+    HEREDOC,
+    find_comment_start,
+    is_within_arithmetic,
+    read_heredoc_delimiter,
+)
+
 RULE_FILE = "AWK.FILE.FORM"
 
 # Every facet blocks once maintained source reports none of it. Moving a facet
@@ -42,8 +49,8 @@ CODING_ROW = "# -*- coding: utf-8 -*-"
 LICENSE_ROW = "# Distributed under the MIT license."
 SHELL_ROOTS = ("bin/", "lib/bash/", "install/scripts/", "tests/")
 
-# A call is 'awk' as a command word, with any options before '-f'. 'gawk -f'
-# and a mention inside a comment are not calls.
+# A call is 'awk' as a command word, with any options before '-f'. 'gawk -f' is
+# not a call.
 AWK_FILE_CALL = re.compile(
     r"(?:^|[\s;|&(`])awk(?:\s+-[^\s]+(?:\s+[^\s-][^\s]*)?)*?\s+-f\b",
 )
@@ -198,8 +205,10 @@ def check_caller_text(text: str, path: str) -> list[Finding]:
     Report Shell lines that run an AWK file with 'awk -f'.
 
     A caller runs an '.awk' file with 'gawk -f', so a missing 'gawk' fails
-    loudly. Comment lines and heredoc bodies are skipped; a call inside a
-    quoted string on the same line is still reported, since a command string
+    loudly. Heredoc bodies are skipped, with heredocs recognized as the Shell
+    checker recognizes them, so an arithmetic shift does not open one. The code
+    of each line ends where an unquoted, word-starting '#' begins a comment. A
+    call inside a quoted command string is still reported, since the string
     runs it.
 
     Parameters
@@ -225,14 +234,18 @@ def check_caller_text(text: str, path: str) -> list[Finding]:
 
             continue
 
-        heredoc = re.search(r"<<-?\s*['\"]?(?P<name>[A-Za-z_]\w*)['\"]?", line)
+        heredoc = HEREDOC.search(line)
 
-        if heredoc is not None and "<<<" not in line:
-            delimiter = heredoc.group("name")
+        if heredoc is not None and not is_within_arithmetic(
+            line,
+            heredoc.start("operator"),
+        ):
+            delimiter = read_heredoc_delimiter(heredoc)
 
-        code = line.split(" #", 1)[0]
+        start = find_comment_start(line)
+        code = line if start is None else line[:start]
 
-        if line.lstrip().startswith("#") or not AWK_FILE_CALL.search(code):
+        if not AWK_FILE_CALL.search(code):
             continue
 
         findings.append(
@@ -295,7 +308,7 @@ def scan(
     Returns
     -------
     inspected, findings : tuple[int, list[Finding]]
-        Number of files read, and their findings.
+        Number of files read and checked, and their findings.
     """
 
     if paths is None:
@@ -316,13 +329,14 @@ def scan(
         if not source.is_file():
             continue
 
-        inspected += 1
         text = source.read_text(encoding="utf-8")
 
         if path.endswith(".awk"):
             findings.extend(check_awk_text(text, path))
         else:
             findings.extend(check_caller_text(text, path))
+
+        inspected += 1
 
     return inspected, findings
 

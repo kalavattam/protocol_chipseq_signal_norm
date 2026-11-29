@@ -13,7 +13,7 @@ An `.awk` file holds one function's program. It has no shebang, since it is neve
 
 Comments begin with `# ` and wrap at column 79, and blocks indent four spaces.
 
-**Automation:** `dev/audit/awk_source_form.py` reports a shebang in an `.awk` file, a source header that lacks the coding, `Script:`, copyright, email, or license row, opens or closes on another row, or is not followed by two blank lines, and a maintained Shell line that runs a file with `awk -f`, outside comments and heredoc bodies. Every facet blocks, since maintained source reports none: `tests/contract/repository/test_awk_source_form_gate.sh` fails on each finding and asserts the inspected-file count against Git. Registry coverage is `subset`; `gawk --lint` runs separately on each file.
+**Automation:** `dev/audit/awk_source_form.py` reports a shebang in an `.awk` file, a source header that lacks the coding, `Script:`, copyright, email, or license row, opens or closes on another row, or is not followed by two blank lines, against the no-shebang AWK profile of [`SOURCE.HEADER.STRUCTURE`](source_headers.md#header-structure-and-profiles-sourceheaderstructure), and a maintained Shell line that runs a file with `awk -f`, outside comments and heredoc bodies, which it recognizes as `dev/audit/shell_source_form.py` does. Every facet blocks, since maintained source reports none: `tests/contract/repository/test_awk_source_form_gate.sh` fails on each finding and asserts the inspected-file count against Git. Registry coverage is `subset`; `gawk --lint` runs separately on each file.
 
 **Semantic remainder:** Judge whether a `gawk --lint` warning marks a defect or an accepted AWK idiom, such as an uninitialized element read as 0.
 

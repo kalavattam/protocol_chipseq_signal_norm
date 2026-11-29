@@ -128,7 +128,7 @@ DIAGNOSTIC_PREFIX_MESSAGE = (
 )
 
 
-def _within_arithmetic(line: str, position: int) -> bool:
+def is_within_arithmetic(line: str, position: int) -> bool:
     """
     Report whether one position sits inside an arithmetic expansion.
 
@@ -162,9 +162,9 @@ def _within_arithmetic(line: str, position: int) -> bool:
     return False
 
 
-def _quoted_or_commented(line: str, position: int) -> bool:
+def read_context(line: str, position: int) -> str:
     """
-    Report whether one position sits in a quoted string or a comment.
+    Return the Shell context of one position on a physical line.
 
     The scan reads the physical line from its start and keeps a stack of
     contexts. Single and double quotes open strings, and a backslash escapes
@@ -184,8 +184,9 @@ def _quoted_or_commented(line: str, position: int) -> bool:
 
     Returns
     -------
-    hidden : bool
-        Whether the column is inside quotes or a comment rather than code.
+    context : str
+        'single' or 'double' inside a quoted string, 'comment' inside a
+        comment, and 'code' otherwise.
     """
 
     # Each context is its kind and, for code, its count of open parentheses.
@@ -240,14 +241,49 @@ def _quoted_or_commented(line: str, position: int) -> bool:
         elif char == ")":
             context[1] = max(0, int(context[1]) - 1)
         elif char == "#" and (index == 0 or line[index - 1] in " \t;("):
-            return True
+            return "comment"
 
         index += 1
 
-    return stack[-1][0] in {"single", "double"}
+    kind = str(stack[-1][0])
+
+    return kind if kind in {"single", "double"} else "code"
 
 
-def _heredoc_delimiter(match: re.Match[str]) -> str:
+def find_comment_start(line: str) -> int | None:
+    """
+    Return the column where a physical line's comment begins, if any.
+
+    Only an unquoted '#' that begins a word starts a comment, so a '#' inside a
+    string or a parameter expansion such as '${#arr[@]}' does not.
+
+    Parameters
+    ----------
+    line : str
+        One physical source line.
+
+    Returns
+    -------
+    column : int | None
+        Zero-based column of the comment's '#', or None.
+    """
+
+    for index, char in enumerate(line):
+        if char == "#" and read_context(line, index + 1) == "comment":
+            return index
+
+    return None
+
+
+def _quoted_or_commented(line: str, position: int) -> bool:
+    """
+    Report whether one position sits in a quoted string or a comment.
+    """
+
+    return read_context(line, position) != "code"
+
+
+def read_heredoc_delimiter(match: re.Match[str]) -> str:
     """
     Return one heredoc's delimiter name, whatever quoting it carries.
     """
@@ -499,7 +535,7 @@ def check_diagnostic_forms(lines: list[str], path: str) -> list[Finding]:
         heredoc = HEREDOC.search(line)
 
         if heredoc is not None:
-            heredoc_delimiter = _heredoc_delimiter(heredoc)
+            heredoc_delimiter = read_heredoc_delimiter(heredoc)
             index += 1
 
             continue
@@ -679,10 +715,10 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
         heredoc = HEREDOC.search(line)
 
         if heredoc is not None:
-            delimiter = _heredoc_delimiter(heredoc)
+            delimiter = read_heredoc_delimiter(heredoc)
             heredoc_delimiter = delimiter
 
-            if heredoc.group("separator") != " " and not _within_arithmetic(
+            if heredoc.group("separator") != " " and not is_within_arithmetic(
                 line,
                 heredoc.start("operator"),
             ):
@@ -769,7 +805,7 @@ def scan_paths(
     Returns
     -------
     inspected, findings : tuple[list[str], list[Finding]]
-        The paths actually read, in order, and their findings.
+        The paths read and checked, in order, and their findings.
     """
 
     root = root.resolve()
@@ -783,8 +819,8 @@ def scan_paths(
         if not source.is_file():
             continue
 
-        inspected.append(path)
         findings.extend(check_text(source.read_text(encoding="utf-8"), path))
+        inspected.append(path)
 
     return inspected, findings
 

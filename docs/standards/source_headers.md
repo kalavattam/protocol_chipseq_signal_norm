@@ -1,13 +1,13 @@
 
 # Source-header standard
-This document owns the logical source-header contract and approved Bash and Python profiles. Language standards own runtime and source semantics, while this owner defines applicability, field order, canonical rows, widths, years, attribution, and the boundary between header and body.
+This document owns the logical source-header contract and approved Bash, Python, and AWK profiles. Language standards own runtime and source semantics, while this owner defines applicability, field order, canonical rows, widths, years, attribution, and the boundary between header and body.
 
 <br />
 
 ## Header structure and profiles (`SOURCE.HEADER.STRUCTURE`)
 **Classification:** `advisory` for applicability with a deterministic structural subset.
 
-**Scope:** Maintained changed Bash and Python sources that already bear a shebang, have a repository-owned direct-execution contract, or are explicitly adopted as repository script sources. Generated, vendored, copied third-party, fixture payload, and historical-evidence files are excluded unless explicitly adopted as maintained source.
+**Scope:** Maintained changed Bash and Python sources that already bear a shebang, have a repository-owned direct-execution contract, or are explicitly adopted as repository script sources, and maintained `.awk` files below `lib/awk/`. Generated, vendored, copied third-party, fixture payload, and historical-evidence files are excluded unless explicitly adopted as maintained source.
 
 All in-scope files use this exact base order:
 1. approved shebang;
@@ -57,7 +57,7 @@ The AI-assisted profile inserts one truthful attribution block and one exact sep
 
 Changed-file discovery does not choose between these profiles. Use the AI-assisted profile only for an existing bounded attribution block or explicit applicability evidence; otherwise preserve or establish the no-AI profile. Never fabricate attribution to satisfy source structure.
 
-Python uses `#!/usr/bin/env python3`. Bash uses `#!/usr/bin/env bash`. The POSIX bootstrap `install/scripts/install_envs_entrypoint.sh` uses `#!/bin/sh`. A source-only library or intentionally non-executable submit script may retain the Bash shebang as a language declaration; the shebang does not by itself authorize direct execution. Do not add a shebang to an imported or sourced file merely for visual uniformity.
+Python uses `#!/usr/bin/env python3`. Bash uses `#!/usr/bin/env bash`. The POSIX bootstrap `install/scripts/install_envs_entrypoint.sh` uses `#!/bin/sh`. An `.awk` file below `lib/awk/` is never executed, so it uses the no-shebang AWK profile: the base order without its shebang row, opening with the coding row, written in `#` comments, as [`AWK.FILE.FORM`](awk.md#awk-file-form-awkfileform) requires. A source-only library or intentionally non-executable submit script may retain the Bash shebang as a language declaration; the shebang does not by itself authorize direct execution. Do not add a shebang to an imported or sourced file merely for visual uniformity.
 
 Parse header fields only inside the bounded opening header. Body comments or literals that resemble header fields do not satisfy or alter the contract. Unknown languages and ambiguous execution roles fail closed for review and are never auto-fixed.
 

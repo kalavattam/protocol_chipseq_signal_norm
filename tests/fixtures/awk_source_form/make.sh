@@ -128,6 +128,7 @@ cat << 'EOS'
 awk -f literal.awk
 EOS
 awk '{ print $1 }' "${fil_in}"
+printf '%s\n' "a #b"  # Only this comment names awk -f.
 EOM
 
 # Rejected: an otherwise canonical file that opens with a shebang.
@@ -178,13 +179,17 @@ cat << 'EOM' > "${fil_rej_head}"
 { print }
 EOM
 
-# Rejected: three calls on lines 3 to 5 that run an AWK file with 'awk -f'.
+# Rejected: five calls on lines 3 to 5, 7, and 8 that run an AWK file with
+# 'awk -f', the last after an arithmetic shift and with a '#' in a string.
 cat << 'EOM' > "${fil_rej_call}"
 #!/usr/bin/env bash
 
 awk -f "${fil_awk}" < "${fil_in}"
 awk -v min=2 -f "${fil_awk}" < "${fil_in}"
 samtools view "${fil_bam}" | awk -F '\t' -f "${fil_awk}"
+n_shift=$(( 1<<width ))
+awk -f "${fil_awk}" < "${fil_in}"
+echo "a #b" | awk -f "${fil_awk}"
 EOM
 
 

@@ -54,7 +54,7 @@ def test_accepted_files_report_nothing(relative: str) -> None:
     [
         ("rejected/shebang.awk", "shebang", [1]),
         ("rejected/header.awk", "header", [1, 1, 8]),
-        ("rejected/caller.sh", "caller", [3, 4, 5]),
+        ("rejected/caller.sh", "caller", [3, 4, 5, 7, 8]),
     ],
 )
 def test_rejected_files_report_their_facet(
