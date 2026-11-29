@@ -315,13 +315,19 @@ EOS
 EOM
 
 
-# Accepted: one space after every herestring operator, and look-alikes in
-# quotes, a comment, a heredoc body, and an arithmetic shift.
+# Accepted: one space after every herestring operator, also in command
+# substitutions inside double quotes, and look-alikes in quotes, in a string
+# after a closed substitution, a comment, a heredoc body, and an arithmetic
+# shift.
 cat << 'EOM' > "${fil_acc_here}"
 #!/usr/bin/env bash
 
 read -r value <<< word
 IFS="," read -r -a arr_values <<< "${csv_values}"
+n_line="$(wc -l <<< "${value}")"
+n_word="`wc -w <<< "${value}"`"
+note="$(date) then <<<word in the string"
+note="`date` then <<<word in the string"
 pattern="<<<word"
 printf '%s\n' '<<<word'
 total=$(( value << 2 ))
@@ -332,13 +338,16 @@ EOS
 EOM
 
 
-# Rejected: three herestrings, on lines 3 to 5, with no space or two spaces.
+# Rejected: five herestrings, on lines 3 to 7, with no space or two spaces, the
+# last two in command substitutions inside double quotes.
 cat << 'EOM' > "${fil_rej_here}"
 #!/usr/bin/env bash
 
 read -r value <<<word
 read -r value <<<"${csv_values}"
 read -r value <<<  word
+n_line="$(wc -l <<<"${value}")"
+n_word="`wc -w <<<"${value}"`"
 EOM
 
 

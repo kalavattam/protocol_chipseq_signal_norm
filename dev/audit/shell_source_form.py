@@ -166,10 +166,14 @@ def _quoted_or_commented(line: str, position: int) -> bool:
     """
     Report whether one position sits in a quoted string or a comment.
 
-    The scan tracks single and double quotes and backslash escapes from the
-    start of the physical line and stops at an unquoted '#' that begins a word.
-    A string that opened on an earlier line is not seen, so a facet that uses
-    this helper is bounded to operators whose line holds their quoting.
+    The scan reads the physical line from its start and keeps a stack of
+    contexts. Single and double quotes open strings, and a backslash escapes
+    the next character outside single quotes. Inside double quotes, '$(' and a
+    backtick open code again, which ends at the matching ')' or backtick, so a
+    command substitution inside a quoted assignment is code. An unquoted '#'
+    that begins a word starts a comment. A string that opened on an earlier
+    line is not seen, so a facet that uses this helper is bounded to operators
+    whose line holds their quoting.
 
     Parameters
     ----------
@@ -184,28 +188,63 @@ def _quoted_or_commented(line: str, position: int) -> bool:
         Whether the column is inside quotes or a comment rather than code.
     """
 
-    quote = ""
+    # Each context is its kind and, for code, its count of open parentheses.
+    stack: list[list[object]] = [["code", 0]]
     index = 0
 
     while index < position:
         char = line[index]
+        pair = line[index : index + 2]
+        context = stack[-1]
+        kind = context[0]
 
-        if char == "\\" and quote != "'":
+        if kind == "single":
+            if char == "'":
+                stack.pop()
+
+            index += 1
+
+            continue
+
+        if char == "\\":
             index += 2
 
             continue
 
-        if quote:
-            if char == quote:
-                quote = ""
-        elif char in "'\"":
-            quote = char
+        if kind == "double":
+            if char == '"':
+                stack.pop()
+            elif pair == "$(":
+                stack.append(["substitution", 0])
+                index += 1
+            elif char == "`":
+                stack.append(["backtick", 0])
+
+            index += 1
+
+            continue
+
+        if kind == "backtick" and char == "`":
+            stack.pop()
+        elif char == "'":
+            stack.append(["single", 0])
+        elif char == '"':
+            stack.append(["double", 0])
+        elif pair == "$(":
+            stack.append(["substitution", 0])
+            index += 1
+        elif char == "(":
+            context[1] = int(context[1]) + 1
+        elif char == ")" and kind == "substitution" and context[1] == 0:
+            stack.pop()
+        elif char == ")":
+            context[1] = max(0, int(context[1]) - 1)
         elif char == "#" and (index == 0 or line[index - 1] in " \t;("):
             return True
 
         index += 1
 
-    return bool(quote)
+    return stack[-1][0] in {"single", "double"}
 
 
 def _heredoc_delimiter(match: re.Match[str]) -> str:
@@ -713,23 +752,49 @@ def maintained_paths(root: Path) -> list[str]:
     )
 
 
+def scan_paths(
+    root: Path,
+    paths: list[str] | None = None,
+) -> tuple[list[str], list[Finding]]:
+    """
+    Check explicit paths or current maintained Bash source.
+
+    Parameters
+    ----------
+    root : Path
+        Repository root.
+    paths : list[str] | None
+        Explicit repository-relative paths, or None to discover them.
+
+    Returns
+    -------
+    inspected, findings : tuple[list[str], list[Finding]]
+        The paths actually read, in order, and their findings.
+    """
+
+    root = root.resolve()
+    selected = paths if paths is not None else maintained_paths(root)
+    inspected: list[str] = []
+    findings: list[Finding] = []
+
+    for path in sorted(set(selected)):
+        source = root / path
+
+        if not source.is_file():
+            continue
+
+        inspected.append(path)
+        findings.extend(check_text(source.read_text(encoding="utf-8"), path))
+
+    return inspected, findings
+
+
 def scan(root: Path, paths: list[str] | None = None) -> list[Finding]:
     """
     Check explicit paths or current maintained Bash source.
     """
 
-    root = root.resolve()
-    selected = paths if paths is not None else maintained_paths(root)
-
-    return [
-        finding
-        for path in sorted(set(selected))
-        if (root / path).is_file()
-        for finding in check_text(
-            (root / path).read_text(encoding="utf-8"),
-            path,
-        )
-    ]
+    return scan_paths(root, paths)[1]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -762,13 +827,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("paths", nargs="*")
     args = parser.parse_args(argv)
 
-    root = args.root.resolve()
-    selected = args.paths or maintained_paths(root)
-
-    findings = scan(root, selected)
+    inspected, findings = scan_paths(args.root, args.paths or None)
 
     if args.counts:
-        inspected = sum((root / path).is_file() for path in set(selected))
         counts: dict[tuple[str, str, str], int] = {}
 
         for finding in findings:
@@ -776,7 +837,7 @@ def main(argv: list[str] | None = None) -> int:
             key = (kind, finding.rule_id, finding.facet or "-")
             counts[key] = counts.get(key, 0) + 1
 
-        print(f"inspected|{inspected}")
+        print(f"inspected|{len(inspected)}")
 
         for (kind, rule_id, facet), number in sorted(counts.items()):
             print(f"{kind}|{rule_id}|{facet}|{number}")

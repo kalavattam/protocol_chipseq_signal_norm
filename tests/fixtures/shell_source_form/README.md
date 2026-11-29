@@ -23,14 +23,14 @@ Readable provenance:
 
 Generated scripts the checker must accept:
 - `accepted/comment_wrap.sh`: greedily wrapped comment prose, a blank-comment paragraph separator, a list with an indented continuation, a `TODO:` item, a function inventory, a ShellCheck directive, an indented comment inside a function, and comment-like lines in a heredoc body
-- `accepted/herestring.sh`: herestrings with one space, and `<<<` look-alikes in quotes, a comment, a heredoc body, and an arithmetic shift
+- `accepted/herestring.sh`: herestrings with one space, also inside command substitutions within double quotes, and `<<<` look-alikes in quotes, in a string after a closed `$(...)` or backtick substitution, a comment, a heredoc body, and an arithmetic shift
 
 Generated scripts on the exact edge of the fit test, which must also pass:
 - `boundary/comment_wrap.sh`: a next word that would end at column 80, a bracketed unit whose first word fits but whole unit does not, a hyphenated join one column too long, the line that ends a list, an indented display, and a fenced block
 
 Generated scripts the checker must reject:
 - `rejected/comment_wrap.sh`: five blocks, each with one premature break: plain prose whose next word ends at column 79, a list-item continuation, a hyphenated join that fits only without a separator, a bracketed unit that fits whole, and a comment indented inside a function
-- `rejected/herestring.sh`: three herestrings on lines 3 to 5 with no space or two spaces after `<<<`
+- `rejected/herestring.sh`: five herestrings on lines 3 to 7 with no space or two spaces after `<<<`, the last two in a `$(...)` and a backtick substitution inside double quotes
 
 Generated formatter pair:
 - `format/comment_wrap_input.sh` and `format/comment_wrap_expected.sh`: premature breaks in prose, in a list item, and before a bracketed unit, refilled by hand in the expected file; a paragraph with a line ending in a hyphen and a heredoc body stay as written

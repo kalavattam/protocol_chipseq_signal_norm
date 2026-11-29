@@ -468,17 +468,22 @@ def test_herestring_separator_accepts_one_space_and_lookalikes() -> None:
     One space passes; quotes, comments, heredocs, and shifts are not operators.
     """
 
+    relative = "accepted/herestring.sh"
+
     findings = check_text(
-        (FIXTURES / "accepted/herestring.sh").read_text(encoding="utf-8"),
-        "accepted/herestring.sh",
+        (FIXTURES / relative).read_text(encoding="utf-8"),
+        relative,
     )
 
+    assert facet_lines(relative, "herestring_separator") == []
     assert findings == []
 
 
 def test_herestring_separator_rejects_missing_or_doubled_space() -> None:
     """
-    A missing or doubled space after '<<<' is a blocking finding.
+    Report a missing or doubled space after '<<<' as blocking.
+
+    The facet also reads a command substitution inside double quotes as code.
     """
 
     relative = "rejected/herestring.sh"
@@ -488,6 +493,6 @@ def test_herestring_separator_rejects_missing_or_doubled_space() -> None:
         relative,
     )
 
-    assert [item.line for item in findings] == [3, 4, 5]
+    assert facet_lines(relative, "herestring_separator") == [3, 4, 5, 6, 7]
     assert {item.message for item in findings} == {HERESTRING_MESSAGE}
     assert all(item.blocking for item in findings)
