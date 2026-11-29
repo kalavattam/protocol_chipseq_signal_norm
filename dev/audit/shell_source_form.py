@@ -341,7 +341,9 @@ def read_heredoc_delimiter(match: re.Match[str]) -> str:
 # A facet blocks once maintained Shell reports none of it; every other facet
 # stays an advisory inventory. Moving a facet here is a governed change that
 # its owner section records.
-BLOCKING_FACETS = frozenset({"herestring_separator", "echo_empty"})
+BLOCKING_FACETS = frozenset(
+    {"herestring_separator", "echo_empty", "function_form"},
+)
 
 
 @dataclasses.dataclass(frozen=True)

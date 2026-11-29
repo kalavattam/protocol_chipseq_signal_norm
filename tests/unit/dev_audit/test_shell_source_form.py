@@ -506,7 +506,7 @@ def test_function_form_accepts_the_keyword_form_and_lookalikes() -> None:
     assert facet_lines("accepted/function_form.sh", "function_form") == []
 
 
-def test_function_form_rejects_other_declarations_as_advisory() -> None:
+def test_function_form_rejects_other_declarations_as_blocking() -> None:
     """
     Report each declaration not written 'function name() {'.
     """
@@ -523,7 +523,7 @@ def test_function_form_rejects_other_declarations_as_advisory() -> None:
     ]
 
     assert [item.line for item in findings] == [3, 7, 11, 15, 19, 24]
-    assert not any(item.blocking for item in findings)
+    assert all(item.blocking for item in findings)
 
 
 def test_echo_empty_accepts_bare_echo_and_lookalikes() -> None:

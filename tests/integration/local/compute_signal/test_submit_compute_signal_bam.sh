@@ -757,7 +757,7 @@ source "${ROOT_REPO}/lib/bash/core/format_outputs.sh"
 # Read the catch-all wording at run time rather than as a literal, as a pinned
 # one went stale when the message was reworded, and the check passed
 # unconditionally.
-read_depo_msg() {
+function read_depo_msg() {
     summarize_sig_depo "${1}" "" 2>&1 \
         | sed -n "s/^.*adjustment: //; s/: .--method .*\$//p"
 }
