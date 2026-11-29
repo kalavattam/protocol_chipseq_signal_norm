@@ -41,7 +41,7 @@ Parameters
   -v, --verbose : flag
     Run script in verbose mode: print detailed script state and commands.
 
-  -dr, --dry, --dry_run : flag
+  -dr, --dry_run : flag
     Run script in dry-run mode: print commands without running them.
 
   -en, --env, --env_nam : str

@@ -36,7 +36,7 @@ Parameters
   -v, --verbose : flag
     Run script in verbose mode.
 
-  -dr, --dry, --dry_run : flag
+  -dr, --dry_run : flag
     Run script in dry-run mode.
 
   -en, --env, --env_nam : str

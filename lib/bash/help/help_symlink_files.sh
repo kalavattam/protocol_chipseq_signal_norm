@@ -28,7 +28,7 @@ Parameters
   -h, --help : flag
     Print this help message and exit.
 
-  -dr, --dry, --dry_run : flag
+  -dr, --dry_run : flag
     Run script in dry-run mode. Validate inputs, print planned link commands, and exit.
 
   -ci, --csv_fil_in : list of file

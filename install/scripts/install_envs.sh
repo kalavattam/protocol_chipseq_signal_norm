@@ -180,7 +180,7 @@ function parse_args() {
 
     while [[ "$#" -gt 0 ]]; do
         case "${1}" in
-            -dr|--dry|--dry[_-]run)
+            -dr|--dry[_-]run)
                 dry_run=true
                 shift 1
                 ;;

@@ -64,6 +64,7 @@ log_symlink="${TEST_DIR_LOG}/dry_run/symlink_files.log"
 log_header="${TEST_DIR_LOG}/dry_run/write_header.log"
 log_compress="${TEST_DIR_LOG}/dry_run/compress_remove_files.log"
 log_compress_short="${TEST_DIR_LOG}/dry_run/compress_remove_files_short.log"
+log_compress_hyphen="${TEST_DIR_LOG}/dry_run/compress_remove_files_hyphen.log"
 log_compress_help="${TEST_DIR_LOG}/dry_run/compress_remove_files_help.log"
 log_compress_mutual="${TEST_DIR_LOG}/dry_run/compress_mutual.log"
 log_symlink_missing="${TEST_DIR_LOG}/expected_fail/symlink_missing_args.log"
@@ -111,7 +112,7 @@ fi
 
 assert_fixed_before \
     "${ROOT_REPO}/bin/compress_remove_files.sh" \
-    "            -dr|--dry_run)" \
+    "            -dr|--dry[_-]run)" \
     "            -t|--thr|--threads)" \
     "compress parser places dry-run before ordinary options"
 
@@ -228,6 +229,35 @@ else
     record_fail "compress -dr changed target files"
 fi
 
+# Prove the hidden '--dry-run' spelling selects the same non-mutating behavior.
+if
+    run_capture \
+        "compress hyphenated dry-run" \
+        "${log_compress_hyphen}" \
+        "${TEST_BASH}" "${ROOT_REPO}/bin/compress_remove_files.sh" \
+            --dry-run \
+            --dir_fnd "${dir_compress}" \
+            --pattern '*.log' \
+            --size 1
+then
+    assert_pattern_found \
+        "${log_compress_hyphen}" \
+        '^## Results of find command for files larger than 1k ##$' \
+        "compress --dry-run selects dry-run behavior"
+else
+    record_fail "compress_remove_files.sh --dry-run failed"
+fi
+
+if [[
+    -f "${fil_compress}"
+        && ! -e "${fil_compress}.gz"
+        && -e "${fil_empty}"
+]]; then
+    record_pass "compress --dry-run is non-mutating"
+else
+    record_fail "compress --dry-run changed target files"
+fi
+
 # Prove every retired spelling and bounded near miss is rejected.
 for alias in \
     -ce \
@@ -237,7 +267,6 @@ for alias in \
     --chk_exu \
     --chk-exu \
     --dry \
-    --dry-run \
     --dry__run \
     --dry_-run \
     --dry-_run \
@@ -267,6 +296,56 @@ do
             "compress parser rejects ${alias}"
     fi
 done
+
+# Prove every other dry-run interface refuses '--dry', which #32 retires.
+for script in \
+    bin/combine_parts_scaling_factor.sh \
+    bin/execute_calculate_scaling_factor.sh \
+    bin/execute_compute_signal.sh \
+    bin/execute_download_fastqs.sh \
+    bin/execute_filter_alignments.sh \
+    bin/execute_trim_fastqs.sh \
+    bin/symlink_files.sh \
+    bin/write_header.sh \
+    install/scripts/install_atria.sh \
+    install/scripts/install_envs.sh \
+    install/scripts/install_preseq.sh \
+    tests/support/clean_artifacts.sh
+do
+    dry_log="${TEST_DIR_LOG}/dry_run/retired_dry_${script//[^A-Za-z0-9]/_}.log"
+
+    if
+        run_capture \
+            "${script} --dry" \
+            "${dry_log}" \
+            "${TEST_BASH}" "${ROOT_REPO}/${script}" \
+                --dry
+    then
+        record_fail "${script} accepted the retired '--dry'"
+    else
+        assert_pattern_found \
+            "${dry_log}" \
+            "unknown option/parameter passed: '--dry'" \
+            "${script} rejects '--dry'"
+    fi
+done
+
+dry_log="${TEST_DIR_LOG}/dry_run/retired_dry_install_envs_entrypoint.log"
+
+if
+    run_capture \
+        "install_envs_entrypoint.sh --dry" \
+        "${dry_log}" \
+        sh "${ROOT_REPO}/install/scripts/install_envs_entrypoint.sh" \
+            --dry
+then
+    record_fail "install_envs_entrypoint.sh accepted the retired '--dry'"
+else
+    assert_pattern_found \
+        "${dry_log}" \
+        "Unknown keyword argument passed: '--dry'" \
+        "install_envs_entrypoint.sh rejects '--dry'"
+fi
 
 if \
     run_capture \

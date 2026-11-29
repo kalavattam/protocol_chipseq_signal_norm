@@ -240,7 +240,7 @@ function parse_args() {
                 shift 1
                 ;;
 
-            -dr|--dry|--dry[_-]run)
+            -dr|--dry[_-]run)
                 dry_run=true
                 shift 1
                 ;;

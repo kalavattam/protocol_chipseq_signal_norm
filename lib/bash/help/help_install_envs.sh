@@ -31,7 +31,7 @@ Parameters
   -h, --help : flag
     Display this help message and exit.
 
-  -dr, --dry, --dry_run : flag
+  -dr, --dry_run : flag
     Run script in dry-run mode. Print resolved installation command and exit without installing.
 
   -en, --env, --env_nam : {'env_analyze', 'env_protocol', 'env_qc', 'env_siqchip'}

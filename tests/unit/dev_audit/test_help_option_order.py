@@ -274,7 +274,7 @@ def test_shell_parser_order_is_independent_of_parameter_order() -> None:
                 ;;
 
 """
-    dry_run_arm = """            -dr|--dry|--dry[_-]run)
+    dry_run_arm = """            -dr|--dry[_-]run)
                 dry_run=true
                 shift 1
                 ;;

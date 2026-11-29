@@ -32,7 +32,7 @@ Parameters
   -h, --help : flag
     Show this help message and exit.
 
-  -dr, --dry, --dry_run : flag
+  -dr, --dry_run : flag
     Run script in dry-run mode. Print the resolved plan without activating the environment, downloading, building, or installing.
 
   -en, --env, --env_nam : str

@@ -53,7 +53,7 @@ Parameters
   -h, --help : flag
     Display this help message and exit.
 
-  -dr, --dry, --dry_run : flag
+  -dr, --dry_run : flag
     Run script in dry-run mode. Print the cleanup plan without removing files.
 
   -fx, --fix, --fixtures : flag
@@ -298,7 +298,7 @@ while [[ "$#" -gt 0 ]]; do
             exit 0
             ;;
 
-        -dr|--dry|--dry[_-]run)
+        -dr|--dry[_-]run)
             dry_run=true
             shift 1
             ;;

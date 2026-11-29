@@ -31,7 +31,7 @@ Parameters
   -h, --help : flag
     Display this help message and exit.
 
-  -dr, --dry, --dry_run : flag
+  -dr, --dry_run : flag
     Run script in dry-run mode. Validate inputs and print the ordered combination plan without writing output.
 
   -ds, --dir_scr : dir

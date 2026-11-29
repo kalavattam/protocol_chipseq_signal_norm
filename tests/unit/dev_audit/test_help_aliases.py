@@ -141,7 +141,7 @@ function parse_args() {
 
     def test_compression_inventory_exposes_only_dry_run(self) -> None:
         """
-        Compression inventory records one public dry-run spelling.
+        Compression inventory hides '--dry-run' beside the public pair.
         """
 
         _, inventory = scan_repository(
@@ -153,7 +153,7 @@ function parse_args() {
         )
 
         self.assertEqual(row["public_aliases"], ["-dr", "--dry_run"])
-        self.assertEqual(row["hidden_aliases"], [])
+        self.assertEqual(row["hidden_aliases"], ["--dry-run"])
         self.assertEqual(row["restored_aliases"], ["-dr"])
         self.assertEqual(
             row["rejected_or_retired_aliases"],
@@ -163,7 +163,6 @@ function parse_args() {
                 "--chk_exc",
                 "--chk_exu",
                 "--dry",
-                "--dry-run",
                 "-ce",
                 "-cu",
             ],

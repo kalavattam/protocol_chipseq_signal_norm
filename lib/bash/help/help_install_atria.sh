@@ -35,7 +35,7 @@ Parameters
   -h, --help : flag
     Show this help message and exit.
 
-  -dr, --dry, --dry_run : flag
+  -dr, --dry_run : flag
     Run script in dry-run mode. Print planned actions, derived paths, and URLs without downloading, extracting, cloning, building, or writing a PATH snippet.
 
   -en, --env, --env_nam : str

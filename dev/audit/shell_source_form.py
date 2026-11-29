@@ -459,7 +459,7 @@ def _dry_run_findings(
     Returns
     -------
     findings : list[Finding]
-        Advisory 'dry_run_spelling' findings, one per arm line.
+        Blocking 'dry_run_spelling' findings, one per arm line.
     """
 
     findings: list[Finding] = []
@@ -488,12 +488,13 @@ def _dry_run_findings(
         }
 
         if spellings and spellings != DRY_RUN_ARM:
+            found = "|".join(sorted(spellings))
             findings.append(
                 Finding(
                     RULE_ID,
                     path,
                     index,
-                    f"{DRY_RUN_MESSAGE}; found '{'|'.join(sorted(spellings))}'",
+                    f"{DRY_RUN_MESSAGE}; found '{found}'",
                     "dry_run_spelling",
                 ),
             )
@@ -591,6 +592,7 @@ BLOCKING_FACETS = frozenset(
         "echo_empty",
         "function_form",
         "case_pair",
+        "dry_run_spelling",
         "inline_comment",
         "literal_tab",
     },

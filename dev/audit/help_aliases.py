@@ -1685,7 +1685,6 @@ def scan_repository(
                         "--chk_exu",
                         "--chk-exu",
                         "--dry",
-                        "--dry-run",
                     ],
                 )
 

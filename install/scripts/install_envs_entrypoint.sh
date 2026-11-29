@@ -28,7 +28,7 @@ Parameters
   -h, --help : flag
     Display this help message and exit.
 
-  -dr, --dry, --dry_run : flag
+  -dr, --dry_run : flag
     Print the resolved installation command without creating an environment.
 
   -en, --env, --env_nam : {'env_protocol', 'env_analyze', 'env_qc', 'env_siqchip'}
@@ -235,7 +235,7 @@ check_args_light() {
                 exit 0
                 ;;
 
-            -dr|--dry|--dry[_-]run|-oc|--override[_-]channels|-y|--yes)
+            -dr|--dry[_-]run|-oc|--override[_-]channels|-y|--yes)
                 shift 1
                 ;;
 

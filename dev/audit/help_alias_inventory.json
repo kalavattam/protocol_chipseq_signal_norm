@@ -548,7 +548,6 @@
   {
     "documented_aliases": [
       "-dr",
-      "--dry",
       "--dry_run"
     ],
     "hidden_aliases": [
@@ -560,7 +559,6 @@
     "path": "install/scripts/install_envs_entrypoint.sh",
     "public_aliases": [
       "-dr",
-      "--dry",
       "--dry_run"
     ],
     "rejected_or_retired_aliases": [],
@@ -749,7 +747,9 @@
       "-dr",
       "--dry_run"
     ],
-    "hidden_aliases": [],
+    "hidden_aliases": [
+      "--dry-run"
+    ],
     "line": 40,
     "logical_option": "--dry_run",
     "owner": "help_compress_remove_files",
@@ -764,7 +764,6 @@
       "--chk_exc",
       "--chk_exu",
       "--dry",
-      "--dry-run",
       "-ce",
       "-cu"
     ],
@@ -1014,7 +1013,6 @@
   {
     "documented_aliases": [
       "-dr",
-      "--dry",
       "--dry_run"
     ],
     "hidden_aliases": [
@@ -1026,7 +1024,6 @@
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
     "public_aliases": [
       "-dr",
-      "--dry",
       "--dry_run"
     ],
     "rejected_or_retired_aliases": [],
@@ -1775,7 +1772,6 @@
   {
     "documented_aliases": [
       "-dr",
-      "--dry",
       "--dry_run"
     ],
     "hidden_aliases": [
@@ -1787,7 +1783,6 @@
     "path": "lib/bash/help/help_install_envs.sh",
     "public_aliases": [
       "-dr",
-      "--dry",
       "--dry_run"
     ],
     "rejected_or_retired_aliases": [],

@@ -565,7 +565,7 @@ def test_dry_run_spelling_accepts_the_exact_arm_and_lookalikes() -> None:
     assert lines == []
 
 
-def test_dry_run_spelling_rejects_other_dry_run_arms_as_advisory() -> None:
+def test_dry_run_spelling_rejects_other_dry_run_arms_as_blocking() -> None:
     """
     Report an arm that adds a dry-run spelling or leaves one of the three out.
     """
@@ -583,7 +583,7 @@ def test_dry_run_spelling_rejects_other_dry_run_arms_as_advisory() -> None:
 
     assert [item.line for item in findings] == [4, 8, 12, 16, 20]
     assert "found '--dry|--dry[_-]run|-dr'" in findings[0].message
-    assert not any(item.blocking for item in findings)
+    assert all(item.blocking for item in findings)
 
 
 def test_posix_bootstrap_reports_case_arm_facets_only() -> None:
