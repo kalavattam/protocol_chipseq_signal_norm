@@ -50,6 +50,10 @@ fil_acc_breaking="${dir_acc}/breaking.txt"
 fil_acc_edited="${dir_acc}/edited.txt"
 fil_acc_note_paragraph="${dir_acc}/note_paragraph.txt"
 fil_acc_verified_body="${dir_acc}/verified_body.txt"
+fil_acc_person_coauthor="${dir_acc}/person_coauthor.txt"
+fil_rej_agent_named="${dir_rej}/agent_named.txt"
+fil_rej_paren_form="${dir_rej}/paren_form.txt"
+fil_rej_agent_email="${dir_rej}/agent_email.txt"
 fil_rej_subject_long="${dir_rej}/subject_long.txt"
 fil_rej_subject_form="${dir_rej}/subject_form.txt"
 fil_rej_subject_gap="${dir_rej}/subject_gap.txt"
@@ -70,6 +74,10 @@ rm_files "${dir_fix}" \
     "${fil_acc_edited}" \
     "${fil_acc_note_paragraph}" \
     "${fil_acc_verified_body}" \
+    "${fil_acc_person_coauthor}" \
+    "${fil_rej_agent_named}" \
+    "${fil_rej_paren_form}" \
+    "${fil_rej_agent_email}" \
     "${fil_rej_subject_long}" \
     "${fil_rej_subject_form}" \
     "${fil_rej_subject_gap}" \
@@ -158,6 +166,45 @@ cat << 'EOM' > "${fil_acc_verified_body}"
 fix(x): rebuild the fixtures
 
 Verified: all four recipes run twice with identical digests.
+EOM
+
+# Accepted: A person credited as co-author beside an agent in its own form.
+cat << 'EOM' > "${fil_acc_person_coauthor}"
+fix(x): pair on the parser
+
+Why.
+
+Co-authored-by: Ada Lovelace <ada@example.org>
+Co-authored-by: Claude Code (claude-opus-5-5) <noreply@anthropic.com>
+EOM
+
+# Rejected: A co-author line that names a model but lacks the agent form:
+# 'COMMIT.TRAILERS' on line 5.
+cat << 'EOM' > "${fil_rej_agent_named}"
+fix(x): do a thing
+
+Why.
+
+Co-authored-by: Claude <claude@example.org>
+EOM
+
+# Rejected: A model parenthetical in the wrong form: 'COMMIT.TRAILERS' on line
+# 5.
+cat << 'EOM' > "${fil_rej_paren_form}"
+fix(x): do a thing
+
+Why.
+
+Co-authored-by: Codex (GPT 5.6) <codex@openai.com>
+EOM
+
+# Rejected: An agent email without a model id: 'COMMIT.TRAILERS' on line 5.
+cat << 'EOM' > "${fil_rej_agent_email}"
+fix(x): do a thing
+
+Why.
+
+Co-authored-by: Helper <codex@openai.com>
 EOM
 
 # Rejected: A subject of 73 characters: 'COMMIT.SUBJECT' on line 1.

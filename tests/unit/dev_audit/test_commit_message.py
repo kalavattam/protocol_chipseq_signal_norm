@@ -46,6 +46,7 @@ def findings_for(relative: str) -> list[tuple[str, int]]:
         "accepted/edited.txt",
         "accepted/note_paragraph.txt",
         "accepted/verified_body.txt",
+        "accepted/person_coauthor.txt",
     ],
 )
 def test_accepted_messages_report_nothing(relative: str) -> None:
@@ -66,6 +67,9 @@ def test_accepted_messages_report_nothing(relative: str) -> None:
         ("rejected/four_paragraphs.txt", ("COMMIT.BODY", 9)),
         ("rejected/words.txt", ("COMMIT.BODY", 2)),
         ("rejected/attribution.txt", ("COMMIT.TRAILERS", 5)),
+        ("rejected/agent_named.txt", ("COMMIT.TRAILERS", 5)),
+        ("rejected/paren_form.txt", ("COMMIT.TRAILERS", 5)),
+        ("rejected/agent_email.txt", ("COMMIT.TRAILERS", 5)),
         ("rejected/trailer_set.txt", ("COMMIT.TRAILERS", 5)),
         ("rejected/split_trailers.txt", ("COMMIT.BODY", 6)),
         ("rejected/curly_quote.txt", ("COMMIT.ASCII", 3)),

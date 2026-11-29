@@ -76,6 +76,17 @@ TRAILERS = (
     ),
 )
 
+# A person may be credited as 'Co-authored-by: Name <email>'. A co-author
+# line that names a model or an AI tool, or gives an agent email, must take
+# the agent form above instead (ruled 2026-11-29).
+PERSON_COAUTHOR = re.compile(
+    r"^Co-authored-by: [^<>()\s][^<>()]*[^<>()\s] <[^<>@\s]+@[^<>\s]+>$",
+)
+AGENT_MARK = re.compile(
+    r"(?i)\b(?:claude|codex|chatgpt|gpt|copilot|gemini|opus|sonnet|haiku)\b"
+    r"|@(?:anthropic|openai)\.com>",
+)
+
 
 @dataclasses.dataclass(frozen=True)
 class Finding:
@@ -328,8 +339,9 @@ def check_message(text: str) -> list[Finding]:
 
     for index in trailer_block:
         line = lines[index + 1]
+        person = PERSON_COAUTHOR.match(line) and not AGENT_MARK.search(line)
 
-        if not any(pattern.match(line) for pattern in TRAILERS):
+        if not person and not any(pattern.match(line) for pattern in TRAILERS):
             findings.append(
                 Finding(
                     "COMMIT.TRAILERS",

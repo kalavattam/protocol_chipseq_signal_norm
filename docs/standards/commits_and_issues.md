@@ -1,6 +1,6 @@
 
 # Commit-message and issue standard
-This document owns how commit messages and issues are written. It states the rules of #105 word for word, with the dates #105 records for its rulings, except `ISSUE.PRACTICE`, whose rules were added on 2026-11-29 and are not yet in #105. [`markdown.md`](markdown.md) owns the Markdown source form of issue bodies, and [`source_headers.md`](source_headers.md) owns the attribution that source headers carry.
+This document owns how commit messages and issues are written. It states the rules of #105 word for word, with the dates #105 records for its rulings, except `ISSUE.PRACTICE` and sentences marked as not yet in #105, which were ruled on 2026-11-29. [`markdown.md`](markdown.md) owns the Markdown source form of issue bodies, and [`source_headers.md`](source_headers.md) owns the attribution that source headers carry.
 
 <br />
 
@@ -55,7 +55,9 @@ File-by-file lists, test logs, measurements beyond a one-sentence proof, and ses
 
 Trailers, from a fixed set: `Refs: #N`, `Closes: #N`, and `Co-authored-by`. Agent attribution is `Co-authored-by: <Product> (<model id>) <email>`, for example `Co-authored-by: Claude Code (claude-opus-5-5) <noreply@anthropic.com>`, with no session details.
 
-**Automation:** `dev/audit/commit_message.py` checks it, and two places run that check. The `commit-msg` hook, `dev/hooks/commit-msg`, hands each new message to it in `env_protocol` after removing Git's comment lines and rejects a commit that fails. `tests/contract/repository/test_commit_history.sh` runs it on every commit from the recorded start commit to `HEAD` and asserts the number read, so a message that bypassed the hook, with `--no-verify` or from a clone without the hook, still fails the suite. It checks every line of the final trailer block against the fixed set and the attribution form. Registry coverage is `exact`.
+A commit may credit a person as co-author, `Co-authored-by: Name <email>`. The agent form above is required only when a `Co-authored-by` line names a model or an AI tool or gives an agent email. Ruled 2026-11-29, not yet in #105.
+
+**Automation:** `dev/audit/commit_message.py` checks it, and two places run that check. The `commit-msg` hook, `dev/hooks/commit-msg`, hands each new message to it in `env_protocol` after removing Git's comment lines and rejects a commit that fails. `tests/contract/repository/test_commit_history.sh` runs it on every commit from the recorded start commit to `HEAD` and asserts the number read, so a message that bypassed the hook, with `--no-verify` or from a clone without the hook, still fails the suite. It checks every line of the final trailer block against the fixed set and the attribution form, accepting a person's `Co-authored-by: Name <email>` line that names no model, AI tool, or agent email. Registry coverage is `exact`.
 
 **Semantic remainder:** `None` for trailer form. Whether a trailer is truthful, as for an agent that contributed, is the author's assertion.
 

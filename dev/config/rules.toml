@@ -3170,7 +3170,7 @@ current_exclusions_or_allowlists = []
 
 [[rule]]
 rule_id = "COMMIT.TRAILERS"
-description = "Check that every line of the final trailer block is 'Refs: #N', 'Closes: #N', or 'Co-authored-by: <Product> (<model id>) <email>'."
+description = "Check that every line of the final trailer block is 'Refs: #N', 'Closes: #N', 'Co-authored-by: <Product> (<model id>) <email>', or a person's 'Co-authored-by: Name <email>' that names no model, AI tool, or agent email."
 normative_document = "docs/standards/commits_and_issues.md"
 normative_section = "Commit trailers (`COMMIT.TRAILERS`)"
 owner_classification = "deterministic"
@@ -3178,7 +3178,7 @@ source_checker = "dev/audit/commit_message.py"
 execution_kind = "original"
 execution_role = "checker"
 coverage_relation = "exact"
-covered_scope = "Check that every line of the final trailer block is 'Refs: #N', 'Closes: #N', or 'Co-authored-by: <Product> (<model id>) <email>'. The commit-msg hook in dev/hooks/ runs the check on each new message after removing Git's comment lines, and tests/contract/repository/test_commit_history.sh runs it on every commit from the recorded start to HEAD."
+covered_scope = "Check that every line of the final trailer block is 'Refs: #N', 'Closes: #N', 'Co-authored-by: <Product> (<model id>) <email>', or a person's 'Co-authored-by: Name <email>' that names no model, AI tool, or agent email. The commit-msg hook in dev/hooks/ runs the check on each new message after removing Git's comment lines, and tests/contract/repository/test_commit_history.sh runs it on every commit from the recorded start to HEAD."
 remaining_scope = "None"
 parity_test = "tests/unit/dev_audit/test_commit_message.py"
 scope = "repository"

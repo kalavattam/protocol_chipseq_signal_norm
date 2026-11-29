@@ -26,6 +26,7 @@ Generated messages the checker must accept:
 - `accepted/edited.txt`: a message as an editor leaves it, with Git's comment block and a scissors line, which the hook strips
 - `accepted/note_paragraph.txt`: a `Note: ` paragraph before the trailers, which is prose because `Note` is no trailer key
 - `accepted/verified_body.txt`: a body that is only a `Verified: ` proof, which is prose rather than a trailer
+- `accepted/person_coauthor.txt`: a person credited as co-author beside an agent in its own form
 
 Generated messages the checker must reject, each for one rule on one line:
 - `rejected/subject_long.txt`: a 73-character subject, `COMMIT.SUBJECT` on line 1
@@ -35,6 +36,9 @@ Generated messages the checker must reject, each for one rule on one line:
 - `rejected/four_paragraphs.txt`: a fourth paragraph in a change that is not breaking, `COMMIT.BODY` on line 9
 - `rejected/words.txt`: 151 words in three paragraphs, `COMMIT.BODY` on line 2
 - `rejected/attribution.txt`: agent attribution without its model id, `COMMIT.TRAILERS` on line 5
+- `rejected/agent_named.txt`: a co-author line that names a model but lacks the agent form, `COMMIT.TRAILERS` on line 5
+- `rejected/paren_form.txt`: a model parenthetical in the wrong form, `COMMIT.TRAILERS` on line 5
+- `rejected/agent_email.txt`: an agent email without a model id, `COMMIT.TRAILERS` on line 5
 - `rejected/trailer_set.txt`: a trailer outside the fixed set, `COMMIT.TRAILERS` on line 5
 - `rejected/split_trailers.txt`: trailers split by an empty line, `COMMIT.BODY` on line 6
 - `rejected/curly_quote.txt`: a curly apostrophe, `COMMIT.ASCII` on line 3
