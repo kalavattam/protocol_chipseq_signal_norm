@@ -4121,12 +4121,6 @@ def _load_config(path: Path) -> dict[str, object]:
     if value["line_length"] != 79:
         raise ValueError("line_length must be the approved value 79")
 
-    manifest = value.get("semantic_review_manifest")
-    named = manifest is not None
-    valid = isinstance(manifest, str) and bool(manifest)
-    if named and not valid:
-        raise ValueError("semantic_review_manifest must be a nonempty path")
-
     if value.get("selected_x_threshold") != 6:
         raise ValueError("selected_x_threshold must be 6")
 

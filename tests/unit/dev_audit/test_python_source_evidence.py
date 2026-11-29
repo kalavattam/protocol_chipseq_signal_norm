@@ -22,8 +22,10 @@ import json
 from pathlib import Path
 
 import jsonschema
+import pytest
 from dev.audit.python_source_evidence import (
     _load_config,
+    _load_review_manifest,
     _membership_fingerprint,
     _semantic_record_surfaces,
     produce,
@@ -211,6 +213,30 @@ def activate_review(
     config["semantic_review_manifest"] = "semantic_review.json"
 
     return config
+
+
+@pytest.mark.parametrize("manifest", ["", 3])
+def test_review_manifest_rejects_an_empty_or_non_string_path(
+    manifest: object,
+) -> None:
+    """
+    A named manifest must be a nonempty path; an absent one loads nothing.
+    """
+
+    with pytest.raises(ValueError, match="nonempty path"):
+        _load_review_manifest(ROOT, {"semantic_review_manifest": manifest})
+
+
+def test_review_manifest_absent_loads_no_decisions() -> None:
+    """
+    Without a named manifest, no decision groups load.
+    """
+
+    manifest, relative, fingerprint = _load_review_manifest(ROOT, {})
+
+    assert manifest == {"schema_version": 1, "decision_groups": []}
+    assert relative is None
+    assert fingerprint is None
 
 
 def test_pilot_configuration_has_the_exact_approved_boundary() -> None:
