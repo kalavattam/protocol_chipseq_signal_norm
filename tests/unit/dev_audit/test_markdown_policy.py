@@ -56,6 +56,7 @@ def read(relative: str) -> str:
         "accepted/anchors.md",
         "accepted/section_boundaries.md",
         "accepted/list_markers.md",
+        "accepted/list_indent.md",
         "accepted/heading_stops.md",
         "accepted/fence_style.md",
     ],
@@ -720,6 +721,32 @@ def test_list_markers_report_each_break_as_blocking() -> None:
     assert [item.line for item in findings] == [3, 5, 6, 7, 9, 11, 14]
     assert {item.classification for item in findings} == {"deterministic"}
     assert "'*' is not used" in findings[0].message
+
+
+def indent_lines(relative: str) -> list[int]:
+    """
+    Return the lines of one fixture's list-indentation findings.
+    """
+
+    findings = check_text(read(relative))
+
+    return [item.line for item in findings if item.rule_id == "MD.LIST.INDENT"]
+
+
+def test_list_indent_accepts_the_parent_content_column() -> None:
+    """
+    Three spaces under '1. ', four under '10. ', and two under '-' pass.
+    """
+
+    assert indent_lines("accepted/list_indent.md") == []
+
+
+def test_list_indent_rejects_other_odd_indents() -> None:
+    """
+    An odd indent that is not the parent's content column fails.
+    """
+
+    assert indent_lines("rejected/list_indent.md") == [4, 6, 8]
 
 
 def test_heading_stops_accept_other_endings() -> None:

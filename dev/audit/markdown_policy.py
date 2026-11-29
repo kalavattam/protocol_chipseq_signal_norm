@@ -596,17 +596,22 @@ THEMATIC_BREAK = re.compile(
 )
 
 
-def _list_marker_findings(
-    lines: list[str],
-    literal: set[int],
-) -> list[Finding]:
+@dataclasses.dataclass(frozen=True)
+class ListItem:
     """
-    Report unordered-list markers that break the depth alternation.
+    Represent one list item and the item it nests under.
+    """
 
-    'MD.LIST.MARKER' asks for '-' at the top level, '+' for children, '-' for
-    grandchildren, and so on, and never '*'. Depth counts every enclosing list
-    level, ordered levels included, so an unordered list inside an ordered list
-    takes '+'.
+    index: int
+    marker: str
+    depth: int
+    marker_column: int
+    parent_column: int
+
+
+def _list_items(lines: list[str], literal: set[int]) -> list[ListItem]:
+    """
+    Return each list item with its depth and its parent's content column.
 
     The parser tracks the content column of each open item, as CommonMark does.
     A line that starts left of an open item's content column closes that item,
@@ -626,11 +631,13 @@ def _list_marker_findings(
 
     Returns
     -------
-    findings : list[Finding]
-        Deterministic 'MD.LIST.MARKER' findings.
+    items : list[ListItem]
+        Each item's zero-based line index, marker, depth counting every
+        enclosing list level, marker column, and the content column of the item
+        it nests under, or 0 at the top level.
     """
 
-    findings: list[Finding] = []
+    items: list[ListItem] = []
 
     # Each open item is its marker column and its content column.
     open_items: list[tuple[int, int]] = []
@@ -671,32 +678,68 @@ def _list_marker_findings(
         while open_items and marker_column < open_items[-1][1]:
             open_items.pop()
 
-        depth = len(open_items)
         marker = item.group("marker")
+        parent_column = open_items[-1][1] if open_items else 0
+        items.append(
+            ListItem(
+                index,
+                marker,
+                len(open_items),
+                marker_column,
+                parent_column,
+            ),
+        )
         content_column = marker_column + len(marker) + len(item.group("gap"))
         open_items.append((marker_column, content_column))
         after_text = True
 
-        if marker not in "-+*":
+    return items
+
+
+def _list_marker_findings(items: list[ListItem]) -> list[Finding]:
+    """
+    Report unordered-list markers that break the depth alternation.
+
+    'MD.LIST.MARKER' asks for '-' at the top level, '+' for children, '-' for
+    grandchildren, and so on, and never '*'. Depth counts every enclosing list
+    level, ordered levels included, so an unordered list inside an ordered list
+    takes '+'.
+
+    Parameters
+    ----------
+    items : list[ListItem]
+        List items from '_list_items'.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Deterministic 'MD.LIST.MARKER' findings.
+    """
+
+    findings: list[Finding] = []
+
+    for item in items:
+        if item.marker not in "-+*":
             continue
 
-        expected = "-" if depth % 2 == 0 else "+"
+        expected = "-" if item.depth % 2 == 0 else "+"
 
-        if marker == "*":
+        if item.marker == "*":
             message = (
-                f"unordered-list marker '*' is not used; depth {depth} "
+                f"unordered-list marker '*' is not used; depth {item.depth} "
                 f"takes '{expected}'"
             )
-        elif marker != expected:
+        elif item.marker != expected:
             message = (
-                f"unordered-list marker '{marker}' at depth {depth} should "
-                f"be '{expected}'; markers alternate '-', '+', '-' by depth"
+                f"unordered-list marker '{item.marker}' at depth "
+                f"{item.depth} should be '{expected}'; markers alternate "
+                "'-', '+', '-' by depth"
             )
         else:
             continue
 
         findings.append(
-            Finding("MD.LIST.MARKER", index + 1, message),
+            Finding("MD.LIST.MARKER", item.index + 1, message),
         )
 
     return findings
@@ -880,10 +923,12 @@ def check_text(text: str) -> list[Finding]:
     findings.extend(_heading_spacing_findings(lines, units))
     findings.extend(_section_findings(lines, literal, units))
     findings.extend(_ambiguous_informal_findings(lines, literal, units))
-    findings.extend(_list_marker_findings(lines, literal))
+    items = _list_items(lines, literal)
+    findings.extend(_list_marker_findings(items))
     findings.extend(_heading_stop_findings(units))
     findings.extend(_fence_style_findings(lines))
 
+    parent_columns = {item.index: item.parent_column for item in items}
     index = 0
 
     while index < len(lines):
@@ -950,8 +995,12 @@ def check_text(text: str) -> list[Finding]:
 
         if list_match is not None:
             indent = list_match.group("indent")
+            parent_column = parent_columns.get(index)
 
-            if len(indent) % 2:
+            # An odd indent breaks the two-space levels, unless it is the
+            # content column of the item it nests under, as under '1. ', where
+            # CommonMark needs three spaces.
+            if len(indent) % 2 and len(indent) != parent_column:
                 findings.append(
                     Finding(
                         "MD.LIST.INDENT",

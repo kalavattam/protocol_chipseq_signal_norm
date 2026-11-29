@@ -30,6 +30,7 @@ Generated documents the checker must accept:
 - `accepted/standard_section.md`: the standard-document section form
 - `accepted/list_markers.md`: unordered markers alternating `-` and `+` by depth, through an ordered level, with a fenced `*` list, a `+` child after a fence inside its item, and a `+` child after a lazy continuation line
 - `accepted/fence_style.md`: backtick fences with info strings, and unlabeled and tilde fence lines that are literal content of a longer outer fence
+- `accepted/list_indent.md`: nested items at their parent's content column, three spaces in under `1.`, four under `10.`, and two-space levels under unordered markers
 - `accepted/heading_stops.md`: headings ending in a question mark, an ellipsis, and an ATX closing sequence, and a fenced heading with a full stop
 
 Generated documents the checker must reject:
@@ -40,9 +41,10 @@ Generated documents the checker must reject:
 - `rejected/spacing.md`: file-boundary, heading, colon, and list spacing faults
 - `rejected/standard_section.md`: a malformed standard section
 - `rejected/unclosed_fence.md`: a fence that never closes
-- `rejected/list_markers.md`: seven advisory `MD.LIST.MARKER` faults: a `*`, a child and a grandchild that break the alternation, a top-level `+`, an unordered child of an ordered item marked `-`, a `+` left of an ordered item's content column, which starts a new top-level list, and a `+` indented under a `- - -` thematic break, which is no item
+- `rejected/list_markers.md`: seven `MD.LIST.MARKER` faults: a `*`, a child and a grandchild that break the alternation, a top-level `+`, an unordered child of an ordered item marked `-`, a `+` left of an ordered item's content column, which starts a new top-level list, and a `+` indented under a `- - -` thematic break, which is no item
 - `rejected/fence_style.md`: two advisory `MD.FENCE.STYLE` candidates: a tilde fence on line 4 and a backtick fence without an info string on line 9
-- `rejected/heading_stops.md`: three advisory `MD.HEADING.CASE` faults: a formal heading, a heading with an ATX closing sequence, and an informal H7 heading, each ending in a full stop
+- `rejected/list_indent.md`: three `MD.LIST.INDENT` faults, odd indents that are not the parent's content column: three spaces under `-`, five under `1.`, and one space before a `+` after an ordered item
+- `rejected/heading_stops.md`: three `MD.HEADING.CASE` faults: a formal heading, a heading with an ATX closing sequence, and an informal H7 heading, each ending in a full stop
 
 Generated documents on a decision edge, which must still pass:
 - `boundary/blockquotes.md`

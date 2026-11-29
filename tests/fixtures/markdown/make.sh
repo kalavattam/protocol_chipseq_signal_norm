@@ -56,6 +56,7 @@ fil_acc_fences="${dir_acc}/nested_fences.md"
 fil_acc_sections="${dir_acc}/section_boundaries.md"
 fil_acc_standard="${dir_acc}/standard_section.md"
 fil_acc_markers="${dir_acc}/list_markers.md"
+fil_acc_indent="${dir_acc}/list_indent.md"
 fil_acc_stops="${dir_acc}/heading_stops.md"
 fil_acc_fstyle="${dir_acc}/fence_style.md"
 
@@ -74,6 +75,7 @@ fil_rej_spacing="${dir_rej}/spacing.md"
 fil_rej_standard="${dir_rej}/standard_section.md"
 fil_rej_unclosed="${dir_rej}/unclosed_fence.md"
 fil_rej_markers="${dir_rej}/list_markers.md"
+fil_rej_indent="${dir_rej}/list_indent.md"
 fil_rej_stops="${dir_rej}/heading_stops.md"
 fil_rej_fstyle="${dir_rej}/fence_style.md"
 
@@ -94,6 +96,7 @@ rm_files "${dir_fix}" \
     "${fil_acc_sections}" \
     "${fil_acc_standard}" \
     "${fil_acc_markers}" \
+    "${fil_acc_indent}" \
     "${fil_acc_stops}" \
     "${fil_acc_fstyle}" \
     "${fil_bnd_quotes}" \
@@ -109,6 +112,7 @@ rm_files "${dir_fix}" \
     "${fil_rej_standard}" \
     "${fil_rej_unclosed}" \
     "${fil_rej_markers}" \
+    "${fil_rej_indent}" \
     "${fil_rej_stops}" \
     "${fil_rej_fstyle}" \
     "${fil_fmt_input}" \
@@ -695,6 +699,42 @@ cat << 'EOM' > "${fil_rej_markers}"
 
 - - -
   + After a thematic break, so a top-level '+'.
+EOM
+
+# Accepted: nested items at their parent's content column, which is three
+# spaces in under a single-digit ordered marker and four under a multi-digit
+# one, and two-space levels under unordered markers.
+cat << 'EOM' > "${fil_acc_indent}"
+
+# List indentation
+Single-digit ordered parent:
+1. One.
+   + Child at the content column, three spaces in.
+     - Grandchild at its parent's content column, five spaces in.
+2. Two.
+
+A list that starts at 10 cannot interrupt a paragraph.
+
+10. Ten.
+    + Child at the content column, four spaces in.
+11. Eleven.
+
+Unordered parent:
+- Top.
+  + Child two spaces in.
+EOM
+
+# Rejected: an odd indent on lines 4, 6, and 8 that is not the parent's content
+# column.
+cat << 'EOM' > "${fil_rej_indent}"
+
+# List indentation
+- Top.
+   + Three spaces under an unordered parent.
+1. One.
+     + Five spaces under a single-digit ordered parent.
+2. Two.
+ + One space, left of the content column, so a new top-level list.
 EOM
 
 # Accepted: headings that end without a full stop, including a question, an

@@ -258,9 +258,9 @@ Use spaces, never tabs, for structural indentation. Preserve tabs that are liter
 
 Use two-space repository nesting levels when that indentation produces the intended CommonMark container structure. Keep ordinary single-paragraph lists tight: put no blank lines between peer items at any nesting depth or between a parent item and its nested list. Use blank lines only when an item intentionally contains multiple block elements and the list must therefore be loose.
 
-Ordered lists retain decimal markers. List parsing ultimately follows marker width and content indentation under CommonMark. The two-space convention must yield to the indentation needed for multi-digit ordered markers, embedded blocks, and other cases where fixed indentation would change the container structure.
+Ordered lists retain decimal markers. List parsing ultimately follows marker width and content indentation under CommonMark. The two-space convention must yield to the indentation an ordered marker needs: content starts three columns in for `1.` and four for `10.`, so a list nested under them sits three or four spaces in. It must also yield to embedded blocks and other cases where fixed indentation would change the container structure.
 
-**Automation:** `MD.LIST.SPACING` and `MD.LIST.INDENT` are registered with `subset` coverage for recognized simple lists. Focused fixtures check tight peers, tight nested lists, two-space levels, tabs, and noncanonical simple indentation without deciding complex CommonMark containers.
+**Automation:** `MD.LIST.SPACING` and `MD.LIST.INDENT` are registered with `subset` coverage for recognized simple lists. Focused fixtures check tight peers, tight nested lists, two-space levels, tabs, and noncanonical simple indentation without deciding complex CommonMark containers. An odd indent is a finding unless it is the content column of the item it nests under, as three spaces under `1.` are.
 
 **Semantic remainder:** Review intentional loose lists, multi-digit ordered containers, embedded blocks, and ambiguous indentation.
 
