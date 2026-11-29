@@ -100,7 +100,7 @@ Installation code may consume repository packaging metadata and environment defi
 
 Tests follow the semantic taxonomy in [`testing.md`](testing.md): unit tests in `tests/unit/`, repository and interface contracts in `tests/contract/`, environment-facing tests in `tests/integration/`, reusable test-only helpers in `tests/support/`, and fixture recipes and documentation in `tests/fixtures/`. A fixture root tracks its `make.sh`, `README.md`, and any generator script `make.sh` runs; its generated inputs stay ignored.
 
-Repository audit implementations live in `dev/audit/`, explicitly invoked mutation tools in `dev/tools/`, machine registry and configuration in `dev/config/`, and schemas in `dev/schemas/`. Developer tooling may inspect production source, but production source must not import or source `dev/` or `tests/`.
+Repository audit implementations live in `dev/audit/`, explicitly invoked mutation tools in `dev/tools/`, machine registry and configuration in `dev/config/`, schemas in `dev/schemas/`, and Git hooks, which only call those audits, in `dev/hooks/`. Developer tooling may inspect production source, but production source must not import or source `dev/` or `tests/`.
 
 All repository-generated test, build, installation, audit, checkpoint, and scheduler evidence lives under the ignored `artifacts/` boundary documented in [`artifacts/README.md`](../../artifacts/README.md). Maintained tests may inspect artifacts created during the same run; production behavior must not require pre-existing artifacts. Tool-native caches outside `artifacts/` must remain ignored, disposable, and non-authoritative.
 

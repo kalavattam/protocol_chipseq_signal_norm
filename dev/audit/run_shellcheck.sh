@@ -133,7 +133,10 @@ if (( ${#arr_requested[@]} > 0 )); then
         [[ -f "${resolved}" ]] || \
             die_infrastructure "ShellCheck path is not a file: ${resolved}"
 
-        if [[ "${resolved}" == "${posix_bootstrap}" ]]; then
+        if [[
+            "${resolved}" == "${posix_bootstrap}"
+                || "${resolved}" == "${root}/dev/hooks/"*
+        ]]; then
             arr_sh_paths+=( "${resolved}" )
         else
             arr_bash_paths+=( "${resolved}" )
@@ -146,10 +149,8 @@ else
         case "${relative}" in
             bin/*.sh|\
             lib/bash/*.sh|\
-            lib/bash/**/*.sh|\
             install/scripts/*.sh|\
-            tests/*.sh|\
-            tests/**/*.sh)
+            tests/*.sh)
                 resolved="${root}/${relative}"
                 if [[ "${resolved}" == "${posix_bootstrap}" ]]; then
                     arr_sh_paths+=( "${resolved}" )
@@ -161,6 +162,16 @@ else
     done < <(
         git -C "${root}" ls-files -z --cached --others --exclude-standard -- \
             '*.sh'
+    )
+
+    # The Git hooks in 'dev/hooks/' are POSIX sh and have no extension.
+    while IFS= read -r -d '' relative; do
+        [[ -f "${root}/${relative}" ]] || continue
+
+        arr_sh_paths+=( "${root}/${relative}" )
+    done < <(
+        git -C "${root}" ls-files -z --cached --others --exclude-standard -- \
+            'dev/hooks/*'
     )
 fi
 

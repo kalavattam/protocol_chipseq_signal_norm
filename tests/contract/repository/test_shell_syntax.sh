@@ -81,6 +81,34 @@ else
     record_pass "authoritative Bash satisfies >= 4.4"
 fi
 
+# Check each Git hook in 'dev/hooks/', which is POSIX sh, with sh. The hooks
+# have no extension, so every file there is one.
+function check_git_hook_syntax() {
+    local file=""
+    local rel=""
+    local log=""
+    local n_hook=0
+
+    for file in "${ROOT_REPO}/dev/hooks"/*; do
+        [[ -f "${file}" ]] || continue
+
+        n_hook=$(( n_hook + 1 ))
+        rel="${file#"${ROOT_REPO}/"}"
+        log="${TEST_DIR_LOG}/shell_syntax/${rel//\//__}.log"
+
+        if run_capture "sh -n ${rel}" "${log}" sh -n "${file}"; then
+            record_pass "POSIX sh -n ${rel}"
+        else
+            record_fail "POSIX sh -n ${rel}"
+        fi
+    done
+
+    if [[ "${n_hook}" -eq 0 ]]; then
+        record_fail "no Git hook found in dev/hooks/"
+    fi
+}
+
+
 # Collect active production and installation Shell scripts.
 arr_scr=()
 while IFS= read -r file; do
@@ -117,6 +145,7 @@ done < <(
 check_group_shell_syntax "Production Shell scripts" "${arr_scr[@]}"
 check_group_shell_syntax "Test harness Shell scripts" "${arr_test[@]}"
 check_posix_bootstrap_syntax
+check_git_hook_syntax
 
 
 finish "$@"

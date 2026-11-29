@@ -1,0 +1,32 @@
+#!/bin/sh
+# -*- coding: utf-8 -*-
+#
+# Script: commit-msg
+#
+# Copyright 2026 by Kris Alavattam
+# Email: kalavattam@gmail.com
+#
+# Anthropic Claude Code (Opus 5.5) was used in design, development, and
+# documentation, with all output reviewed, edited, and approved by the author.
+#
+# Distributed under the MIT license.
+
+
+# Git runs this hook with the committing shell's environment, which outside
+# 'env_protocol' may offer only an old system Bash, so the hook is POSIX sh and
+# holds no rule. It hands the message file to the repository checker in
+# 'env_protocol', which owns every rule it applies. Enable it once per clone
+# as 'docs/standards/commits_and_issues.md' describes.
+if command -v mamba > /dev/null 2>&1; then
+    runner="mamba"
+elif command -v conda > /dev/null 2>&1; then
+    runner="conda"
+else
+    echo "error(commit-msg):" \
+        "neither 'mamba' nor 'conda' is in PATH, so the commit message" \
+        "cannot be checked." >&2
+    exit 1
+fi
+
+exec "${runner}" run --no-capture-output -n env_protocol \
+    python -m dev.audit.commit_message --file "${1}"

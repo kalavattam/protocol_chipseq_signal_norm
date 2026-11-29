@@ -125,6 +125,9 @@ function ensure_checker_fixtures() {
     ensure_fixture bedgraph \
         "${repo_root}/tests/fixtures/bedgraph/sum/two_widths.bedGraph"
 
+    ensure_fixture commit_message \
+        "${repo_root}/tests/fixtures/commit_message/rejected/words.txt"
+
     ensure_fixture compute_pseudo \
         "${repo_root}/tests/fixtures/compute_pseudo/bedgraph/pair_A.bedGraph"
 

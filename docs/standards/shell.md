@@ -9,15 +9,17 @@ This document owns maintained Bash runtime, source-layout realization, source fo
 
 **Scope:** Maintained Shell entrypoints, sourced libraries, installers, fixture recipes, and Shell tests.
 
-Use Bash for maintained Shell except the explicit POSIX environment bootstrap. Bash code requires Bash 4.4 or newer and may use arrays, `[[ ]]`, arithmetic evaluation, `mapfile`, process substitution, and other supported Bash features. Parse Bash files with the resolved project Bash and parse `install/scripts/install_envs_entrypoint.sh` with `sh -n`.
+Use Bash for maintained Shell except the explicit POSIX environment bootstrap and the Git hooks in `dev/hooks/`. Bash code requires Bash 4.4 or newer and may use arrays, `[[ ]]`, arithmetic evaluation, `mapfile`, process substitution, and other supported Bash features. Parse Bash files with the resolved project Bash and parse `install/scripts/install_envs_entrypoint.sh` and each Git hook with `sh -n`.
+
+Git runs a hook with the committing shell's environment, which outside `env_protocol` may offer only an old system Bash. A Git hook in `dev/hooks/` is therefore POSIX `sh`, holds no rule, and only hands its input to a repository checker in `env_protocol`, as `dev/hooks/commit-msg` hands the message to `dev/audit/commit_message.py`.
 
 The literal shebang row belongs to `source_headers.md`; this rule owns whether the chosen interpreter and syntax match runtime behavior. Do not claim POSIX compatibility for Bash source.
 
-**Automation:** `tests/contract/repository/test_shell_syntax.sh` parses maintained Shell and checks the Bash floor and POSIX exception. Registry coverage is `subset` because parsing does not prove runtime portability.
+**Automation:** `tests/contract/repository/test_shell_syntax.sh` parses maintained Shell and checks the Bash floor and the POSIX exceptions, parsing the bootstrap and every file in `dev/hooks/` with `sh -n`. Registry coverage is `subset` because parsing does not prove runtime portability.
 
 **Semantic remainder:** Review external Shell-version behavior and constructs not exercised on all supported hosts.
 
-**Exceptions:** Only the named POSIX bootstrap currently uses `/bin/sh` semantics.
+**Exceptions:** Only the named POSIX bootstrap and the Git hooks in `dev/hooks/`, which hold no rules, use `/bin/sh` semantics.
 
 <br />
 
@@ -176,7 +178,7 @@ Place ShellCheck source directives immediately above the source operation they d
 
 **Scope:** Maintained Bash entrypoints, sourced libraries, installers, fixture recipes, and Shell tests discovered by the repository ShellCheck runner.
 
-Run ShellCheck through `dev/audit/run_shellcheck.sh` with external-source following and the repository source path. The runner uses `${CONDA_PREFIX}/bin/shellcheck` directly, requires that path to be executable, and verifies version 0.10.0; it never selects ShellCheck through `PATH`. Check maintained Bash with `--shell=bash`, exclude `install/scripts/install_envs_entrypoint.sh` from that set, and check that POSIX bootstrap separately with `--shell=sh`. An ambient Homebrew or system executable is not repository evidence.
+Run ShellCheck through `dev/audit/run_shellcheck.sh` with external-source following and the repository source path. The runner uses `${CONDA_PREFIX}/bin/shellcheck` directly, requires that path to be executable, and verifies version 0.10.0; it never selects ShellCheck through `PATH`. Check maintained Bash with `--shell=bash`, exclude `install/scripts/install_envs_entrypoint.sh` and the Git hooks in `dev/hooks/` from that set, and check them separately with `--shell=sh`. An ambient Homebrew or system executable is not repository evidence.
 
 Keep statically resolvable `source=` directives exact. Use `SC1090` or `SC1091` suppressions only for genuinely dynamic or externally supplied sources. Every suppression has a narrow owner, rationale, and review trigger. A clean inventory is evidence, not automatic promotion to blocking enforcement.
 

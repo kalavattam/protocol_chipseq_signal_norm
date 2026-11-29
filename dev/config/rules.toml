@@ -28,7 +28,7 @@ source_checker = "tests/contract/repository/test_shell_syntax.sh"
 execution_kind = "adapter"
 execution_role = "checker"
 coverage_relation = "subset"
-covered_scope = "Parse selected dirty Bash sources with env_protocol Bash and the POSIX bootstrap with sh."
+covered_scope = "Parse selected dirty Bash sources with env_protocol Bash, and the POSIX bootstrap and the Git hooks in dev/hooks/ with sh."
 remaining_scope = "Review external Shell-version behavior and constructs not exercised on all supported hosts."
 parity_test = "upstream Bash parser fixtures"
 scope = "per_path"
@@ -2523,7 +2523,7 @@ source_checker = "dev/audit/run_shellcheck.sh"
 execution_kind = "original"
 execution_role = "evidence_producer"
 coverage_relation = "subset"
-covered_scope = "For maintained bin, lib/bash, install/scripts, and tests Shell paths, select env_protocol/bin/shellcheck explicitly, check Bash and the POSIX bootstrap separately with -x and the repository source path, and retain structured findings and counts."
+covered_scope = "For maintained bin, lib/bash, install/scripts, and tests Shell paths, select env_protocol/bin/shellcheck explicitly, check Bash, and the POSIX bootstrap with the Git hooks in dev/hooks/, separately with -x and the repository source path, and retain structured findings and counts."
 remaining_scope = "Dynamic-source intent, suppression rationale, false positives, portability, and enforcement remain review-owned."
 parity_test = "tests/contract/repository/test_shellcheck_inventory.sh"
 scope = "repository"
@@ -3108,6 +3108,114 @@ blocking = true
 semantic_review = true
 required_environment = "python>=3.11"
 required_commands = ["python3"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []
+
+[[rule]]
+rule_id = "COMMIT.SUBJECT"
+description = "Check that a commit subject takes the 'type(scope): description' form, with an optional '!', and is at most 72 characters."
+normative_document = "docs/standards/commits_and_issues.md"
+normative_section = "Commit subject (`COMMIT.SUBJECT`)"
+owner_classification = "deterministic"
+source_checker = "dev/audit/commit_message.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Check that a commit subject takes the 'type(scope): description' form, with an optional '!', and is at most 72 characters. The commit-msg hook in dev/hooks/ runs the check on each new message after removing Git's comment lines, and tests/contract/repository/test_commit_history.sh runs it on every commit from the recorded start to HEAD."
+remaining_scope = "Whether the description is imperative and says what the commit does rather than the problem or the result remains review-owned."
+parity_test = "tests/unit/dev_audit/test_commit_message.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.commit_message", "--root", ".", "--range", "f6157ac^..HEAD"]
+applicable_paths = ["dev/hooks/commit-msg"]
+default_severity = "error"
+blocking = true
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python3", "git"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []
+
+[[rule]]
+rule_id = "COMMIT.BODY"
+description = "Check one empty line after the subject, one-line paragraphs separated by exactly one empty line, trailers together after one empty line, at most 3 paragraphs (4 with '!'), and at most 150 words in the first 3."
+normative_document = "docs/standards/commits_and_issues.md"
+normative_section = "Commit body (`COMMIT.BODY`)"
+owner_classification = "deterministic"
+source_checker = "dev/audit/commit_message.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Check one empty line after the subject, one-line paragraphs separated by exactly one empty line, trailers together after one empty line, at most 3 paragraphs (4 with '!'), and at most 150 words in the first 3. The commit-msg hook in dev/hooks/ runs the check on each new message after removing Git's comment lines, and tests/contract/repository/test_commit_history.sh runs it on every commit from the recorded start to HEAD."
+remaining_scope = "Whether the body says what changed and why, whether a paragraph belongs in the issue, and what an added breaking-change paragraph says remain review-owned."
+parity_test = "tests/unit/dev_audit/test_commit_message.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.commit_message", "--root", ".", "--range", "f6157ac^..HEAD"]
+applicable_paths = ["dev/hooks/commit-msg"]
+default_severity = "error"
+blocking = true
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python3", "git"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []
+
+[[rule]]
+rule_id = "COMMIT.TRAILERS"
+description = "Check that every line of the final trailer block is 'Refs: #N', 'Closes: #N', or 'Co-authored-by: <Product> (<model id>) <email>'."
+normative_document = "docs/standards/commits_and_issues.md"
+normative_section = "Commit trailers (`COMMIT.TRAILERS`)"
+owner_classification = "deterministic"
+source_checker = "dev/audit/commit_message.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "exact"
+covered_scope = "Check that every line of the final trailer block is 'Refs: #N', 'Closes: #N', or 'Co-authored-by: <Product> (<model id>) <email>'. The commit-msg hook in dev/hooks/ runs the check on each new message after removing Git's comment lines, and tests/contract/repository/test_commit_history.sh runs it on every commit from the recorded start to HEAD."
+remaining_scope = "None"
+parity_test = "tests/unit/dev_audit/test_commit_message.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.commit_message", "--root", ".", "--range", "f6157ac^..HEAD"]
+applicable_paths = ["dev/hooks/commit-msg"]
+default_severity = "error"
+blocking = true
+semantic_review = false
+required_environment = "python>=3.11"
+required_commands = ["python3", "git"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []
+
+[[rule]]
+rule_id = "COMMIT.ASCII"
+description = "Check that every character of a commit message is ASCII."
+normative_document = "docs/standards/commits_and_issues.md"
+normative_section = "Commit text (`COMMIT.ASCII`)"
+owner_classification = "deterministic"
+source_checker = "dev/audit/commit_message.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "exact"
+covered_scope = "Check that every character of a commit message is ASCII. The commit-msg hook in dev/hooks/ runs the check on each new message after removing Git's comment lines, and tests/contract/repository/test_commit_history.sh runs it on every commit from the recorded start to HEAD."
+remaining_scope = "None"
+parity_test = "tests/unit/dev_audit/test_commit_message.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.commit_message", "--root", ".", "--range", "f6157ac^..HEAD"]
+applicable_paths = ["dev/hooks/commit-msg"]
+default_severity = "error"
+blocking = true
+semantic_review = false
+required_environment = "python>=3.11"
+required_commands = ["python3", "git"]
 known_side_effects = ["none"]
 output_paths = []
 output_parser = "generic"
