@@ -138,7 +138,7 @@ function check_record() {
         || true
 
     # The optical line ends the content lines, right before the run lines.
-    if \
+    if
         print_co "${fil}" \
             | awk -v re="${re_opt}" '
                 /^@CO\tpipeline-run: / { exit !(prv ~ re) }

@@ -40,7 +40,7 @@ function resolve_dir_scr() {
     for (( i = 0; i < ${#args[@]}; i++ )); do
         case "${args[i]}" in
             -ds|--dir[_-]scr)
-                if \
+                if
                        (( i + 1 < ${#args[@]} )) \
                     && [[ -n "${args[i + 1]}" ]] \
                     && [[ "${args[i + 1]}" != -* ]]
@@ -473,8 +473,8 @@ function run_job() {
     fi
 
     if [[ "${use_awk}" == "true" ]]; then
-        if ! \
-            convert_alignments_bed_awk \
+        if
+            ! convert_alignments_bed_awk \
                 "${threads}" \
                 "${fil_in}" \
                 "${fil_out}" \
@@ -488,8 +488,8 @@ function run_job() {
             return 1
         fi
     else
-        if ! \
-            convert_alignments_bed_python \
+        if
+            ! convert_alignments_bed_python \
                 "${threads}" \
                 "${pth_scr_py}" \
                 "${fil_in}" \

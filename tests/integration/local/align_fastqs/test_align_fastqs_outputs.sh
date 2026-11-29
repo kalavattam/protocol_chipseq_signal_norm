@@ -212,8 +212,8 @@ for idx in "${!arr_calls[@]}"; do
     dir="${tmp}/call_${idx}"
     mkdir -p "${dir}"
 
-    if ! \
-        run_helper \
+    if
+        ! run_helper \
             --threads 2 \
             "${arr_args[@]}" \
             --fil_out "${dir}/x.${ext}" \

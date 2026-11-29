@@ -166,8 +166,8 @@ EOM
     fi
 
     # Check that the specific Conda environment is installed.
-    if ! \
-        conda env list | awk -v env="${env_nam}" '
+    if
+        ! conda env list | awk -v env="${env_nam}" '
             $1 == env { found = 1 } END { exit !found }
         '
     then

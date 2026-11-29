@@ -416,7 +416,7 @@ for ent in "${ins[@]}"; do
         fi
 
         sam_raw="${tmp}/${inp}.${cal}.raw.sam"
-        if \
+        if
             ! run_raw "${cal}" "${set}" "${fq_1}" "${fq_2}" "${sam_raw}"
         then
             record_fail "${inp} ${cal}: the raw aligner call failed"
@@ -496,7 +496,7 @@ for ent in "${ins[@]}"; do
 
             # Invariant: 'remove' and 'separate' give the same alignment file,
             # duplicate flags included, and the same duplicate statistics.
-            if \
+            if
                 cmp -s \
                     <(print_recs "${stm}.remove.bam") \
                     <(print_recs "${stm}.separate.bam") \
@@ -761,7 +761,7 @@ for ent in "${ins[@]}"; do
             fil_no="${stm}.no.separate.unal.bam"
             fil_yes="${stm}.yes.separate.unal.bam"
             if [[ -s "${fil_no}" && -s "${fil_yes}" ]]; then
-                if \
+                if
                     cmp -s \
                         <(print_recs "${fil_no}") \
                         <(print_recs "${fil_yes}") \
@@ -994,7 +994,7 @@ for kind in unal improp mapq; do
     fi
 done
 
-if \
+if
     run_samtools view -H "${stm}.bam" \
         | grep -q -F -x $'@CO\tpipeline: --unal_mode=separate'
 then
@@ -1053,8 +1053,8 @@ fi
 stm_bam="${tmp}/pairs.bt2_relaxed.yes.separate"
 ok=true
 for kind in unal improp mapq; do
-    if ! \
-        {
+    if
+        ! {
             cmp -s \
                 <(print_recs_nomd -T "${ref_par}" "${stm}.${kind}.cram") \
                 <(print_recs_nomd "${stm_bam}.${kind}.bam") \
@@ -1070,7 +1070,7 @@ for kind in unal improp mapq; do
     fi
 done
 
-if \
+if
     [[ "${ok}" == "true" ]] \
         && cmp -s "${stm}.diag.tsv.gz" "${stm_bam}.diag.tsv.gz"
 then
@@ -1124,8 +1124,8 @@ for cal in bt2 mem; do
 
     ok=true
     for sfx in unal.bam improp.bam mapq.bam; do
-        if ! \
-            {
+        if
+            ! {
                 cmp -s \
                     <(run_samtools view "${tmp}/det.${cal}.1.${sfx}") \
                     <(run_samtools view "${tmp}/det.${cal}.3.${sfx}") \
@@ -1196,8 +1196,8 @@ fi
 
 ok=true
 for sfx in bam unal.bam improp.bam mapq.bam; do
-    if ! \
-        cmp -s \
+    if
+        ! cmp -s \
             <(run_samtools view "${tmp}/thr.1.${sfx}") \
             <(run_samtools view "${tmp}/thr.3.${sfx}")
     then
@@ -1205,7 +1205,7 @@ for sfx in bam unal.bam improp.bam mapq.bam; do
     fi
 done
 
-if \
+if
     [[ "${ok}" == "true" ]] \
         && cmp -s "${tmp}/thr.1.diag.tsv.gz" "${tmp}/thr.3.diag.tsv.gz"
 then

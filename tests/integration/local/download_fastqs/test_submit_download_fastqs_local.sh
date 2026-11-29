@@ -25,8 +25,8 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! \
-    is_download_enabled
+if
+    ! is_download_enabled
 then
     record_skip \
         "submit download-fastqs local check disabled; set RUN_DOWNLOAD=1 to" \
@@ -103,8 +103,8 @@ require_env_project env_nam || {
 }
 
 # shellcheck disable=2154
-if ! \
-    require_env_download \
+if
+    ! require_env_download \
         "${env_nam}" \
         "${log_env}"
 then
@@ -117,7 +117,7 @@ if [[ "${CONDA_DEFAULT_ENV:-}" != "${env_nam}" ]]; then
     arr_env_cmd=( conda run -n "${env_nam}" )
 fi
 
-if \
+if
     py="$(find_python_loopback)"
 then
     record_pass "host Python is usable for loopback fixture server"
@@ -125,8 +125,8 @@ then
 else
     record_pass "host Python is not usable for loopback fixture server"
 
-    if ! \
-        py="$(
+    if
+        ! py="$(
             conda run -n env_protocol python -c \
                 'import sys; print(sys.executable)' \
                 2>> "${log_env}"
@@ -144,8 +144,8 @@ else
     record_pass "env_protocol Python fallback selected for fixture server"
 fi
 
-if ! \
-    port="$(find_port_free "${py}")"
+if
+    ! port="$(find_port_free "${py}")"
 then
     record_fail "selected fixture-server Python cannot bind 127.0.0.1"
     finish
@@ -166,7 +166,7 @@ url_r2="${url_bas}/pe/tiny_download_pe_R2.fastq.gz"
 ) > "${log_svr}" 2>&1 &
 svr_pid=$!
 
-if \
+if
     wait_http_local "${py}" "${url_se}"
 then
     record_pass "loopback-only HTTP fixture server is reachable"
@@ -179,7 +179,7 @@ else
     exit $?
 fi
 
-if \
+if
     kill -0 "${svr_pid}" > /dev/null 2>&1
 then
     record_pass "loopback HTTP fixture server remains running"
@@ -191,7 +191,7 @@ fi
 
 
 # Run direct submit with canonical --dir_scr on one SE loopback URL.
-if \
+if
     run_capture \
         "submit download-fastqs canonical SE local HTTP wet run" \
         "${log_run_se}" \
@@ -281,7 +281,7 @@ fi
 
 
 # Run direct submit with hidden --dir-scr on one PE loopback URL pair.
-if \
+if
     run_capture \
         "submit download-fastqs hidden PE local HTTP wet run" \
         "${log_run_pe}" \

@@ -25,8 +25,8 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! \
-    is_download_enabled
+if
+    ! is_download_enabled
 then
     record_skip \
         "download-fastqs SE local check disabled; set RUN_DOWNLOAD=1 to" \
@@ -81,8 +81,8 @@ require_files_nonempty \
 }
 
 # shellcheck disable=SC2154
-if ! \
-    require_env_download \
+if
+    ! require_env_download \
         "${env_nam}" \
         "${log_env}"
 then
@@ -90,8 +90,8 @@ then
     exit $?
 fi
 
-if ! \
-    py="$(find_python_loopback)"
+if
+    ! py="$(find_python_loopback)"
 then
     record_fail \
         "local HTTP fixture server requires a Python that can bind loopback" \
@@ -110,7 +110,7 @@ url_src="${url_bas}/se/tiny_download_se.fastq.gz"
 ) > "${log_svr}" 2>&1 &
 svr_pid=$!
 
-if \
+if
     wait_http_local "${py}" "${url_src}"
 then
     record_pass "loopback HTTP fixture server is reachable"
@@ -133,7 +133,7 @@ require_files_nonempty \
 
 
 # Run 'execute_download_fastqs.sh' serially on one loopback HTTP FASTQ URL.
-if \
+if
     run_capture \
         "execute download-fastqs local HTTP wet run" \
         "${log_run}" \

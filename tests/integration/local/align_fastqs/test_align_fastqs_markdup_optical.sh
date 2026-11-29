@@ -159,7 +159,7 @@ function check_no_optical() {
     local wrn="${3}"
     local n_wrn
 
-    if \
+    if
         [[ -n "$(print_pg_markdup "${fil}")" ]] \
         && ! print_pg_markdup "${fil}" | grep -q -- ' -d '
     then
@@ -168,8 +168,8 @@ function check_no_optical() {
         record_fail "${lbl}: markdup '@PG': '$(print_pg_markdup "${fil}")'"
     fi
 
-    if ! \
-        print_dt "${fil}" | cut -f 2 | grep -qv '^-$'
+    if
+        ! print_dt "${fil}" | cut -f 2 | grep -qv '^-$'
     then
         record_pass "${lbl}: no 'dt' tags"
     else
@@ -225,7 +225,7 @@ ${pfx}:12000:10000"$'\t'"SQ
 ${pfx}:16000:10000"$'\t'"LB
 ${pfx_tile}:10000:10000"$'\t'"LB"
 
-if \
+if
     run_case \
         "${lbl}" \
         pe \
@@ -238,7 +238,7 @@ if \
 then
     check_dt "${lbl}" "${dir_out}/x.bam" "${exp_pe}"
 
-    if \
+    if
         print_pg_markdup "${dir_out}/x.bam" | grep -q -- ' -d 2500 '
     then
         record_pass "${lbl}: markdup ran with '-d 2500'"
@@ -249,7 +249,7 @@ then
     # The statistics: gzip-compressed, two optical pairs.
     txt_mrk="${dir_out}/x.markdup.txt.gz"
 
-    if \
+    if
         gzip -t "${txt_mrk}" 2> /dev/null
     then
         record_pass "${lbl}: statistics written gzip-compressed"
@@ -282,7 +282,7 @@ fi
 lbl="SE coordinate names"
 fq_1="${dir_fq_se}/opt_se_se.atria.fastq.gz"
 
-if \
+if
     run_case \
         "${lbl}" \
         se \
@@ -317,7 +317,7 @@ lbl="PE SRA-style names"
 fq_1="${dir_fq_pe}/opt_sra_pe_R1.atria.fastq.gz"
 fq_2="${dir_fq_pe}/opt_sra_pe_R2.atria.fastq.gz"
 
-if \
+if
     run_case \
         "${lbl}" \
         sra \
@@ -345,7 +345,7 @@ then
         record_fail "${lbl}: ${n_dup} duplicate reads, expected 8"
     fi
 
-    if \
+    if
         gzip -t "${dir_out}/x.markdup.txt.gz" 2> /dev/null
     then
         record_pass "${lbl}: statistics still written"
@@ -360,7 +360,7 @@ fi
 fq_1="${dir_fq_se}/opt_hiseq_se.atria.fastq.gz"
 lbl="SE 4-colon names"
 
-if \
+if
     run_case \
         "${lbl}" \
         hiseq \
@@ -381,7 +381,7 @@ fi
 fq_1="${dir_fq_se}/opt_umi_se.atria.fastq.gz"
 lbl="SE 7-colon names (UMI)"
 
-if \
+if
     run_case \
         "${lbl}" \
         umi \
@@ -406,7 +406,7 @@ for ord in first last; do
     fq_1="${dir_fq_pe}/opt_mix_${ord}_pe_R1.atria.fastq.gz"
     fq_2="${dir_fq_pe}/opt_mix_${ord}_pe_R2.atria.fastq.gz"
 
-    if \
+    if
         run_case \
             "${lbl}" \
             "mix_${ord}" \
@@ -442,7 +442,7 @@ for nam in tile run; do
     fq_1="${dir_fq_pe}/opt_len_${nam}_pe_R1.atria.fastq.gz"
     fq_2="${dir_fq_pe}/opt_len_${nam}_pe_R2.atria.fastq.gz"
 
-    if \
+    if
         run_case \
             "${lbl}" \
             "len_${nam}" \
@@ -454,7 +454,7 @@ for nam in tile run; do
     then
         tag="$(print_dt "${dir_out}/x.bam" | cut -f 2 | LC_ALL=C sort)"
 
-        if \
+        if
             print_pg_markdup "${dir_out}/x.bam" \
                 | grep -q -- ' -d 2500' \
                 && [[ "${tag}" == "$(printf '%s\n' - LB)" ]]
@@ -480,7 +480,7 @@ lbl="PE CRAM output"
 fq_1="${dir_fq_pe}/opt_pe_pe_R1.atria.fastq.gz"
 fq_2="${dir_fq_pe}/opt_pe_pe_R2.atria.fastq.gz"
 
-if \
+if
     run_case \
         "${lbl}" \
         cram \
@@ -514,7 +514,7 @@ fi
 # A path with a space.
 lbl="PE path with a space"
 
-if \
+if
     run_case \
         "${lbl}" \
         "spaced dir" \
@@ -524,7 +524,7 @@ if \
         --fq_2 "${fq_2}" \
         --fil_out "${tmp}/spaced dir/x y.bam"
 then
-    if \
+    if
         gzip -t "${dir_out}/x y.markdup.txt.gz" 2> /dev/null
     then
         record_pass "${lbl}: statistics written beside the output"
@@ -545,7 +545,7 @@ fi
 lbl="SE no aligned reads"
 fq_1="${dir_fq_se}/opt_none_se.atria.fastq.gz"
 
-if \
+if
     run_case \
         "${lbl}" \
         none \
@@ -556,7 +556,7 @@ if \
 then
     n_rec="$(run_samtools view -c "${dir_out}/x.bam")"
 
-    if \
+    if
         [[ "${n_rec}" -eq 0 ]] \
         && ! grep -q 'optical duplicates are not told apart' <<< "${out}"
     then
@@ -565,7 +565,7 @@ then
         record_fail "${lbl}: ${n_rec} records; output: ${out}"
     fi
 
-    if \
+    if
         gzip -t "${dir_out}/x.markdup.txt.gz" 2> /dev/null
     then
         record_pass "${lbl}: statistics still written"
@@ -609,7 +609,7 @@ out="$(
     ' _ "${ROOT_REPO}" "${dir_out}" 2>&1
 )" || rc=$?
 
-if \
+if
     [[ "${rc}" -eq 0 ]] \
     && grep -q 'Skipping markdup operations' <<< "${out}" \
     && [[ ! -e "${dir_out}/x.markdup.txt.gz" ]] \
@@ -653,7 +653,7 @@ lbl="PE BWA-MEM"
 fq_1="${dir_fq_pe}/opt_pe_pe_R1.atria.fastq.gz"
 fq_2="${dir_fq_pe}/opt_pe_pe_R2.atria.fastq.gz"
 
-if \
+if
     run_case \
         "${lbl}" \
         bwa \

@@ -388,7 +388,7 @@ EOM
             printf '%s: ' "${cmd}"
             command -v "${cmd}"
         done
-    elif \
+    elif
         check_cmd_exists conda
     then
         echo "Project-env command checks via Conda activation:"
@@ -756,8 +756,8 @@ EOM
         return 0
     fi
 
-    if ! \
-        check_cmd_exists conda
+    if
+        ! check_cmd_exists conda
     then
         record_fail \
             "setup requires active project env or conda to activate" \
@@ -765,8 +765,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        conda env list 2> /dev/null \
+    if
+        ! conda env list 2> /dev/null \
             | awk -v env="${env_fb}" '
                 $1 == env { found = 1 } END { exit !found }
             '
@@ -1071,7 +1071,7 @@ EOM
         return 0
     fi
 
-    if \
+    if
         check_cmd_exists samtools
     then
         samtools "$@"
@@ -1166,7 +1166,7 @@ EOM
 
     local lbl="${*:-BAM input fixture}"
 
-    if \
+    if
         run_capture \
             "prepare ${lbl}" "${log_lcl}" \
             run_samtools view -bS -o "${out_bam}" "${in_sam}" \
@@ -1274,7 +1274,7 @@ EOM
 
     local lbl="${*:-filter CRAM input fixture}"
 
-    if \
+    if
         run_capture \
             "prepare ${lbl}" "${log_lcl}" \
             run_samtools view -C -T "${ref_fa}" -o "${out_cram}" "${in_sam}" \
@@ -1345,11 +1345,11 @@ EOM
         return 0
     fi
 
-    if \
+    if
         check_cmd_exists python
     then
         command -v python
-    elif \
+    elif
         check_cmd_exists python3
     then
         command -v python3
@@ -1426,7 +1426,7 @@ EOM
     fi
 
     for py in "${arr_py[@]}"; do
-        if \
+        if
             "${py}" -c \
                 'import socket; socket.socket().bind(("127.0.0.1", 0))' \
                 > /dev/null 2>&1
@@ -1581,7 +1581,7 @@ EOM
     fi
 
     for (( i = 1; i <= try; i++ )); do
-        if \
+        if
             "${py}" "${TEST_DIR_LIB}/local_http.py" ready "${url}"
         then
             return 0
@@ -1819,7 +1819,7 @@ EOM
         return 1
     fi
 
-    if \
+    if
         run_capture \
             "${lbl}" "${log_lcl}" \
             "${arr_cmd[@]}" \
@@ -1997,7 +1997,7 @@ EOM
         arr_cmd+=( --max_job 1 )
     fi
 
-    if \
+    if
         run_capture \
             "${wrap} compute-signal ${fmt_up} ${nam_cas}" \
             "${log_lcl}" \
@@ -2157,7 +2157,7 @@ EOM
             ;;
     esac
 
-    if \
+    if
         run_capture \
             "${wrap} compute-signal ratio ${cas_nam}" \
             "${log_lcl}" \
@@ -2324,7 +2324,7 @@ EOM
 
     arr_case+=( "$@" )
 
-    if \
+    if
         run_capture \
             "execute calculate-scaling-factor ${mode} ${cas}" \
             "${log}" \
@@ -2484,7 +2484,7 @@ EOM
     printf -v idx_fmt '%06d' "${idx_out}"
     fil_prt="${fil_out}.part.${idx_fmt}"
 
-    if \
+    if
         run_capture \
             "submit calculate-scaling-factor ${mode} ${cas}" \
             "${fil_log}" \
@@ -2596,7 +2596,7 @@ EOM
 
     local lbl="${*:-${patn}}"
 
-    if \
+    if
         grep -q -- "${patn}" "${file}"
     then
         record_pass "${lbl}"
@@ -2677,7 +2677,7 @@ EOM
 
     local lbl="${*:-${patn}}"
 
-    if \
+    if
         grep -q -- "${patn}" "${file}"
     then
         record_fail "${lbl}; see $(print_relpath "${file}")"
@@ -2931,7 +2931,7 @@ EOM
 
     local lbl="${*:-file content}"
 
-    if \
+    if
         cmp -s "${observed}" "${expected}"
     then
         record_pass "${lbl}"
@@ -3334,7 +3334,7 @@ EOM
         arr_ref_arg=( -T "${ref_fa}" )
     fi
 
-    if \
+    if
         run_capture \
             "header ${lbl}" "${header_file}" \
             run_samtools view -H "${arr_ref_arg[@]}" "${fil_in}"
@@ -3472,15 +3472,15 @@ EOM
 
     local hdr
 
-    if ! \
-        hdr="$(run_samtools view -H --no-PG "${arr_ref_arg[@]}" "${fil}")"
+    if
+        ! hdr="$(run_samtools view -H --no-PG "${arr_ref_arg[@]}" "${fil}")"
     then
         record_fail "${lbl}: header cannot be read"
         return 1
     fi
 
-    if ! \
-        co="$(grep '^@CO' <<< "${hdr}")"
+    if
+        ! co="$(grep '^@CO' <<< "${hdr}")"
     then
         record_fail "${lbl}: header holds no '@CO' lines"
         return 1
@@ -3530,7 +3530,7 @@ EOM
 
     # Every line of the record is a content line or a run line, and the content
     # lines come first.
-    if \
+    if
         awk '
             /^@CO\tpipeline: / { if (run) bad = 1; next }
             /^@CO\tpipeline-run: / { run = 1; next }
@@ -3662,7 +3662,7 @@ EOM
         "${lbl}"
 
     if [[ -s "${fil_out}" && -n "${fq_src}" ]]; then
-        if \
+        if
             cmp -s "${fq_src}" "${fil_out}"
         then
             record_pass "${lbl} matches source fixture byte-for-byte"
@@ -3671,7 +3671,7 @@ EOM
         fi
     fi
 
-    if \
+    if
         gzip -t "${fil_out}"
     then
         record_pass "${lbl} passes gzip integrity"
@@ -3679,7 +3679,7 @@ EOM
         record_fail "${lbl} fails gzip integrity"
     fi
 
-    if \
+    if
         gzip -cd "${fil_out}" > "${fq_vw}"
     then
         record_pass "${lbl} can be decompressed"
@@ -3854,7 +3854,7 @@ EOM
 
     local lbl="${*:-${patn}}"
 
-    if \
+    if
         grep -q -- "${patn}" "${file}"
     then
         record_pass "${lbl}"

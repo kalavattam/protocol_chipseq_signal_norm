@@ -187,8 +187,8 @@ for idx in "${!guard[@]}"; do
     IFS='|' read -r lbl typ arg <<< "${guard[idx]}"
     lbl="${lbl} ${typ^^}"
 
-    if ! \
-        fil_out="$(align_case "bt2_${idx}" "${typ}" "${arg} --mapq 0")"
+    if
+        ! fil_out="$(align_case "bt2_${idx}" "${typ}" "${arg} --mapq 0")"
     then
         record_fail "${lbl} failed"
         continue

@@ -6,9 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6) were used in design, development,
-# and documentation, with all output reviewed, edited, and approved by the
-# author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -29,7 +30,7 @@ function run_siq_success() {
     local patn="${3:-}"
     shift 3 || true
 
-    if \
+    if
         PYTHONDONTWRITEBYTECODE=1 \
         PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
         PYTHONPATH="${ROOT_REPO}/src" \
@@ -51,7 +52,7 @@ function run_siq_failure() {
     local patn="${3:-}"
     shift 3 || true
 
-    if \
+    if
         PYTHONDONTWRITEBYTECODE=1 \
         PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
         PYTHONPATH="${ROOT_REPO}/src" \
@@ -113,7 +114,7 @@ if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
     py_cmd=( "$(find_python)" )
 else
     # shellcheck disable=SC2154
-    if \
+    if
         run_capture \
             "resolve env python" \
             "${log_env_py}" \

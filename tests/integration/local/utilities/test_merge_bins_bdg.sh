@@ -65,8 +65,8 @@ require_env_project env_nam || {
 }
 
 if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
-    if ! \
-        py="$(find_python)"
+    if
+        ! py="$(find_python)"
     then
         record_fail "active project environment has no python/python3 on PATH"
         finish
@@ -75,7 +75,7 @@ if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
 
     py_cmd=( "${py}" )
 else
-    if \
+    if
         run_capture \
             "resolve env python" \
             "${log_env_rslv}" \
@@ -102,7 +102,7 @@ else
     py_cmd=( "${py}" )
 fi
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
     PYTHONPATH="${ROOT_REPO}/src" \
@@ -120,7 +120,7 @@ else
     record_fail "merge_bins_bdg.py --help failed; see $(print_relpath "${log_help}")"
 fi
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
     PYTHONPATH="${ROOT_REPO}/src" \
@@ -140,7 +140,7 @@ else
         "$(print_relpath "${log_exact}")"
 fi
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
     PYTHONPATH="${ROOT_REPO}/src" \
@@ -162,7 +162,7 @@ else
         "$(print_relpath "${log_round}")"
 fi
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
     PYTHONPATH="${ROOT_REPO}/src" \

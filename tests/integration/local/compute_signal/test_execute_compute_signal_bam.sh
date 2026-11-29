@@ -694,7 +694,7 @@ mkdir -p "${dir_cnt_out}"
 for samp in se pe; do
     trk_cnt="${dir_cnt_out}/tiny_${samp}.bedGraph"
 
-    if \
+    if
         PYTHONDONTWRITEBYTECODE=1 \
         "${TEST_MANAGED_PYTHON}" \
             -m protocol_chipseq_signal_norm.cli.compute_signal \
@@ -738,7 +738,7 @@ bash "${ROOT_REPO}/bin/execute_compute_signal.sh" \
     --csv_scl_fct 2 \
     --csv_usr_frg 20 > /dev/null 2>&1 || true
 
-if \
+if
        grep -q $'^I\t10\t20\t40$' "${dir_bc}/tiny_se.bedGraph" 2>/dev/null \
     && grep -q $'^I\t10\t20\t20$' "${dir_bc}/tiny_pe.bedGraph" 2>/dev/null
 then

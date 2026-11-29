@@ -1292,7 +1292,7 @@ function validate_args() {
         # every minimum is above epsilon, no denominator reaches the zero
         # guard, and without '--skip_00' epsilon acts nowhere.
         if [[ -n "${eps}" && -z "${skip_00}" && -n "${csv_dep_min}" ]]; then
-            if \
+            if
                 awk -v eps="${eps}" -v lst="${csv_dep_min}" '
                     BEGIN {
                         n = split(lst, arr, ",")
@@ -1717,7 +1717,7 @@ function setup_env() {
     )
 
     if [[ "${verbose}" == "true" ]]; then
-        if \
+        if
             out="$(handle_env "${env_nam}")"
         then
             print_banner_pretty \
@@ -1730,8 +1730,8 @@ function setup_env() {
             return 1
         fi
     else
-        if ! \
-            handle_env "${env_nam}" > /dev/null 2>&1
+        if
+            ! handle_env "${env_nam}" > /dev/null 2>&1
         then
             echo_err "${env_msg[*]}"
             return 1
@@ -2006,8 +2006,8 @@ function run_jobs() {
                         get_submit_logs "${arr_fil_out[idx]}"
                     )
 
-                    if ! \
-                        "${arr_cmd_bld[@]}" >> "${log_out}" 2>> "${log_err}"
+                    if
+                        ! "${arr_cmd_bld[@]}" >> "${log_out}" 2>> "${log_err}"
                     then
                         echo_err \
                             "task ${idx} failed for '${arr_fil_out[idx]}';" \

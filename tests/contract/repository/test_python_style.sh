@@ -35,7 +35,7 @@ print_section "${TEST_NAME}"
 dir_src="${ROOT_REPO}/src"
 aud_sty="${ROOT_REPO}/dev/audit/python_style.py"
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH="${dir_src}" \
     ROOT_REPO="${ROOT_REPO}" \

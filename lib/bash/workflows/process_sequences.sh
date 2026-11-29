@@ -174,7 +174,7 @@ EOM
 
     # Determine sequencing type based on paired-end indicators '_R2', '_r2', or
     # '_2'.
-    if \
+    if
         printf '%s\n' "${line_pg}" | grep -E '(_[Rr]2|_2)' > /dev/null 2>&1
     then
         echo "paired"

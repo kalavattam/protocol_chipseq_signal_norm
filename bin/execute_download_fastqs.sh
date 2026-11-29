@@ -455,7 +455,7 @@ function setup_env() {
     )
 
     if [[ "${verbose}" == "true" ]]; then
-        if \
+        if
             out="$(handle_env "${env_nam}")"
         then
             print_banner_pretty \
@@ -468,8 +468,8 @@ function setup_env() {
             return 1
         fi
     else
-        if ! \
-            handle_env "${env_nam}" > /dev/null 2>&1
+        if
+            ! handle_env "${env_nam}" > /dev/null 2>&1
         then
             echo_err "${arr_env_msg[*]}"
             return 1

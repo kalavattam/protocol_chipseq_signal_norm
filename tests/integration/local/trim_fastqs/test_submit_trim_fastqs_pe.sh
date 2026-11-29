@@ -25,8 +25,8 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! \
-    is_atria_enabled
+if
+    ! is_atria_enabled
 then
     record_skip \
         "Atria trim-fastqs PE check disabled; set RUN_ATRIA=1 to enable"
@@ -76,8 +76,8 @@ require_files_nonempty \
 }
 
 # shellcheck disable=SC2154
-if ! \
-    require_env_atria \
+if
+    ! require_env_atria \
         "${env_nam}" \
         "${log_env}"
 then
@@ -87,7 +87,7 @@ fi
 
 
 # Run 'submit_trim_fastqs.sh' on one PE FASTQ pair through real Atria.
-if \
+if
     run_capture \
         "submit trim-fastqs PE Atria wet run" \
         "${log_run}" \

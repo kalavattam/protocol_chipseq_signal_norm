@@ -87,7 +87,7 @@ cp -R \
     "${dir_fix}/log" \
     "${dir_compress}"  # fixture-perturbation: dry run target
 
-if \
+if
     run_capture \
         "compress help" \
         "${log_compress_help}" \
@@ -116,7 +116,7 @@ assert_fixed_before \
     "            -t|--thr|--threads)" \
     "compress parser places dry-run before ordinary options"
 
-if \
+if
     run_capture \
         "symlink dry-run" \
         "${log_symlink}" \
@@ -133,7 +133,7 @@ else
 fi
 
 # Check that 'write_header.sh' dry-run reports work without writing output.
-if \
+if
     run_capture \
         "write_header dry-run" \
         "${log_header}" \
@@ -159,7 +159,7 @@ else
 fi
 
 # Check canonical compress dry run without compressing or deleting files.
-if \
+if
     run_capture \
         "compress dry-run" \
         "${log_compress}" \
@@ -201,7 +201,7 @@ else
 fi
 
 # Prove the public short form selects the same non-mutating behavior.
-if \
+if
     run_capture \
         "compress short dry-run" \
         "${log_compress_short}" \
@@ -279,7 +279,7 @@ for alias in \
 do
     safe_alias="${alias//[^A-Za-z0-9]/_}"
     alias_log="${TEST_DIR_LOG}/dry_run/compress_alias_${safe_alias}.log"
-    if \
+    if
         run_capture \
             "compress alias ${alias}" \
             "${alias_log}" \
@@ -347,7 +347,7 @@ else
         "install_envs_entrypoint.sh rejects '--dry'"
 fi
 
-if \
+if
     run_capture \
         "compress mutually exclusive modes" \
         "${log_compress_mutual}" \
@@ -377,7 +377,7 @@ else
 fi
 
 # Check that selected wrappers fail clearly when required arguments are absent.
-if \
+if
     run_capture \
         "symlink missing args" \
         "${log_symlink_missing}" \
@@ -391,7 +391,7 @@ else
         "symlink_files.sh missing args emits useful error"
 fi
 
-if \
+if
     run_capture \
         "find missing args" \
         "${log_find_missing}" \

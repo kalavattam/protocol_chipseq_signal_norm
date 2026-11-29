@@ -25,9 +25,11 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! {
-    is_download_enabled && is_parallel_enabled
-}; then
+if
+    ! {
+        is_download_enabled && is_parallel_enabled
+    }
+then
     record_skip \
         "GNU Parallel download-fastqs check disabled; set RUN_DOWNLOAD=1" \
         "RUN_PARALLEL=1 to enable"
@@ -105,8 +107,8 @@ require_files_nonempty \
     }
 
 # shellcheck disable=SC2154
-if ! \
-    require_env_download \
+if
+    ! require_env_download \
         "${env_nam}" \
         "${log_env_download}"
 then
@@ -114,8 +116,8 @@ then
     exit $?
 fi
 
-if ! \
-    require_env_parallel \
+if
+    ! require_env_parallel \
         "${env_nam}" \
         "${log_env_parallel}"
 then
@@ -123,8 +125,8 @@ then
     exit $?
 fi
 
-if ! \
-    py="$(find_python_loopback)"
+if
+    ! py="$(find_python_loopback)"
 then
     record_fail \
         "local HTTP fixture server requires a Python that can bind loopback" \
@@ -143,7 +145,7 @@ url_src="${url_bas}/se/tiny_download_se.fastq.gz"
 ) > "${log_svr}" 2>&1 &
 svr_pid=$!
 
-if \
+if
     wait_http_local "${py}" "${url_src}"
 then
     record_pass "loopback HTTP fixture server is reachable"
@@ -168,7 +170,7 @@ require_files_nonempty \
 # Run 'execute_download_fastqs.sh' through local GNU Parallel on one mixed
 # SE/PE metadata TSV; with two rows and '--threads 2', the execute wrapper
 # writes a GNU Parallel config and dispatches one submit command per row.
-if \
+if
     run_capture \
         "execute download-fastqs GNU Parallel local HTTP wet run" \
         "${log_run}" \

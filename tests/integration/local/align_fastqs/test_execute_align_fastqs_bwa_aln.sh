@@ -82,7 +82,7 @@ require_files_nonempty \
 
 
 # Run 'execute_align_fastqs.sh' through 'submit_align_fastqs.sh' for SE input.
-if \
+if
     run_capture \
         "execute align-fastqs bwa aln se" \
         "${log_se}" \
@@ -118,7 +118,7 @@ assert_file_nonempty \
     "execute BWA-backtrack SE BAM index"
 
 if [[ -s "${out_se}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs BWA-backtrack SE BAM" \
             "${log_se_qc}" \
@@ -152,7 +152,7 @@ fi
 
 
 # Run 'execute_align_fastqs.sh' through 'submit_align_fastqs.sh' for PE input.
-if \
+if
     run_capture \
         "execute align-fastqs bwa aln pe" \
         "${log_pe}" \
@@ -188,7 +188,7 @@ assert_file_nonempty \
     "execute BWA-backtrack PE BAM index"
 
 if [[ -s "${out_pe}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs BWA-backtrack PE BAM" \
             "${log_pe_qc}" \

@@ -31,7 +31,7 @@ function run_parse_success() {
     local bam="${4:-}"
     local cfg="${5:-${cfg_met}}"
 
-    if \
+    if
         PYTHONDONTWRITEBYTECODE=1 \
         PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
         PYTHONPATH="${ROOT_REPO}/src" \
@@ -61,7 +61,7 @@ function run_parse_failure() {
     local cfg="${5:-${cfg_met}}"
     local patn="${6:-Error}"
 
-    if \
+    if
         PYTHONDONTWRITEBYTECODE=1 \
         PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
         PYTHONPATH="${ROOT_REPO}/src" \
@@ -158,7 +158,7 @@ require_env_project env_nam || {
 if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
     py_cmd=( "$(find_python)" )
 else
-    if \
+    if
         run_capture \
             "resolve env python" \
             "${log_env_py}" \

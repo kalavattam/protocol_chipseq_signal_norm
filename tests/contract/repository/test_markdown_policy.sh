@@ -50,7 +50,7 @@ status=0
 
 "${python_cmd[@]}" -m json.tool "${REPORT}" > /dev/null
 
-if \
+if
     ! "${python_cmd[@]}" \
         "${ROOT_REPO}/tests/support/check_findings.py" \
         "${REPORT}"

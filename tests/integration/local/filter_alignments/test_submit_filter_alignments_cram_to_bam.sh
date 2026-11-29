@@ -99,7 +99,7 @@ require_files_nonempty \
 
 
 # CRAM input without '--ref_fa' should fail clearly.
-if \
+if
     run_capture \
         "submit filter-alignments CRAM to BAM missing ref" \
         "${log_missing_ref}" \
@@ -163,7 +163,7 @@ assert_file_exists \
     "submit CRAM to BAM retain=sc stderr log"
 
 if [[ -s "${fil_out_sc}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck submit filter-alignments CRAM to BAM sc" \
             "${log_quick_sc}" \
@@ -234,7 +234,7 @@ assert_file_exists \
     "submit CRAM to BAM retain=sp stderr log"
 
 if [[ -s "${fil_out_sp}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck submit filter-alignments CRAM to BAM sp" \
             "${log_quick_sp}" \

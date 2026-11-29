@@ -147,7 +147,7 @@ assert_file_exists \
     "execute retain=sc submit stderr log"
 
 if [[ -s "${fil_out_sc}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute filter-alignments BAM to CRAM sc" \
             "${log_quick_sc}" \
@@ -219,7 +219,7 @@ assert_file_exists \
     "execute retain=sp submit stderr log"
 
 if [[ -s "${fil_out_sp}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute filter-alignments BAM to CRAM sp" \
             "${log_quick_sp}" \

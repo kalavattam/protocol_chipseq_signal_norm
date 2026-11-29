@@ -145,21 +145,21 @@ function check_ignore_stanza() {
     local stub=""
     local findings=0
 
-    if ! \
-        path_is_ignored "tests/fixtures/${root}/probe.generated"
+    if
+        ! path_is_ignored "tests/fixtures/${root}/probe.generated"
     then
         record_fail "generated products are not ignored: ${root}"
         findings=1
     fi
 
-    if \
+    if
         path_is_ignored "tests/fixtures/${root}/README.md"
     then
         record_fail "fixture README is ignored: ${root}"
         findings=1
     fi
 
-    if \
+    if
         path_is_ignored "tests/fixtures/${root}/make.sh"
     then
         record_fail "fixture recipe is ignored: ${root}"
@@ -167,7 +167,7 @@ function check_ignore_stanza() {
     fi
 
     while IFS= read -r gen; do
-        if \
+        if
             path_is_ignored "tests/fixtures/${root}/${gen}"
         then
             record_fail "fixture generator is ignored: ${root}/${gen}"
@@ -176,7 +176,7 @@ function check_ignore_stanza() {
     done < <(list_generators "${root}")
 
     while IFS= read -r stub; do
-        if \
+        if
             path_is_ignored "tests/fixtures/${root}/${stub}"
         then
             record_fail "fixture stub is ignored: ${root}/${stub}"
@@ -230,8 +230,8 @@ function check_runner_wiring() {
     local root="${1}"
     local runner="${ROOT_REPO}/tests/run_tests.sh"
 
-    if ! \
-        grep -q "ensure_fixture ${root} " "${runner}" \
+    if
+        ! grep -q "ensure_fixture ${root} " "${runner}" \
             && ! grep -q "ensure_fixture ${root}\$" "${runner}"
     then
         record_fail "fixture root is not wired into run_tests.sh: ${root}"
@@ -259,29 +259,29 @@ function check_recipe_shape() {
         return 1
     fi
 
-    if ! \
-        grep -q '^set -euo pipefail$' "${recipe}"
+    if
+        ! grep -q '^set -euo pipefail$' "${recipe}"
     then
         record_fail "fixture recipe omits safe mode: ${root}"
         findings=1
     fi
 
-    if ! \
-        grep -q 'BASH_VERSINFO' "${recipe}"
+    if
+        ! grep -q 'BASH_VERSINFO' "${recipe}"
     then
         record_fail "fixture recipe omits the Bash version guard: ${root}"
         findings=1
     fi
 
-    if ! \
-        grep -q 'tests/support/fixture_helpers\.sh' "${recipe}"
+    if
+        ! grep -q 'tests/support/fixture_helpers\.sh' "${recipe}"
     then
         record_fail "fixture recipe omits the shared helper: ${root}"
         findings=1
     fi
 
-    if ! \
-        grep -q '^succeed ' "${recipe}"
+    if
+        ! grep -q '^succeed ' "${recipe}"
     then
         record_fail "fixture recipe does not end in 'succeed': ${root}"
         findings=1
@@ -325,7 +325,7 @@ function check_recipe_shape() {
             || true
     )"
 
-    if \
+    if
         grep -qE '(^|[^_[:alnum:]])(python3?|conda)[[:space:]]' <<< "${body}"
     then
         record_fail \
@@ -337,7 +337,7 @@ function check_recipe_shape() {
     # Diagnostics go through the shared vocabulary. An 'echo' writing file
     # content is not a vocabulary fault, so this looks only at output sent to
     # standard error, which is what 'die' and 'note' exist to produce.
-    if \
+    if
         grep -qE '^[[:space:]]*echo[[:space:]].*>&2' <<< "${body}"
     then
         record_fail \
@@ -371,7 +371,7 @@ function check_generators() {
             continue
         fi
 
-        if \
+        if
             grep -qE \
                 '^[[:space:]]*(import|from)[[:space:]]+(dev|protocol_chipseq_signal_norm)([.[:space:]]|$)' \
                 "${fil}"
@@ -382,7 +382,7 @@ function check_generators() {
             findings=1
         fi
 
-        if \
+        if
             grep -qE '\.(choice|randint|randrange|shuffle|sample)\(' "${fil}"
         then
             record_fail \
@@ -409,8 +409,8 @@ function check_readme() {
     fi
 
     for section in '## Files' '## Current and deferred test coverage'; do
-        if ! \
-            grep -qF "${section}" "${readme}"
+        if
+            ! grep -qF "${section}" "${readme}"
         then
             record_fail \
                 "fixture README omits the '${section}' section: ${root}"
@@ -433,8 +433,8 @@ function check_readme() {
 function check_stale_sweep() {
     local root="${1}"
 
-    if ! \
-        grep -qE \
+    if
+        ! grep -qE \
             '^[[:space:]]*rm_files?[[:space:]]' \
             "${dir_fix}/${root}/make.sh"
     then
@@ -480,10 +480,10 @@ function check_regeneration() {
 
     mkdir -p "$(dirname "${before}")"
 
-    if ! \
-        run_recipe "${root}" "${log}"
+    if
+        ! run_recipe "${root}" "${log}"
     then
-        if \
+        if
             missing_prerequisite "${log}"
         then
             record_skip \
@@ -499,8 +499,8 @@ function check_regeneration() {
 
     inventory_fixture_root "${root}" > "${before}"
 
-    if ! \
-        run_recipe "${root}" "${log}"
+    if
+        ! run_recipe "${root}" "${log}"
     then
         record_fail "fixture recipe failed to rerun: ${root}"
         tail -5 "${log}" >&2
@@ -509,8 +509,8 @@ function check_regeneration() {
 
     inventory_fixture_root "${root}" > "${after}"
 
-    if ! \
-        cmp -s "${before}" "${after}"
+    if
+        ! cmp -s "${before}" "${after}"
     then
         record_fail "fixture regeneration is not idempotent: ${root}"
         diff -u "${before}" "${after}" >&2 || true
@@ -573,7 +573,7 @@ function check_generated_json() {
         return 1
     fi
 
-    if \
+    if
         output="$(
             PYTHONDONTWRITEBYTECODE=1 \
             "${TEST_PYTHON}" -m dev.audit.json_source_form \

@@ -40,7 +40,7 @@ function resolve_dir_scr() {
     for (( i = 0; i < ${#args[@]}; i++ )); do
         case "${args[i]}" in
             -ds|--dir[_-]scr)
-                if \
+                if
                        (( i + 1 < ${#args[@]} )) \
                     && [[ -n "${args[i + 1]}" ]] \
                     && [[ "${args[i + 1]}" != -* ]]
@@ -490,8 +490,8 @@ function run_one_entry() {
             "log_err=${log_err}"
     fi
 
-    if ! \
-        trim_fastqs_atria \
+    if
+        ! trim_fastqs_atria \
             "${threads}" "${fq_1}" "${fq_2}" "${dir_out}" "${log_out}" \
             "${log_err}" "${samp}"
     then
@@ -567,8 +567,8 @@ function run_slurm_task() {
             "out_dsc=${out_dsc}"
     fi
 
-    if ! \
-        trim_fastqs_atria \
+    if
+        ! trim_fastqs_atria \
             "${threads}" "${fq_1}" "${fq_2}" "${dir_out}" "${out_dsc}" \
             "${err_dsc}" "${samp}"
     then

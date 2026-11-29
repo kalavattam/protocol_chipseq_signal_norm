@@ -77,7 +77,7 @@ require_files_nonempty \
 
 
 # Help should exit successfully.
-if \
+if
     run_capture \
         "submit_convert_bam_bed.sh --help" \
         "${log_help}" \
@@ -95,7 +95,7 @@ fi
 
 # Old positional invocation should fail after the keyarg migration.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit_convert_bam_bed.sh positional invocation fails" \
         "${log_positional}" \
@@ -119,7 +119,7 @@ fi
 
 
 # Unknown option should fail clearly.
-if \
+if
     run_capture \
         "submit_convert_bam_bed.sh unknown option fails" \
         "${log_unknown}" \
@@ -134,7 +134,7 @@ fi
 
 
 # CRAM input without a reference should fail before execution.
-if \
+if
     run_capture \
         "submit_convert_bam_bed.sh CRAM missing ref fails" \
         "${log_missing_ref}" \
@@ -157,7 +157,7 @@ fi
 
 
 # Explicit Python script and AWK branch are mutually exclusive.
-if \
+if
     run_capture \
         "submit_convert_bam_bed.sh Python and AWK conflict" \
         "${log_py_awk}" \
@@ -182,7 +182,7 @@ fi
 
 
 # Prepare qname-sorted temporary inputs for conversion tests.
-if \
+if
     run_capture \
         "prepare qname-sorted BAM/CRAM conversion inputs" \
         "${log_prepare}" \
@@ -212,7 +212,7 @@ require_files_nonempty \
 
 
 # Serial Python conversion should write BED.GZ output for BAM and CRAM inputs.
-if \
+if
     run_capture \
         "submit_convert_bam_bed.sh Python BAM/CRAM" \
         "${log_python}" \
@@ -244,7 +244,7 @@ assert_file_nonempty \
     "convert CRAM BED.GZ output"
 
 if [[ -s "${out_bam_bed}" ]]; then
-    if \
+    if
         run_capture \
             "gzip view convert BAM BED.GZ" \
             "${vw_bam_bed}" \
@@ -262,7 +262,7 @@ if [[ -s "${out_bam_bed}" ]]; then
 fi
 
 if [[ -s "${out_cram_bed}" ]]; then
-    if \
+    if
         run_capture \
             "gzip view convert CRAM BED.GZ" \
             "${vw_cram_bed}" \
@@ -282,7 +282,7 @@ fi
 
 # AWK branch should also handle qname-sorted PE BAM input.
 rm -f "${out_bam_bed}"
-if \
+if
     run_capture \
         "submit_convert_bam_bed.sh AWK BAM" \
         "${log_awk}" \
@@ -309,7 +309,7 @@ assert_file_nonempty \
     "convert AWK BAM BED.GZ output"
 
 if [[ -s "${out_bam_bed}" ]]; then
-    if \
+    if
         run_capture \
             "gzip view convert AWK BAM BED.GZ" \
             "${vw_awk_bam_bed}" \

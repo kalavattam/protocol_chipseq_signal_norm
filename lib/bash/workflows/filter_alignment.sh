@@ -922,8 +922,8 @@ EOM
     # TODO: explicitly use 'gawk'?
     # The record reaches 'awk' through the environment, as '-v' would expand its
     # backslashes.
-    if ! \
-        REC_FILTER="${rec}" awk \
+    if
+        ! REC_FILTER="${rec}" awk \
             -v chrs="${chrs}" \
             -v pg_id="${pg_id}" \
             -v pg_pn="${pg_pn}" \
@@ -1190,8 +1190,8 @@ EOM
     pth_in="${outdir}/tmp.${outbase}.in.sam"
     pth_out="${outdir}/tmp.${outbase}.out.sam"
 
-    if ! \
-        samtools view \
+    if
+        ! samtools view \
             -@ "${threads}" \
             -h \
             -o "${pth_in}" \
@@ -1204,8 +1204,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        _filter_sam_chr \
+    if
+        ! _filter_sam_chr \
             "${FUNCNAME[0]}" \
             "${pth_in}" \
             "${pth_out}" \
@@ -1220,8 +1220,8 @@ EOM
     fi
 
     if [[ "${fil_out,,}" == *.cram ]]; then
-        if ! \
-            samtools view \
+        if
+            ! samtools view \
                 -@ "${threads}" \
                 -C \
                 -T "${ref_fa}" \
@@ -1234,8 +1234,8 @@ EOM
             return 1
         fi
     else
-        if ! \
-            samtools view -@ "${threads}" -b -o "${fil_out}" "${pth_out}"
+        if
+            ! samtools view -@ "${threads}" -b -o "${fil_out}" "${pth_out}"
         then
             echo_err_func "${FUNCNAME[0]}" \
                 "failed to generate '${fil_out}'."
@@ -1424,8 +1424,8 @@ EOM
     pth_out="${outdir}/tmp.${outbase}.out.sam"
 
     # shellcheck disable=SC2086
-    if ! \
-        samtools view \
+    if
+        ! samtools view \
             -@ "${threads}" \
             -h \
             -o "${pth_in}" \
@@ -1438,8 +1438,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        _filter_sam_chr \
+    if
+        ! _filter_sam_chr \
             "${FUNCNAME[0]}" \
             "${pth_in}" \
             "${pth_out}" \
@@ -1454,8 +1454,8 @@ EOM
     fi
 
     if [[ "${fil_out,,}" == *.cram ]]; then
-        if ! \
-            samtools view \
+        if
+            ! samtools view \
                 -C \
                 -T "${ref_fa}" \
                 -o "${fil_out}" \
@@ -1467,8 +1467,8 @@ EOM
             return 1
         fi
     else
-        if ! \
-            samtools view -b "${pth_out}" > "${fil_out}"
+        if
+            ! samtools view -b "${pth_out}" > "${fil_out}"
         then
             echo_err_func "${FUNCNAME[0]}" \
                 "failed to generate '${fil_out}'."

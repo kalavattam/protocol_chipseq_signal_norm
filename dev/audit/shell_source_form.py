@@ -600,6 +600,7 @@ BLOCKING_FACETS = frozenset(
         "dry_run_spelling",
         "inline_comment",
         "literal_tab",
+        "conditional_keyword",
     },
 )
 

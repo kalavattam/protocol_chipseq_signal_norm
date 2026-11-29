@@ -1183,8 +1183,8 @@ EOM
 
         stmt="${nam}=${rhs}"
 
-        if ! \
-            eval "${stmt}"
+        if
+            ! eval "${stmt}"
         then
             echo_err_func "${func}" \
                 "failed to import parsed metadata assignment for variable" \
@@ -1295,8 +1295,8 @@ EOM
     validate_var_file "cfg_met" "${cfg_met}" || return 1
 
     # shellcheck disable=SC2034
-    if ! \
-        mapfile -t arr_shell < <(
+    if
+        ! mapfile -t arr_shell < <(
             run_py "${scr_met}" \
                 --verbose \
                 --alignment "${fil_aln}" \
@@ -2176,7 +2176,8 @@ EOM
         _get_fil_out_part "${fil_out}" "${idx_out:-${idx}}"
     )" || return 1
 
-    if ! {
+    if
+        ! {
             arr_fields=(
                 "${fil_ip}" "${fil_in}" "${siq}" "${eqn}"
                 "${mass_ip}" "${mass_in}" "${vol_all}" "${vol_in}"
@@ -2509,7 +2510,8 @@ EOM
 
     # Note: the execute-layer driver combines per-sample part files
     # deterministically after all workers finish successfully.
-    if ! {
+    if
+        ! {
             arr_fields=(
                 "${mp}" "${sp}" "${mn}" "${sn}" "${coef_val}" "${coef_lcl}"
                 "${num_mp}" "${num_sp}" "${num_mn}" "${num_sn}"

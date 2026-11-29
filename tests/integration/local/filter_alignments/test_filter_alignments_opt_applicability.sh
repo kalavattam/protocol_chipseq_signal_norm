@@ -53,8 +53,8 @@ require_files_nonempty "${in_sam}" "${ref_fa}" "${ref_fa}.fai" || {
     exit $?
 }
 
-if ! \
-    build_filter_alignments_fixture_bam \
+if
+    ! build_filter_alignments_fixture_bam \
         "${in_sam}" \
         "${in_bam}" \
         "${dir_log}/opt_applicability_prepare_bam.log" \

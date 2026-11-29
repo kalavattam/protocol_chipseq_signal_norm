@@ -65,7 +65,7 @@ require_files_nonempty \
 
 # Help.
 log_help="${dir_log}/help.log"
-if \
+if
     run_capture \
         "preseq installer help" \
         "${log_help}" \
@@ -81,7 +81,7 @@ fi
 # Dry run: the plan names the release, its checksum, the patch, and the
 # configure flag, and nothing is activated or fetched.
 log_dry="${dir_log}/dry_run.log"
-if \
+if
     run_capture \
         "preseq installer dry run" \
         "${log_dry}" \
@@ -111,7 +111,7 @@ fi
 # Dry run with a local tarball.
 fil_any="${dir_fix}/tarball/not_a_tarball.tar.gz"
 log_dry_tar="${dir_log}/dry_run_tarball.log"
-if \
+if
     run_capture \
         "preseq installer dry run with tarball" \
         "${log_dry_tar}" \
@@ -135,7 +135,7 @@ do
     IFS='|' read -r nam args expect <<< "${case_args}"
     log_arg="${dir_log}/arg_${nam}.log"
     # shellcheck disable=SC2086
-    if \
+    if
         run_capture \
             "preseq installer rejects ${nam}" \
             "${log_arg}" \
@@ -153,7 +153,7 @@ prefix="${TEST_DIR_TMP}/install_preseq_prefix"
 rm -rf "${prefix}"
 cp -R "${pfx_bare}" "${prefix}"  # fixture-perturbation: install target
 log_sha="${dir_log}/checksum_mismatch.log"
-if \
+if
     run_fake_env \
         "preseq installer checksum mismatch" \
         "${log_sha}" \
@@ -178,7 +178,7 @@ fi
 rm -rf "${prefix}"
 cp -R "${pfx_no_cxx}" "${prefix}"  # fixture-perturbation: install target
 log_cxx="${dir_log}/no_compiler.log"
-if \
+if
     run_fake_env \
         "preseq installer without a compiler" \
         "${log_cxx}" \
@@ -199,7 +199,7 @@ rm -rf "${prefix}"
 cp -R "${pfx_inst}" "${prefix}"  # fixture-perturbation: install target
 
 log_fail="${dir_log}/existing_fail.log"
-if \
+if
     run_fake_env \
         "preseq installer existing fail" \
         "${log_fail}" \
@@ -215,7 +215,7 @@ else
 fi
 
 log_reuse="${dir_log}/existing_reuse.log"
-if \
+if
     run_fake_env \
         "preseq installer existing reuse" \
         "${log_reuse}" \
@@ -234,7 +234,7 @@ fi
 printf '#!/usr/bin/env bash\necho "Version: 3.1.2" >&2\n' \
     > "${prefix}/bin/preseq"
 log_reuse_old="${dir_log}/existing_reuse_old.log"
-if \
+if
     run_fake_env \
         "preseq installer reuse of another version" \
         "${log_reuse_old}" \

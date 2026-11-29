@@ -25,8 +25,8 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! \
-    is_download_enabled
+if
+    ! is_download_enabled
 then
     record_skip \
         "download-fastqs PE local check disabled; set RUN_DOWNLOAD=1 to" \
@@ -130,8 +130,8 @@ require_files_nonempty \
 }
 
 # shellcheck disable=SC2154
-if ! \
-    require_env_download \
+if
+    ! require_env_download \
         "${env_nam}" \
         "${log_env}"
 then
@@ -139,8 +139,8 @@ then
     exit $?
 fi
 
-if ! \
-    py="$(find_python_loopback)"
+if
+    ! py="$(find_python_loopback)"
 then
     record_fail \
         "local HTTP fixture server requires a Python that can bind loopback" \
@@ -159,7 +159,7 @@ url_src="${url_bas}/pe/tiny_download_pe_R1.fastq.gz"
 ) > "${log_srvr}" 2>&1 &
 pid_srvr=$!
 
-if \
+if
     wait_http_local "${py}" "${url_src}"
 then
     record_pass "loopback HTTP fixture server is reachable"
@@ -194,7 +194,7 @@ require_files_nonempty \
 
 
 # Run 'execute_download_fastqs.sh' serially on one loopback HTTP PE URL pair.
-if \
+if
     run_capture \
         "execute download-fastqs PE local HTTP wet run" \
         "${log_run}" \
@@ -255,7 +255,7 @@ assert_file_exists \
     "execute download-fastqs PE R2 wget stderr log exists"
 
 # Duplicate accession rows should download once and create all custom links.
-if \
+if
     run_capture \
         "execute download-fastqs PE duplicate accession local HTTP wet run" \
         "${log_dup}" \
@@ -324,7 +324,7 @@ else
     record_fail "duplicate PE accession wrote unexpected wget stdout log count"
 fi
 
-if \
+if
     run_capture \
         "execute download-fastqs PE duplicate custom-name expected failure" \
         "${log_dup_cus}" \
@@ -345,7 +345,7 @@ else
         "execute_download_fastqs.sh rejects duplicate custom_name"
 fi
 
-if \
+if
     run_capture \
         "execute download-fastqs PE conflicting accession expected failure" \
         "${log_cnfl}" \

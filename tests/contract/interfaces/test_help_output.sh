@@ -150,8 +150,8 @@ function assert_combine_parts_examples_fixture() {
     local observed="${TEST_DIR_LOG}/help/combine_parts_scaling_factor.examples.txt"
     local line
 
-    if ! \
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        ! PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.help_heredoc_reflow \
                 --extract-rendered-examples "${file}" > "${observed}"
     then
@@ -176,7 +176,7 @@ while IFS= read -r file; do
     rel="$(print_relpath "${file}")"
     log="${TEST_DIR_LOG}/help/${rel//\//__}.help.log"
 
-    if \
+    if
         run_capture \
             "help ${rel}" \
             "${log}" \
@@ -220,11 +220,11 @@ while IFS= read -r file; do
         continue
     fi
 
-    if \
+    if
         grep -q -- '--details' "${log}"
     then
         dlog="${TEST_DIR_LOG}/help/${rel//\//__}.details.log"
-        if \
+        if
             run_capture \
                 "details ${rel}" \
                 "${dlog}" \

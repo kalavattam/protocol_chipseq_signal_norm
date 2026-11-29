@@ -84,8 +84,8 @@ function scan_external_main_help() {
             continue
         fi
 
-        if ! \
-            grep -q "function ${fun_hlp}()" "${fil_hlp}"
+        if
+            ! grep -q "function ${fun_hlp}()" "${fil_hlp}"
         then
             found=1
             record_fail \
@@ -93,8 +93,8 @@ function scan_external_main_help() {
                 "$(print_relpath "${fil_hlp}"):${fun_hlp}"
         fi
 
-        if ! \
-            grep -q "help_${stem}" "${file}"
+        if
+            ! grep -q "help_${stem}" "${file}"
         then
             found=1
             record_fail \
@@ -134,8 +134,8 @@ function scan_submit_dir_scr_policy() {
             continue
         fi
 
-        if ! \
-            grep -q "help_${stem}.sh" "${file}"
+        if
+            ! grep -q "help_${stem}.sh" "${file}"
         then
             found=1
             record_fail \
@@ -143,8 +143,8 @@ function scan_submit_dir_scr_policy() {
                 "$(print_relpath "${file}")"
         fi
 
-        if ! \
-            grep -q "help/${stem/#submit_/help_submit_}" "${file}"
+        if
+            ! grep -q "help/${stem/#submit_/help_submit_}" "${file}"
         then
             found=1
             record_fail \
@@ -152,8 +152,8 @@ function scan_submit_dir_scr_policy() {
                 "$(print_relpath "${file}")"
         fi
 
-        if ! \
-            grep -q -- '--dir_scr' "${fil_hlp}"
+        if
+            ! grep -q -- '--dir_scr' "${fil_hlp}"
         then
             found=1
             record_fail \
@@ -166,8 +166,8 @@ function scan_submit_dir_scr_policy() {
         # invocation, GNU Parallel, serial execution, and 'sbatch --wrap'. Only
         # 'sbatch <script>' needs it, because Slurm runs a copy. The usage
         # block must therefore bracket it.
-        if ! \
-            awk '
+        if
+            ! awk '
                 /^Usage:$/ { in_usage = 1; next }
                 /^Usage$/ { pending_usage = 1; next }
                 pending_usage && /^-{3,}$/ {
@@ -187,8 +187,8 @@ function scan_submit_dir_scr_policy() {
                 "$(print_relpath "${fil_hlp}")"
         fi
 
-        if ! \
-            grep -q -- '-ds|--dir\[_-\]scr' "${file}"
+        if
+            ! grep -q -- '-ds|--dir\[_-\]scr' "${file}"
         then
             found=1
             record_fail \

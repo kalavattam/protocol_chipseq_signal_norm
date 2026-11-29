@@ -77,7 +77,7 @@ function assert_rejected() {
         record_fail "${lbl} unexpectedly normalized to '${NORMALIZE_OUT}'"
     fi
 
-    if \
+    if
         grep -Fq \
             "argument 'strict_value' must be Boolean-like" \
             "${log_err}"
@@ -197,7 +197,7 @@ fi
 # test script itself is one.
 fil_any="${BASH_SOURCE[0]}"
 
-if \
+if
     validate_file test_file "${fil_any}" 0 YES
 then
     record_pass "validate_file accepts a canonical true-like token"
@@ -234,7 +234,7 @@ else
         "status=${status} before=${before_fail} after=${TEST_FAIL}"
 fi
 
-if \
+if
     python3 -m dev.audit.boolean_contracts \
         --root "${ROOT_REPO}" > "${log_audit}"
 then

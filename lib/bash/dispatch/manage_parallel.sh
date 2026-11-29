@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -138,21 +138,21 @@ EOM
         return 1
     fi
 
-    if \
+    if
         command -v nproc > /dev/null 2>&1
     then
         cores="$(nproc 2> /dev/null || true)"
     fi
 
-    if ! \
-        [[ "${cores}" =~ ^[1-9][0-9]*$ ]] \
+    if
+        ! [[ "${cores}" =~ ^[1-9][0-9]*$ ]] \
         && command -v sysctl > /dev/null 2>&1
     then
         cores="$(sysctl -n hw.ncpu 2> /dev/null || true)"
     fi
 
-    if ! \
-        [[ "${cores}" =~ ^[1-9][0-9]*$ ]] \
+    if
+        ! [[ "${cores}" =~ ^[1-9][0-9]*$ ]] \
         && command -v getconf > /dev/null 2>&1
     then
         cores="$(getconf _NPROCESSORS_ONLN 2> /dev/null || true)"

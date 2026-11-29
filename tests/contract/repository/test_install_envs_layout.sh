@@ -46,8 +46,8 @@ function assert_install_dry_run() {
 
     # Run through the fake package manager so the caller's environment list,
     # not the host's environments, decides whether the target exists.
-    if ! \
-        run_fake_install_envs \
+    if
+        ! run_fake_install_envs \
             "install_envs ${env_lcl} dry-run" \
             "${log_lcl}" \
             "$@"
@@ -229,7 +229,7 @@ do
     file="${rest#*:}"
     log="${dir_log}/${label// /_}.log"
 
-    if \
+    if
         run_capture \
             "${label}" \
             "${log}" \
@@ -252,7 +252,7 @@ do
     file="${rest#*:}"
     log="${dir_log}/${label// /_}.log"
 
-    if \
+    if
         run_capture \
             "${label}" \
             "${log}" \
@@ -353,7 +353,7 @@ assert_pattern_found \
 
 cp "${sta_siq}" "${fake_envs}"  # fixture-perturbation: appended to
 : > "${fake_log}"
-if \
+if
     run_fake_install_envs \
         "install_envs fail existing" \
         "${log_fake}" \
@@ -370,7 +370,7 @@ fi
 
 : > "${fake_log}"
 cp "${sta_siq}" "${fake_envs}"  # fixture-perturbation: appended to
-if \
+if
     run_fake_install_envs \
         "install_envs reuse siqchip" \
         "${log_fake}" \
@@ -387,7 +387,7 @@ fi
 
 : > "${fake_log}"
 cp "${sta_prt}" "${fake_envs}"  # fixture-perturbation: appended to
-if \
+if
     run_fake_install_envs \
         "install_envs reuse protocol" \
         "${log_fake}" \
@@ -408,7 +408,7 @@ fi
 
 : > "${fake_log}"
 cp "${sta_siq}" "${fake_envs}"  # fixture-perturbation: appended to
-if \
+if
     run_fake_install_envs \
         "install_envs targeted update" \
         "${log_fake}" \
@@ -430,7 +430,7 @@ fi
 
 : > "${fake_log}"
 cp "${sta_prt}" "${fake_envs}"  # fixture-perturbation: appended to
-if \
+if
     INSTALL_ENVS_FAKE_INSTALL_FAIL=true \
     run_fake_install_envs \
         "install_envs failed update" \
@@ -449,7 +449,7 @@ fi
 
 : > "${fake_log}"
 cp "${sta_none}" "${fake_envs}"  # fixture-perturbation: appended to
-if \
+if
     run_fake_install_envs \
         "install_envs update missing" \
         "${log_fake}" \
@@ -470,7 +470,7 @@ else
     record_fail "install_envs update of missing environment failed"
 fi
 
-if \
+if
     check_cmd_exists mamba || check_cmd_exists conda
 then
     # No target exists here, so each dry run plans a creation.
@@ -554,7 +554,7 @@ else
         "conda on PATH"
 fi
 
-if \
+if
     run_capture \
         "install_envs override_channels without channels" \
         "${log_override_no_channels}" \
@@ -573,10 +573,10 @@ else
         "install_envs.sh rejects --override_channels without --channels"
 fi
 
-if \
+if
     check_cmd_exists mamba || check_cmd_exists conda
 then
-    if \
+    if
         run_capture \
             "entrypoint override_channels without channels" \
             "${log_entrypoint_override_no_channels}" \
@@ -601,7 +601,7 @@ else
         "for handoff"
 fi
 
-if \
+if
     run_capture \
         "install_envs invalid if_exists" \
         "${log_if_exists_bogus}" \
@@ -623,11 +623,11 @@ fi
 # the update path uses 'install', which takes the flags directly.
 chn_mirror="https://example.invalid/conda-forge/,https://example.invalid/bioconda/"
 
-if \
+if
     check_cmd_exists mamba || check_cmd_exists conda
 then
     cp "${sta_none}" "${fake_envs}"  # fixture-perturbation: appended to
-    if \
+    if
         run_fake_install_envs \
             "install_envs render create channels" \
             "${log_render_create}" \
@@ -669,7 +669,7 @@ then
     fi
 
     cp "${sta_prt}" "${fake_envs}"  # fixture-perturbation: appended to
-    if \
+    if
         run_fake_install_envs \
             "install_envs render update channels" \
             "${log_render_update}" \
@@ -703,11 +703,11 @@ fi
 # '--update_package' matches a declared spec exactly, so a pinned package must
 # carry its pin. It implies '--if_exists update' (another explicit value is a
 # conflict), and 'update' doesn't freeze, so it can change a declared version.
-if \
+if
     check_cmd_exists mamba || check_cmd_exists conda
 then
     cp "${sta_prt}" "${fake_envs}"  # fixture-perturbation: appended to
-    if \
+    if
         run_fake_install_envs \
             "install_envs update_package implies update" \
             "${log_implied_update}" \
@@ -734,7 +734,7 @@ else
         "PATH"
 fi
 
-if \
+if
     run_capture \
         "install_envs update_package conflicting if_exists" \
         "${log_update_conflict}" \
@@ -757,11 +757,11 @@ fi
 # '--channels' adds ahead of the declared channels; only '--override_channels'
 # makes the list exclusive. Assert both, since treating '--channels' as a
 # replacement would drop 'conda-forge' and 'bioconda' from every install.
-if \
+if
     check_cmd_exists mamba || check_cmd_exists conda
 then
     cp "${sta_none}" "${fake_envs}"  # fixture-perturbation: appended to
-    if \
+    if
         run_fake_install_envs \
             "install_envs additive channels" \
             "${log_channels_additive}" \
@@ -790,7 +790,7 @@ then
     pth_declared="${ROOT_REPO}/install/envs/env_siqchip.yml"
     hsh_before="$(shasum "${pth_declared}" | cut -d' ' -f1)"
 
-    if \
+    if
         run_fake_install_envs \
             "install_envs rendered yaml lifecycle" \
             "${log_tmp_lifecycle}" \
@@ -849,11 +849,11 @@ fi
 # 'mirrored_channels' silently redirects matching channel URLs, out of reach of
 # '--override_channels', so the rendered condarc empties it. Assert its content
 # and that no condarc is rendered when no channels are supplied.
-if \
+if
     check_cmd_exists mamba || check_cmd_exists conda
 then
     cp "${sta_none}" "${fake_envs}"  # fixture-perturbation: appended to
-    if \
+    if
         run_fake_install_envs \
             "install_envs rendered condarc" \
             "${log_condarc}" \
@@ -875,7 +875,7 @@ then
             record_pass \
                 "install_envs.sh dry run retains the rendered condarc"
 
-            if \
+            if
                 grep -q 'mirrored_channels: {}' "${pth_condarc_rendered}"
             then
                 record_pass \
@@ -910,7 +910,7 @@ then
         record_fail "install_envs.sh rendered-condarc dry run failed"
     fi
 
-    if \
+    if
         run_fake_install_envs \
             "install_envs no condarc without channels" \
             "${log_condarc_none}" \
@@ -937,7 +937,7 @@ fi
 # The stop path installs nothing and removes the rendered file on the way out,
 # so it must not name a path the caller cannot then read.
 cp "${sta_prt}" "${fake_envs}"  # fixture-perturbation: appended to
-if \
+if
     run_fake_install_envs \
         "install_envs stop path rendered report" \
         "${log_stop_render}" \

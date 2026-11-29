@@ -160,8 +160,8 @@ EOM
             "${bam_set_u}"
     )
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         echo_err_func "${func}" \
             "Step #2: failed to queryname-sort the unaligned-read work file."
@@ -170,8 +170,8 @@ EOM
 
     arr_cmd=( mv -f "${bam_srt}" "${bam_set_u}" )
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         echo_err_func "${func}" \
             "Step #2: failed to rename the queryname-sorted unaligned-read" \
@@ -186,10 +186,13 @@ EOM
 
     if [[ "${dry_run}" == "true" ]]; then
         _print_dry_run_cmd --out "${txt_nam}" arr_view arr_cut arr_uniq
-    elif ! (
-        set -o pipefail
-        "${arr_view[@]}" | "${arr_cut[@]}" | "${arr_uniq[@]}" > "${txt_nam}"
-    ); then
+    elif
+        ! (
+            set -o pipefail
+            "${arr_view[@]}" | "${arr_cut[@]}" | "${arr_uniq[@]}" \
+                > "${txt_nam}"
+        )
+    then
         rm -f "${txt_nam}"
         echo_err_func "${func}" \
             "Step #2: failed to list the read names in the unaligned-read" \
@@ -224,10 +227,12 @@ EOM
 
     if [[ "${dry_run}" == "true" ]]; then
         _print_dry_run_cmd arr_srt arr_cmd
-    elif ! (
-        set -o pipefail
-        "${arr_srt[@]}" | "${arr_cmd[@]}"
-    ); then
+    elif
+        ! (
+            set -o pipefail
+            "${arr_srt[@]}" | "${arr_cmd[@]}"
+        )
+    then
         echo_err_func "${func}" \
             "Step #2: failed to queryname-sort the BAM work file and move" \
             "templates split between the work files."
@@ -239,16 +244,16 @@ EOM
     # BWA-backtrack's partners of unaligned mates (#75). The moved file is
     # sorted by queryname, so 'uniq' counts its templates.
     if [[ "${dry_run}" != "true" ]]; then
-        if ! \
-            n_rec="$(samtools view -c -@ "${threads}" "${bam_mov}")"
+        if
+            ! n_rec="$(samtools view -c -@ "${threads}" "${bam_mov}")"
         then
             echo_err_func "${func}" \
                 "Step #2: failed to count the moved records."
             return 1
         fi
 
-        if ! \
-            n_tpl="$(
+        if
+            ! n_tpl="$(
                 set -o pipefail
                 samtools view -@ "${threads}" "${bam_mov}" \
                     | cut -f 1 \
@@ -293,10 +298,12 @@ EOM
 
     if [[ "${dry_run}" == "true" ]]; then
         _print_dry_run_cmd arr_mrg arr_fix
-    elif ! (
-        set -o pipefail
-        "${arr_mrg[@]}" | "${arr_fix[@]}"
-    ); then
+    elif
+        ! (
+            set -o pipefail
+            "${arr_mrg[@]}" | "${arr_fix[@]}"
+        )
+    then
         echo_err_func "${func}" \
             "Step #2: failed to merge the moved templates into the" \
             "unaligned-read work file and fix its mate pairs."
@@ -305,8 +312,8 @@ EOM
 
     arr_cmd=( mv -f "${bam_mate}" "${bam_set_u}" )
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         echo_err_func "${func}" \
             "Step #2: failed to rename the mate-fixed unaligned-read work" \
@@ -316,8 +323,8 @@ EOM
 
     arr_cmd=( rm -f "${bam_mov}" )
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         echo_err_func "${func}" \
             "Step #2: failed to delete the moved-template work file."
@@ -440,8 +447,8 @@ EOM
         # read failed '--mapq'.
         arr_cmd=( mv -f "${bam_rej}" "${bam_set_q}" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #2: failed to rename the low-MAPQ work file."
@@ -452,11 +459,13 @@ EOM
 
         if [[ "${dry_run}" == "true" ]]; then
             _print_dry_run_cmd --out "${txt_mapq}" arr_view arr_cut arr_uniq
-        elif ! (
-            set -o pipefail
-            "${arr_view[@]}" | "${arr_cut[@]}" | "${arr_uniq[@]}" \
-                > "${txt_mapq}"
-        ); then
+        elif
+            ! (
+                set -o pipefail
+                "${arr_view[@]}" | "${arr_cut[@]}" | "${arr_uniq[@]}" \
+                    > "${txt_mapq}"
+            )
+        then
             echo_err_func "${func}" \
                 "Step #2: failed to list the read names in the low-MAPQ work" \
                 "file."
@@ -477,8 +486,8 @@ EOM
                     "${bam_mate}"
             )
 
-            if ! \
-                _run_or_print_cmd "${dry_run}" arr_cmd
+            if
+                ! _run_or_print_cmd "${dry_run}" arr_cmd
             then
                 echo_err_func "${func}" \
                     "Step #2: failed to fix mate pairs in the records that" \
@@ -488,8 +497,8 @@ EOM
 
             arr_cmd=( mv -f "${bam_mate}" "${bam_rej0}" )
 
-            if ! \
-                _run_or_print_cmd "${dry_run}" arr_cmd
+            if
+                ! _run_or_print_cmd "${dry_run}" arr_cmd
             then
                 echo_err_func "${func}" \
                     "Step #2: failed to rename the mate-fixed records that" \
@@ -513,14 +522,16 @@ EOM
             if [[ "${dry_run}" == "true" ]]; then
                 _print_dry_run_cmd \
                     --out "${txt_mapq}" arr_view arr_cut arr_uniq arr_awk
-            elif ! (
-                set -o pipefail
-                "${arr_view[@]}" \
-                    | "${arr_cut[@]}" \
-                    | "${arr_uniq[@]}" \
-                    | "${arr_awk[@]}" \
-                    > "${txt_mapq}"
-            ); then
+            elif
+                ! (
+                    set -o pipefail
+                    "${arr_view[@]}" \
+                        | "${arr_cut[@]}" \
+                        | "${arr_uniq[@]}" \
+                        | "${arr_awk[@]}" \
+                        > "${txt_mapq}"
+                )
+            then
                 echo_err_func "${func}" \
                     "Step #2: failed to list the dropped templates that" \
                     "failed only '--mapq'."
@@ -532,11 +543,13 @@ EOM
             if [[ "${dry_run}" == "true" ]]; then
                 _print_dry_run_cmd \
                     --out "${txt_mapq}" arr_view arr_cut arr_uniq
-            elif ! (
-                set -o pipefail
-                "${arr_view[@]}" | "${arr_cut[@]}" | "${arr_uniq[@]}" \
-                    > "${txt_mapq}"
-            ); then
+            elif
+                ! (
+                    set -o pipefail
+                    "${arr_view[@]}" | "${arr_cut[@]}" | "${arr_uniq[@]}" \
+                        > "${txt_mapq}"
+                )
+            then
                 echo_err_func "${func}" \
                     "Step #2: failed to list the dropped templates."
                 return 1
@@ -553,8 +566,8 @@ EOM
                 "${bam_rej}"
         )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #2: failed to split the dropped templates into the" \
@@ -580,8 +593,8 @@ EOM
             arr_cmd=( mv -f "${bam_imp}" "${bam_set_i}" )
         fi
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #2: failed to write the improper work file."
@@ -590,8 +603,8 @@ EOM
 
         arr_cmd=( rm -f "${bam_rej}" "${bam_rej0}" "${bam_imp}" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #2: failed to delete the dropped-template work files."
@@ -605,11 +618,13 @@ EOM
 
         if [[ "${dry_run}" == "true" ]]; then
             _print_dry_run_cmd --out "${txt_imp}" arr_view arr_cut arr_uniq
-        elif ! (
-            set -o pipefail
-            "${arr_view[@]}" | "${arr_cut[@]}" | "${arr_uniq[@]}" \
-                > "${txt_imp}"
-        ); then
+        elif
+            ! (
+                set -o pipefail
+                "${arr_view[@]}" | "${arr_cut[@]}" | "${arr_uniq[@]}" \
+                    > "${txt_imp}"
+            )
+        then
             echo_err_func "${func}" \
                 "Step #2: failed to list the read names in the improper work" \
                 "file."
@@ -624,8 +639,8 @@ EOM
 
     if [[ "${dry_run}" == "true" ]]; then
         _print_dry_run_cmd --out "${txt_diag}" arr_cmd
-    elif ! \
-        "${arr_cmd[@]}" > "${txt_diag}"
+    elif
+        ! "${arr_cmd[@]}" > "${txt_diag}"
     then
         echo_err_func "${func}" \
             "Step #2: failed to list the read names of the diagnostic work" \
@@ -743,10 +758,12 @@ EOM
 
     if [[ "${dry_run}" == "true" ]]; then
         _print_dry_run_cmd arr_mrg arr_srt
-    elif ! (
-        set -o pipefail
-        "${arr_mrg[@]}" | "${arr_srt[@]}"
-    ); then
+    elif
+        ! (
+            set -o pipefail
+            "${arr_mrg[@]}" | "${arr_srt[@]}"
+        )
+    then
         echo_err_func "${func}" \
             "Step #3: failed to merge and coordinate-sort the diagnostic" \
             "work files."
@@ -755,8 +772,8 @@ EOM
 
     arr_cmd=( rm -f "${arr_in[@]}" )
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         echo_err_func "${func}" \
             "Step #3: failed to delete the queryname-sorted diagnostic work" \
@@ -922,10 +939,12 @@ EOM
 
     if [[ "${dry_run}" == "true" ]]; then
         _print_dry_run_cmd arr_mrg arr_mrk arr_view
-    elif ! (
-        set -o pipefail
-        "${arr_mrg[@]}" | "${arr_mrk[@]}" | "${arr_view[@]}"
-    ); then
+    elif
+        ! (
+            set -o pipefail
+            "${arr_mrg[@]}" | "${arr_mrk[@]}" | "${arr_view[@]}"
+        )
+    then
         echo_err_func "${func}" \
             "Step #4: failed to mark duplicates in all files together."
         return 1
@@ -943,8 +962,8 @@ EOM
 
     arr_cmd=( gzip -f "${txt_all}" )
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         echo_err_func "${func}" \
             "Step #4: failed to compress the duplicate statistics of all" \
@@ -954,8 +973,8 @@ EOM
 
     arr_cmd=( mv -f "${bam_mrk}" "${bam_diag}" )
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         echo_err_func "${func}" \
             "Step #4: failed to rename the duplicate-marked diagnostic work" \
@@ -1098,8 +1117,8 @@ EOM
         arr_cmd+=( -U "${fil_mapq}" "${bam_diag}" )
     fi
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         echo_err_func "${func}" \
             "Step #4: failed to split the unaligned reads and their mates" \
@@ -1118,8 +1137,8 @@ EOM
                 "${bam_rest}"
         )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #4: failed to split the improper pairs from the" \
@@ -1134,8 +1153,8 @@ EOM
     if [[ -n "${fq_2}" ]]; then arr_cmd+=( "${txt_imp}" ); fi
     arr_cmd+=( "${txt_mapq}" "${txt_diag}" )
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         echo_err_func "${func}" \
             "Step #4: failed to delete the diagnostic work file and the" \
@@ -1235,13 +1254,15 @@ EOM
                 | wc -l
         )" || return 1
     else
-        if ! (
-            set -o pipefail
-            samtools view -@ "${threads}" "${arr_flt[@]}" "${fil}" \
-                | cut -f 1 \
-                | LC_ALL=C sort -u \
-                > "${txt_tmp}"
-        ); then
+        if
+            ! (
+                set -o pipefail
+                samtools view -@ "${threads}" "${arr_flt[@]}" "${fil}" \
+                    | cut -f 1 \
+                    | LC_ALL=C sort -u \
+                    > "${txt_tmp}"
+            )
+        then
             rm -f "${txt_tmp}"
             return 1
         fi
@@ -1416,12 +1437,15 @@ EOM
         arr_row=( -F 2304 )
     fi
 
-    if ! {
-        all_rec="$(samtools view -c -@ "${threads}" "${fil_wrk}")" \
-            && all_tpl="$(
-                samtools view -c -@ "${threads}" "${arr_row[@]}" "${fil_wrk}"
-            )"
-    }; then
+    if
+        ! {
+            all_rec="$(samtools view -c -@ "${threads}" "${fil_wrk}")" \
+                && all_tpl="$(
+                    samtools view \
+                        -c -@ "${threads}" "${arr_row[@]}" "${fil_wrk}"
+                )"
+        }
+    then
         echo_err_func "${func}" \
             "Step #5: failed to count the main file's records."
         return 1
@@ -1429,8 +1453,8 @@ EOM
 
     # Markdup 2's duplicates in the main file: its totals less the diagnostic
     # files' duplicates.
-    if ! \
-        cnt="$(
+    if
+        ! cnt="$(
             set -o pipefail
             gzip -cd "${txt_all}" \
                 | awk -F ': ' '
@@ -1448,12 +1472,15 @@ EOM
 
     for rol in "${arr_rol[@]}"; do
         fil="${arr_fil_rol[${rol}]}"
-        if ! {
-            n_dup="$(samtools view -c -@ "${threads}" -f 1024 "${fil}")" \
-                && n_pri="$(
-                    samtools view -c -@ "${threads}" -f 1024 -F 2304 "${fil}"
-                )"
-        }; then
+        if
+            ! {
+                n_dup="$(samtools view -c -@ "${threads}" -f 1024 "${fil}")" \
+                    && n_pri="$(
+                        samtools view \
+                            -c -@ "${threads}" -f 1024 -F 2304 "${fil}"
+                    )"
+            }
+        then
             echo_err_func "${func}" \
                 "Step #5: failed to count the duplicates in '${fil}'."
             return 1
@@ -1557,8 +1584,8 @@ EOM
         return 1
     }
 
-    if ! \
-        gzip -n -c "${tsv_tmp}" > "${fil_tsv}"
+    if
+        ! gzip -n -c "${tsv_tmp}" > "${fil_tsv}"
     then
         rm -f "${tsv_tmp}" "${fil_tsv}"
         echo_err_func "${func}" \

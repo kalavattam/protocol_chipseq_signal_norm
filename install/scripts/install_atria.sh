@@ -109,11 +109,11 @@ function run_or_print() {
 
 
 function check_pkg_mgr() {
-    if \
+    if
         command -v mamba > /dev/null 2>&1
     then
         return 0
-    elif \
+    elif
         command -v conda > /dev/null 2>&1
     then
         return 0
@@ -125,11 +125,11 @@ function check_pkg_mgr() {
 
 
 function select_sha_cmd() {
-    if \
+    if
         command -v sha256sum > /dev/null 2>&1
     then
         sha_cmd="sha256sum"
-    elif \
+    elif
         command -v shasum > /dev/null 2>&1
     then
         sha_cmd="shasum"
@@ -189,7 +189,7 @@ function extract_julia_tar() {
 
     log_tar="$(mktemp "${TMPDIR:-/tmp}/install_atria_tar.XXXXXX")"
 
-    if \
+    if
         tar -xzf "${tarball}" -C "${dir_dst}" > "${log_tar}" 2>&1
     then
         rm -f "${log_tar}"
@@ -422,7 +422,7 @@ function resolve_atria_tag() {
             minor=$((10#${BASH_REMATCH[2]}))
             patch=$((10#${BASH_REMATCH[3]}))
 
-            if \
+            if
                    (( major > best_major )) \
                 || (( major == best_major && minor > best_minor )) \
                 || ((
@@ -462,16 +462,16 @@ function check_req_cmd() {
     # Using 'curl' here because it is available by default on macOS and fairly
     # common on Linux.
     for cmd in "${arr_req_cmds[@]}"; do
-        if ! \
-            command -v "${cmd}" > /dev/null 2>&1
+        if
+            ! command -v "${cmd}" > /dev/null 2>&1
         then
             echo_err "required command '${cmd}' is not available in PATH."
             rc=1
         fi
     done
 
-    if ! \
-        command -v tar > /dev/null 2>&1
+    if
+        ! command -v tar > /dev/null 2>&1
     then
         echo_err \
             "required command 'tar' is not available in PATH. This script" \
@@ -573,14 +573,14 @@ function install_julia() {
         esac
     fi
 
-    if \
+    if
            [[ "${replace_julia}" != "true" ]] \
         && [[ "${if_exists}" == "reuse" || "${if_exists}" == "update" ]]
     then
-        if \
+        if
             pth_jul_init="$(command -v julia 2>/dev/null)"
         then
-            if \
+            if
                 verify_julia_exec "${pth_jul_init}"
             then
                 jul_bin="${pth_jul_init}"
@@ -619,15 +619,15 @@ function install_julia() {
     }
     jul_bin_stg="${dir_stg}/julia-${v_julia}/bin/julia"
 
-    if ! \
-        extract_julia_tar "${jul_tar_pth}" "${dir_stg}" "${jul_bin_stg}"
+    if
+        ! extract_julia_tar "${jul_tar_pth}" "${dir_stg}" "${jul_bin_stg}"
     then
         rm -rf "${dir_stg}"
         return 1
     fi
 
-    if ! \
-        verify_julia_exec "${jul_bin_stg}"
+    if
+        ! verify_julia_exec "${jul_bin_stg}"
     then
         rm -rf "${dir_stg}"
         return 1
@@ -643,8 +643,8 @@ function install_julia() {
             return 1
         }
 
-        if ! \
-            mv "${jul_dir}" "${dir_qtn}"
+        if
+            ! mv "${jul_dir}" "${dir_qtn}"
         then
             rm -rf "${dir_stg}"
             echo_err "failed to quarantine invalid Julia '${jul_dir}'."
@@ -652,8 +652,8 @@ function install_julia() {
         fi
     fi
 
-    if ! \
-        mv "${dir_stg}/julia-${v_julia}" "${jul_dir}"
+    if
+        ! mv "${dir_stg}/julia-${v_julia}" "${jul_dir}"
     then
         if [[ -n "${dir_qtn}" && -d "${dir_qtn}" ]]; then
             mv "${dir_qtn}" "${jul_dir}" \
@@ -678,10 +678,10 @@ function checkout_atria() {
     dir_atr="${dir_prg}/Atria"
 
     if [[ "${if_exists}" == "reuse" && ! -e "${dir_atr}" ]]; then
-        if \
+        if
             pth_atr_init="$(command -v atria 2>/dev/null)"
         then
-            if \
+            if
                 verify_atria_exec "${pth_atr_init}"
             then
                 pth_atr="${pth_atr_init}"
@@ -730,31 +730,34 @@ function checkout_atria() {
     fi
 
     local status_co=0
-    if (
-        cd "${dir_atr}"
-        git fetch --tags || exit $?
+    if
+        (
+            cd "${dir_atr}"
+            git fetch --tags || exit $?
 
-        if \
-            git rev-parse --verify --quiet "refs/tags/${atria_tag}" > /dev/null
-        then
-            if [[ "$(
-                git rev-parse HEAD)" != "$(git rev-list -n 1 "${atria_tag}"
-            )" ]]; then
-                if [[ "${if_exists}" == "reuse" ]]; then
-                    echo_err \
-                        "Atria checkout does not match requested tag" \
-                        "'${atria_tag}'."
-                    exit 1
+            if
+                git rev-parse --verify --quiet "refs/tags/${atria_tag}" \
+                    > /dev/null
+            then
+                if [[ "$(
+                    git rev-parse HEAD)" != "$(git rev-list -n 1 "${atria_tag}"
+                )" ]]; then
+                    if [[ "${if_exists}" == "reuse" ]]; then
+                        echo_err \
+                            "Atria checkout does not match requested tag" \
+                            "'${atria_tag}'."
+                        exit 1
+                    fi
+
+                    git checkout --detach "${atria_tag}" || exit $?
+                    exit 10
                 fi
-
-                git checkout --detach "${atria_tag}" || exit $?
-                exit 10
+            else
+                echo_err "could not find Atria tag '${atria_tag}'."
+                exit 1
             fi
-        else
-            echo_err "could not find Atria tag '${atria_tag}'."
-            exit 1
-        fi
-    ); then
+        )
+    then
         :
     else
         status_co=$?
@@ -870,14 +873,14 @@ function find_matching_atria_build() {
             continue
         fi
 
-        if ! \
-            verify_atria_exec "${pth_cand}" > /dev/null 2>&1
+        if
+            ! verify_atria_exec "${pth_cand}" > /dev/null 2>&1
         then
             continue
         fi
 
-        if ! \
-            verify_atria_julia_version "${dir_cand}"
+        if
+            ! verify_atria_julia_version "${dir_cand}"
         then
             continue
         fi
@@ -932,8 +935,8 @@ function verify_atria_exec() {
     tmp_ver="$(mktemp "${TMPDIR:-/tmp}/atria_version.XXXXXX")"
     tmp_hlp="$(mktemp "${TMPDIR:-/tmp}/atria_help.XXXXXX")"
 
-    if ! \
-        "${pth_atr}" --version > "${tmp_ver}" 2>&1
+    if
+        ! "${pth_atr}" --version > "${tmp_ver}" 2>&1
     then
         cat "${tmp_ver}" > "${log_chk}"
         cat "${tmp_ver}" >&2
@@ -949,7 +952,7 @@ function verify_atria_exec() {
 
     cat "${tmp_ver}" > "${log_chk}"
 
-    if \
+    if
         grep -qi 'error' "${tmp_ver}" || has_atria_library_error "${tmp_ver}"
     then
         cat "${tmp_ver}" >&2
@@ -965,8 +968,8 @@ function verify_atria_exec() {
 
     atria_rpt="$(tr '\n' ' ' < "${tmp_ver}" | sed 's/[[:space:]]*$//')"
 
-    if ! \
-        grep -Fq "v${v_atria_rslv}" "${tmp_ver}"
+    if
+        ! grep -Fq "v${v_atria_rslv}" "${tmp_ver}"
     then
         cat "${tmp_ver}" >&2
         rm -f "${tmp_ver}" "${tmp_hlp}"
@@ -981,8 +984,8 @@ function verify_atria_exec() {
         return 1
     fi
 
-    if ! \
-        "${pth_atr}" --help > "${tmp_hlp}" 2>&1
+    if
+        ! "${pth_atr}" --help > "${tmp_hlp}" 2>&1
     then
         {
             echo
@@ -1000,7 +1003,7 @@ function verify_atria_exec() {
         return 1
     fi
 
-    if \
+    if
         has_atria_library_error "${tmp_hlp}"
     then
         {
@@ -1040,8 +1043,8 @@ function retry_suitesparse_fallback() {
         return 1
     fi
 
-    if ! \
-        has_atria_library_error "${log_chk}"
+    if
+        ! has_atria_library_error "${log_chk}"
     then
         return 1
     fi
@@ -1056,8 +1059,8 @@ function retry_suitesparse_fallback() {
     copy_suitesparse || return 1
 
     for stem in libamd libcholmod libsuitesparseconfig; do
-        if ! \
-            find "${dir_bld}/lib/julia" \
+        if
+            ! find "${dir_bld}/lib/julia" \
                 -name "${stem}*" \
                 -print \
                 -quit \
@@ -1081,7 +1084,7 @@ function build_atria() {
         return 0
     fi
 
-    if \
+    if
            [[ "${atria_co_chg}" != "true" ]] \
         && find_matching_atria_build
     then
@@ -1104,10 +1107,10 @@ function build_atria() {
     fi
 
     if [[ "${if_exists}" == "reuse" ]]; then
-        if \
+        if
             pth_atr="$(command -v atria 2>/dev/null)"
         then
-            if \
+            if
                 verify_atria_exec "${pth_atr}"
             then
                 pth_bin="$(dirname "${pth_atr}")"
@@ -1546,8 +1549,8 @@ function check_runtime_req() {
     else
         check_pkg_mgr || return 1
 
-        if ! \
-            check_env_installed "${env_nam}"
+        if
+            ! check_env_installed "${env_nam}"
         then
             echo_err \
                 "environment '${env_nam}' appears not to be installed." \

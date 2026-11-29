@@ -40,7 +40,7 @@ function resolve_dir_scr() {
     for (( i = 0; i < ${#args[@]}; i++ )); do
         case "${args[i]}" in
             -ds|--dir[_-]scr)
-                if \
+                if
                        (( i + 1 < ${#args[@]} )) \
                     && [[ -n "${args[i + 1]}" ]] \
                     && [[ "${args[i + 1]}" != -* ]]
@@ -450,8 +450,8 @@ EOM
             "$(print_cmd_pretty --pair_flg --head 1 "${cmd_aln[@]}")" \
             "${log_out}" "${log_err}"
 
-        if ! \
-            "${cmd_aln[@]}" --dry_run
+        if
+            ! "${cmd_aln[@]}" --dry_run
         then
             echo_err_func "${FUNCNAME[0]}" \
                 "dry run failed for sample '${samp}'."
@@ -462,8 +462,8 @@ EOM
     fi
 
     # Run alignment function with specified parameters.
-    if ! \
-        "${cmd_aln[@]}" > "${log_out}" 2> "${log_err}"
+    if
+        ! "${cmd_aln[@]}" > "${log_out}" 2> "${log_err}"
     then
         echo_err_func "${FUNCNAME[0]}" \
             "alignment failed for sample '${samp}'. See log: '${log_err}'."
@@ -1105,8 +1105,8 @@ function run_job() {
             "fil_out=${fil_out}"
     fi
 
-    if ! \
-        run_alignment \
+    if
+        ! run_alignment \
             "${threads}"       "${aligner}"     "${bt2_mode}" "${bt2_X}" \
             "${bt2_inherited}" "${bt2_relaxed}" "${bwa_alg}"  "${mapq}" \
             "${req_flg}"       "${unal_mode}"   "${index}"    "${ref_fa}" \
@@ -1182,8 +1182,8 @@ function run_job_slurm() {
             "out_dsc=${out_dsc}"
     fi
 
-    if ! \
-        run_alignment \
+    if
+        ! run_alignment \
             "${threads}"       "${aligner}"     "${bt2_mode}" "${bt2_X}" \
             "${bt2_inherited}" "${bt2_relaxed}" "${bwa_alg}"  "${mapq}" \
             "${req_flg}"       "${unal_mode}"   "${index}"    "${ref_fa}" \

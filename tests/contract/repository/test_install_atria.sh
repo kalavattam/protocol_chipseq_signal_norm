@@ -42,7 +42,7 @@ print_section "${TEST_NAME}"
 
 for mode in fail reuse update; do
     mode_log="${TEST_DIR_LOG}/install_atria_${mode}.log"
-    if \
+    if
         run_capture \
             "Atria ${mode} dry run" \
             "${mode_log}" \
@@ -102,7 +102,7 @@ snippet="${TEST_DIR_TMP}/install_atria_path.sh"
 rm -rf "${install}"
 : > "${fake_log}"
 
-if \
+if
     PATH="${tool}:${PATH}" \
     ATRIA_FAKE_LOG="${fake_log}" \
     ATRIA_FAKE_VERSION=v4.1.4 \
@@ -123,7 +123,7 @@ fi
 cp "${stl_mft}" "${dir_atr}/Manifest.toml"  # fixture-perturbation: planted
 cp "${snp_lgc}" "${snippet}"  # fixture-perturbation: rewritten
 
-if \
+if
     PATH="${tool}:${PATH}" \
     ATRIA_FAKE_LOG="${fake_log}" \
     CONDA_DEFAULT_ENV=env_protocol \
@@ -163,7 +163,7 @@ then
         record_fail "Atria update did not retain inactive builds"
     fi
 
-    if \
+    if
         grep -Fq \
             '# >>> protocol_chipseq_signal_norm install_atria.sh >>>' \
             "${snippet}" \
@@ -251,7 +251,7 @@ cp "${snt_pth}" "${fail_snippet}"  # fixture-perturbation: kept
 : > "${fake_log}"
 
 # shellcheck disable=SC2031
-if \
+if
     PATH="${tool}:${PATH}" \
     ATRIA_FAKE_LOG="${fake_log}" \
     CONDA_DEFAULT_ENV=env_protocol \
@@ -292,7 +292,7 @@ fi
 
 : > "${fake_log}"
 # shellcheck disable=SC2031
-if \
+if
     PATH="${tool}:${PATH}" \
     ATRIA_FAKE_LOG="${fake_log}" \
     CONDA_DEFAULT_ENV=env_protocol \
@@ -313,7 +313,7 @@ fi
 
 : > "${fake_log}"
 # shellcheck disable=SC2031
-if \
+if
     PATH="${tool}:${PATH}" \
     ATRIA_FAKE_LOG="${fake_log}" \
     CONDA_DEFAULT_ENV=env_protocol \
@@ -339,7 +339,7 @@ cp \
 : > "${fake_log}"
 
 # shellcheck disable=SC2031
-if \
+if
     PATH="${tool}:${PATH}" \
     ATRIA_FAKE_LOG="${fake_log}" \
     ATRIA_FAKE_TAR_FAIL=true \
@@ -353,7 +353,7 @@ if \
 then
     record_fail "failed staged Julia update unexpectedly succeeded"
 else
-    if \
+    if
         [[
             "$("${install}/julia-1.8.5/bin/julia")" == "julia version 0.0.0"
         ]] \
@@ -369,7 +369,7 @@ fi
 
 : > "${fake_log}"
 # shellcheck disable=SC2031
-if \
+if
     PATH="${tool}:${PATH}" \
     ATRIA_FAKE_LOG="${fake_log}" \
     CONDA_DEFAULT_ENV=env_protocol \
@@ -380,7 +380,7 @@ if \
         --dir_install "${install}" \
         > "${log}" 2>&1
 then
-    if \
+    if
         [[
             "$("${install}/julia-1.8.5/bin/julia" --version)" \
                 == "julia version 1.8.5"
@@ -421,7 +421,7 @@ bad_install="${TEST_DIR_TMP}/bad_install"
 rm -rf "${bad_install}"
 : > "${fake_log}"
 # shellcheck disable=SC2031
-if \
+if
     PATH="${tool}:${PATH}" \
     ATRIA_FAKE_LOG="${fake_log}" \
     ATRIA_FAKE_DIR_VERSION=v4.1.5 \
@@ -448,7 +448,7 @@ else
 fi
 
 prune_log="${TEST_DIR_LOG}/install_atria_prune.log"
-if \
+if
     run_capture "Atria rejects retired prune option" "${prune_log}" \
     "${TEST_BASH}" "${script}" \
         --dry_run \

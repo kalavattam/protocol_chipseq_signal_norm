@@ -105,8 +105,8 @@ EOM
         die "'require_cmd' requires a command name."
     fi
 
-    if ! \
-        command -v "${cmd}" > /dev/null 2>&1
+    if
+        ! command -v "${cmd}" > /dev/null 2>&1
     then
         die "'${cmd}' must be available" "$@"
     fi
@@ -498,8 +498,8 @@ EOM
 
     if [[ -z "${fnc}" ]]; then
         die "register_cleanup requires a function name."
-    elif ! \
-        declare -F "${fnc}" > /dev/null
+    elif
+        ! declare -F "${fnc}" > /dev/null
     then
         die "cleanup function is not defined: '${fnc}'."
     fi

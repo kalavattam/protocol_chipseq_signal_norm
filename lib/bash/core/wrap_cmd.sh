@@ -262,8 +262,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        declare -p arr_cmd_bld > /dev/null 2>&1
+    if
+        ! declare -p arr_cmd_bld > /dev/null 2>&1
     then
         echo_err_func "${FUNCNAME[0]}" \
             "global indexed array 'arr_cmd_bld' is unset."

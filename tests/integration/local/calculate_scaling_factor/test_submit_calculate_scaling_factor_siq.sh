@@ -196,7 +196,7 @@ function run_submit_siq_pe_failure() {
 
     nam_job+="${cas}"
 
-    if \
+    if
         run_capture \
             "submit calculate-scaling-factor siQ ${cas}" \
             "${fil_log}" \
@@ -486,8 +486,8 @@ require_env_project env_nam || {
     exit $?
 }
 
-if ! \
-    require_files_nonempty \
+if
+    ! require_files_nonempty \
         "${scr_sub}" \
         "${cfg_met}" \
         "${cfg_p857}" \
@@ -523,7 +523,7 @@ fi
 
 # PE BAM input should compute lengths from paired-end fragment sizes.
 # shellcheck disable=SC2154,SC2034
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ PE" \
         "${fil_log_pe}" \
@@ -605,7 +605,7 @@ assert_pattern_found \
 
 
 # PE CRAM input should compute when an explicit reference is supplied.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ PE CRAM" \
         "${fil_log_pe_cram}" \
@@ -657,7 +657,7 @@ assert_pattern_found \
 
 
 # CRAM input should fail clearly when no reference is supplied.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ CRAM missing reference" \
         "${fil_log_cram_missing_ref}" \
@@ -689,7 +689,7 @@ fi
 
 
 # Metadata library-loading volumes should correct alpha and remain auditable.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ PE library-volume correction" \
         "${fil_log_pe_lib_volume}" \
@@ -824,7 +824,7 @@ run_submit_siq_pe_failure \
 
 
 # Depth-dependent equation 5 should use alignment-inferred depths.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ PE equation 5" \
         "${fil_log_pe_eqn5}" \
@@ -865,7 +865,7 @@ fi
 
 
 # Equation 5 without depth terms should ignore alignment-inferred depths.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ PE equation 5nd" \
         "${fil_log_pe_eqn5nd}" \
@@ -903,7 +903,7 @@ assert_file_exact_line \
 
 
 # Depth-dependent equation 6 should use alignment-inferred depths.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ PE equation 6" \
         "${fil_log_pe_eqn6}" \
@@ -944,7 +944,7 @@ fi
 
 
 # Explicit length overrides should take precedence over PE fragment sizes.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ PE length overrides" \
         "${fil_log_pe_len_override}" \
@@ -990,7 +990,7 @@ fi
 
 
 # Explicit depth overrides should feed depth-dependent equations.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ PE depth overrides" \
         "${fil_log_pe_dep_override}" \
@@ -1040,7 +1040,7 @@ fi
 fil_out_bcst="${dir_out}/scaling.submit.pe_dep_bcst.siq.tsv"
 fil_log_bcst="${dir_log}/submit_siq_pe_dep_bcst.log"
 
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ PE single depth override" \
         "${fil_log_bcst}" \
@@ -1087,7 +1087,7 @@ unset fil_out_bcst fil_log_bcst
 
 
 # SE BAM input should use an explicit default fragment length.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ SE" \
         "${fil_log_se}" \
@@ -1159,7 +1159,7 @@ assert_pattern_found \
 
 
 # Explicit SE mode without length information should fail before processing.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ SE missing length" \
         "${fil_log_se_missing_length}" \
@@ -1191,7 +1191,7 @@ fi
 
 
 # Invalid equation identifiers should fail before processing.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ invalid equation" \
         "${fil_log_invalid_eqn}" \
@@ -1223,7 +1223,7 @@ fi
 
 
 # Spike-in method arguments are invalid in siQ mode.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor siQ method not applicable" \
         "${fil_log_method_not_applicable}" \

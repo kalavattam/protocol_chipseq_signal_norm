@@ -40,7 +40,7 @@ function resolve_dir_scr() {
     for (( i = 0; i < ${#args[@]}; i++ )); do
         case "${args[i]}" in
             -ds|--dir[_-]scr)
-                if \
+                if
                     (( i + 1 < ${#args[@]} )) \
                     && [[ -n "${args[i + 1]}" ]] \
                     && [[ "${args[i + 1]}" != -* ]]
@@ -422,8 +422,8 @@ function run_job() {
             "samp=${samp}"
     fi
 
-    if ! \
-        qsort_file_alignments \
+    if
+        ! qsort_file_alignments \
             "${threads}" \
             "${fil_in}" \
             "${fil_out}" \

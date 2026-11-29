@@ -51,7 +51,7 @@ cp -R \
 
 chk_pkg="${ROOT_REPO}/tests/support/check_python_package.py"
 
-if \
+if
     "${env_cmd[@]}" python "${chk_pkg}" packages "${ROOT_REPO}"
 then
     record_pass "setuptools discovers only the intended src package"
@@ -59,17 +59,18 @@ else
     record_fail "setuptools package discovery differs from the intended package"
 fi
 
-if (
-    cd /private/tmp
-    env -u PYTHONPATH "${env_cmd[@]}" python "${chk_pkg}" import-path
-)
+if
+    (
+        cd /private/tmp
+        env -u PYTHONPATH "${env_cmd[@]}" python "${chk_pkg}" import-path
+    )
 then
     record_pass "editable package imports outside the checkout root"
 else
     record_fail "editable package import outside the checkout root failed"
 fi
 
-if \
+if
     "${env_cmd[@]}" python "${chk_pkg}" entry-points
 then
     record_pass "console and explicit-module forms share each typed main"

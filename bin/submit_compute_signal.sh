@@ -40,7 +40,7 @@ function resolve_dir_scr() {
     for (( i = 0; i < ${#args[@]}; i++ )); do
         case "${args[i]}" in
             -ds|--dir[_-]scr)
-                if \
+                if
                        (( i + 1 < ${#args[@]} )) \
                     && [[ -n "${args[i + 1]}" ]] \
                     && [[ "${args[i + 1]}" != -* ]]
@@ -505,8 +505,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+    if
+        ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
     then
         echo_err_func "${FUNCNAME[0]}" \
             "command array '${arr_nam}' is unset."
@@ -1164,8 +1164,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+    if
+        ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
     then
         echo_err_func "${FUNCNAME[0]}" \
             "array '${arr_nam}' is unset."
@@ -2754,7 +2754,7 @@ function prepare_vecs() {
         if [[
             "${eps}" != "NA" && "${skip_00}" == "NA" && -n "${csv_dep_min}"
         ]]; then
-            if \
+            if
                 awk -v eps="${eps}" -v lst="${csv_dep_min}" '
                     BEGIN {
                         n = split(lst, arr, ",")

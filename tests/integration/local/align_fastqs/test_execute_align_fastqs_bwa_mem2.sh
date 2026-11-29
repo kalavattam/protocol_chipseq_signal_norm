@@ -81,7 +81,7 @@ require_files_nonempty \
 
 
 # Run 'execute_align_fastqs.sh' through 'submit_align_fastqs.sh' for SE input.
-if \
+if
     run_capture \
         "execute align-fastqs bwa-mem2 mem se" \
         "${log_se}" \
@@ -116,7 +116,7 @@ assert_file_nonempty \
     "execute bwa-mem2 SE BAM index"
 
 if [[ -s "${out_se}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs bwa-mem2 SE BAM" \
             "${log_se_qc}" \
@@ -150,7 +150,7 @@ fi
 
 
 # Run 'execute_align_fastqs.sh' through 'submit_align_fastqs.sh' for PE input.
-if \
+if
     run_capture \
         "execute align-fastqs bwa-mem2 mem pe" \
         "${log_pe}" \
@@ -185,7 +185,7 @@ assert_file_nonempty \
     "execute bwa-mem2 PE BAM index"
 
 if [[ -s "${out_pe}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs bwa-mem2 PE BAM" \
             "${log_pe_qc}" \

@@ -34,7 +34,7 @@ function assert_combined_mode() {
     local row_2="${5:-}"
     local fil_log="${6:-}"
 
-    if \
+    if
         run_capture \
             "combine scaling-factor ${mode} parts" \
             "${fil_log}" \
@@ -88,7 +88,7 @@ function assert_combine_fails() {
     local patn="${3:-}"
     shift 3 || true
 
-    if \
+    if
         run_capture \
             "combine scaling-factor ${label}" \
             "${fil_log}" \
@@ -174,8 +174,8 @@ rm -rf \
     "${dir_prt_out}" \
     "${dir_prt_tmp}"
 
-if ! \
-    require_files_nonempty \
+if
+    ! require_files_nonempty \
         "${spk_0}" \
         "${spk_2}" \
         "${siq_0}" \
@@ -191,7 +191,7 @@ fi
 
 
 #  Help should print usage and exit cleanly
-if \
+if
     run_capture \
         "combine scaling-factor help" \
         "${fil_log_help}" \
@@ -248,7 +248,7 @@ assert_pattern_absent \
 
 
 #  Combine one spike-in part into a one-row table
-if \
+if
     run_capture \
         "combine scaling-factor one part" \
         "${fil_log_one_part}" \
@@ -291,7 +291,7 @@ assert_file_nonempty \
 
 
 #  Confirm dry-run validation writes no final table
-if \
+if
     run_capture \
         "combine scaling-factor dry-run" \
         "${fil_log_dry}" \
@@ -325,7 +325,7 @@ cp \
     "${spk_2}" \
     "${spk_dry_2}"  # fixture-perturbation: '--no_parts' removes it
 
-if \
+if
     run_capture \
         "combine scaling-factor dry-run no-parts" \
         "${fil_log_dry_no_parts}" \
@@ -453,7 +453,7 @@ cp \
     "${spk_2}" \
     "${spk_tmp_2}"  # fixture-perturbation: '--no_parts' removes it
 
-if \
+if
     run_capture \
         "combine scaling-factor no-parts" \
         "${fil_log_no_parts}" \
@@ -480,7 +480,7 @@ else
     record_fail "combine_parts_scaling_factor.sh --no_parts retained inputs"
 fi
 
-if \
+if
     run_capture \
         "combine scaling-factor force" \
         "${fil_log_force}" \

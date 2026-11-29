@@ -25,8 +25,8 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! \
-    is_atria_enabled
+if
+    ! is_atria_enabled
 then
     record_skip \
         "Atria execute trim-fastqs PE check disabled; set RUN_ATRIA=1 to" \
@@ -77,8 +77,8 @@ require_env_project env_nam || {
     exit $?
 }
 
-if ! \
-    require_env_atria \
+if
+    ! require_env_atria \
         "${env_nam}" \
         "${log_env}"
 then
@@ -88,7 +88,7 @@ fi
 
 
 # Run 'execute_trim_fastqs.sh' serially on one PE FASTQ pair.
-if \
+if
     run_capture \
         "execute trim-fastqs PE Atria wet run" \
         "${log_run}" \

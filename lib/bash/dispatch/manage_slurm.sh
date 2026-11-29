@@ -6,9 +6,10 @@
 # Copyright 2025-2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6) were
-# used in design, development, and documentation, with all output reviewed,
-# edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -195,16 +196,16 @@ EOM
     out_dsc="${dir_eo}/${nam_job}.${samp}.${id_job}-${id_tsk}.stdout.txt"
 
     #  Create hard-linked log files
-    if ! \
-        ln -f "${err_ini}" "${err_dsc}"
+    if
+        ! ln -f "${err_ini}" "${err_dsc}"
     then
         echo_err_func "${FUNCNAME[0]}" \
             "failed to create hard link: '${err_ini}' to '${err_dsc}'."
         return 1
     fi
 
-    if ! \
-        ln -f "${out_ini}" "${out_dsc}"
+    if
+        ! ln -f "${out_ini}" "${out_dsc}"
     then
         echo_err_func "${FUNCNAME[0]}" \
             "failed to create hard link: '${out_ini}' to '${out_dsc}'."

@@ -68,7 +68,7 @@ require_files_nonempty \
 
 
 # Help should exit successfully.
-if \
+if
     run_capture \
         "submit_qsort_bam.sh --help" \
         "${log_help}" \
@@ -85,7 +85,7 @@ fi
 
 # Old positional invocation should fail after the keyarg migration.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit_qsort_bam.sh positional invocation fails" \
         "${log_positional}" \
@@ -104,7 +104,7 @@ fi
 
 
 # Unknown option should fail clearly.
-if \
+if
     run_capture \
         "submit_qsort_bam.sh unknown option fails" \
         "${log_unknown}" \
@@ -118,7 +118,7 @@ fi
 
 
 # CRAM input without a reference should fail before execution.
-if \
+if
     run_capture \
         "submit_qsort_bam.sh CRAM missing ref fails" \
         "${log_missing_ref}" \
@@ -138,7 +138,7 @@ fi
 
 
 # Serial BAM and CRAM qsort should write one output per input.
-if \
+if
     run_capture \
         "submit_qsort_bam.sh serial BAM/CRAM" \
         "${log_serial}" \
@@ -168,7 +168,7 @@ assert_file_nonempty \
     "qsort CRAM output"
 
 if [[ -s "${out_bam}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck qsort BAM output" \
             "${log_qc_bam}" \
@@ -181,7 +181,7 @@ if [[ -s "${out_bam}" ]]; then
 fi
 
 if [[ -s "${out_cram}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck qsort CRAM output" \
             "${log_qc_cram}" \

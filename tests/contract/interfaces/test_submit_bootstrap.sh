@@ -92,7 +92,7 @@ require_files_nonempty "${helper}" || {
 }
 
 # shellcheck disable=SC2016
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     "${TEST_BASH}" -c 'python="$1"; shift; "${python}" "$@"' \
         _ \
@@ -177,7 +177,7 @@ fi
 
 # Resolver help uses stderr without producing a path or changing the registry.
 # shellcheck disable=SC2016
-if \
+if
     "${TEST_BASH}" -c '
         source "$1"
             registry_before="$(declare -p __SOURCED_HELPERS)"

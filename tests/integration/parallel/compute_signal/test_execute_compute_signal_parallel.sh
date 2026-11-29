@@ -25,8 +25,8 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! \
-    is_parallel_enabled
+if
+    ! is_parallel_enabled
 then
     record_skip \
         "GNU Parallel compute-signal check disabled; set RUN_PARALLEL=1 to" \
@@ -78,8 +78,8 @@ require_files_nonempty \
 # GNU Parallel dry-run config should invoke non-executable submit scripts via
 # Bash.
 # shellcheck disable=SC2154
-if ! \
-    require_env_parallel \
+if
+    ! require_env_parallel \
         "${env_nam}" \
         "${log_env_parallel}"
 then
@@ -87,7 +87,7 @@ then
     exit $?
 fi
 
-if \
+if
     run_capture \
         "execute compute-signal GNU Parallel dry-run" \
         "${log_dry_run}" \
@@ -128,7 +128,7 @@ fi
 
 
 # Real GNU Parallel execution should produce one output per ratio job.
-if \
+if
     run_capture \
         "execute compute-signal GNU Parallel wet run" \
         "${log_wet_run}" \

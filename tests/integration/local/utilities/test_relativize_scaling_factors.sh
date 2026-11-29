@@ -31,7 +31,7 @@ function run_relativize_success() {
     local tbl="${3:-}"
     shift 3
 
-    if \
+    if
         PYTHONPATH="${ROOT_REPO}/src" \
         run_capture \
             "relativize scaling factors ${label}" \
@@ -54,8 +54,8 @@ function run_relativize_failure() {
     local patn="${4:-Error}"
     shift 4
 
-    if ! \
-        PYTHONPATH="${ROOT_REPO}/src" \
+    if
+        ! PYTHONPATH="${ROOT_REPO}/src" \
         run_capture \
             "relativize scaling factors ${label}" \
             "${log}" \

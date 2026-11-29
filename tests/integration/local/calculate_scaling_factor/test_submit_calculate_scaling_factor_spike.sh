@@ -274,8 +274,8 @@ require_env_project env_nam || {
     exit $?
 }
 
-if ! \
-    require_files_nonempty \
+if
+    ! require_files_nonempty \
         "${bam_se_mip}" \
         "${bai_se_mip}" \
         "${bam_se_min}" \
@@ -308,7 +308,7 @@ fi
 
 # Direct submit-worker execution should write one indexed, data-only part row.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit calculate-scaling-factor spike PE default" \
         "${fil_log_pe_default}" \
@@ -400,7 +400,7 @@ assert_pattern_found \
 
 
 # Direct PE CRAM input should work with a reference and non-default method.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor spike PE CRAM alpha IP" \
         "${fil_log_pe_cram_alpha_ip}" \
@@ -489,7 +489,7 @@ assert_pattern_found \
 
 
 # CRAM input without a reference FASTA should fail before worker execution.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor spike CRAM missing reference" \
         "${fil_log_cram_missing_ref}" \
@@ -519,7 +519,7 @@ fi
 
 
 # Unknown spike-in methods should fail before worker execution.
-if \
+if
     run_capture \
         "submit calculate-scaling-factor spike invalid method" \
         "${fil_log_invalid_method}" \

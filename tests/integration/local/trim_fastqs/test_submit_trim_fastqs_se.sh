@@ -25,8 +25,8 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! \
-    is_atria_enabled
+if
+    ! is_atria_enabled
 then
     record_skip \
         "Atria trim-fastqs SE check disabled; set RUN_ATRIA=1 to enable"
@@ -70,8 +70,8 @@ require_files_nonempty \
 }
 
 # shellcheck disable=SC2154
-if ! \
-    require_env_atria \
+if
+    ! require_env_atria \
         "${env_nam}" \
         "${log_env}"
 then
@@ -81,7 +81,7 @@ fi
 
 
 # Run 'submit_trim_fastqs.sh' on one SE FASTQ fixture through real Atria.
-if \
+if
     run_capture \
         "submit trim-fastqs SE Atria wet run" \
         "${log_run}" \
@@ -121,7 +121,7 @@ if [[ -n "${fil_out}" ]]; then
         "${fil_out}" \
         "submit trim-fastqs SE FASTQ output"
 
-    if \
+    if
         gzip -t "${fil_out}"
     then
         record_pass "submit trim-fastqs SE FASTQ output passes gzip integrity"
@@ -129,7 +129,7 @@ if [[ -n "${fil_out}" ]]; then
         record_fail "submit trim-fastqs SE FASTQ output fails gzip integrity"
     fi
 
-    if \
+    if
         gzip -cd "${fil_out}" > "${vw_fq}"
     then
         record_pass "submit trim-fastqs SE FASTQ output can be decompressed"

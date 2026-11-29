@@ -103,7 +103,7 @@ require_files_nonempty \
 
 
 # Run 'execute_align_fastqs.sh' through submit_align_fastqs.sh for SE input.
-if \
+if
     run_capture \
         "execute align-fastqs bowtie2" \
         "${log_se}" \
@@ -143,7 +143,7 @@ assert_file_nonempty \
     "execute Bowtie 2 SE duplicate statistics"
 
 if [[ -s "${out_se}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs Bowtie 2 SE BAM" \
             "${log_se_qc}" \
@@ -177,7 +177,7 @@ fi
 
 
 # Run 'execute_align_fastqs.sh' through submit_align_fastqs.sh for PE input.
-if \
+if
     run_capture \
         "execute align-fastqs bowtie2 pe" \
         "${log_pe}" \
@@ -218,7 +218,7 @@ assert_file_nonempty \
     "execute Bowtie 2 PE duplicate statistics"
 
 if [[ -s "${out_pe}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs Bowtie 2 PE BAM" \
             "${log_pe_qc}" \
@@ -262,7 +262,7 @@ fi
 
 
 # Run 'execute_align_fastqs.sh' through submit_align_fastqs.sh for SE CRAM.
-if \
+if
     run_capture \
         "execute align-fastqs bowtie2 se cram" \
         "${log_se_cram}" \
@@ -299,7 +299,7 @@ assert_file_nonempty \
     "execute Bowtie 2 SE CRAI index"
 
 if [[ -s "${out_se_cram}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs Bowtie 2 SE CRAM" \
             "${log_se_qc_cram}" \
@@ -333,7 +333,7 @@ fi
 
 
 # Run 'execute_align_fastqs.sh' through submit_align_fastqs.sh for PE CRAM.
-if \
+if
     run_capture \
         "execute align-fastqs bowtie2 pe cram" \
         "${log_pe_cram}" \
@@ -371,7 +371,7 @@ assert_file_nonempty \
     "execute Bowtie 2 PE CRAI index"
 
 if [[ -s "${out_pe_cram}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs Bowtie 2 PE CRAM" \
             "${log_pe_qc_cram}" \

@@ -6,9 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6) were used in design, development,
-# and documentation, with all output reviewed, edited, and approved by the
-# author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -24,8 +25,8 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! \
-    is_parallel_enabled
+if
+    ! is_parallel_enabled
 then
     record_skip \
         "GNU Parallel calculate-scaling-factor check disabled; set" \
@@ -112,8 +113,8 @@ require_env_project env_nam || {
 }
 
 # shellcheck disable=SC2154
-if ! \
-    require_env_parallel \
+if
+    ! require_env_parallel \
         "${env_nam}" \
         "${log_env_parallel}"
 then
@@ -121,8 +122,8 @@ then
     exit $?
 fi
 
-if ! \
-    require_files_nonempty \
+if
+    ! require_files_nonempty \
         "${scr_exe}" \
         "${cfg_met}" \
         "${tbl_met}" \
@@ -149,7 +150,7 @@ fi
 
 
 #  GNU Parallel spike execution should write config, worker parts, and table
-if \
+if
     run_capture \
         "execute calculate-scaling-factor spike GNU Parallel" \
         "${log_spk}" \
@@ -213,7 +214,7 @@ assert_pattern_found \
 
 
 #  GNU Parallel siQ execution should write config, worker parts, and table
-if \
+if
     run_capture \
         "execute calculate-scaling-factor siQ GNU Parallel" \
         "${log_siq}" \

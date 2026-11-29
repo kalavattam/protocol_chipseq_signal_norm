@@ -208,7 +208,7 @@ function validate_args() {
 
     dir_fnd_real="$(realpath "${dir_fnd}")"
     dir_pwd_real="$(realpath "${PWD}")"
-    if \
+    if
            [[ "${dir_pwd_real}" == "${dir_fnd_real}" ]] \
         || [[ "${dir_pwd_real}" == "${dir_fnd_real}"/* ]]
     then

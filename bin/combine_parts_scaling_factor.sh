@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -37,7 +37,7 @@ _arr_arg=( "$@" )
 for (( _idx = 0; _idx < ${#_arr_arg[@]}; _idx++ )); do
     case "${_arr_arg[_idx]}" in
         -ds|--dir[_-]scr)
-            if \
+            if
                    (( _idx + 1 < ${#_arr_arg[@]} )) \
                 && [[ -n "${_arr_arg[_idx + 1]}" ]] \
                 && [[ "${_arr_arg[_idx + 1]}" != -* ]]
@@ -376,8 +376,8 @@ function run_jobs() {
     echo "Wrote combined scaling-factor table '${fil_out}'."
 
     if [[ "${no_parts}" == "true" ]]; then
-        if ! \
-            rm -f -- "${arr_in_ord[@]}"
+        if
+            ! rm -f -- "${arr_in_ord[@]}"
         then
             echo_err \
                 "wrote combined scaling-factor table but failed to remove" \

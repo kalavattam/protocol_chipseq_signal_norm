@@ -196,7 +196,7 @@ fi
 
 # shellcheck disable=SC2154
 # CRAM input without a reference FASTA should fail clearly in the wrapper.
-if \
+if
     run_capture \
         "execute compute-signal CRAM missing_ref" \
         "${log_missing_ref}" \

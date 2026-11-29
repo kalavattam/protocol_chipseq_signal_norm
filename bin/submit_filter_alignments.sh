@@ -40,7 +40,7 @@ function resolve_dir_scr() {
     for (( i = 0; i < ${#args[@]}; i++ )); do
         case "${args[i]}" in
             -ds|--dir[_-]scr)
-                if \
+                if
                        (( i + 1 < ${#args[@]} )) \
                     && [[ -n "${args[i + 1]}" ]] \
                     && [[ "${args[i + 1]}" != -* ]]
@@ -786,8 +786,8 @@ function run_jobs() {
                 "out_dsc=${out_dsc}"
         fi
 
-        if ! \
-            run_filtering \
+        if
+            ! run_filtering \
                 "${nam_fnc}" "${threads}" "${fil_in}" "${fil_out}" "${mito}" \
                 "${tg}" "${mtr}" "${chk_chr}" "${dir_eo}" "${nam_job}" \
                 "${samp}" "${ref_fa}"
@@ -816,8 +816,8 @@ function run_jobs() {
                     "fil_out=${fil_out}"
             fi
 
-            if ! \
-                run_filtering \
+            if
+                ! run_filtering \
                     "${nam_fnc}" "${threads}" "${fil_in}" "${fil_out}" \
                     "${mito}" "${tg}" "${mtr}" "${chk_chr}" "${dir_eo}" \
                     "${nam_job}" "${samp}" "${ref_fa}"

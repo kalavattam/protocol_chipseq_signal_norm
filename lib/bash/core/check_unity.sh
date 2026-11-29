@@ -170,8 +170,8 @@ EOM
     check_flt_pos "${bnd_gt}" "bnd_gt" || return 1
     check_flt_pos "${bnd_lt}" "bnd_lt" || return 1
 
-    if ! \
-        awk \
+    if
+        ! awk \
             -v bnd_gt="${bnd_gt}" \
             -v bnd_lt="${bnd_lt}" \
             'BEGIN { exit (bnd_gt < bnd_lt) ? 0 : 1 }'

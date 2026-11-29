@@ -413,8 +413,8 @@ rm_files \
 
 # Build and validate the Bowtie 2 index.
 log_bt2="${dir_bt2}/bowtie2-build.log"
-if ! \
-    bowtie2-build "${ref}" "${idx_bt2}" > "${log_bt2}" 2>&1
+if
+    ! bowtie2-build "${ref}" "${idx_bt2}" > "${log_bt2}" 2>&1
 then
     cat "${log_bt2}" >&2
     exit 1
@@ -456,8 +456,8 @@ rm_files \
 
 # Build and validate the BWA index.
 log_bwa="${dir_bwa}/bwa-index.log"
-if ! \
-    bwa index "${idx_bwa}" > "${log_bwa}" 2>&1
+if
+    ! bwa index "${idx_bwa}" > "${log_bwa}" 2>&1
 then
     cat "${log_bwa}" >&2
     exit 1
@@ -508,8 +508,8 @@ rm_files \
 
 # Build and validate the bwa-mem2 index.
 log_bm2="${dir_bm2}/bwa-mem2-index.log"
-if ! \
-    bwa-mem2 index "${idx_bm2}" > "${log_bm2}" 2>&1
+if
+    ! bwa-mem2 index "${idx_bm2}" > "${log_bm2}" 2>&1
 then
     cat "${log_bm2}" >&2
     exit 1
@@ -713,8 +713,8 @@ rm_files \
 
 # Build the repeat indexes for Bowtie 2, BWA, and bwa-mem2.
 log_rpt="${dir_ref}/repeat-index.log"
-if ! \
-    {
+if
+    ! {
         bowtie2-build "${ref_rpt}" "${idx_rpt_bt2}" \
             && bwa index "${idx_rpt_bwa}" \
             && bwa-mem2 index "${idx_rpt_bm2}"
@@ -884,8 +884,8 @@ cp "${ref_tie}" "${ref_tie_bwa}"
 cp "${ref_tie}" "${ref_tie_bm2}"
 
 log_tie_bwa="${dir_bwa}/tie-bwa-index.log"
-if ! \
-    {
+if
+    ! {
         bwa index "${ref_tie_bwa}" \
             && bwa-mem2 index "${ref_tie_bm2}"
     } > "${log_tie_bwa}" 2>&1
@@ -897,8 +897,8 @@ fi
 rm_file "${dir_fix}" "${log_tie_bwa}"
 
 log_tie="${dir_bt2}/tie-bowtie2-build.log"
-if ! \
-    bowtie2-build "${ref_tie}" "${idx_tie_bt2}" > "${log_tie}" 2>&1
+if
+    ! bowtie2-build "${ref_tie}" "${idx_tie_bt2}" > "${log_tie}" 2>&1
 then
     cat "${log_tie}" >&2
     exit 1
@@ -985,8 +985,8 @@ cp "${ref_brg}" "${ref_brg_bwa}"
 cp "${ref_brg}" "${ref_brg_bm2}"
 
 log_brg="${dir_ref}/bridge-index.log"
-if ! \
-    {
+if
+    ! {
         bwa index "${ref_brg_bwa}" \
             && bwa-mem2 index "${ref_brg_bm2}" \
             && bowtie2-build "${ref_brg}" "${idx_brg_bt2}"
@@ -1495,8 +1495,8 @@ cp "${ref_par}" "${ref_par_bwa}"
 cp "${ref_par}" "${ref_par_bm2}"
 
 log_par="${dir_ref}/pairs-index.log"
-if ! \
-    {
+if
+    ! {
         bwa index "${ref_par_bwa}" \
             && bwa-mem2 index "${ref_par_bm2}" \
             && bowtie2-build "${ref_par}" "${idx_par_bt2}"
@@ -1548,8 +1548,8 @@ samtools faidx "${ref_thr}"
 cp "${ref_thr}" "${ref_thr_bwa}"
 
 log_thr="${dir_ref}/thr-index.log"
-if ! \
-    {
+if
+    ! {
         bwa index "${ref_thr_bwa}" \
             && bowtie2-build "${ref_thr}" "${idx_thr_bt2}"
     } > "${log_thr}" 2>&1

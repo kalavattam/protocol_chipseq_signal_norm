@@ -150,8 +150,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        awk 'NF { found = 1; exit } END { exit(found ? 0 : 1) }' "${table}"
+    if
+        ! awk 'NF { found = 1; exit } END { exit(found ? 0 : 1) }' "${table}"
     then
         echo_err_func "${FUNCNAME[0]}" \
             "table file '${table}' contains no non-blank lines."
@@ -234,8 +234,8 @@ EOM
 
     header="$(awk 'NR == 1 { print; exit }' "${table}")"
 
-    if ! \
-        awk -F '\t' -v col="${column}" '
+    if
+        ! awk -F '\t' -v col="${column}" '
             NR == 1 {
                 for (i = 1; i <= NF; i++) {
                     if ($i == col) exit 0
@@ -488,8 +488,8 @@ EOM
 
     #  Check that the table has enough data rows: 1 or more lines, or header
     #+ and one or more lines
-    if ! \
-        awk \
+    if
+        ! awk \
             -v hdr="${hdr}" \
             'END {
                 min_rows = (hdr == "true" ? 2 : 1)
@@ -503,8 +503,8 @@ EOM
     fi
 
     #  Check that 'tbl' is tab-separated by checking the first data line
-    if ! \
-        awk \
+    if
+        ! awk \
             -F '\t' -v hdr="${hdr}" \
             'NR == (hdr == "true" ? 2 : 1) { exit (NF > 1 ? 0 : 1) }' \
             "${tbl}"

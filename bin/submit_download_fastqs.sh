@@ -40,7 +40,7 @@ function resolve_dir_scr() {
     for (( i = 0; i < ${#arr_args[@]}; i++ )); do
         case "${arr_args[i]}" in
             -ds|--dir[_-]scr)
-                if \
+                if
                     (( i + 1 < ${#arr_args[@]} )) \
                     && [[ -n "${arr_args[i + 1]}" ]] \
                     && [[ "${arr_args[i + 1]}" != -* ]]

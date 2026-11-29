@@ -82,7 +82,7 @@ require_files_nonempty \
 
 # Align one SE FASTQ fixture with BWA-backtrack and emit BAM.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit align-fastqs bwa aln se" \
         "${log_se}" \
@@ -118,7 +118,7 @@ assert_file_nonempty \
     "submit BWA-backtrack SE BAM index"
 
 if [[ -s "${out_se}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck submit align-fastqs BWA-backtrack SE BAM" \
             "${log_se_qc}" \
@@ -153,7 +153,7 @@ fi
 
 # Align one PE FASTQ fixture with BWA-backtrack and emit BAM.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit align-fastqs bwa aln pe" \
         "${log_pe}" \
@@ -189,7 +189,7 @@ assert_file_nonempty \
     "submit BWA-backtrack PE BAM index"
 
 if [[ -s "${out_pe}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck submit align-fastqs BWA-backtrack PE BAM" \
             "${log_pe_qc}" \

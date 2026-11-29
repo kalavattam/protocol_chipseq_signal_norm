@@ -6,9 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6) were used in design, development,
-# and documentation, with all output reviewed, edited, and approved by the
-# author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -32,7 +33,7 @@ function assert_clean_dry() {
 
     shift 3
 
-    if \
+    if
         run_capture \
             "clean_test_outputs ${nam_cas} dry-run" \
             "${log}" \
@@ -67,7 +68,7 @@ print_section "${TEST_NAME}"
 mkdir -p "${dir_log}"
 
 #  Check concise help output
-if \
+if
     run_capture \
         "clean_test_outputs help" \
         "${log_help}" \
@@ -86,7 +87,7 @@ fi
 
 
 #  Check selector validation and unknown-option handling
-if \
+if
     run_capture \
         "clean_test_outputs no selector" \
         "${log_no_selector}" \
@@ -100,7 +101,7 @@ else
         "clean_test_outputs.sh without selector emits useful error"
 fi
 
-if \
+if
     run_capture \
         "clean_test_outputs unknown option" \
         "${log_opt_unknown}" \

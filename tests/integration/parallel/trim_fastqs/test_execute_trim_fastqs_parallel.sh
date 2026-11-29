@@ -25,9 +25,11 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! {
-    is_atria_enabled && is_parallel_enabled
-}; then
+if
+    ! {
+        is_atria_enabled && is_parallel_enabled
+    }
+then
     record_skip \
         "Atria GNU Parallel execute trim-fastqs check disabled; set" \
         "RUN_ATRIA=1 RUN_PARALLEL=1 to enable"
@@ -85,8 +87,8 @@ require_env_project env_nam || {
     exit $?
 }
 
-if ! \
-    require_env_atria \
+if
+    ! require_env_atria \
         "${env_nam}" \
         "${log_env_atria}"
 then
@@ -94,8 +96,8 @@ then
     exit $?
 fi
 
-if ! \
-    require_env_parallel \
+if
+    ! require_env_parallel \
         "${env_nam}" \
         "${log_env_parallel}"
 then
@@ -106,7 +108,7 @@ fi
 
 # Run one SE and one PE entry with '--max_job 2', so the execute wrapper
 # dispatches them through GNU Parallel rather than its serial branch.
-if \
+if
     run_capture \
         "execute trim-fastqs GNU Parallel Atria wet run" \
         "${log_run}" \

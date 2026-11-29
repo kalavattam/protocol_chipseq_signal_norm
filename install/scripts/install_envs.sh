@@ -544,7 +544,7 @@ function check_pkg_mgr_v() {
     minor="${version#*.}"
     minor="${minor%%.*}"
 
-    if \
+    if
            (( major < floor_major )) \
         || { (( major == floor_major )) && (( minor < floor_minor )); }
     then
@@ -751,8 +751,8 @@ function handle_existing_env() {
     local yaml_package=""
     local -a yaml_packages=()
 
-    if ! \
-        check_env_installed "${env_nam}" "true"
+    if
+        ! check_env_installed "${env_nam}" "true"
     then
         return 0
     fi

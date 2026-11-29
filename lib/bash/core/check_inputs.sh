@@ -720,8 +720,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        decl="$(declare -p "${arr_nam_1}" 2> /dev/null)"
+    if
+        ! decl="$(declare -p "${arr_nam_1}" 2> /dev/null)"
     then
         echo_err_func "${FUNCNAME[0]}" \
             "'${arr_nam_1}' is unset."
@@ -732,8 +732,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        decl="$(declare -p "${arr_nam_2}" 2> /dev/null)"
+    if
+        ! decl="$(declare -p "${arr_nam_2}" 2> /dev/null)"
     then
         echo_err_func "${FUNCNAME[0]}" \
             "'${arr_nam_2}' is unset."
@@ -947,8 +947,8 @@ EOM
             continue
         fi
 
-        if ! \
-            decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+        if
+            ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
         then
             continue
         elif [[ "${decl}" != declare\ -a* ]]; then
@@ -1041,8 +1041,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+    if
+        ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
     then
         echo_err_func "${FUNCNAME[0]}" \
             "reconstructed array '${arr_nam}' is unset. Check input for" \
@@ -1160,8 +1160,8 @@ EOM
             return 1
         fi
 
-        if ! \
-            decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+        if
+            ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
         then
             echo_err_func "${FUNCNAME[0]}" \
                 "array '${arr_nam}' is unset."
@@ -1268,7 +1268,7 @@ EOM
     for arr_nam in "$@"; do
         local -n arr_bcst="${arr_nam}"
 
-        if \
+        if
             [[ -v "arr_bcst[@]" ]] && (( ${#arr_bcst[@]} == 1 && n_req > 1 ))
         then
             val="${arr_bcst[0]}"

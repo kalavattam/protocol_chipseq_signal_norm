@@ -246,8 +246,8 @@ EOM
 
     validate_var_file "bam" "${bam}" || return 1
 
-    if ! \
-        command -v samtools > /dev/null 2>&1
+    if
+        ! command -v samtools > /dev/null 2>&1
     then
         echo_err_func "${FUNCNAME[0]}" \
             "'samtools' is not installed or not in PATH."
@@ -407,11 +407,11 @@ EOM
     check_region "${region}" || return 1
 
     if [[ "${fil_bdg,,}" == *.gz ]]; then
-        if \
+        if
             command -v gzip > /dev/null 2>&1
         then
             cmd_cat=( gzip -cd "${fil_bdg}" )
-        elif \
+        elif
             command -v zcat > /dev/null 2>&1
         then
             cmd_cat=( zcat "${fil_bdg}" )

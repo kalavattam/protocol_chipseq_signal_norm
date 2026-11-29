@@ -179,8 +179,8 @@ EOM
     fi
 
     # Ensure the target exists and is an indexed array.
-    if ! \
-        decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+    if
+        ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
     then
         declare -g -a "${arr_nam}"
         len_cur=0

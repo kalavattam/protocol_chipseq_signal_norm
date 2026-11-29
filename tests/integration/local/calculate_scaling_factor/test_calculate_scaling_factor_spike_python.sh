@@ -32,7 +32,7 @@ function run_spike_success() {
     local patn="${3:-}"
     shift 3 || true
 
-    if \
+    if
         PYTHONDONTWRITEBYTECODE=1 \
         PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
         PYTHONPATH="${ROOT_REPO}/src" \
@@ -62,7 +62,7 @@ function run_spike_failure() {
     local patn="${3:-}"
     shift 3 || true
 
-    if \
+    if
         PYTHONDONTWRITEBYTECODE=1 \
         PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
         PYTHONPATH="${ROOT_REPO}/src" \
@@ -121,8 +121,8 @@ require_env_project env_nam || {
 }
 
 if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
-    if ! \
-        py="$(find_python)"
+    if
+        ! py="$(find_python)"
     then
         record_fail "active project environment has no python/python3 on PATH"
         finish
@@ -132,7 +132,7 @@ if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
     py_cmd=( "${py}" )
 else
     # shellcheck disable=SC2154
-    if \
+    if
         run_capture \
             "resolve env python" \
             "${log_env_py}" \
@@ -159,8 +159,8 @@ else
     py_cmd=( "${py}" )
 fi
 
-if ! \
-    check_python_ge_311 "${py_cmd[0]}"
+if
+    ! check_python_ge_311 "${py_cmd[0]}"
 then
     record_fail \
         "$("${py_cmd[@]}" --version 2>&1) is older than Python 3.11"

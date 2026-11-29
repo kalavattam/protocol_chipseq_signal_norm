@@ -96,8 +96,8 @@ require_files_nonempty \
     exit $?
 }
 
-if ! \
-    check_cmd_exists gzip
+if
+    ! check_cmd_exists gzip
 then
     record_fail "gzip is required for ratio gzip I/O coverage"
     finish
@@ -702,7 +702,7 @@ fi
 
 # Gzipped bedGraph input and output should round-trip through ratio mode.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit compute-signal ratio gzip_io" \
         "${log_gzip_io}" \
@@ -736,7 +736,7 @@ assert_file_nonempty \
     "gzip ratio output"
 
 if [[ -s "${fil_out_gzip_io}" ]]; then
-    if \
+    if
         gzip -t "${fil_out_gzip_io}"
     then
         record_pass "gzip ratio output passes gzip integrity check"
@@ -770,7 +770,7 @@ fi
 
 # Header/prefix skipping should ignore default and custom metadata lines.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit compute-signal ratio skp_pfx" \
         "${log_skp_pfx}" \

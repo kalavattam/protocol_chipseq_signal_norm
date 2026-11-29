@@ -29,21 +29,21 @@ function check_test_scripts() {
     local findings=0
 
     while IFS= read -r file; do
-        if \
+        if
             ! grep -q '^set -euo pipefail$' "${file}"
         then
             record_fail "test missing safe mode: $(print_relpath "${file}")"
             findings=1
         fi
 
-        if \
+        if
             ! grep -q '^TEST_NAME=' "${file}"
         then
             record_fail "test missing TEST_NAME: $(print_relpath "${file}")"
             findings=1
         fi
 
-        if \
+        if
             ! grep -q 'tests/support/test_helpers\.sh' "${file}"
         then
             record_fail \
@@ -51,7 +51,7 @@ function check_test_scripts() {
             findings=1
         fi
 
-        if \
+        if
             ! grep -q 'print_section "${TEST_NAME}"' "${file}"
         then
             record_fail \
@@ -124,7 +124,7 @@ function check_boundaries() {
 function check_production_boundary() {
     local findings=0
 
-    if \
+    if
         rg -n \
         '^[[:space:]]*(source|\.)[[:space:]].*tests/(fixtures|support)/' \
         "${ROOT_REPO}/bin" "${ROOT_REPO}/lib/bash" \

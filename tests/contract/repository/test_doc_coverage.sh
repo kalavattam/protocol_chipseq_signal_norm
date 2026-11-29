@@ -32,9 +32,11 @@ function scan_doc_coverage() {
 
     log="${TEST_DIR_LOG}/doc_coverage.tsv"
 
-    if ! (
-        cd "${ROOT_REPO}" && python3 dev/audit/doc_coverage.py > "${log}"
-    ); then
+    if
+        ! (
+            cd "${ROOT_REPO}" && python3 dev/audit/doc_coverage.py > "${log}"
+        )
+    then
         record_fail "documentation coverage scanner crashed"
         return
     fi

@@ -36,7 +36,7 @@ function run_case_filter_parallel() {
 
     shift 5
 
-    if \
+    if
         run_capture \
             "execute filter-alignments CRAM GNU Parallel retain=${retain}" \
             "${log_lcl}" \
@@ -118,7 +118,7 @@ function assert_parallel_output_sp() {
         "execute GNU Parallel retain=sp ${sample} submit stderr log"
 
     if [[ -s "${fil_out}" ]]; then
-        if \
+        if
             run_capture \
                 "${lbl_quickcheck}" \
                 "${log_quickcheck}" \
@@ -220,7 +220,7 @@ function assert_parallel_output_sc() {
         "execute GNU Parallel retain=sc ${sample} submit stderr log"
 
     if [[ -s "${fil_out}" ]]; then
-        if \
+        if
             run_capture \
                 "${lbl_quickcheck}" \
                 "${log_quickcheck}" \
@@ -271,8 +271,8 @@ function assert_parallel_output_sc() {
     fi
 }
 
-if ! \
-    is_parallel_enabled
+if
+    ! is_parallel_enabled
 then
     record_skip \
         "GNU Parallel filter-alignments CRAM check disabled; set" \
@@ -340,8 +340,8 @@ require_files_nonempty \
 }
 
 # shellcheck disable=SC2154
-if ! \
-    require_env_parallel \
+if
+    ! require_env_parallel \
         "${env_nam}" \
         "${log_env_parallel}"
 then

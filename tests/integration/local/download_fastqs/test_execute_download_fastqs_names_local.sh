@@ -23,8 +23,8 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! \
-    is_download_enabled
+if
+    ! is_download_enabled
 then
     record_skip \
         "download-fastqs read-name local check disabled; set" \
@@ -70,8 +70,8 @@ require_files_nonempty \
 }
 
 # shellcheck disable=SC2154
-if ! \
-    require_env_download \
+if
+    ! require_env_download \
         "${env_nam}" \
         "${log_env}"
 then
@@ -79,8 +79,8 @@ then
     exit $?
 fi
 
-if ! \
-    py="$(find_python_loopback)"
+if
+    ! py="$(find_python_loopback)"
 then
     record_fail \
         "local HTTP fixture server requires a Python that can bind loopback" \
@@ -98,7 +98,7 @@ url_bas="http://127.0.0.1:${port}"
 ) > "${log_svr}" 2>&1 &
 svr_pid=$!
 
-if \
+if
     wait_http_local "${py}" "${url_bas}/names/ena_R1.fastq.gz"
 then
     record_pass "loopback HTTP fixture server is reachable"
@@ -160,7 +160,7 @@ function check_restored() {
     local fil="${2}"
     local exp="${3}"
 
-    if \
+    if
         gzip -cd < "${fil}" | cmp -s - "${exp}"
     then
         record_pass "${nam} restores $(basename "${fil}") as expected"
@@ -178,7 +178,7 @@ function check_unchanged() {
     local fil="${2}"
     local src="${3}"
 
-    if \
+    if
         cmp -s "${fil}" "${src}"
     then
         record_pass "${nam} leaves $(basename "${fil}") as downloaded"
@@ -476,7 +476,7 @@ assert_pattern_found \
     "an empty file fails restoration"
 
 # GNU Parallel workers restore names too.
-if \
+if
     is_parallel_enabled
 then
     rc=0

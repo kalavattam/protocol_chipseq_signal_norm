@@ -582,7 +582,7 @@ fi
 dir_ref="${tmp}/reference_counts"
 mkdir -p "${dir_ref}"
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     "${TEST_MANAGED_PYTHON}" \
         -m protocol_chipseq_signal_norm.cli.compute_signal \
@@ -623,7 +623,7 @@ assert_file_nonempty \
     "${dir_bed}/pe.bed" \
     "submit coord writes BED output"
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     "${TEST_MANAGED_PYTHON}" \
         -m protocol_chipseq_signal_norm.cli.compute_signal \
@@ -684,7 +684,7 @@ if [[ -s "${fil_out_se_signal_count}" ]]; then
         $'^I\t9\t12\t1$' \
         "count SE signal gives a partly covered bin a whole 1"
 
-    if \
+    if
         awk \
             -F'\t' \
             '$4 !~ /^[0-9]+$/ { bad = 1 } END { exit bad ? 1 : 0 }' \

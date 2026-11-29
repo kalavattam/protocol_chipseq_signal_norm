@@ -208,7 +208,7 @@ fi
 
 # CRAM input without a reference FASTA should fail clearly in the wrapper.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit compute-signal CRAM missing_ref" \
         "${log_missing_ref}" \
@@ -312,7 +312,7 @@ bash "${ROOT_REPO}/bin/submit_compute_signal.sh" \
 assert_file_nonempty "${dir_rep}/pe.n_frg.txt" \
     "submit CRAM report run writes the fragment count"
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     "${TEST_MANAGED_PYTHON}" \
         -m protocol_chipseq_signal_norm.cli.compute_signal \

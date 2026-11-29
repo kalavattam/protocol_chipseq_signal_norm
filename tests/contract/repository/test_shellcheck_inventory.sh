@@ -192,7 +192,7 @@ else
     record_pass "env_protocol ShellCheck is an explicit executable"
 fi
 
-if \
+if
     run_capture \
         "activated-prefix ShellCheck provenance" \
         "${actual_log}" \
@@ -208,7 +208,7 @@ else
     record_fail "activated-prefix ShellCheck provenance failed"
 fi
 
-if \
+if
     run_capture \
         "nonactivated ShellCheck provenance" \
         "${nonactivated_log}" \
@@ -245,7 +245,7 @@ entry_boot=$'sh\t'"${discovery_root}/install/scripts"
 entry_boot+="/install_envs_entrypoint.sh"
 deleted='tests/contract/deleted.sh'
 
-if \
+if
     CONDA_PREFIX="${fake_prefix}" CONDA_DEFAULT_ENV=env_protocol \
         "${TEST_BASH}" "${discovery_root}/dev/audit/run_shellcheck.sh" \
             --list > "${discovery_log}" 2>&1
@@ -298,7 +298,7 @@ bash_only_log="${bash_only_output}/invocations.log"
 rm -rf "${bash_only_output}"
 mkdir -p "${bash_only_output}"
 
-if \
+if
     run_fake_system_bash \
         "${fake_prefix}" 0 "${bash_only_output}" "${bash_only_log}" \
         "${bash_fixture}" > "${bash_only_output}/runner.log" 2>&1
@@ -327,7 +327,7 @@ posix_only_log="${posix_only_output}/invocations.log"
 rm -rf "${posix_only_output}"
 mkdir -p "${posix_only_output}"
 
-if \
+if
     run_fake_system_bash \
         "${fake_prefix}" 0 "${posix_only_output}" "${posix_only_log}" \
         "${bootstrap}" > "${posix_only_output}/runner.log" 2>&1
@@ -373,7 +373,7 @@ default_log="${default_output}/invocations.log"
 rm -rf "${default_output}"
 mkdir -p "${default_output}"
 
-if \
+if
     run_fake_with_runner /bin/bash \
         "${discovery_root}/dev/audit/run_shellcheck.sh" "${fake_prefix}" 0 \
         "${default_output}" "${default_log}" \
@@ -426,7 +426,7 @@ duplicate_log="${duplicate_output}/invocations.log"
 rm -rf "${duplicate_output}"
 mkdir -p "${duplicate_output}"
 
-if \
+if
     run_fake_system_bash \
         "${fake_prefix}" 0 "${duplicate_output}" "${duplicate_log}" \
         "${bash_fixture}" "${bash_fixture}" \
@@ -523,7 +523,7 @@ split_log="${split_output}/invocations.log"
 rm -rf "${split_output}"
 mkdir -p "${split_output}"
 
-if \
+if
     run_fake \
         "${fake_prefix}" 0 "${split_output}" "${split_log}" \
         "${bash_fixture}" "${bootstrap}" \

@@ -104,7 +104,7 @@ dir_pkgs="${dir_wet}/pkgs"
 mkdir -p "${dir_home}"
 trap cleanup_wet_root EXIT
 
-if \
+if
     run_isolated_install \
         "${log_create}" \
         --env_nam "${env_nam}" \
@@ -130,7 +130,7 @@ else
     exit $?
 fi
 
-if \
+if
     run_isolated_install \
         "${log_update}" \
         --env_nam "${env_nam}" \

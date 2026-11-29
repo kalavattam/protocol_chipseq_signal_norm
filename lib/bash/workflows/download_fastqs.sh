@@ -248,8 +248,8 @@ EOM
             echo "MD5 is ${val}, expected ${md5,,}"
             return 1
         fi
-    elif ! \
-        gzip -t < "${fil}" 2> /dev/null
+    elif
+        ! gzip -t < "${fil}" 2> /dev/null
     then
         echo "file fails 'gzip -t'"
         return 1
@@ -391,15 +391,15 @@ EOM
         printf '%q ' "${arr_cmd_wget[@]}" >&2
         echo >&2
 
-        if ! \
-            "${arr_cmd_wget[@]}" > "${log_out}" 2> "${log_err}"
+        if
+            ! "${arr_cmd_wget[@]}" > "${log_out}" 2> "${log_err}"
         then
             rm -f -- "${fil_prt}"
             echo_err "failed to download '${url}'; see '${log_err}'."
             return 1
         fi
 
-        if \
+        if
             reason="$(verify_fastq "${fil_prt}" "${md5}" "${siz}")"
         then
             mv -f -- "${fil_prt}" "${fil_out}" || {
@@ -732,7 +732,7 @@ EOM
             '
     )
 
-    if \
+    if
         res="$(
             set -o pipefail
             gzip -cd < "${fq_1}" \
@@ -1279,8 +1279,8 @@ EOM
                 siz=NA
             fi
 
-            if ! \
-                reason="$(verify_fastq "${fil}" "${md5}" "${siz}")"
+            if
+                ! reason="$(verify_fastq "${fil}" "${md5}" "${siz}")"
             then
                 echo_err \
                     "existing file '${fil}' fails its check: ${reason};" \

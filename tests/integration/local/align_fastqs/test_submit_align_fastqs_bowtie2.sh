@@ -104,7 +104,7 @@ require_files_nonempty \
 
 # Align one SE FASTQ fixture with Bowtie 2 and emit BAM.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit align-fastqs bowtie2" \
         "${log_se}" \
@@ -144,7 +144,7 @@ assert_file_nonempty \
     "submit Bowtie 2 SE duplicate statistics"
 
 if [[ -s "${out_se}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck submit align-fastqs Bowtie 2 BAM" \
             "${log_se_qc}" \
@@ -179,7 +179,7 @@ fi
 
 # Align one PE FASTQ fixture with Bowtie 2, requiring proper pairs.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit align-fastqs bowtie2 pe" \
         "${log_pe}" \
@@ -220,7 +220,7 @@ assert_file_nonempty \
     "submit Bowtie 2 PE duplicate statistics"
 
 if [[ -s "${out_pe}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck submit align-fastqs Bowtie 2 PE BAM" \
             "${log_pe_qc}" \
@@ -265,7 +265,7 @@ fi
 
 # Align one SE FASTQ fixture with Bowtie 2 and emit CRAM.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit align-fastqs bowtie2 se cram" \
         "${log_se_cram}" \
@@ -302,7 +302,7 @@ assert_file_nonempty \
     "submit Bowtie 2 SE CRAI index"
 
 if [[ -s "${out_se_cram}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck submit align-fastqs Bowtie 2 SE CRAM" \
             "${log_se_qc_cram}" \
@@ -337,7 +337,7 @@ fi
 
 # Align one PE FASTQ fixture with Bowtie 2 and emit CRAM.
 # shellcheck disable=SC2154
-if \
+if
     run_capture \
         "submit align-fastqs bowtie2 pe cram" \
         "${log_pe_cram}" \
@@ -375,7 +375,7 @@ assert_file_nonempty \
     "submit Bowtie 2 PE CRAI index"
 
 if [[ -s "${out_pe_cram}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck submit align-fastqs Bowtie 2 PE CRAM" \
             "${log_pe_qc_cram}" \

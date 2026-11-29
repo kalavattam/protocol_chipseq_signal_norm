@@ -294,8 +294,8 @@ require_env_project env_nam || {
     exit $?
 }
 
-if ! \
-    require_files_nonempty \
+if
+    ! require_files_nonempty \
         "${bam_se_mip_0}" "${bam_se_mip_1}" \
         "${bai_se_mip_0}" "${bai_se_mip_1}" \
         "${bam_se_min_0}" "${bam_se_min_1}" \
@@ -337,7 +337,7 @@ fi
 
 # Run one serial spike-in calculation case and assert its assembled table.
 # Dry-run execution should report assembly without writing a final table.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor spike dry-run" \
         "${log_dry}" \
@@ -657,7 +657,7 @@ assert_pattern_found \
 
 
 # CRAM input without a reference FASTA should fail before worker execution.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor spike CRAM missing reference" \
         "${log_cram_missing_ref}" \
@@ -697,7 +697,7 @@ run_case_spike \
 
 
 # Unknown spike-in method should fail before running workers.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor spike invalid method" \
         "${log_invalid_method}" \
@@ -718,7 +718,7 @@ fi
 
 
 # Existing final output should fail unless '--force' is supplied.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor spike existing output" \
         "${log_existing}" \
@@ -739,7 +739,7 @@ fi
 
 # '--force' should replace output and '--no_parts' should remove worker part
 # files.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor spike force no-parts" \
         "${log_force_no_parts}" \

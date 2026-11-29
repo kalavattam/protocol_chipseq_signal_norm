@@ -54,7 +54,7 @@ function scan_owner_ids() {
         [[ -n "${label}" ]] || continue
         printf -v pattern '`%s`' "${rule_id}"
 
-        if \
+        if
             ! grep -Fq -- "${pattern}" "${file}"
         then
             found=1
@@ -131,7 +131,7 @@ function scan_python_task_router() {
         "instead of borrowing Python rules" \
         "record the anti-accretion evidence"
     do
-        if \
+        if
             ! grep -Fq -- "${required}" "${doc_router}"
         then
             found=1
@@ -152,7 +152,7 @@ function scan_language_layout_realizations() {
     while IFS='|' read -r label file pattern; do
         [[ -n "${label}" ]] || continue
 
-        if \
+        if
             ! grep -Fq -- "${pattern}" "${file}"
         then
             found=1
@@ -198,7 +198,7 @@ function scan_broken_python_see_also() {
     local file
 
     for file in "${arr_mod_cli[@]}"; do
-        if \
+        if
             grep -Fq -- "docs/dev/" "${file}"
         then
             found=1

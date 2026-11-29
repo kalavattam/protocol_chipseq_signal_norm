@@ -30,7 +30,7 @@ function run_header_success() {
     local log="${2:-}"
     shift 2
 
-    if \
+    if
         run_capture \
             "write scaling-factor header ${label}" \
             "${log}" \
@@ -51,7 +51,7 @@ function run_header_failure() {
     local patn="${3:-Error}"
     shift 3
 
-    if \
+    if
         run_capture \
             "write scaling-factor header ${label}" \
             "${log}" \

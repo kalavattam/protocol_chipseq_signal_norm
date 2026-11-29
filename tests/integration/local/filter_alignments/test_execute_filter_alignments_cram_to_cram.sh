@@ -149,7 +149,7 @@ assert_file_exists \
     "execute CRAM-to-CRAM retain=sc submit stderr log"
 
 if [[ -s "${fil_out_sc}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute filter-alignments CRAM to CRAM sc" \
             "${log_quick_sc}" \
@@ -221,7 +221,7 @@ assert_file_exists \
     "execute CRAM-to-CRAM retain=sp submit stderr log"
 
 if [[ -s "${fil_out_sp}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute filter-alignments CRAM to CRAM sp" \
             "${log_quick_sp}" \

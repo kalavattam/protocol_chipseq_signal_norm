@@ -402,8 +402,8 @@ for idx in "${!arr_rec[@]}"; do
     read -r -a arr_args <<< "${arg}"
     fil_rec="${tmp}/rec_${idx}.bam"
 
-    if ! \
-        run_helper \
+    if
+        ! run_helper \
             --threads 1 \
             "${arr_args[@]}" \
             --fq_1 "${fq_pe_1}" \

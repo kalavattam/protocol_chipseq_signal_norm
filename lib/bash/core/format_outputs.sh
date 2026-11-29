@@ -823,12 +823,14 @@ EOM
             #   - current token starts with '-' or '--'
             #   - there is a next token
             #   - the next token does not start with '-'
-            if (
-                [[ ${pair_flg} == "true" ]] \
-                && [[ ${cmd[start_i]} == -* ]] \
-                && (( start_i + 1 < n )) \
-                && [[ ${cmd[start_i+1]} != -* ]]
-            ); then
+            if
+                (
+                    [[ ${pair_flg} == "true" ]] \
+                    && [[ ${cmd[start_i]} == -* ]] \
+                    && (( start_i + 1 < n )) \
+                    && [[ ${cmd[start_i+1]} != -* ]]
+                )
+            then
                 end_i=$(( start_i + 1 ))
             fi
 

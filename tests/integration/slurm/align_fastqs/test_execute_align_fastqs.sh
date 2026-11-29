@@ -36,8 +36,8 @@ source "$(
 #
 #   RUN_SLURM=1 WAIT_SLURM=1 \
 #       bash tests/integration/slurm/align_fastqs/test_execute_align_fastqs.sh
-if ! \
-    is_slurm_enabled
+if
+    ! is_slurm_enabled
 then
     record_skip \
         "Slurm align-fastqs integration check disabled; set RUN_SLURM=1 on a" \
@@ -105,7 +105,7 @@ require_files_nonempty \
         exit $?
     }
 
-if \
+if
     check_cmd_exists sbatch
 then
     record_pass "sbatch is available for Slurm submission"
@@ -119,7 +119,7 @@ fi
 
 
 # Submit 'execute_align_fastqs.sh' as a two-task Slurm array.
-if \
+if
     run_capture \
         "execute align-fastqs Slurm Bowtie 2 submission" \
         "${log_run}" \
@@ -159,8 +159,8 @@ if [[ -s "${log_run}" ]]; then
         "execute align-fastqs Slurm submission reports batch job ID"
 fi
 
-if ! \
-    is_slurm_wait_enabled
+if
+    ! is_slurm_wait_enabled
 then
     record_skip \
         "Slurm output polling disabled; set WAIT_SLURM=1 to wait for BAM" \
@@ -210,7 +210,7 @@ assert_file_nonempty \
     "execute Slurm Bowtie 2 BAM index 2"
 
 if [[ -s "${out_1}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs Slurm Bowtie 2 BAM 1" \
             "${log_qc_1}" \
@@ -243,7 +243,7 @@ if [[ -s "${out_1}" ]]; then
 fi
 
 if [[ -s "${out_2}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs Slurm Bowtie 2 BAM 2" \
             "${log_qc_2}" \

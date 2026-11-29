@@ -234,7 +234,7 @@ EOM
         while (( idx < ${#arr_prn_ref[@]} )); do
             printf -v tok '%q' "${arr_prn_ref[idx]}"
 
-            if \
+            if
                 [[ " ${opt_val} " == *" ${arr_prn_ref[idx]} "* ]] \
                     && (( idx + 1 < ${#arr_prn_ref[@]} ))
             then
@@ -462,14 +462,16 @@ EOM
     if [[ "${dry_run}" == "true" ]]; then
         _print_dry_run_cmd \
             --out "${txt_nam}" arr_view arr_cut arr_uniq arr_awk
-    elif ! (
-        set -o pipefail
-        "${arr_view[@]}" \
-            | "${arr_cut[@]}" \
-            | "${arr_uniq[@]}" \
-            | "${arr_awk[@]}" \
-            > "${txt_nam}"
-    ); then
+    elif
+        ! (
+            set -o pipefail
+            "${arr_view[@]}" \
+                | "${arr_cut[@]}" \
+                | "${arr_uniq[@]}" \
+                | "${arr_awk[@]}" \
+                > "${txt_nam}"
+        )
+    then
         rm -f "${txt_nam}"
         echo_err_func "${func}" \
             "failed to list read names whose primary records pass MAPQ" \
@@ -490,8 +492,8 @@ EOM
     if [[ -n "${bam_rej}" ]]; then arr_cmd+=( -U "${bam_rej}" ); fi
     arr_cmd+=( "${bam_in}" )
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         rm -f "${txt_nam}" "${bam_out}" ${bam_rej:+"${bam_rej}"}
         echo_err_func "${func}" \
@@ -1109,10 +1111,12 @@ EOM
         return
     fi
 
-    if ! (
-        set -o pipefail
-        "${arr_bt2[@]}" | "${arr_sam[@]}"
-    ); then
+    if
+        ! (
+            set -o pipefail
+            "${arr_bt2[@]}" | "${arr_sam[@]}"
+        )
+    then
         if [[ -n "${fq_2}" ]]; then
             echo_err_func "${func}" \
                 "Step #1: failed to align paired-end data with 'bowtie2'" \
@@ -1254,10 +1258,12 @@ EOM
         typ_dat="single-end"
     fi
 
-    if ! (
-        set -o pipefail
-        "${arr_bwa[@]}" | "${arr_sam[@]}"
-    ); then
+    if
+        ! (
+            set -o pipefail
+            "${arr_bwa[@]}" | "${arr_sam[@]}"
+        )
+    then
         echo_err_func "${func}" \
             "Step #1: failed to align ${typ_dat} data with '${prog} mem'," \
             "and/or failed to process the alignments with 'samtools view'."
@@ -1374,8 +1380,8 @@ EOM
 
     if [[ "${dry_run}" == "true" ]]; then
         _print_dry_run_cmd --out "${fil_sai_1}" arr_aln
-    elif ! \
-        "${arr_aln[@]}" > "${fil_sai_1}"
+    elif
+        ! "${arr_aln[@]}" > "${fil_sai_1}"
     then
         echo_err_func "${func}" \
             "Step #1: failed to generate first '.sai' file with 'bwa aln'."
@@ -1388,8 +1394,8 @@ EOM
 
         if [[ "${dry_run}" == "true" ]]; then
             _print_dry_run_cmd --out "${fil_sai_2}" arr_aln
-        elif ! \
-            "${arr_aln[@]}" > "${fil_sai_2}"
+        elif
+            ! "${arr_aln[@]}" > "${fil_sai_2}"
         then
             echo_err_func "${func}" \
                 "Step #1: failed to generate second '.sai' file with" \
@@ -1406,10 +1412,12 @@ EOM
 
         if [[ "${dry_run}" == "true" ]]; then
             _print_dry_run_cmd arr_bwa_sam arr_sam
-        elif ! (
-            set -o pipefail
-            "${arr_bwa_sam[@]}" | "${arr_sam[@]}"
-        ); then
+        elif
+            ! (
+                set -o pipefail
+                "${arr_bwa_sam[@]}" | "${arr_sam[@]}"
+            )
+        then
             rm -f "${fil_sai_1}" "${fil_sai_2}"
             echo_err_func "${func}" \
                 "Step #1: failed to align paired-end data with 'bwa aln' or" \
@@ -1420,8 +1428,8 @@ EOM
 
         arr_cmd=( rm -f "${fil_sai_1}" "${fil_sai_2}" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #1: failed to delete temporary '.sai' files."
@@ -1433,10 +1441,12 @@ EOM
 
         if [[ "${dry_run}" == "true" ]]; then
             _print_dry_run_cmd arr_bwa_sam arr_sam
-        elif ! (
-            set -o pipefail
-            "${arr_bwa_sam[@]}" | "${arr_sam[@]}"
-        ); then
+        elif
+            ! (
+                set -o pipefail
+                "${arr_bwa_sam[@]}" | "${arr_sam[@]}"
+            )
+        then
             rm -f "${fil_sai_1}"
             echo_err_func "${func}" \
                 "Step #1: failed to align single-end data with 'bwa aln' or" \
@@ -1447,8 +1457,8 @@ EOM
 
         arr_cmd=( rm -f "${fil_sai_1}" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #1: failed to delete temporary '.sai' file."
@@ -1806,8 +1816,8 @@ EOM
         if [[ "${unal_mode}" == "separate" ]]; then
             bam_set_u="${fil_wrk%.bam}.setU.bam"
 
-            if ! \
-                _route_unal_bam \
+            if
+                ! _route_unal_bam \
                     "${func}" \
                     "${dry_run}" \
                     "${threads}" \
@@ -1839,8 +1849,8 @@ EOM
         if [[ -z "${fq_2}" ]]; then
             arr_srt+=( -O "bam,level=1" -o "${bam_qnam}" "${fil_wrk}" )
 
-            if ! \
-                _run_or_print_cmd "${dry_run}" arr_srt
+            if
+                ! _run_or_print_cmd "${dry_run}" arr_srt
             then
                 echo_err_func "${func}" \
                     "Step #2: failed to queryname-sort ${aligner}-aligned" \
@@ -1853,10 +1863,12 @@ EOM
 
             if [[ "${dry_run}" == "true" ]]; then
                 _print_dry_run_cmd arr_srt arr_fix
-            elif ! (
-                set -o pipefail
-                "${arr_srt[@]}" | "${arr_fix[@]}"
-            ); then
+            elif
+                ! (
+                    set -o pipefail
+                    "${arr_srt[@]}" | "${arr_fix[@]}"
+                )
+            then
                 echo_err_func "${func}" \
                     "Step #2: failed to queryname-sort ${aligner}-aligned" \
                     "BAM file and fix its mate pairs."
@@ -1885,10 +1897,12 @@ EOM
 
                 if [[ "${dry_run}" == "true" ]]; then
                     _print_dry_run_cmd arr_cmd arr_fix
-                elif ! (
-                    set -o pipefail
-                    "${arr_cmd[@]}" | "${arr_fix[@]}"
-                ); then
+                elif
+                    ! (
+                        set -o pipefail
+                        "${arr_cmd[@]}" | "${arr_fix[@]}"
+                    )
+                then
                     echo_err_func "${func}" \
                         "Step #2: failed to keep properly paired alignments" \
                         "and fix their mate pairs."
@@ -1897,8 +1911,8 @@ EOM
             else
                 arr_fix+=( "${bam_qnam}" "${bam_mate}" )
 
-                if ! \
-                    _run_or_print_cmd "${dry_run}" arr_fix
+                if
+                    ! _run_or_print_cmd "${dry_run}" arr_fix
                 then
                     echo_err_func "${func}" \
                         "Step #2: failed to fix mate pairs in" \
@@ -1909,8 +1923,8 @@ EOM
 
             arr_cmd=( mv -f "${bam_mate}" "${bam_qnam}" )
 
-            if ! \
-                _run_or_print_cmd "${dry_run}" arr_cmd
+            if
+                ! _run_or_print_cmd "${dry_run}" arr_cmd
             then
                 echo_err_func "${func}" \
                     "Step #2: failed to rename mate pair-fixed," \
@@ -1940,8 +1954,8 @@ EOM
             bam_rej="${fil_wrk%.bam}.setR.bam"
         fi
 
-        if ! \
-            _filter_bam_mapq_template \
+        if
+            ! _filter_bam_mapq_template \
                 "${bam_qnam}" \
                 "${bam_mapq}" \
                 "${mapq}" \
@@ -1960,8 +1974,8 @@ EOM
 
         arr_cmd=( mv -f "${bam_mapq}" "${bam_qnam}" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #2: failed to rename MAPQ-filtered, queryname-sorted" \
@@ -1973,8 +1987,8 @@ EOM
         # improper pairs and the low-MAPQ templates, then count what each work
         # file holds for '.diag.tsv.gz'.
         if [[ "${unal_mode}" == "separate" ]]; then
-            if ! \
-                _route_filt_bam \
+            if
+                ! _route_filt_bam \
                     "${func}" \
                     "${dry_run}" \
                     "${threads}" \
@@ -2087,8 +2101,8 @@ EOM
                 "${bam_qnam}"
         )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #3: failed to coordinate-sort queryname-sorted BAM file."
@@ -2099,8 +2113,8 @@ EOM
         # this file is not kept.
         arr_cmd=( rm -f "${bam_qnam}" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #3: failed to delete intermediate queryname-sorted BAM" \
@@ -2110,8 +2124,8 @@ EOM
 
         arr_cmd=( mv -f "${bam_coor}" "${fil_wrk}" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #3: failed to rename coordinate-sorted BAM file."
@@ -2211,8 +2225,8 @@ EOM
     # Count names and names without coordinates, following the colon count that
     # 'get_coordinates_colons()' in 'bam_markdup.c' uses.
     # shellcheck disable=SC2016  # The program is AWK, not Shell.
-    if ! \
-        cnt="$(
+    if
+        ! cnt="$(
             set -o pipefail
             for fil in "${arr_fil[@]}"; do
                 samtools view -@ "${threads}" -F 0x980 "${fil}" || exit 1
@@ -2366,7 +2380,7 @@ EOM
     dist_out=""
 
     if [[ "${dry_run}" == "true" || -f "${fil_wrk}" ]]; then
-        if \
+        if
             [[ "${dry_run}" == "false" ]] \
                 && samtools view -H "${fil_wrk}" \
                 | grep -q "@PG.*CL:samtools markdup"
@@ -2417,8 +2431,8 @@ EOM
                     "${bam_mrk}"
             )
 
-            if ! \
-                _run_or_print_cmd "${dry_run}" arr_cmd
+            if
+                ! _run_or_print_cmd "${dry_run}" arr_cmd
             then
                 echo_err_func "${func}" \
                     "Step #4: failed to mark duplicates in coordinate-sorted" \
@@ -2438,8 +2452,8 @@ EOM
 
             arr_cmd=( gzip -f "${txt_mrk}" )
 
-            if ! \
-                _run_or_print_cmd "${dry_run}" arr_cmd
+            if
+                ! _run_or_print_cmd "${dry_run}" arr_cmd
             then
                 echo_err_func "${func}" \
                     "Step #4: failed to compress duplicate statistics."
@@ -2450,8 +2464,8 @@ EOM
             # duplicate alignments are marked.
             arr_cmd=( mv -f "${bam_mrk}" "${fil_wrk}" )
 
-            if ! \
-                _run_or_print_cmd "${dry_run}" arr_cmd
+            if
+                ! _run_or_print_cmd "${dry_run}" arr_cmd
             then
                 echo_err_func "${func}" \
                     "Step #4: failed to rename duplicate-marked," \
@@ -2851,7 +2865,7 @@ EOM
         echo_err_func "${func}" \
             "Step #5: duplicate-marked BAM file does not exist."
         return 1
-    elif \
+    elif
         [[ "${dry_run}" == "false" ]] \
             && samtools view -H --no-PG "${fil_wrk}" \
                 | grep -q $'^@CO\tpipeline: chain=align_fastqs$'
@@ -2876,8 +2890,8 @@ EOM
             printf 'printf %q' '%s\n'
             printf ' \\\n    %q' "${rec_cnt_ref[@]}" "${rec_run_ref[@]}"
             printf ' \\\n    >> %q\n\n' "${hdr_rec}"
-        elif ! \
-            {
+        elif
+            ! {
                 "${arr_cmd[@]}" \
                     && printf '%s\n' "${rec_cnt_ref[@]}" "${rec_run_ref[@]}"
             } > "${hdr_rec}"
@@ -2892,8 +2906,8 @@ EOM
 
         if [[ "${dry_run}" == "true" ]]; then
             _print_dry_run_cmd --out "${bam_rec}" arr_cmd
-        elif ! \
-            "${arr_cmd[@]}" > "${bam_rec}"
+        elif
+            ! "${arr_cmd[@]}" > "${bam_rec}"
         then
             echo_err_func "${func}" \
                 "Step #5: failed to write the pipeline record into the" \
@@ -2903,8 +2917,8 @@ EOM
 
         arr_cmd=( mv -f "${bam_rec}" "${fil_wrk}" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #5: failed to rename the BAM file with the pipeline" \
@@ -2914,8 +2928,8 @@ EOM
 
         arr_cmd=( rm -f "${hdr_rec}" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #5: failed to remove the header file."
@@ -2929,8 +2943,8 @@ EOM
 
     arr_cmd=( samtools index -@ "${threads}" "${fil_wrk}" )
 
-    if ! \
-        _run_or_print_cmd "${dry_run}" arr_cmd
+    if
+        ! _run_or_print_cmd "${dry_run}" arr_cmd
     then
         echo_err_func "${func}" \
             "Step #5: failed to index the BAM file with the pipeline record."
@@ -3083,8 +3097,8 @@ EOM
                 "${fil_wrk}"
         )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #6: failed to queryname-sort the final BAM work file."
@@ -3101,8 +3115,8 @@ EOM
                 "${fil_wrk}"
         )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #6: failed to convert BAM work file to final CRAM file."
@@ -3111,8 +3125,8 @@ EOM
 
         arr_cmd=( samtools index -@ "${threads}" "${fil_out}" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #6: failed to index final CRAM file."
@@ -3128,8 +3142,8 @@ EOM
                     "${bam_qnam}"
             )
 
-            if ! \
-                _run_or_print_cmd "${dry_run}" arr_cmd
+            if
+                ! _run_or_print_cmd "${dry_run}" arr_cmd
             then
                 echo_err_func "${func}" \
                     "Step #6: failed to convert queryname-sorted BAM" \
@@ -3140,8 +3154,8 @@ EOM
 
         arr_cmd=( rm -f "${fil_wrk}" "${fil_wrk}.bai" )
 
-        if ! \
-            _run_or_print_cmd "${dry_run}" arr_cmd
+        if
+            ! _run_or_print_cmd "${dry_run}" arr_cmd
         then
             echo_err_func "${func}" \
                 "Step #6: failed to delete BAM work file and/or BAM index" \
@@ -3152,8 +3166,8 @@ EOM
         if [[ "${qname}" == "true" ]]; then
             arr_cmd=( rm -f "${bam_qnam}" )
 
-            if ! \
-                _run_or_print_cmd "${dry_run}" arr_cmd
+            if
+                ! _run_or_print_cmd "${dry_run}" arr_cmd
             then
                 echo_err_func "${func}" \
                     "Step #6: failed to delete queryname-sorted BAM work" \
@@ -3166,8 +3180,8 @@ EOM
             # shellcheck disable=SC2034  # Read by name in '_run_or_print_cmd'.
             arr_cmd=( mv -f "${bam_qnam}" "${fil_qnam_out}" )
 
-            if ! \
-                _run_or_print_cmd "${dry_run}" arr_cmd
+            if
+                ! _run_or_print_cmd "${dry_run}" arr_cmd
             then
                 echo_err_func "${func}" \
                     "Step #6: failed to rename retained queryname-sorted BAM" \

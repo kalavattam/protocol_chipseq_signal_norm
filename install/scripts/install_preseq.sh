@@ -103,11 +103,11 @@ function echo_dry() {
 
 
 function check_pkg_mgr() {
-    if \
+    if
         command -v mamba > /dev/null 2>&1
     then
         return 0
-    elif \
+    elif
         command -v conda > /dev/null 2>&1
     then
         return 0
@@ -119,11 +119,11 @@ function check_pkg_mgr() {
 
 
 function select_sha_cmd() {
-    if \
+    if
         command -v sha256sum > /dev/null 2>&1
     then
         sha_cmd="sha256sum"
-    elif \
+    elif
         command -v shasum > /dev/null 2>&1
     then
         sha_cmd="shasum"
@@ -391,8 +391,8 @@ function check_runtime_req() {
     else
         check_pkg_mgr || return 1
 
-        if ! \
-            check_env_installed "${env_nam}"
+        if
+            ! check_env_installed "${env_nam}"
         then
             echo_err \
                 "environment '${env_nam}' appears not to be installed." \
@@ -411,8 +411,8 @@ function check_runtime_req() {
     check_env_htslib || return 1
 
     for cmd in awk grep mktemp mv tar; do
-        if ! \
-            command -v "${cmd}" > /dev/null 2>&1
+        if
+            ! command -v "${cmd}" > /dev/null 2>&1
         then
             echo_err "required command '${cmd}' is not available in PATH."
             return 1
@@ -499,14 +499,14 @@ function patch_cstdint() {
         return 1
     fi
 
-    if \
+    if
         grep -q '^#include <cstdint>' "${pth_hdr}"
     then
         return 0
     fi
 
-    if ! \
-        grep -q '^#include' "${pth_hdr}"
+    if
+        ! grep -q '^#include' "${pth_hdr}"
     then
         echo_err "no '#include' line found in '${pth_hdr}'."
         return 1
@@ -570,8 +570,8 @@ function verify_preseq_run() {
         return 1
     }
 
-    if ! \
-        head -n 1 "${fil_out}" | grep -q '^TOTAL_READS'
+    if
+        ! head -n 1 "${fil_out}" | grep -q '^TOTAL_READS'
     then
         echo_err "'preseq lc_extrap' wrote unexpected output: '${fil_out}'."
         return 1

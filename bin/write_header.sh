@@ -38,7 +38,7 @@ _arr_arg=( "$@" )
 for (( _idx = 0; _idx < ${#_arr_arg[@]}; _idx++ )); do
     case "${_arr_arg[_idx]}" in
         -ds|--dir[_-]scr)
-            if \
+            if
                    (( _idx + 1 < ${#_arr_arg[@]} )) \
                 && [[ -n "${_arr_arg[_idx + 1]}" ]] \
                 && [[ "${_arr_arg[_idx + 1]}" != -* ]]

@@ -381,8 +381,8 @@ EOM
     hdr_rec="${fil_bam%.bam}.header.sam"
     bam_rec="${fil_bam%.bam}.record.bam"
 
-    if ! \
-        {
+    if
+        ! {
             samtools view -H --no-PG "${fil_bam}" \
                 && printf '%s\n' "${rec_wrt_ref[@]}"
         } > "${hdr_rec}"
@@ -391,8 +391,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        samtools reheader "${hdr_rec}" "${fil_bam}" > "${bam_rec}"
+    if
+        ! samtools reheader "${hdr_rec}" "${fil_bam}" > "${bam_rec}"
     then
         rm -f "${hdr_rec}" "${bam_rec}"
         return 1
@@ -518,7 +518,8 @@ EOM
     if [[ "${fil_in,,}" == *.cram ]]; then
         tmp_bam="${fil_out%.cram}.tmp.$$.bam"
 
-        if ! {
+        if
+            ! {
             samtools view \
                 -@ "${threads}" \
                 -T "${ref_fa}" \
@@ -544,7 +545,8 @@ EOM
 
         rm -f "${tmp_bam}"
     else
-        if ! {
+        if
+            ! {
             samtools sort \
                 -@ "${threads}" \
                 -n \

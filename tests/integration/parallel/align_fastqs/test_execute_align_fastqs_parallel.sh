@@ -25,8 +25,8 @@ source "$(
 )/tests/support/test_helpers.sh"
 
 
-if ! \
-    is_parallel_enabled
+if
+    ! is_parallel_enabled
 then
     record_skip \
         "GNU Parallel align-fastqs check disabled; set RUN_PARALLEL=1 to" \
@@ -90,8 +90,8 @@ require_files_nonempty \
 
 
 # shellcheck disable=SC2154
-if ! \
-    require_env_parallel \
+if
+    ! require_env_parallel \
         "${env_nam}" \
         "${log_env_parallel}"
 then
@@ -101,7 +101,7 @@ fi
 
 
 # Run execute_align_fastqs.sh through local GNU Parallel for two SE inputs.
-if \
+if
     run_capture \
         "execute align-fastqs GNU Parallel Bowtie 2 wet run" \
         "${log_run}" \
@@ -157,7 +157,7 @@ if [[ -s "${cfg}" ]]; then
 fi
 
 if [[ -s "${out_1}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs GNU Parallel Bowtie 2 BAM 1" \
             "${log_qc_1}" \
@@ -193,7 +193,7 @@ if [[ -s "${out_1}" ]]; then
 fi
 
 if [[ -s "${out_2}" ]]; then
-    if \
+    if
         run_capture \
             "quickcheck execute align-fastqs GNU Parallel Bowtie 2 BAM 2" \
             "${log_qc_2}" \
@@ -240,7 +240,7 @@ csv_mix+=";${dir_fix}/fastq/pe/pairs_pe_R1.atria.fastq.gz"
 csv_mix+=",${dir_fix}/fastq/pe/pairs_pe_R2.atria.fastq.gz"
 log_mix="${dir_log}/execute_align_fastqs_parallel_unal_mode.log"
 
-if \
+if
     run_capture \
         "execute align-fastqs GNU Parallel '--unal_mode separate' run" \
         "${log_mix}" \

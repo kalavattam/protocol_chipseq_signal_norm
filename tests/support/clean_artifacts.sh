@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -115,14 +115,16 @@ function note() {
 function require_git_repo() {
     local dir_git=""
 
-    if ! \
-        command -v git > /dev/null 2>&1
+    if
+        ! command -v git > /dev/null 2>&1
     then
         die "'git' must be available to clean generated test artifacts."
     fi
 
-    if ! \
-        dir_git="$(git -C "${dir_rep}" rev-parse --show-toplevel 2> /dev/null)"
+    if
+        ! dir_git="$(
+            git -C "${dir_rep}" rev-parse --show-toplevel 2> /dev/null
+        )"
     then
         die "could not resolve a Git repository from '${dir_rep}'."
     fi

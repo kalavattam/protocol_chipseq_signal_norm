@@ -222,7 +222,7 @@ EOM
     fi
 
     # Check that the value is numeric and strictly greater than 0.
-    if \
+    if
         [[ "${val}" =~ ^[+]?([0-9]+([.][0-9]*)?|[.]?[0-9]+)$ ]] \
         && ! [[ "${val}" =~ ^[+]?(0+([.]0*)?|[.]0+)$ ]]
     then

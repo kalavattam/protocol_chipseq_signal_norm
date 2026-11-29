@@ -61,8 +61,8 @@ require_env_project env_nam || {
 }
 
 if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
-    if ! \
-        py="$(find_python)"
+    if
+        ! py="$(find_python)"
     then
         record_fail "active project environment has no python/python3 on PATH"
         finish
@@ -72,7 +72,7 @@ if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
     py_cmd=( "${py}" )
 else
     # shellcheck disable=SC2154
-    if \
+    if
         run_capture \
             "resolve env python" \
             "${log_env_rslv}" \
@@ -99,8 +99,8 @@ else
     py_cmd=( "${py}" )
 fi
 
-if ! \
-    "${py_cmd[@]}" -c 'import sys; sys.exit(sys.version_info < (3, 11))'
+if
+    ! "${py_cmd[@]}" -c 'import sys; sys.exit(sys.version_info < (3, 11))'
 then
     record_fail \
         "$("${py_cmd[@]}" --version 2>&1) is older than Python 3.11"
@@ -108,7 +108,7 @@ then
     exit $?
 fi
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     run_capture \
         "python version policy" \
@@ -129,7 +129,7 @@ while IFS= read -r file; do
     rel="$(print_relpath "${file}")"
     log="${TEST_DIR_LOG}/python_compile/${rel//\//__}.log"
 
-    if \
+    if
         PYTHONDONTWRITEBYTECODE=1 \
         PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
         PYTHONPATH="${ROOT_REPO}/src" \
@@ -214,7 +214,7 @@ for rel in "${cli_found[@]}"; do
     for flg in "--help" "-h"; do
         log="${TEST_DIR_LOG}/python_help/${rel//\//__}${flg//-/_}.log"
 
-        if \
+        if
             PYTHONDONTWRITEBYTECODE=1 \
             PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
             PYTHONPATH="${ROOT_REPO}/src" \
@@ -250,7 +250,7 @@ cnt_py="$(
     find "${ROOT_REPO}/src" -type f -name '*.py' -print | wc -l | tr -d ' '
 )"
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
     run_capture \
@@ -271,7 +271,7 @@ else
 fi
 
 # Confirm retired compute_signal.py input/output aliases are not accepted.
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
     PYTHONPATH="${ROOT_REPO}/src" \
@@ -291,7 +291,7 @@ else
         "compute_signal.py rejects retired input alias"
 fi
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
     PYTHONPATH="${ROOT_REPO}/src" \
@@ -311,7 +311,7 @@ else
         "compute_signal.py rejects retired output alias"
 fi
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
     PYTHONPATH="${ROOT_REPO}/src" \
@@ -333,7 +333,7 @@ else
 fi
 
 # Confirm the direct spike-in calculator defaults to the ChIP-Rx ratio.
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
     PYTHONPATH="${ROOT_REPO}/src" \

@@ -40,7 +40,7 @@ function check_group_shell_syntax() {
         rel="$(print_relpath "${file}")"
         log="${TEST_DIR_LOG}/shell_syntax/${rel//\//__}.log"
 
-        if \
+        if
             run_capture \
                 "bash -n ${rel}" \
                 "${log}" \

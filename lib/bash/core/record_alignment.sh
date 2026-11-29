@@ -130,8 +130,8 @@ EOM
 
     dir_rep="$(dirname "${BASH_SOURCE[0]}")"
 
-    if ! \
-        commit="$(git -C "${dir_rep}" rev-parse HEAD 2> /dev/null)"
+    if
+        ! commit="$(git -C "${dir_rep}" rev-parse HEAD 2> /dev/null)"
     then
         printf '%s\n' "unknown"
         return 0
@@ -210,8 +210,8 @@ EOM
         return 1
     fi
 
-    if ! \
-        val="$(md5sum < "${fil}")"
+    if
+        ! val="$(md5sum < "${fil}")"
     then
         echo_err_func "${FUNCNAME[0]}" "'md5sum' failed on '${fil}'."
         return 1
@@ -320,8 +320,8 @@ EOM
         arr_lin+=( "${val}  ${fil##*/}" )
     done
 
-    if ! \
-        val="$(printf '%s\n' "${arr_lin[@]}" | md5sum)"
+    if
+        ! val="$(printf '%s\n' "${arr_lin[@]}" | md5sum)"
     then
         echo_err_func "${FUNCNAME[0]}" "'md5sum' failed on the index list."
         return 1

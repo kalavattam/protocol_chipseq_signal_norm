@@ -140,7 +140,7 @@ for idx in "${!rows[@]}"; do
         continue
     fi
 
-    if \
+    if
         run_samtools view -H -T "${ref_fa}" "${fil_qnm}" \
             | grep -q $'^@HD\t.*SO:queryname'
     then

@@ -32,7 +32,7 @@ print_section "${TEST_NAME}"
 
 aud_pdc="${ROOT_REPO}/dev/audit/parameter_docs_consistency.py"
 
-if \
+if
     PYTHONDONTWRITEBYTECODE=1 \
     ROOT_REPO="${ROOT_REPO}" \
     python3 "${aud_pdc}" > "${log_style}"

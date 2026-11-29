@@ -264,8 +264,8 @@ require_env_project env_nam || {
     exit $?
 }
 
-if ! \
-    require_files_nonempty \
+if
+    ! require_files_nonempty \
         "${scr_exe}" \
         "${cfg_met}" \
         "${tbl_met}" \
@@ -314,7 +314,7 @@ fi
 
 # Run one serial siQ calculation case and assert its assembled table. Dry-run
 # execution should report worker, combiner, and header commands.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor siQ dry-run" \
         "${log_dry}" \
@@ -425,7 +425,7 @@ assert_pattern_found \
 
 
 # CRAM input should fail clearly when no reference is supplied.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor siQ CRAM missing reference" \
         "${log_cram_missing_ref}" \
@@ -456,7 +456,7 @@ fi
 
 
 # Invalid equation identifiers should fail before processing.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor siQ invalid equation" \
         "${log_invalid_eqn}" \
@@ -487,7 +487,7 @@ fi
 
 
 # Spike-in method arguments are invalid in siQ mode.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor siQ method not applicable" \
         "${log_method_not_applicable}" \
@@ -553,7 +553,7 @@ run_case_siq \
     $'0.002902612244746139314594\t6nd\t5\t81.1\t300\t20\t2\t3\t663\t437' \
     --tbl_met "${tbl_gz}"
 
-if \
+if
     run_capture \
         "execute calculate-scaling-factor siQ duplicate match" \
         "${log_duplicate_match}" \
@@ -665,7 +665,7 @@ run_case_siq \
 
 
 # Existing final output should fail unless '--force' is supplied.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor siQ existing output" \
         "${log_existing}" \
@@ -686,7 +686,7 @@ fi
 
 
 # '--force' should replace output and '--no_parts' should remove worker parts.
-if \
+if
     run_capture \
         "execute calculate-scaling-factor siQ force no-parts" \
         "${log_force_no_parts}" \
