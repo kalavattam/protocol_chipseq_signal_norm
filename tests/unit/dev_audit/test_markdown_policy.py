@@ -746,7 +746,7 @@ def test_heading_stops_report_formal_and_informal_headings() -> None:
     ]
 
     assert [item.line for item in findings] == [2, 7, 13]
-    assert {item.classification for item in findings} == {"advisory"}
+    assert {item.classification for item in findings} == {"deterministic"}
 
 
 def test_fence_style_accepts_labeled_backticks_and_inner_fences() -> None:

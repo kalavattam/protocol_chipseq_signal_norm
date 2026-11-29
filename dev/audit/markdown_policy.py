@@ -722,7 +722,7 @@ def _heading_stop_findings(units: list[HeadingUnit]) -> list[Finding]:
     Returns
     -------
     findings : list[Finding]
-        Advisory 'MD.HEADING.CASE' findings.
+        Deterministic 'MD.HEADING.CASE' findings.
     """
 
     findings: list[Finding] = []
@@ -738,7 +738,6 @@ def _heading_stop_findings(units: list[HeadingUnit]) -> list[Finding]:
                 "MD.HEADING.CASE",
                 unit.heading + 1,
                 "heading ends with a full stop; drop the terminal period",
-                "advisory",
             ),
         )
 

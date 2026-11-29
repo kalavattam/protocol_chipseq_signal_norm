@@ -34,7 +34,7 @@ Workflow: Validate New siQ-ChIP Implementation with the Original
 <a id="procedures"></a>
 ## Procedures
 <a id="a-clone-the-forked-siq-chip-repository"></a>
-### A. Clone the forked siQ-ChIP repository.
+### A. Clone the forked siQ-ChIP repository
 <details>
 <summary><i>Text: Clone the forked siQ-ChIP repository.</i></summary>
 <br />
@@ -80,7 +80,7 @@ echo "Repository is ready and on branch '${branch}'."
 <br />
 
 <a id="b-create-an-environment-for-running-siq-chip"></a>
-### B. Create an environment for running siQ-ChIP.
+### B. Create an environment for running siQ-ChIP
 <details>
 <summary><i>Text: Create an environment for running siQ-ChIP.</i></summary>
 <br />
@@ -115,7 +115,7 @@ bash "${dir_scr}/install_envs.sh" \
 <a id="data-analysis"></a>
 ## Data analysis
 <a id="a-generate-bed-files-from-qname-sorted-bam-files"></a>
-### A. Generate BED files from QNAME-sorted BAM files.
+### A. Generate BED files from QNAME-sorted BAM files
 <details>
 <summary><i>Text: Generate BED files from QNAME-sorted BAM files.</i></summary>
 <br />
@@ -311,7 +311,7 @@ bash "${dir_scr}/compress_remove_files.sh" --dir_fnd "${err_out}"
 <br />
 
 <a id="b-organize-generate-metadata-for-and-then-run-the-initial-implementation-of-siq-chip"></a>
-### B. Organize, generate metadata for, and then run the initial implementation of siQ-ChIP.
+### B. Organize, generate metadata for, and then run the initial implementation of siQ-ChIP
 <details>
 <summary><i>Bash code: Organize, generate metadata for, and then run the initial implementation of siQ-ChIP.</i></summary>
 
@@ -977,7 +977,7 @@ fi
 <a id="test-refactored-bespoke-code"></a>
 ## Test refactored bespoke code
 <a id="f-compute-normalized-proportional-or-raw-coverage"></a>
-### F. Compute normalized (proportional) or raw coverage.
+### F. Compute normalized (proportional) or raw coverage
 <details>
 <summary><i>Code: Compute normalized (proportional) or raw coverage.</i></summary>
 
@@ -1087,7 +1087,7 @@ bash "${dir_scr}/compress_remove_files.sh" --dir_fnd "${err_out}"
 <br />
 
 <a id="g-compute-coverage-with-the-sans-spike-in-quantitative-chip-seq-siq-chip-method"></a>
-### G. Compute coverage with the sans spike-in quantitative ChIP-seq (siQ-ChIP) method.
+### G. Compute coverage with the sans spike-in quantitative ChIP-seq (siQ-ChIP) method
 <details>
 <summary><i>Code: Compute coverage with the sans spike-in quantitative ChIP-seq (siQ-ChIP) method.</i></summary>
 

@@ -223,7 +223,7 @@ bash "install/scripts/install_envs.sh" --env_nam "${env_nam}" --yes
 <br />
 
 <a id="c-install-and-configure-atria-for-fastq-adapter-and-quality-trimming"></a>
-### C. Install and configure Atria for FASTQ adapter and quality trimming.
+### C. Install and configure Atria for FASTQ adapter and quality trimming
 <details>
 <summary><i>Text: Install and configure Atria for FASTQ adapter and quality trimming.</i></summary>
 <br />
@@ -354,7 +354,7 @@ Ensure the `env_protocol` environment is active when running Atria.
 <br />
 
 <a id="d-install-and-configure-integrative-genomics-viewer-igv"></a>
-### D. Install and configure Integrative Genomics Viewer (IGV).
+### D. Install and configure Integrative Genomics Viewer (IGV)
 <details>
 <summary><i>Text: Install and configure Integrative Genomics Viewer (IGV).</i></summary>
 <br />
@@ -366,7 +366,7 @@ Integrative Genomics Viewer (IGV) is a graphical tool for the interactive explor
 <a id="data-analysis"></a>
 ## Data analysis
 <a id="a-prepare-and-concatenate-fasta-and-gff3-files-for-model-and-spike-in-organisms"></a>
-### A. Prepare and concatenate FASTA and GFF3 files for model and spike-in organisms.
+### A. Prepare and concatenate FASTA and GFF3 files for model and spike-in organisms
 <a id="text"></a>
 #### Text
 <details>
@@ -383,7 +383,7 @@ For detailed instructions and an example implementation of preparing and concate
 <br />
 
 <a id="b-generate-bowtie-2-index-files-from-the-concatenated-fasta-file"></a>
-### B. Generate Bowtie 2 index files from the concatenated FASTA file.
+### B. Generate Bowtie 2 index files from the concatenated FASTA file
 <a id="text-1"></a>
 #### Text
 <details>
@@ -695,7 +695,7 @@ bash "${dir_bin}/compress_remove_files.sh" --dir_fnd "${dir_idx}/logs"
 <br />
 
 <a id="c-obtain-and-organize-chip-seq-fastq-files"></a>
-### C. Obtain and organize ChIP-seq FASTQ files.
+### C. Obtain and organize ChIP-seq FASTQ files
 <a id="text-2"></a>
 #### Text
 <details>
@@ -879,7 +879,7 @@ fi
 <br />
 
 <a id="d-use-atria-to-perform-adapter-and-quality-trimming-of-sequenced-reads"></a>
-### D. Use Atria to perform adapter and quality trimming of sequenced reads.
+### D. Use Atria to perform adapter and quality trimming of sequenced reads
 <details>
 <summary><i>Bash code: Use Atria to perform adapter and quality trimming of sequenced reads.</i></summary>
 
@@ -1064,7 +1064,7 @@ bash "${dir_bin}/compress_remove_files.sh" \
 <br />
 
 <a id="e-align-sequenced-reads-with-bowtie-2-and-process-the-read-alignments"></a>
-### E. Align sequenced reads with Bowtie 2 and process the read alignments.
+### E. Align sequenced reads with Bowtie 2 and process the read alignments
 <details>
 <summary><i>Bash code: Align sequenced reads with Bowtie 2 and process the read alignments.</i></summary>
 
@@ -1368,7 +1368,7 @@ bash "${dir_bin}/compress_remove_files.sh" --dir_fnd "${dir_out}/sp/logs"
 <br />
 
 <a id="f-compute-normalized-coverage"></a>
-### F. Compute normalized coverage.
+### F. Compute normalized coverage
 <a id="text-3"></a>
 #### Text
 <details>
@@ -1631,9 +1631,9 @@ bash "${dir_bin}/compress_remove_files.sh" --dir_fnd "${dir_eo}"
 <br />
 
 <a id="g-construct-sample-tables-recording-computed-scaling-factors-for-normalization"></a>
-### G. Construct sample tables recording computed scaling factors for normalization.
+### G. Construct sample tables recording computed scaling factors for normalization
 <a id="1-construct-sample-table-recording-siq-chip-alpha-scaling-factors"></a>
-#### 1. Construct sample table recording siQ-ChIP $\alpha$ scaling factors.
+#### 1. Construct sample table recording siQ-ChIP $\alpha$ scaling factors
 <a id="text-4"></a>
 ##### Text
 <details>
@@ -1875,7 +1875,7 @@ bash "${dir_bin}/compress_remove_files.sh" --dir_fnd "${dir_eo}"
 <br />
 
 <a id="2-construct-sample-table-recording-spike-in-scaling-factors"></a>
-#### 2. Construct sample table recording spike-in scaling factors.
+#### 2. Construct sample table recording spike-in scaling factors
 <a id="text-5"></a>
 ##### Text
 <details>
@@ -2113,7 +2113,7 @@ bash "${dir_bin}/compress_remove_files.sh" --dir_fnd "${dir_eo}"
 <br />
 
 <a id="h-compute-log2-ratios-of-ip-to-input-normalized-coverage"></a>
-### H. Compute log2 ratios of IP to input normalized coverage.
+### H. Compute log2 ratios of IP to input normalized coverage
 <a id="text-6"></a>
 #### Text
 <details>
@@ -2405,7 +2405,7 @@ bash "${dir_bin}/compress_remove_files.sh" --dir_fnd "${dir_log}"
 <br />
 
 <a id="i-compute-signal-with-the-siq-chip-method"></a>
-### I. Compute signal with the siQ-ChIP method.
+### I. Compute signal with the siQ-ChIP method
 <a id="text-7"></a>
 #### Text
 <details>
@@ -2719,7 +2719,7 @@ bash "${dir_bin}/compress_remove_files.sh" --dir_fnd "${dir_log}"
 <br />
 
 <a id="j-compute-signal-with-the-spike-in-method"></a>
-### J. Compute signal with the spike-in method.
+### J. Compute signal with the spike-in method
 <a id="text-8"></a>
 #### Text
 <details>
