@@ -98,7 +98,7 @@ Installation code may consume repository packaging metadata and environment defi
 
 **Scope:** `tests/`, `dev/`, and `artifacts/`.
 
-Tests follow the semantic taxonomy in [`testing.md`](testing.md): unit tests in `tests/unit/`, repository and interface contracts in `tests/contract/`, environment-facing tests in `tests/integration/`, reusable test-only helpers in `tests/support/`, and fixture recipes and documentation in `tests/fixtures/`. A fixture root tracks only what [`TEST.FIXTURES`](testing.md#fixtures-testfixtures) permits, its `make.sh`, `README.md`, and the generators and stubs `make.sh` names; its generated inputs stay ignored.
+Tests follow the semantic taxonomy in [`testing.md`](testing.md): unit tests in `tests/unit/`, repository and interface contracts in `tests/contract/`, environment-facing tests in `tests/integration/`, reusable test-only helpers in `tests/support/`, and fixture recipes and documentation in `tests/fixtures/`. A fixture root tracks only what [`TEST.FIXTURES`](testing.md#fixtures-testfixtures) permits: its `make.sh`, `README.md`, and the generators and stubs `make.sh` names; its generated inputs stay ignored.
 
 Repository audit implementations live in `dev/audit/`, explicitly invoked mutation tools in `dev/tools/`, machine registry and configuration in `dev/config/`, schemas in `dev/schemas/`, Git hooks, which only call those audits, in `dev/hooks/`, and agent hooks for Claude Code, which likewise only call them, in `dev/agent_hooks/`. Private values an agent hook reads, such as which repositories it guards, stay in its ignored `local.toml`. Developer tooling may inspect production source, but production source must not import or source `dev/` or `tests/`.
 
