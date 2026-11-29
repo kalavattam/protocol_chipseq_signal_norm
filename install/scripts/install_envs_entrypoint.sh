@@ -239,7 +239,7 @@ check_args_light() {
                 shift 1
                 ;;
 
-            -en|--env|--env_nam|--env-nam|-up|--update_package|--update-package|-ch|--channels)
+            -en|--env|--env[_-]nam|-up|--update[_-]package|-ch|--channels)
                 if \
                        [ "$#" -lt 2 ] \
                     || [ -z "${2}" ]  \

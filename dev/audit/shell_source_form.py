@@ -108,6 +108,7 @@ FUNCTION_FORM_MESSAGE = "declare a Bash function as 'function name() {'"
 CASE_OPEN = re.compile(r"^[ \t]*case[ \t].*[ \t]in[ \t]*(?:#.*)?$")
 CASE_CLOSE = re.compile(r"^[ \t]*esac\b")
 CASE_OPTION_ARM = re.compile(r"^[ \t]*\(?(?P<pattern>-[^()\s]*)\)")
+BRACKET_PAIR = re.compile(r"\[(?:_-|-_)\]")
 CASE_PAIR_MESSAGE = (
     "write an underscore and hyphen spelling pair as one '[_-]' pattern"
 )
@@ -341,8 +342,9 @@ def _case_pair_findings(
 
     'SHELL.SOURCE.FORM' asks for one bounded '[_-]' pattern, such as
     '--chunk[_-]size', instead of two alternatives or two arms of one 'case'
-    statement that differ only by underscores and hyphens. Each 'case' keeps
-    its own names, so nested and later statements are read apart.
+    statement that differ only by underscores and hyphens, or a '[_-]' form
+    beside a spelling it already covers. Each 'case' keeps its own names, so
+    nested and later statements are read apart.
 
     Parameters
     ----------
@@ -381,7 +383,7 @@ def _case_pair_findings(
         paired = False
 
         for spelling in arm.group("pattern").split("|"):
-            key = spelling.replace("_", "-")
+            key = BRACKET_PAIR.sub("-", spelling).replace("_", "-")
             paired = paired or names.get(key, spelling) != spelling
             names.setdefault(key, spelling)
 
@@ -391,6 +393,30 @@ def _case_pair_findings(
             )
 
     return findings
+
+
+def _read_code_lines(lines: list[str]) -> list[tuple[int, str]]:
+    """
+    Return each line outside heredoc bodies with its one-based number.
+    """
+
+    code_lines: list[tuple[int, str]] = []
+    delimiter: str | None = None
+
+    for index, line in enumerate(lines, 1):
+        if delimiter is not None:
+            if line.strip() == delimiter:
+                delimiter = None
+
+            continue
+
+        code_lines.append((index, line))
+        heredoc = HEREDOC.search(line)
+
+        if heredoc is not None:
+            delimiter = read_heredoc_delimiter(heredoc)
+
+    return code_lines
 
 
 def read_heredoc_delimiter(match: re.Match[str]) -> str:
@@ -737,12 +763,13 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
 
     lines = text.splitlines()
     findings = check_diagnostic_forms(lines, path)
+    code_lines = _read_code_lines(lines)
 
+    # The POSIX bootstrap is sh, not Bash; only the case-arm rule binds it.
     if path == POSIX_BOOTSTRAP:
-        return findings
+        return findings + _case_pair_findings(code_lines, path)
 
     heredoc_delimiter: str | None = None
-    code_lines: list[tuple[int, str]] = []
 
     for index, line in enumerate(lines, 1):
         if heredoc_delimiter is not None:
@@ -750,8 +777,6 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                 heredoc_delimiter = None
 
             continue
-
-        code_lines.append((index, line))
 
         if _superseded_comment_marker(line, index):
             findings.append(

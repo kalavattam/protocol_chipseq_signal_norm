@@ -60,6 +60,7 @@ fil_acc_func="${dir_acc}/function_form.sh"
 fil_rej_func="${dir_rej}/function_form.sh"
 fil_acc_pair="${dir_acc}/case_pair.sh"
 fil_rej_pair="${dir_rej}/case_pair.sh"
+fil_rej_posix="${dir_rej}/posix_bootstrap.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -76,7 +77,8 @@ rm_files "${dir_fix}" \
     "${fil_acc_func}" \
     "${fil_rej_func}" \
     "${fil_acc_pair}" \
-    "${fil_rej_pair}"
+    "${fil_rej_pair}" \
+    "${fil_rej_posix}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -490,7 +492,8 @@ EOM
 
 
 # Rejected: a spelling pair as two alternatives on line 4, in two arms on line
-# 12, and with two underscores on line 16.
+# 12, with two underscores on line 16, and a '[_-]' form beside a spelling it
+# covers on line 20.
 cat << 'EOM' > "${fil_rej_pair}"
 #!/usr/bin/env bash
 
@@ -508,6 +511,27 @@ case "${1}" in
         ;;
 
     --e_f_g|--e-f-g)
+        :
+        ;;
+
+    --g[_-]h|--g_h)
+        :
+        ;;
+esac
+EOM
+
+
+# Rejected under the POSIX bootstrap's path: a bare function, which sh needs,
+# and a spelling pair on line 8, the only finding there.
+cat << 'EOM' > "${fil_rej_posix}"
+#!/bin/sh
+
+show_help() {
+    :
+}
+
+case "${1}" in
+    --a_b|--a-b)
         :
         ;;
 esac

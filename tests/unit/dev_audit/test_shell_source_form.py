@@ -27,6 +27,7 @@ from dev.audit.shell_source_form import (
     DIAGNOSTIC_RULE_ID,
     HEREDOC_SEPARATOR_MESSAGE,
     HERESTRING_MESSAGE,
+    POSIX_BOOTSTRAP,
     RULE_COMMENT,
     SUPERSEDED_MESSAGE,
     check_text,
@@ -550,8 +551,22 @@ def test_case_pair_rejects_split_spellings_as_blocking() -> None:
         if item.facet == "case_pair"
     ]
 
-    assert [item.line for item in findings] == [4, 12, 16]
+    assert [item.line for item in findings] == [4, 12, 16, 20]
     assert all(item.blocking for item in findings)
+
+
+def test_posix_bootstrap_reports_case_pairs_only() -> None:
+    """
+    Under the bootstrap's path, only the case-pair facet reads the file.
+    """
+
+    text = (FIXTURES / "rejected/posix_bootstrap.sh").read_text(
+        encoding="utf-8",
+    )
+
+    findings = check_text(text, POSIX_BOOTSTRAP)
+
+    assert [(item.line, item.facet) for item in findings] == [(8, "case_pair")]
 
 
 def test_echo_empty_accepts_bare_echo_and_lookalikes() -> None:

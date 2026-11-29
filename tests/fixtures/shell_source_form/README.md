@@ -34,7 +34,8 @@ Generated scripts on the exact edge of the fit test, which must also pass:
 Generated scripts the checker must reject:
 - `rejected/comment_wrap.sh`: five blocks, each with one premature break: plain prose whose next word ends at column 79, a list-item continuation, a hyphenated join that fits only without a separator, a bracketed unit that fits whole, and a comment indented inside a function
 - `rejected/function_form.sh`: a declaration in another form on lines 3, 7, 11, 15, 19, and 24: no keyword, a space before the parentheses, no parentheses, a space after the name, the brace on the next line, and no space before the brace
-- `rejected/case_pair.sh`: a spelling pair as two alternatives on line 4, in two arms on line 12, and with two underscores on line 16
+- `rejected/case_pair.sh`: a spelling pair as two alternatives on line 4, in two arms on line 12, with two underscores on line 16, and a `[_-]` form beside a spelling it covers on line 20
+- `rejected/posix_bootstrap.sh`: read under the POSIX bootstrap’s path, a bare function that `sh` needs and a spelling pair on line 8, which is the only finding
 - `rejected/echo_empty.sh`: `echo ""` or `echo ''` as a whole command on lines 3 to 7, alone, before a redirection, after an operator, and inside an `if`
 - `rejected/herestring.sh`: five herestrings on lines 3 to 7 with no space or two spaces after `<<<`, the last two in a `$(...)` and a backtick substitution inside double quotes
 
