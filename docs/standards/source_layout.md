@@ -24,7 +24,7 @@ Maintained source in every language holds no literal tab character, in indentati
 
 The Shell and Python realizations apply to their current maintained source. The R and Rust realizations become applicable when maintained source in those languages is introduced; the deterministic portions of the R realization are checked from the start by `dev/audit/r_source_form.py` (ruled 2026-11-29). Introducing such source requires selecting its owned repository boundary and proportional proof; it does not require duplicating this shared standard.
 
-**Automation:** No checker can decide this ownership boundary. The standards-registry reconciliation inventories unique owner IDs and indexed standards but does not determine whether two differently worded provisions compete semantically.
+**Automation:** No checker can decide this ownership boundary. The standards-registry reconciliation inventories unique owner IDs and indexed standards but does not determine whether two differently worded provisions compete semantically. The literal-tab sentence is checked in Shell by the blocking `literal_tab` facet of `dev/audit/shell_source_form.py`; no checker reads Python, AWK, R, TOML, or JSON for it, so review owns those, which held no literal tab when the rule was adopted.
 
 **Semantic remainder:** Review new or changed language provisions to determine whether they realize a shared concept or establish a genuinely language-specific requirement.
 

@@ -76,32 +76,36 @@ mkdirs \
 # 'prior.count' for both tracks. Three rows on a uniform 10 bp grid also let
 # the bin width be inferred rather than supplied.
 
-cat << 'EOM' > "${fil_bdg_A}"
-chrI	0	10	1
-chrI	10	20	2
-chrI	20	30	3
-EOM
+printf \
+    '%s\t%s\t%s\t%s\n' \
+    chrI 0 10 1 \
+    chrI 10 20 2 \
+    chrI 20 30 3 \
+    > "${fil_bdg_A}"
 
-cat << 'EOM' > "${fil_bdg_B}"
-chrI	0	10	4
-chrI	10	20	6
-chrI	20	30	8
-EOM
+printf \
+    '%s\t%s\t%s\t%s\n' \
+    chrI 0 10 4 \
+    chrI 10 20 6 \
+    chrI 20 30 8 \
+    > "${fil_bdg_B}"
 
 # The same pair rescaled so each track sums to one, as normalized coverage
 # does: each value divided by its track's total (6 and 18), written as Python's
 # repr of the quotient.
-cat << 'EOM' > "${fil_nrm_A}"
-chrI	0	10	0.16666666666666666
-chrI	10	20	0.3333333333333333
-chrI	20	30	0.5
-EOM
+printf \
+    '%s\t%s\t%s\t%s\n' \
+    chrI 0 10 0.16666666666666666 \
+    chrI 10 20 0.3333333333333333 \
+    chrI 20 30 0.5 \
+    > "${fil_nrm_A}"
 
-cat << 'EOM' > "${fil_nrm_B}"
-chrI	0	10	0.2222222222222222
-chrI	10	20	0.3333333333333333
-chrI	20	30	0.4444444444444444
-EOM
+printf \
+    '%s\t%s\t%s\t%s\n' \
+    chrI 0 10 0.2222222222222222 \
+    chrI 10 20 0.3333333333333333 \
+    chrI 20 30 0.4444444444444444 \
+    > "${fil_nrm_B}"
 
 
 succeed "generated compute-pseudo fixtures under ${dir_fix}"

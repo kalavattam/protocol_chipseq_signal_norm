@@ -618,6 +618,7 @@ def test_literal_tab_rejects_each_tab_line_once() -> None:
     )
 
     assert facet_lines(relative, "literal_tab") == [3, 5]
+    assert all(item.blocking for item in findings if item.facet)
     assert [
         item.line for item in findings if item.message.startswith("leading")
     ] == [8]

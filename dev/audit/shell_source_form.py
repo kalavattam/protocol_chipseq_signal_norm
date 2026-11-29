@@ -514,6 +514,7 @@ BLOCKING_FACETS = frozenset(
         "function_form",
         "case_pair",
         "inline_comment",
+        "literal_tab",
     },
 )
 

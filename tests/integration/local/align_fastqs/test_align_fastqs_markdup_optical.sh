@@ -219,11 +219,11 @@ function check_dist() {
 lbl="PE coordinate names"
 fq_1="${dir_fq_pe}/opt_pe_pe_R1.atria.fastq.gz"
 fq_2="${dir_fq_pe}/opt_pe_pe_R2.atria.fastq.gz"
-exp_pe="${pfx}:10000:10000	-
-${pfx}:10030:10000	SQ
-${pfx}:12000:10000	SQ
-${pfx}:16000:10000	LB
-${pfx_tile}:10000:10000	LB"
+exp_pe="${pfx}:10000:10000"$'\t'"-
+${pfx}:10030:10000"$'\t'"SQ
+${pfx}:12000:10000"$'\t'"SQ
+${pfx}:16000:10000"$'\t'"LB
+${pfx_tile}:10000:10000"$'\t'"LB"
 
 if \
     run_case \
@@ -291,9 +291,9 @@ if \
         --fq_1 "${fq_1}" \
         --fil_out "${tmp}/se/x.bam"
 then
-    check_dt "${lbl}" "${dir_out}/x.bam" "${pfx}:20000:20000	-
-${pfx}:20030:20000	SQ
-${pfx}:26000:20000	LB"
+    check_dt "${lbl}" "${dir_out}/x.bam" "${pfx}:20000:20000"$'\t'"-
+${pfx}:20030:20000"$'\t'"SQ
+${pfx}:26000:20000"$'\t'"LB"
 
     n_opt="$(
         stat_of "${dir_out}/x.markdup.txt.gz" "DUPLICATE SINGLE OPTICAL"
@@ -369,8 +369,8 @@ if \
         --fq_1 "${fq_1}" \
         --fil_out "${tmp}/hiseq/x.bam"
 then
-    check_dt "${lbl}" "${dir_out}/x.bam" "HWI-ST100:8:1101:20000:20000	-
-HWI-ST100:8:1101:20030:20000	SQ"
+    check_dt "${lbl}" "${dir_out}/x.bam" "HWI-ST100:8:1101:20000:20000"$'\t'"-
+HWI-ST100:8:1101:20030:20000"$'\t'"SQ"
 
     check_dist \
         "${lbl}" \
@@ -390,8 +390,8 @@ if \
         --fq_1 "${fq_1}" \
         --fil_out "${tmp}/umi/x.bam"
 then
-    check_dt "${lbl}" "${dir_out}/x.bam" "${pfx}:20000:20000:ACGTACGT	-
-${pfx}:20030:20000:ACGTACGT	SQ"
+    check_dt "${lbl}" "${dir_out}/x.bam" "${pfx}:20000:20000:ACGTACGT"$'\t'"-
+${pfx}:20030:20000:ACGTACGT"$'\t'"SQ"
 
     check_dist \
         "${lbl}" \
