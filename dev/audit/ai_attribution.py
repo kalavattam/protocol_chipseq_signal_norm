@@ -1372,125 +1372,6 @@ def _rename_aware_commits(root: Path) -> list[tuple[str, set[str], list[str]]]:
     return commits
 
 
-def trailer_history(root: Path) -> dict[str, dict[str, object]]:
-    """
-    Summarize every commit that touched each source, for both directions.
-
-    Parameters
-    ----------
-    root : Path
-        Repository root whose history is read.
-
-    Returns
-    -------
-    history : dict[str, dict[str, object]]
-        Path mapped to the vendors credited anywhere in its history, whether
-        every commit touching it was focused, and whether every commit touching
-        it carried a vendor trailer at all.
-    """
-
-    history: dict[str, dict[str, object]] = {}
-
-    for _, found, paths in _rename_aware_commits(root):
-        for path in paths:
-            record = history.setdefault(
-                path,
-                {"vendors": set(), "all_focused": True, "all_credited": True},
-            )
-            record["vendors"] |= found
-            record["all_focused"] &= len(paths) <= FOCUSED_COMMIT_PATHS
-            record["all_credited"] &= bool(found)
-
-    return history
-
-
-def check_unsupported_credit(
-    root: Path,
-    paths: list[str],
-    history: dict[str, dict[str, object]] | None = None,
-    pending: set[str] | None = None,
-) -> list[Finding]:
-    """
-    Report a header crediting a vendor no commit on that source credits.
-
-    This is the converse of `check_trailer_agreement`, and it is reportable
-    only when silence is meaningful: every commit that touched the source must
-    carry a vendor trailer, so the file lies wholly inside the era when
-    crediting was practised and a missing credit is a real absence rather than
-    a missing convention. Under that condition a vendor named in the header but
-    credited by no commit is an attribution the history does not support — the
-    case of a new source inheriting a neighbour's header wholesale.
-
-    Commit breadth is deliberately not required here. It guards the omission
-    direction, where a wide commit would over-attribute; in this direction a
-    wide commit can only add a credited vendor and so only suppresses a
-    finding, which is the safe way to be wrong.
-
-    Parameters
-    ----------
-    root : Path
-        Repository root whose history and sources are compared.
-    paths : list[str]
-        Maintained source paths to compare.
-    history : dict[str, dict[str, object]] | None
-        Precomputed per-path history, or None to read it from the repository.
-    pending : set[str] | None
-        Paths modified in the working tree and therefore exempt, or None to
-        read them from the repository.
-
-    Returns
-    -------
-    findings : list[Finding]
-        One finding per path crediting an unsupported vendor.
-    """
-
-    if history is None:
-        history = trailer_history(root)
-
-    # A header edited in the working tree is ahead of the history it would be
-    # judged against, so the credit it adds has no commit yet. Comparing them
-    # would fail the very change that repairs an omission.
-    if pending is None:
-        pending = set(
-            run_git(root, ["diff", "--name-only", "HEAD"]).stdout.split(),
-        )
-
-    findings: list[Finding] = []
-
-    for path in sorted(set(paths)):
-        record = history.get(path)
-        source = root / path
-
-        if record is None or not source.is_file() or path in pending:
-            continue
-
-        if not record["all_credited"]:
-            continue
-
-        header = "".join(
-            source.read_text(encoding="utf-8").splitlines(True)[:30],
-        )
-        credited = record["vendors"]
-        unsupported = sorted(
-            vendor
-            for _, vendor in TRAILER_VENDOR_DOMAINS
-            if vendor in header and vendor not in credited
-        )
-
-        if unsupported:
-            findings.append(
-                Finding(
-                    RULE_ATTRIBUTION,
-                    path,
-                    1,
-                    f"the header credits {', '.join(unsupported)}, but no "
-                    "commit touching this source credits that vendor",
-                ),
-            )
-
-    return findings
-
-
 def check_trailer_agreement(
     root: Path,
     paths: list[str],
@@ -1569,10 +1450,9 @@ def check_pending_credit(
     """
     Report a source edited in the working tree that omits *vendor*.
 
-    The two history-based checks cannot see this case. `check_trailer_agreement`
+    The history-based check cannot see this case. `check_trailer_agreement`
     reads committed history, so it reports an omission only after the commit
-    that introduced it has landed; `check_unsupported_credit` deliberately
-    exempts working-tree edits. An agent that changes a file and forgets to
+    that introduced it has landed. An agent that changes a file and forgets to
     credit itself is therefore invisible until one commit too late.
 
     This check closes that gap the only way a checker can: the caller names the
@@ -1645,7 +1525,6 @@ def scan_repository(
 
     ordered = sorted(set(selected))
     findings = check_trailer_agreement(root, ordered)
-    findings += check_unsupported_credit(root, ordered)
 
     return findings + [
         finding

@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -24,12 +24,13 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from dev.audit import ai_attribution
 from dev.audit.ai_attribution import (
     attribution_block,
     check_attribution_source,
     check_trailer_agreement,
-    check_unsupported_credit,
     load_applicability_manifest,
     model_tokens,
     normalize_attribution_source,
@@ -710,6 +711,32 @@ class TrailerAgreementTests(unittest.TestCase):
 
         self.assertEqual(findings, [])
 
+    def test_a_vendor_no_trailer_credits_is_not_reported(self) -> None:
+        """
+        Never report a header vendor that no commit trailer records.
+
+        The owner rules the converse out: trailers are a later convention than
+        the headers, so their silence about a vendor proves nothing, even when
+        every commit on the source carries a trailer for another vendor.
+        """
+
+        history = [("body", {"Anthropic"}, ["accepted/multi_vendor.sh"])]
+
+        with mock.patch.object(
+            ai_attribution,
+            "_rename_aware_commits",
+            return_value=history,
+        ):
+            findings = ai_attribution.scan_repository(
+                FIXTURES,
+                ["accepted/multi_vendor.sh"],
+            )
+
+        self.assertEqual(
+            [item.message for item in findings if "OpenAI" in item.message],
+            [],
+        )
+
     def test_generated_fixtures_match_their_accepted_forms(self) -> None:
         """
         Prove the fixtures are the inputs the other cases assume.
@@ -739,71 +766,6 @@ class TrailerAgreementTests(unittest.TestCase):
 
         self.assertIn("Anthropic Claude Code", multi)
         self.assertNotIn("Anthropic", single)
-
-
-class UnsupportedCreditTests(unittest.TestCase):
-    """
-    Report a header crediting a vendor its own history never credits.
-    """
-
-    def findings(self, **record: object) -> list[str]:
-        """
-        Check the two-vendor fixture against one synthetic history record.
-        """
-
-        base = {"vendors": {"OpenAI"}, "all_credited": True}
-        base.update(record)
-
-        return [
-            finding.message
-            for finding in check_unsupported_credit(
-                FIXTURES,
-                ["accepted/multi_vendor.sh"],
-                history={"accepted/multi_vendor.sh": base},
-                pending=set(),
-            )
-        ]
-
-    def test_credit_without_any_supporting_commit_is_reported(self) -> None:
-        messages = self.findings()
-
-        self.assertEqual(len(messages), 1)
-        self.assertIn("Anthropic", messages[0])
-
-    def test_supported_credit_reports_nothing(self) -> None:
-        self.assertEqual(
-            self.findings(vendors={"OpenAI", "Anthropic"}),
-            [],
-        )
-
-    def test_history_predating_the_convention_reports_nothing(self) -> None:
-        """
-        Keep an uncredited commit from reading as a vendor's absence.
-        """
-
-        self.assertEqual(self.findings(all_credited=False), [])
-
-    def test_a_working_tree_edit_is_exempt(self) -> None:
-        """
-        Let the commit that adds a credit carry its own trailer.
-        """
-
-        messages = [
-            finding.message
-            for finding in check_unsupported_credit(
-                FIXTURES,
-                ["accepted/multi_vendor.sh"],
-                history={
-                    "accepted/multi_vendor.sh": {
-                        "vendors": {"OpenAI"},
-                        "all_credited": True,
-                    },
-                },
-                pending={"accepted/multi_vendor.sh"},
-            )
-        ]
-
-        self.assertEqual(messages, [])
 
 
 if __name__ == "__main__":
