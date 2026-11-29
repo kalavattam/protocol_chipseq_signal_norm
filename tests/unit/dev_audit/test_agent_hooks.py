@@ -450,9 +450,12 @@ def test_review_input_main_reads_the_command_from_the_transcript(
 @pytest.mark.parametrize(
     ("options", "folders"),
     [
-        ([], ["/work"]),
-        (["--dir", "sub"], ["/work/sub"]),
-        (["--dir", "/other", "--dir", "sub"], ["/other", "/work/sub"]),
+        ([], ["."]),
+        (["--dir", "repo/advisory"], ["repo/advisory"]),
+        (
+            ["--dir", str(FIXTURES / "decoy"), "--dir", "repo/blocking"],
+            ["decoy", "repo/blocking"],
+        ),
     ],
 )
 def test_review_input_main_falls_back_to_the_named_folders(
@@ -478,15 +481,62 @@ def test_review_input_main_falls_back_to_the_named_folders(
             "--tool_use_id",
             "toolu_9",
             "--cwd",
-            "/work",
+            str(FIXTURES),
             *options,
         ],
     )
 
-    expected = "|".join(str(Path(item).resolve()) for item in folders)
+    expected = "|".join(str((FIXTURES / item).resolve()) for item in folders)
 
     assert status == 0
     assert capsys.readouterr().out == expected + "\n"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "${dir_repo}",
+        "/nonexistent-review-root/repo",
+        "repo/missing",
+        "transcript/commit.jsonl",
+    ],
+)
+def test_review_input_main_fails_for_a_dir_that_names_no_directory(
+    name: str,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    An unexpanded, absent, mistyped, or file '--dir' fails before scoping.
+
+    The commit's repository is unknown, so whether it is guarded is too: the
+    helper fails without looking, and the commit is denied in every repository.
+    """
+
+    def describe_nothing(found: list[Path], _: object) -> str:
+        raise AssertionError(found)
+
+    monkeypatch.setattr(review_input, "describe_folders", describe_nothing)
+
+    status = review_input.main(
+        [
+            "--transcript_path",
+            str(FIXTURES / "transcript" / "commit.jsonl"),
+            "--tool_use_id",
+            "toolu_9",
+            "--cwd",
+            str(FIXTURES),
+            "--dir",
+            "repo/advisory",
+            "--dir",
+            name,
+        ],
+    )
+
+    assert status == 1
+    assert capsys.readouterr().out == (
+        f"review failed: --dir '{name}' is not a directory\n"
+    )
 
 
 def test_review_input_fails_when_git_cannot_read_the_staged_state(

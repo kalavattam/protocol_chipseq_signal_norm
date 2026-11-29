@@ -384,7 +384,10 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Always 0; a failure the review cannot recover from ends in a traceback.
+        0 when the review input was printed; 1 when a '--dir' names no
+        directory, as an unexpanded '${dir}' or a mistyped path does, since the
+        commit's repository is then unknown. Any other failure ends in a
+        traceback.
     """
 
     parser = argparse.ArgumentParser()
@@ -405,6 +408,16 @@ def main(argv: list[str] | None = None) -> int:
         (Path(args.cwd) / Path(name).expanduser()).resolve()
         for name in args.dir or ["."]
     ]
+    missing = [
+        name
+        for name, folder in zip(args.dir, folders, strict=False)
+        if not folder.is_dir()
+    ]
+
+    if missing:
+        print(f"review failed: --dir '{missing[0]}' is not a directory")
+
+        return 1
 
     print(describe_folders(folders, config))
 
