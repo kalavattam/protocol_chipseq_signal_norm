@@ -199,7 +199,7 @@ def sum_counts_bdg(
 
     Notes
     -----
-    A bedGraph run-length encodes equal neighbours, so an interval spanning 'k'
+    A bedGraph run-length encodes equal neighbors, so an interval spanning 'k'
     bins contributes 'k' times its value rather than once. Summing rows
     directly understates the overlap count by exactly the compression factor.
 
