@@ -42,6 +42,7 @@ from dev.audit.help_heredoc_reflow import (
 )
 from dev.audit.shell_help_pilot import validate_command_registry
 from dev.tools.markdown_format import (
+    contains_emoji,
     format_table,
     parse_table,
     split_pipe_row,
@@ -403,6 +404,18 @@ def check_canonical_tables(
                 active_lines,
                 *numbers[1:],
             )
+
+        for number, line in lines[index:end]:
+            if contains_emoji(line):
+                add_finding(
+                    findings,
+                    RULE_TABLE,
+                    path,
+                    number,
+                    "documentation table row holds an emoji; keep emoji out "
+                    "of table cells",
+                    active_lines,
+                )
 
         index = end
 
@@ -1320,6 +1333,7 @@ def check_long_options_and_prose(
 
         for number, line in section.lines:
             match = PROSE_BACKTICKS.search(line)
+
             if match:
                 content = match.group(0)[1:-1]
                 rule_id = (
@@ -1499,9 +1513,10 @@ def check_python_docstrings(
                 r"(?<!`)`(?P<single>[^`\n]+)`(?!`)",
                 line,
             )
+
             if delimiter:
                 content = delimiter.group("double") or delimiter.group(
-                    "single"
+                    "single",
                 )
                 rule_id = (
                     RULE_TOKEN_QUOTING_PYTHON

@@ -25,6 +25,7 @@ from pathlib import Path
 
 from dev.audit import help_style
 from dev.audit.help_style import (
+    check_canonical_tables,
     check_help_source,
     check_python_docstrings,
     check_rendered_help,
@@ -930,6 +931,25 @@ Notes
 
         self.assertNotIn("MD.TABLE.CANONICAL", rule_ids(canonical))
         self.assertIn("MD.TABLE.CANONICAL", rule_ids(noncanonical))
+
+    def test_documentation_table_rows_hold_no_emoji(self) -> None:
+        rows = [
+            (10, "| Mark | Meaning |"),
+            (11, "| :--- | :---    |"),
+            (12, "| \U0001f600   | face    |"),
+        ]
+        clean = [*rows[:2], (12, "| \u2713    | check   |")]
+        found: list[help_style.Finding] = []
+        none: list[help_style.Finding] = []
+
+        check_canonical_tables(rows, "sample.sh", found, None)
+        check_canonical_tables(clean, "sample.sh", none, None)
+
+        self.assertEqual(
+            [item.line for item in found if "emoji" in item.message],
+            [12],
+        )
+        self.assertFalse([item for item in none if "emoji" in item.message])
 
     def test_python_docstring_tables_use_canonical_pipe_source(self) -> None:
         canonical = '''

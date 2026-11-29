@@ -29,6 +29,7 @@ from dev.audit.markdown_policy import (
     check_text,
 )
 from dev.tools.markdown_format import (
+    contains_emoji,
     convert_delimited,
     format_deterministic,
     format_document,
@@ -57,6 +58,7 @@ def read(relative: str) -> str:
         "accepted/section_boundaries.md",
         "accepted/list_markers.md",
         "accepted/list_indent.md",
+        "accepted/table_emoji.md",
         "accepted/heading_stops.md",
         "accepted/fence_style.md",
     ],
@@ -747,6 +749,66 @@ def test_list_indent_rejects_other_odd_indents() -> None:
     """
 
     assert indent_lines("rejected/list_indent.md") == [4, 6, 8]
+
+
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        ("plain", False),
+        ("\u2713", False),
+        ("\u00a9", False),
+        ("\u754c", False),
+        ("\U0001f600", True),
+        ("\u231a", True),
+        ("\u2714\ufe0f", True),
+        ("\U0001f1fa\U0001f1f8", True),
+        ("1\ufe0f\u20e3", True),
+    ],
+)
+def test_contains_emoji_reads_presentation_and_the_selector(
+    text: str,
+    found: bool,
+) -> None:
+    """
+    Emoji_Presentation and U+FE0F count; text-presentation symbols do not.
+    """
+
+    assert contains_emoji(text) is found
+
+
+def emoji_lines(relative: str) -> list[int]:
+    """
+    Return the lines of one fixture's table-emoji findings.
+    """
+
+    return [
+        item.line
+        for item in check_text(read(relative))
+        if item.rule_id == "MD.TABLE.CANONICAL" and "emoji" in item.message
+    ]
+
+
+def test_table_emoji_accepts_symbols_prose_and_fences() -> None:
+    """
+    Text symbols in cells, an emoji in prose, and a fenced table pass.
+    """
+
+    assert emoji_lines("accepted/table_emoji.md") == []
+
+
+def test_table_emoji_rejects_each_row_as_blocking() -> None:
+    """
+    Each table row holding an emoji fails with a deterministic finding.
+    """
+
+    findings = [
+        item
+        for item in check_text(read("rejected/table_emoji.md"))
+        if "emoji" in item.message
+    ]
+
+    assert [item.line for item in findings] == [5, 6, 8, 9]
+    assert {item.classification for item in findings} == {"deterministic"}
 
 
 def test_heading_stops_accept_other_endings() -> None:

@@ -57,6 +57,7 @@ fil_acc_sections="${dir_acc}/section_boundaries.md"
 fil_acc_standard="${dir_acc}/standard_section.md"
 fil_acc_markers="${dir_acc}/list_markers.md"
 fil_acc_indent="${dir_acc}/list_indent.md"
+fil_acc_emoji="${dir_acc}/table_emoji.md"
 fil_acc_stops="${dir_acc}/heading_stops.md"
 fil_acc_fstyle="${dir_acc}/fence_style.md"
 
@@ -76,6 +77,7 @@ fil_rej_standard="${dir_rej}/standard_section.md"
 fil_rej_unclosed="${dir_rej}/unclosed_fence.md"
 fil_rej_markers="${dir_rej}/list_markers.md"
 fil_rej_indent="${dir_rej}/list_indent.md"
+fil_rej_emoji="${dir_rej}/table_emoji.md"
 fil_rej_stops="${dir_rej}/heading_stops.md"
 fil_rej_fstyle="${dir_rej}/fence_style.md"
 
@@ -97,6 +99,7 @@ rm_files "${dir_fix}" \
     "${fil_acc_standard}" \
     "${fil_acc_markers}" \
     "${fil_acc_indent}" \
+    "${fil_acc_emoji}" \
     "${fil_acc_stops}" \
     "${fil_acc_fstyle}" \
     "${fil_bnd_quotes}" \
@@ -113,6 +116,7 @@ rm_files "${dir_fix}" \
     "${fil_rej_unclosed}" \
     "${fil_rej_markers}" \
     "${fil_rej_indent}" \
+    "${fil_rej_emoji}" \
     "${fil_rej_stops}" \
     "${fil_rej_fstyle}" \
     "${fil_fmt_input}" \
@@ -735,6 +739,48 @@ cat << 'EOM' > "${fil_rej_indent}"
      + Five spaces under a single-digit ordered parent.
 2. Two.
  + One space, left of the content column, so a new top-level list.
+EOM
+
+# Emoji written as byte escapes, so the recipe itself holds none: a face, a
+# heavy check mark followed by the emoji presentation selector, a flag made of
+# two regional indicators, and a keycap.
+emo_face=$'\xf0\x9f\x98\x80'
+emo_check=$'\xe2\x9c\x94\xef\xb8\x8f'
+emo_flag=$'\xf0\x9f\x87\xba\xf0\x9f\x87\xb8'
+emo_key=$'1\xef\xb8\x8f\xe2\x83\xa3'
+
+# Accepted: text-presentation symbols and a wide character in table cells, an
+# emoji in prose, and an emoji in a table inside a fence.
+cat << EOM > "${fil_acc_emoji}"
+
+# Table emoji
+| Mark | Meaning        |
+| :--- | :---           |
+| ✓    | check mark     |
+| ©    | copyright sign |
+| 界   | wide character |
+
+Prose may hold an emoji: ${emo_face}.
+
+Literal example:
+\`\`\`markdown
+| Mark |
+| :--- |
+| ${emo_face} |
+\`\`\`
+EOM
+
+# Rejected: an emoji in the table rows on lines 5, 6, 8, and 9.
+cat << EOM > "${fil_rej_emoji}"
+
+# Table emoji
+| Mark | Meaning |
+| :--- | :--- |
+| ${emo_face} | a picture by default |
+| ${emo_check} | a check mark drawn as a picture |
+| ok | plain text |
+| ${emo_flag} | a flag |
+| ${emo_key} | a keycap |
 EOM
 
 # Accepted: headings that end without a full stop, including a question, an

@@ -37,6 +37,7 @@ from dev.tools.markdown_format import (
     LIST,
     HeadingUnit,
     canonical_blockquote,
+    contains_emoji,
     fence_errors,
     fenced_indexes,
     format_document,
@@ -1043,6 +1044,17 @@ def check_text(text: str) -> list[Finding]:
                             "GFM table is not in canonical source form",
                         ),
                     )
+
+                findings.extend(
+                    Finding(
+                        "MD.TABLE.CANONICAL",
+                        row + 1,
+                        "GFM table row holds an emoji; keep emoji out of "
+                        "table cells",
+                    )
+                    for row in range(index, end)
+                    if contains_emoji(lines[row])
+                )
 
                 index = end
 
