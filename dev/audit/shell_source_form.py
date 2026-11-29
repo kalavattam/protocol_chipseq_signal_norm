@@ -40,6 +40,10 @@ RULE_COMMENT = "SHELL.COMMENT.FORM"
 # not ordinary comments. Nothing below that boundary is header material.
 HEADER_ROWS = 16
 SUPERSEDED_COMMENT = re.compile(r"^\s*#(?:  (?=\S)|\+ )")
+SUPERSEDED_MESSAGE = (
+    "ordinary comment must begin with '# '; the '#  ' and '#+ ' forms are "
+    "superseded"
+)
 
 
 def _superseded_comment_marker(line: str, index: int) -> bool:
@@ -87,6 +91,10 @@ HEREDOC = re.compile(
 )
 HEREDOC_SEPARATOR_MESSAGE = (
     "heredoc operator and delimiter must be separated by exactly one space"
+)
+HERESTRING = re.compile(r"(?<!<)<<<(?!<)(?P<separator>[ \t]*)")
+HERESTRING_MESSAGE = (
+    "herestring operator and word must be separated by exactly one space"
 )
 
 MESSAGE_TYPE = r"[a-z][a-z0-9_]*(?:_[a-z0-9]+)*"
@@ -154,6 +162,52 @@ def _within_arithmetic(line: str, position: int) -> bool:
     return False
 
 
+def _quoted_or_commented(line: str, position: int) -> bool:
+    """
+    Report whether one position sits in a quoted string or a comment.
+
+    The scan tracks single and double quotes and backslash escapes from the
+    start of the physical line and stops at an unquoted '#' that begins a word.
+    A string that opened on an earlier line is not seen, so a facet that uses
+    this helper is bounded to operators whose line holds their quoting.
+
+    Parameters
+    ----------
+    line : str
+        One physical source line.
+    position : int
+        Zero-based column to classify.
+
+    Returns
+    -------
+    hidden : bool
+        Whether the column is inside quotes or a comment rather than code.
+    """
+
+    quote = ""
+    index = 0
+
+    while index < position:
+        char = line[index]
+
+        if char == "\\" and quote != "'":
+            index += 2
+
+            continue
+
+        if quote:
+            if char == quote:
+                quote = ""
+        elif char in "'\"":
+            quote = char
+        elif char == "#" and (index == 0 or line[index - 1] in " \t;("):
+            return True
+
+        index += 1
+
+    return bool(quote)
+
+
 def _heredoc_delimiter(match: re.Match[str]) -> str:
     """
     Return one heredoc's delimiter name, whatever quoting it carries.
@@ -166,16 +220,34 @@ def _heredoc_delimiter(match: re.Match[str]) -> str:
     )
 
 
+# A facet blocks once maintained Shell reports none of it; every other facet
+# stays an advisory inventory. Moving a facet here is a governed change that
+# its owner section records.
+BLOCKING_FACETS = frozenset({"herestring_separator"})
+
+
 @dataclasses.dataclass(frozen=True)
 class Finding:
     """
     Represent one bounded Shell-source finding.
+
+    A finding without a facet name comes from a facet that predates per-facet
+    blocking and stays advisory.
     """
 
     rule_id: str
     path: str
     line: int
     message: str
+    facet: str = ""
+
+    @property
+    def blocking(self) -> bool:
+        """
+        Report whether this finding's facet blocks.
+        """
+
+        return self.facet in BLOCKING_FACETS
 
 
 def _append_diagnostic_finding(
@@ -497,8 +569,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                     RULE_COMMENT,
                     path,
                     index,
-                    "ordinary comment must begin with '# '; the '#  ' and "
-                    "'#+ ' forms are superseded",
+                    SUPERSEDED_MESSAGE,
                 ),
             )
 
@@ -552,6 +623,19 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                     "recognized array declaration should use the arr_ prefix",
                 ),
             )
+
+        findings.extend(
+            Finding(
+                RULE_ID,
+                path,
+                index,
+                HERESTRING_MESSAGE,
+                "herestring_separator",
+            )
+            for herestring in HERESTRING.finditer(line)
+            if herestring.group("separator") != " "
+            and not _quoted_or_commented(line, herestring.start())
+        )
 
         heredoc = HEREDOC.search(line)
 
@@ -660,18 +744,45 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Zero when selected Shell source forms pass and one otherwise.
+        Zero when selected Shell source forms pass and one otherwise; with
+        '--counts', one only when a blocking facet has a finding.
     """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--json", action="store_true")
+    parser.add_argument(
+        "--counts",
+        action="store_true",
+        help=(
+            "Print the inspected-file count and the finding count of each "
+            "rule and facet as '|'-separated lines instead of the findings."
+        ),
+    )
     parser.add_argument("paths", nargs="*")
     args = parser.parse_args(argv)
 
-    findings = scan(args.root, args.paths or None)
+    root = args.root.resolve()
+    selected = args.paths or maintained_paths(root)
 
-    if args.json:
+    findings = scan(root, selected)
+
+    if args.counts:
+        inspected = sum((root / path).is_file() for path in set(selected))
+        counts: dict[tuple[str, str, str], int] = {}
+
+        for finding in findings:
+            kind = "blocking" if finding.blocking else "advisory"
+            key = (kind, finding.rule_id, finding.facet or "-")
+            counts[key] = counts.get(key, 0) + 1
+
+        print(f"inspected|{inspected}")
+
+        for (kind, rule_id, facet), number in sorted(counts.items()):
+            print(f"{kind}|{rule_id}|{facet}|{number}")
+
+        return 1 if any(finding.blocking for finding in findings) else 0
+    elif args.json:
         print(
             json.dumps(
                 [dataclasses.asdict(item) for item in findings],

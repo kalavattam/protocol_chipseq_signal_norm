@@ -25,7 +25,10 @@ from pathlib import Path
 
 from dev.audit.shell_source_form import (
     DIAGNOSTIC_RULE_ID,
+    HEREDOC_SEPARATOR_MESSAGE,
+    HERESTRING_MESSAGE,
     RULE_COMMENT,
+    SUPERSEDED_MESSAGE,
     check_text,
 )
 
@@ -100,8 +103,9 @@ EOF
 
 def test_function_names_allow_one_leading_underscore() -> None:
     """
-    One leading underscore marks a private helper; two, or a capital after it,
-    are rejected.
+    Accept one leading underscore and reject two or a capital after it.
+
+    One leading underscore marks a private helper.
     """
 
     accepted = """
@@ -157,7 +161,7 @@ def test_heredoc_separator_excludes_herestrings_and_shifts() -> None:
     guarded_shift = "\nif (( total<<width > limit )); then\n    :\nfi\n"
 
     assert messages(herestring) == []
-    assert messages(bare_herestring) == []
+    assert HEREDOC_SEPARATOR_MESSAGE not in messages(bare_herestring)
     assert messages(spaced_shift) == []
     assert messages(joined_shift) == []
     assert messages(guarded_shift) == []
@@ -364,10 +368,7 @@ def test_rejects_superseded_ordinary_comment_markers() -> None:
     continued = (
         f"{header}# One ordinary comment,\n#+ continued here.\nvalue=1\n"
     )
-    expected = (
-        "ordinary comment must begin with '# '; the '#  ' and '#+ ' forms "
-        "are superseded"
-    )
+    expected = SUPERSEDED_MESSAGE
 
     assert expected not in messages(accepted)
     assert expected in messages(wide)
@@ -386,10 +387,7 @@ def test_superseded_marker_check_spares_owned_syntax() -> None:
     directive = f"{header}#  shellcheck disable=SC2034\nvalue=1\n"
     in_header = "#  Copyright row spacing.\n" + "\n" * 16 + "value=1\n"
     heredoc = f"{header}cat << 'EOM'\n#  Literal body row.\nEOM\n"
-    expected = (
-        "ordinary comment must begin with '# '; the '#  ' and '#+ ' forms "
-        "are superseded"
-    )
+    expected = SUPERSEDED_MESSAGE
 
     assert expected not in messages(directive)
     assert expected not in messages(in_header)
@@ -452,3 +450,44 @@ def test_comment_wrap_fixture_rejects_one_break_per_block() -> None:
     ]
 
     assert per_block == [1, 1, 1, 1, 1]
+
+
+def facet_lines(relative: str, facet: str) -> list[int]:
+    """
+    Return the lines of one fixture's findings for one facet.
+    """
+
+    path = FIXTURES / relative
+    findings = check_text(path.read_text(encoding="utf-8"), relative)
+
+    return [item.line for item in findings if item.facet == facet]
+
+
+def test_herestring_separator_accepts_one_space_and_lookalikes() -> None:
+    """
+    One space passes; quotes, comments, heredocs, and shifts are not operators.
+    """
+
+    findings = check_text(
+        (FIXTURES / "accepted/herestring.sh").read_text(encoding="utf-8"),
+        "accepted/herestring.sh",
+    )
+
+    assert findings == []
+
+
+def test_herestring_separator_rejects_missing_or_doubled_space() -> None:
+    """
+    A missing or doubled space after '<<<' is a blocking finding.
+    """
+
+    relative = "rejected/herestring.sh"
+
+    findings = check_text(
+        (FIXTURES / relative).read_text(encoding="utf-8"),
+        relative,
+    )
+
+    assert [item.line for item in findings] == [3, 4, 5]
+    assert {item.message for item in findings} == {HERESTRING_MESSAGE}
+    assert all(item.blocking for item in findings)

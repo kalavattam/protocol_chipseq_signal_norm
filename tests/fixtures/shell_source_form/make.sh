@@ -52,6 +52,8 @@ fil_bnd_wrap="${dir_bnd}/comment_wrap.sh"
 fil_rej_wrap="${dir_rej}/comment_wrap.sh"
 fil_fmt_input="${dir_fmt}/comment_wrap_input.sh"
 fil_fmt_expected="${dir_fmt}/comment_wrap_expected.sh"
+fil_acc_here="${dir_acc}/herestring.sh"
+fil_rej_here="${dir_rej}/herestring.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -60,7 +62,9 @@ rm_files "${dir_fix}" \
     "${fil_bnd_wrap}" \
     "${fil_rej_wrap}" \
     "${fil_fmt_input}" \
-    "${fil_fmt_expected}"
+    "${fil_fmt_expected}" \
+    "${fil_acc_here}" \
+    "${fil_rej_here}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -308,6 +312,33 @@ cat << 'EOS'
 # A heredoc body is literal text, and the
 # formatter leaves its line breaks alone.
 EOS
+EOM
+
+
+# Accepted: one space after every herestring operator, and look-alikes in
+# quotes, a comment, a heredoc body, and an arithmetic shift.
+cat << 'EOM' > "${fil_acc_here}"
+#!/usr/bin/env bash
+
+read -r value <<< word
+IFS="," read -r -a arr_values <<< "${csv_values}"
+pattern="<<<word"
+printf '%s\n' '<<<word'
+total=$(( value << 2 ))
+value=1  # A comment may mention <<<word.
+cat << 'EOS'
+read -r value <<<word
+EOS
+EOM
+
+
+# Rejected: three herestrings, on lines 3 to 5, with no space or two spaces.
+cat << 'EOM' > "${fil_rej_here}"
+#!/usr/bin/env bash
+
+read -r value <<<word
+read -r value <<<"${csv_values}"
+read -r value <<<  word
 EOM
 
 

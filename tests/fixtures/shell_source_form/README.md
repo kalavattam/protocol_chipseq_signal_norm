@@ -1,6 +1,6 @@
 
 # Shell source-form test fixtures
-These fixtures are synthetic micro-fixtures for fast, deterministic tests of the comment-wrap facet of the bounded Shell source-form checker in `dev/audit/shell_source_form.py`. The facet realizes [`SOURCE.PROSE.WRAP`](../../../docs/standards/source_layout.md) for ordinary Shell comments under [`SHELL.COMMENT.FORM`](../../../docs/standards/shell.md).
+These fixtures are synthetic micro-fixtures for fast, deterministic tests of facets of the bounded Shell source-form checker in `dev/audit/shell_source_form.py`. The comment-wrap facet realizes [`SOURCE.PROSE.WRAP`](../../../docs/standards/source_layout.md) for ordinary Shell comments under [`SHELL.COMMENT.FORM`](../../../docs/standards/shell.md); the other facets realize parts of [`SHELL.SOURCE.FORM`](../../../docs/standards/shell.md).
 
 They are intentionally small and hand-checkable. Running `make.sh` regenerates the fixture set deterministically.
 
@@ -23,12 +23,14 @@ Readable provenance:
 
 Generated scripts the checker must accept:
 - `accepted/comment_wrap.sh`: greedily wrapped comment prose, a blank-comment paragraph separator, a list with an indented continuation, a `TODO:` item, a function inventory, a ShellCheck directive, an indented comment inside a function, and comment-like lines in a heredoc body
+- `accepted/herestring.sh`: herestrings with one space, and `<<<` look-alikes in quotes, a comment, a heredoc body, and an arithmetic shift
 
 Generated scripts on the exact edge of the fit test, which must also pass:
 - `boundary/comment_wrap.sh`: a next word that would end at column 80, a bracketed unit whose first word fits but whole unit does not, a hyphenated join one column too long, the line that ends a list, an indented display, and a fenced block
 
 Generated scripts the checker must reject:
 - `rejected/comment_wrap.sh`: five blocks, each with one premature break: plain prose whose next word ends at column 79, a list-item continuation, a hyphenated join that fits only without a separator, a bracketed unit that fits whole, and a comment indented inside a function
+- `rejected/herestring.sh`: three herestrings on lines 3 to 5 with no space or two spaces after `<<<`
 
 Generated formatter pair:
 - `format/comment_wrap_input.sh` and `format/comment_wrap_expected.sh`: premature breaks in prose, in a list item, and before a bracketed unit, refilled by hand in the expected file; a paragraph with a line ending in a hyphen and a heredoc body stay as written
@@ -38,7 +40,7 @@ Every case lies below the 16 header rows the checker skips.
 <br />
 
 ## Expected checker behavior
-The accepted and boundary scripts produce no findings. The rejected script produces exactly one `SHELL.COMMENT.FORM` wrap finding in each of its five blank-line-separated blocks.
+The accepted and boundary scripts produce no findings. `rejected/comment_wrap.sh` produces exactly one `SHELL.COMMENT.FORM` wrap finding in each of its five blank-line-separated blocks. Each other rejected script produces findings of its own facet only, on the lines its description names.
 
 Formulas and other multiword units the facet cannot recognize, comment usefulness, and whether a break is semantically deliberate are deliberately outside what these fixtures decide.
 
@@ -46,8 +48,9 @@ Formulas and other multiword units the facet cannot recognize, comment usefulnes
 
 ## Current and deferred test coverage
 Current coverage in `tests/unit/dev_audit/test_shell_source_form.py`:
-- accepted and boundary scripts report no finding; and
-- each rejected block reports exactly one wrap finding.
+- accepted and boundary scripts report no finding;
+- each rejected block reports exactly one wrap finding; and
+- each facet's accepted script reports nothing and its rejected script reports that facet on the named lines.
 
 Current coverage in `tests/unit/dev_audit/test_comment_wrap_format.py`:
 - the formatter turns the input into the expected file, is idempotent, and leaves for review exactly the lines the checker still reports.
