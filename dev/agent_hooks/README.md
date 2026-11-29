@@ -31,25 +31,25 @@ Measured on 2026-11-29 with Claude Code 2.1.326, by `claude -p --settings` sessi
 <br />
 
 ## Registration
-Registration is a person’s step. Add the hooks and the semantic review’s two permission rules to `~/.claude/settings.json`, replacing `<protocol>` with the absolute path of this checkout and `<python>` with the `env_protocol` Python. Each hook runs in the session’s working directory, and `python -m` would import a `dev` package found there ahead of this checkout’s, such as that of a checkout of another branch without `dev/agent_hooks/`; `-P` keeps that directory off the import path (measured 2026-11-29). The Read rule’s `/<protocol>` becomes `//` and the path, as the measured facts above explain:
+Registration is a person’s step. Add the hooks and the semantic review’s two permission rules to `~/.claude/settings.json`, replacing `<protocol>` with the absolute path of this checkout and `<python>` with the `env_protocol` Python. Each hook runs in the session’s working directory, and `python -m` would import a `dev` package found there ahead of this checkout’s, such as that of a checkout of another branch without `dev/agent_hooks/`; `-P` keeps that directory off the import path (measured 2026-11-29). `-B` keeps each run from writing bytecode beside the modules it imports, which left `__pycache__` directories in this checkout after every hooked commit and failed `tests/contract/repository/test_python_state_isolation.sh`, since `TEST.EVIDENCE` keeps generated state out of maintained roots. The Read rule’s `/<protocol>` becomes `//` and the path, as the measured facts above explain:
 ```json
 {
   "permissions": {
     "allow": [
       "Read(/<protocol>/**)",
-      "Bash(PYTHONPATH=<protocol> <python> -P -m dev.agent_hooks.review_input:*)"
+      "Bash(PYTHONPATH=<protocol> <python> -B -P -m dev.agent_hooks.review_input:*)"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Edit|Write|NotebookEdit",
-        "hooks": [{"type": "command", "command": "PYTHONPATH=<protocol> <python> -P -m dev.agent_hooks.read_gate", "timeout": 30}]
+        "hooks": [{"type": "command", "command": "PYTHONPATH=<protocol> <python> -B -P -m dev.agent_hooks.read_gate", "timeout": 30}]
       },
       {
         "matcher": "Bash",
         "hooks": [
-          {"type": "command", "command": "PYTHONPATH=<protocol> <python> -P -m dev.agent_hooks.commit_gate", "timeout": 120},
+          {"type": "command", "command": "PYTHONPATH=<protocol> <python> -B -P -m dev.agent_hooks.commit_gate", "timeout": 120},
           {
             "type": "agent",
             "if": "Bash(*git*commit*)",
@@ -63,7 +63,7 @@ Registration is a person’s step. Add the hooks and the semantic review’s two
     "PostToolUse": [
       {
         "matcher": "Edit|Write|NotebookEdit",
-        "hooks": [{"type": "command", "command": "PYTHONPATH=<protocol> <python> -P -m dev.agent_hooks.check_after_edit", "timeout": 120}]
+        "hooks": [{"type": "command", "command": "PYTHONPATH=<protocol> <python> -B -P -m dev.agent_hooks.check_after_edit", "timeout": 120}]
       }
     ]
   }

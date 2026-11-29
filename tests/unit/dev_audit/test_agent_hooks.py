@@ -718,3 +718,39 @@ def test_semantic_review_helper_ignores_a_dev_package_in_the_cwd(
     )
 
     assert (result.returncode, result.stdout) == (0, "none\n"), result.stderr
+
+
+def test_registered_hooks_write_no_bytecode() -> None:
+    """
+    Every registered Python call runs with '-B', so a hook leaves no cache.
+
+    A hook that writes bytecode leaves '__pycache__' in this checkout after
+    each run, which 'TEST.EVIDENCE' keeps out of maintained roots.
+    """
+
+    registration = read_registration()
+    commands = [
+        hook["command"]
+        for groups in registration["hooks"].values()
+        for group in groups
+        for hook in group["hooks"]
+        if hook["type"] == "command"
+    ]
+    rules = [
+        item
+        for item in registration["permissions"]["allow"]
+        if item.startswith("Bash(")
+    ]
+    prompt = (ROOT / "dev" / "agent_hooks" / "semantic_review.md").read_text(
+        encoding="utf-8",
+    )
+    helper = [
+        line.strip()
+        for line in prompt.splitlines()
+        if line.lstrip().startswith("PYTHONPATH=")
+    ]
+
+    calls = commands + rules + helper
+
+    assert len(calls) == 5
+    assert all(" -B -P -m " in call for call in calls)
