@@ -273,7 +273,7 @@ Ordered lists retain decimal markers. List parsing ultimately follows marker wid
 
 **Scope:** Unordered-list markers outside fenced code.
 
-Use `-` at the top level and alternate markers by depth: `+` for children, `-` for grandchildren, `+` for great-grandchildren, and so on. Do not use `*` as an unordered-list marker. Marker alternation follows structural depth even when an unordered list is nested inside an ordered list:
+Use `-` at the top level and alternate markers by depth: `+` for children, `-` for grandchildren, `+` for great-grandchildren, and so on. Do not use `*` as an unordered-list marker. Marker alternation follows structural depth even when an unordered list is nested inside an ordered list. Depth counts every enclosing list level, ordered levels included, so an unordered child of an ordered item takes `+`. For example:
 ```markdown
 - Top-level item.
   + Child item.
@@ -282,7 +282,7 @@ Use `-` at the top level and alternate markers by depth: `+` for children, `-` f
 - Next top-level item.
 ```
 
-**Automation:** `dev/audit/markdown_policy.py` reports a `*` marker and a marker that breaks the alternation as advisory `MD.LIST.MARKER` findings, outside fenced code. Depth counts every enclosing list level, ordered levels included. As in CommonMark, a later line that starts left of an open item's content column closes that item, and a heading or fence closes every level. The registry entry has `subset` coverage. Repository-wide findings are an advisory inventory until maintained Markdown reports none, and the finding then becomes blocking.
+**Automation:** `dev/audit/markdown_policy.py` reports a `*` marker and a marker that breaks the alternation as advisory `MD.LIST.MARKER` findings, outside fenced code. As in CommonMark, a line that starts left of an open item's content column closes that item, except a lazy continuation line, which directly follows paragraph text and keeps every item open; a fence opener closes only the items it starts left of, its body changes nothing, and a thematic break such as `* * *` is never an item. The registry entry has `subset` coverage. Repository-wide findings are an advisory inventory until maintained Markdown reports none, and the finding then becomes blocking.
 
 **Semantic remainder:** Review marker depth inside complex ordered containers and embedded block structures.
 

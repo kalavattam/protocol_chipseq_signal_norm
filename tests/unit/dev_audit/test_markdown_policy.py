@@ -696,6 +696,14 @@ def test_list_markers_accept_depth_alternation() -> None:
     assert marker_lines("accepted/list_markers.md") == []
 
 
+def test_list_markers_leave_thematic_breaks_alone() -> None:
+    """
+    Thematic breaks such as '* * *' and '- - -' are not list items.
+    """
+
+    assert marker_lines("nonapplicable/list_markers.md") == []
+
+
 def test_list_markers_report_each_break_as_advisory() -> None:
     """
     A star, a repeated marker, and an unordered child of an ordered item fail.

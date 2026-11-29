@@ -62,6 +62,7 @@ fil_bnd_fences="${dir_bnd}/nested_fences.md"
 
 fil_nap_quotes="${dir_nap}/blockquotes.md"
 fil_nap_fences="${dir_nap}/nested_fences.md"
+fil_nap_markers="${dir_nap}/list_markers.md"
 
 fil_rej_anchors="${dir_rej}/anchors.md"
 fil_rej_quotes="${dir_rej}/blockquotes.md"
@@ -93,6 +94,7 @@ rm_files "${dir_fix}" \
     "${fil_bnd_fences}" \
     "${fil_nap_quotes}" \
     "${fil_nap_fences}" \
+    "${fil_nap_markers}" \
     "${fil_rej_anchors}" \
     "${fil_rej_quotes}" \
     "${fil_rej_fences}" \
@@ -641,6 +643,32 @@ Literal example:
 ```markdown
 * A star item inside a fence.
 ```
+
+A fence and a lazy line inside items:
+- Item with code:
+  ```bash
+  echo hi
+  ```
+  + Child after the fence.
+- Item text
+continued lazily.
+  + Child after a lazy line.
+EOM
+
+# Nonapplicable: thematic breaks built from list-marker characters are not list
+# items, whatever their spacing.
+cat << 'EOM' > "${fil_nap_markers}"
+
+# Thematic breaks
+Text above.
+
+* * *
+
+Text between.
+
+- - -
+
+Text below.
 EOM
 
 # Rejected: one marker finding on each list line below the heading.

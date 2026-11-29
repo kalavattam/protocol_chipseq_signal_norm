@@ -591,6 +591,9 @@ def check_explicit_links(
 LIST_ITEM = re.compile(
     r"^(?P<indent> *)(?P<marker>[-+*]|[0-9]{1,9}[.)])(?P<gap>[ \t]+)\S",
 )
+THEMATIC_BREAK = re.compile(
+    r"^ {0,3}(?P<mark>[-*_])(?:[ \t]*(?P=mark)){2,}[ \t]*$",
+)
 
 
 def _list_marker_findings(
@@ -603,10 +606,15 @@ def _list_marker_findings(
     'MD.LIST.MARKER' asks for '-' at the top level, '+' for children, '-' for
     grandchildren, and so on, and never '*'. Depth counts every enclosing list
     level, ordered levels included, so an unordered list inside an ordered list
-    takes '+'. The parser tracks the content column of each open item, as
-    CommonMark does: a later line, list item or not, that starts left of an
-    open item's content column closes that item. A heading or fence closes
-    every level. Complex containers, such as a list inside a blockquote, are
+    takes '+'.
+
+    The parser tracks the content column of each open item, as CommonMark does.
+    A line that starts left of an open item's content column closes that item,
+    unless it is a lazy continuation: plain text directly after paragraph text,
+    with no blank line between, continues that paragraph and keeps every item
+    open. A thematic break, such as '* * *', is never an item. A fence opener
+    closes only the items it starts left of, and the fence body leaves every
+    item as it was. Complex containers, such as a list inside a blockquote, are
     left to review.
 
     Parameters
@@ -623,26 +631,38 @@ def _list_marker_findings(
     """
 
     findings: list[Finding] = []
-    open_items: list[tuple[int, int]] = []
 
     # Each open item is its marker column and its content column.
+    open_items: list[tuple[int, int]] = []
+    after_text = False
 
     for index, line in enumerate(lines):
-        if index in literal or ATX.match(line):
-            open_items = []
+        width = len(line) - len(line.lstrip(" "))
+
+        if index in literal:
+            if index - 1 not in literal:
+                while open_items and width < open_items[-1][1]:
+                    open_items.pop()
+
+            after_text = False
 
             continue
 
         if not line.strip():
+            after_text = False
+
             continue
 
         item = LIST_ITEM.match(line)
+        breaks = THEMATIC_BREAK.match(line) is not None
 
-        if item is None:
-            width = len(line) - len(line.lstrip(" "))
+        if item is None or breaks:
+            lazy = after_text and not breaks and ATX.match(line) is None
 
-            while open_items and width < open_items[-1][1]:
+            while not lazy and open_items and width < open_items[-1][1]:
                 open_items.pop()
+
+            after_text = not breaks and ATX.match(line) is None
 
             continue
 
@@ -655,6 +675,7 @@ def _list_marker_findings(
         marker = item.group("marker")
         content_column = marker_column + len(marker) + len(item.group("gap"))
         open_items.append((marker_column, content_column))
+        after_text = True
 
         if marker not in "-+*":
             continue
@@ -900,15 +921,15 @@ def main(argv: list[str] | None = None) -> int:
         "--counts",
         action="store_true",
         help=(
-            "print the inspected-file count and the finding count of each "
-            "class and rule as '|'-separated lines instead of the findings"
+            "Print the inspected-file count and the finding count of each "
+            "class and rule as '|'-separated lines instead of the findings."
         ),
     )
     parser.add_argument(
         "--fail-on",
         choices=("deterministic", "all", "none"),
         default="deterministic",
-        help="select which finding class determines the exit status",
+        help="Select which finding class determines the exit status.",
     )
     args = parser.parse_args(argv)
     root = args.root.resolve()

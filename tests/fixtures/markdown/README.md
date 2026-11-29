@@ -28,7 +28,7 @@ Generated documents the checker must accept:
 - `accepted/nested_fences.md`: a fenced block containing fences
 - `accepted/section_boundaries.md`: canonical section breaks
 - `accepted/standard_section.md`: the standard-document section form
-- `accepted/list_markers.md`: unordered markers alternating `-` and `+` by depth, through an ordered level, with a fenced `*` list
+- `accepted/list_markers.md`: unordered markers alternating `-` and `+` by depth, through an ordered level, with a fenced `*` list, a `+` child after a fence inside its item, and a `+` child after a lazy continuation line
 
 Generated documents the checker must reject:
 - `rejected/anchors.md`: a noncanonical anchor
@@ -47,6 +47,7 @@ Generated documents on a decision edge, which must still pass:
 Generated documents the rule does not reach:
 - `nonapplicable/blockquotes.md`
 - `nonapplicable/nested_fences.md`
+- `nonapplicable/list_markers.md`: `* * *` and `- - -` thematic breaks, which are not list items
 
 Generated formatter pairs:
 - `format/input.md` and `format/expected.md`

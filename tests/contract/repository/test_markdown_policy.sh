@@ -94,7 +94,7 @@ while IFS='|' read -r kind rule_id n_rule; do
     esac
 done < "${COUNTS}"
 
-if [[ "${n_seen}" == "${n_want}" ]] && (( n_want > 0 )); then
+if [[ "${n_seen}" == "${n_want}" && "${n_want}" -gt 0 ]]; then
     record_pass "Markdown checker inspected all ${n_want} maintained files"
 else
     record_fail \
