@@ -71,6 +71,7 @@ fil_rej_short="${dir_rej}/short_header.sh"
 fil_acc_long="${dir_acc}/long_header.sh"
 fil_acc_cond="${dir_acc}/conditional.sh"
 fil_rej_cond="${dir_rej}/conditional.sh"
+fil_rej_unparsed="${dir_rej}/conditional_unparsed.txt"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -98,7 +99,8 @@ rm_files "${dir_fix}" \
     "${fil_rej_short}" \
     "${fil_acc_long}" \
     "${fil_acc_cond}" \
-    "${fil_rej_cond}"
+    "${fil_rej_cond}" \
+    "${fil_rej_unparsed}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -852,9 +854,8 @@ EOM
 # line 26 and inside the brackets on line 27, a trailing '&&' on line 34, '>'
 # on a number on line 40, two mergeable chains on lines 44 and 48, items on a
 # 'for' line on line 52, 'do' sharing a header's last line on line 60, a
-# trailing '&&' outside a test on line 64, a bare '||' line after a block with
-# no '\' on line 70, and a trailing '&&' inside a quoted multi-line command
-# substitution on line 78.
+# trailing '&&' outside a test on line 64, and a trailing '&&' inside a quoted
+# multi-line command substitution on line 68.
 cat << 'EOM' > "${fil_rej_cond}"
 #!/usr/bin/env bash
 
@@ -922,6 +923,19 @@ done
 cd "${dir}" &&
     ls
 
+out="$(
+    step_a &&
+        step_b
+)"
+EOM
+
+
+# Rejected: a bare '||' line after a block whose last line has no '\', on line
+# 6. Bash cannot parse it, so it is not named '.sh': the syntax contract parses
+# every '.sh' file under 'tests/', generated fixtures included.
+cat << 'EOM' > "${fil_rej_unparsed}"
+#!/usr/bin/env bash
+
 if
     ! build_a \
         "${x}"
@@ -931,11 +945,6 @@ if
 then
     :
 fi
-
-out="$(
-    step_a &&
-        step_b
-)"
 EOM
 
 

@@ -772,14 +772,23 @@ def test_conditional_facets_report_each_departure_once() -> None:
         (52, "for_header"),
         (60, "for_header"),
         (64, "leading_operator"),
-        (70, "leading_operator"),
-        (78, "leading_operator"),
+        (68, "leading_operator"),
     ]
     assert not any(
         item.blocking
         for item in check_text(text, relative)
         if item.facet in CONDITIONAL_FACETS
     )
+
+
+def test_leading_operator_reports_a_block_without_its_backslash() -> None:
+    """
+    Report a bare operator line whose block above ends without '\\'.
+    """
+
+    findings = conditional_findings("rejected/conditional_unparsed.txt")
+
+    assert findings == [(6, "leading_operator")]
 
 
 def test_mask_code_carries_quotes_across_lines_and_keeps_columns() -> None:
