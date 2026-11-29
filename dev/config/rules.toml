@@ -1132,14 +1132,14 @@ source_checker = "dev/audit/markdown_policy.py"
 execution_kind = "original"
 execution_role = "checker"
 coverage_relation = "subset"
-covered_scope = "Outside fenced code, report a '*' unordered-list marker and a marker other than '-' at even depth or '+' at odd depth, counting every enclosing list level, ordered levels included, from item content columns, with lazy continuation lines, fences inside items, and thematic breaks handled as CommonMark handles them."
+covered_scope = "Outside fenced code, report a '*' unordered-list marker and a marker other than '-' at even depth or '+' at odd depth, counting every enclosing list level, ordered levels included, from item content columns, with lazy continuation lines, fences inside items, and thematic breaks handled as CommonMark handles them (blocking through tests/contract/repository/test_markdown_policy.sh)."
 remaining_scope = "Marker depth inside blockquotes, HTML blocks, and other complex CommonMark containers remains review-owned."
 parity_test = "tests/unit/dev_audit/test_markdown_policy.py"
 scope = "repository"
 command = ["python", "-m", "dev.audit.markdown_policy", "--root", "."]
 applicable_paths = ["**/*.md"]
-default_severity = "advisory"
-blocking = false
+default_severity = "error"
+blocking = true
 semantic_review = true
 required_environment = "python>=3.11"
 required_commands = ["python"]

@@ -122,9 +122,9 @@ SAM records that test `_check_optical_names` on its own. One read name carries f
 
 Reads for Step 4's `-d`: optical-duplicate sets on the repeat reference. Each set is one 300-bp fragment under several Illumina names. The first name has the highest base qualities, so `markdup` keeps it as the original:
 - `fastq/pe/opt_pe_pe_R1.atria.fastq.gz` and `fastq/pe/opt_pe_pe_R2.atria.fastq.gz`:
-  - an original on tile 1101
-  - three reads 30, 2,000, and 6,000 pixels from it in x
-  - a read on tile 1102
+  + an original on tile 1101
+  + three reads 30, 2,000, and 6,000 pixels from it in x
+  + a read on tile 1102
 - `fastq/se/opt_se_se.atria.fastq.gz`: the original and reads 30 and 6,000 pixels away
 - `fastq/pe/opt_sra_pe_R1.atria.fastq.gz` and `fastq/pe/opt_sra_pe_R2.atria.fastq.gz`: SRA-style names (no coordinates)
 - `fastq/se/opt_hiseq_se.atria.fastq.gz`: names with four colons
@@ -132,8 +132,8 @@ Reads for Step 4's `-d`: optical-duplicate sets on the repeat reference. Each se
 - `fastq/pe/opt_mix_first_pe_R*.atria.fastq.gz`: two coordinate names, then an SRA-style name
 - `fastq/pe/opt_mix_last_pe_R*.atria.fastq.gz`: an SRA-style name, then two coordinate names
 - `fastq/pe/opt_len_tile_pe_R*.atria.fastq.gz` and `fastq/pe/opt_len_run_pe_R*.atria.fastq.gz`: two names whose tile prefixes differ in length
-  - `len_tile`: one tile has 5 digits
-  - `len_run`: one run number is longer
+  + `len_tile`: one tile has 5 digits
+  + `len_run`: one run number is longer
 - `fastq/se/opt_none_se.atria.fastq.gz`: one read of 50 `N`s that aligns nowhere
 
 Thread reference, reads, and indexes for checking that files do not depend on the thread count:
@@ -248,27 +248,27 @@ The duplicate set's names carry flow-cell coordinates (`A00123:8:HFLOWCELL:1:110
 
 Each template in `sam/diag/` stands for one `.diag.tsv.gz` case when the files are read at MAPQ 30 and a Bowtie 2 `-X` of 500:
 - Main file:
-  - `m1` is a pair with a secondary record.
-  - `m2` is a pair flagged duplicate.
+  + `m1` is a pair with a secondary record.
+  + `m2` is a pair flagged duplicate.
 - Side file:
-  - `u_both` has both mates unaligned.
-  - `u_one` has an unaligned R2 and an aligned R1 flagged duplicate.
-  - `u_t75` has the #75 shape: an unaligned R2 and an aligned R1 whose mate-unaligned flag (0x8) is clear.
+  + `u_both` has both mates unaligned.
+  + `u_one` has an unaligned R2 and an aligned R1 flagged duplicate.
+  + `u_t75` has the #75 shape: an unaligned R2 and an aligned R1 whose mate-unaligned flag (0x8) is clear.
 - Improper file (its primary records carry `MC` as `samtools fixmate -m` writes it):
-  - `i_xr` has both mates forward on different references.
-  - `i_ff` has both mates forward.
-  - `i_rr` has both mates reverse.
-  - `i_rf` has its mates facing outward.
-  - `i_dov` is dovetailed: its reverse mate starts before its forward mate, and a deletion makes both end at the same base.
-  - `i_dov_fe` is dovetailed the other way: both mates start at the same base, and the forward mate ends after the reverse mate.
-  - `i_q10` spans 510 bases and has one mate at MAPQ 10.
-  - `i_q30` spans 210 bases. Both its mates are at MAPQ 30 (the threshold), and it has a supplementary record at MAPQ 0.
+  + `i_xr` has both mates forward on different references.
+  + `i_ff` has both mates forward.
+  + `i_rr` has both mates reverse.
+  + `i_rf` has its mates facing outward.
+  + `i_dov` is dovetailed: its reverse mate starts before its forward mate, and a deletion makes both end at the same base.
+  + `i_dov_fe` is dovetailed the other way: both mates start at the same base, and the forward mate ends after the reverse mate.
+  + `i_q10` spans 510 bases and has one mate at MAPQ 10.
+  + `i_q30` spans 210 bases. Both its mates are at MAPQ 30 (the threshold), and it has a supplementary record at MAPQ 0.
 - Low-MAPQ file:
-  - `q_low` has one mate at MAPQ 5 and a secondary record.
+  + `q_low` has one mate at MAPQ 5 and a secondary record.
 - Statistics:
-  - `all.markdup.txt.gz` counts 3 primary duplicate records (both records of `m2` and the R1 of `u_one`).
-  - `all_neg.markdup.txt.gz` holds totals these SAM files cannot produce. Its duplicate total (0) is below the side file's one duplicate record, though its primary total still leaves the main file an even count (2).
-  - `all_odd.markdup.txt.gz` holds totals these SAM files cannot produce. Its primary total leaves the main file an odd count (1).
+  + `all.markdup.txt.gz` counts 3 primary duplicate records (both records of `m2` and the R1 of `u_one`).
+  + `all_neg.markdup.txt.gz` holds totals these SAM files cannot produce. Its duplicate total (0) is below the side file's one duplicate record, though its primary total still leaves the main file an even count (2).
+  + `all_odd.markdup.txt.gz` holds totals these SAM files cannot produce. Its primary total leaves the main file an odd count (1).
 
 <br />
 

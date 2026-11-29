@@ -706,7 +706,7 @@ def test_list_markers_leave_thematic_breaks_alone() -> None:
     assert marker_lines("nonapplicable/list_markers.md") == []
 
 
-def test_list_markers_report_each_break_as_advisory() -> None:
+def test_list_markers_report_each_break_as_blocking() -> None:
     """
     A star, a repeated marker, and an unordered child of an ordered item fail.
     """
@@ -718,7 +718,7 @@ def test_list_markers_report_each_break_as_advisory() -> None:
     ]
 
     assert [item.line for item in findings] == [3, 5, 6, 7, 9, 11, 14]
-    assert {item.classification for item in findings} == {"advisory"}
+    assert {item.classification for item in findings} == {"deterministic"}
     assert "'*' is not used" in findings[0].message
 
 

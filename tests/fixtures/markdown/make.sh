@@ -151,8 +151,8 @@ Introductory prose remains one natural source line.
 Items:
 - First top-level item.
 - Second top-level item.
-  - Nested item.
-  - Nested peer.
+  + Nested item.
+  + Nested peer.
 
 | Name | Value |
 | :--- | :---  |

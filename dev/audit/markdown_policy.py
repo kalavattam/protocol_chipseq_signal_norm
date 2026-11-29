@@ -627,7 +627,7 @@ def _list_marker_findings(
     Returns
     -------
     findings : list[Finding]
-        Advisory 'MD.LIST.MARKER' findings.
+        Deterministic 'MD.LIST.MARKER' findings.
     """
 
     findings: list[Finding] = []
@@ -696,7 +696,7 @@ def _list_marker_findings(
             continue
 
         findings.append(
-            Finding("MD.LIST.MARKER", index + 1, message, "advisory"),
+            Finding("MD.LIST.MARKER", index + 1, message),
         )
 
     return findings
