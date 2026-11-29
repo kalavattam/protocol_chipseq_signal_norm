@@ -861,6 +861,88 @@ def _fence_style_findings(lines: list[str]) -> list[Finding]:
     return findings
 
 
+QUOTE_CODE_SPAN = re.compile(r"(`+)(?!`).+?(?<!`)\1(?!`)")
+QUOTE_TAG = re.compile(
+    r"<(?:[A-Za-z/!?][^<>]*|[A-Za-z][A-Za-z0-9+.-]*:[^<>\s]*)>",
+)
+QUOTE_LINK_TARGET = re.compile(r"\]\((?:[^()]|\([^()]*\))*\)")
+QUOTE_ESCAPE = re.compile(r"\\[\"']")
+REFERENCE_DEFINITION = re.compile(r"^ {0,3}\[[^\]]+\]:\s")
+BLOCKQUOTE_PREFIX = re.compile(r"^ {0,3}(?:> ?)+")
+
+
+def _quote_findings(lines: list[str]) -> list[Finding]:
+    """
+    Report prose lines that hold a straight quote.
+
+    'MD.PROSE.QUOTES' asks for curly quotes in prose and keeps straight quotes
+    where they are syntax. Each line loses its blockquote markers first, so a
+    fence inside a blockquote or a list item is found like any other. Fenced
+    lines and reference-link definitions are skipped, and code spans, HTML
+    tags, autolinks, link and image targets with their titles, and escaped
+    quotes are blanked before the line is searched.
+
+    Parameters
+    ----------
+    lines : list[str]
+        Physical Markdown source lines.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Advisory 'MD.PROSE.QUOTES' findings, one per line.
+    """
+
+    findings: list[Finding] = []
+    fence: tuple[str, int] | None = None
+
+    for index, line in enumerate(lines):
+        body = BLOCKQUOTE_PREFIX.sub("", line)
+        opener = FENCE.match(body.lstrip(" "))
+
+        if fence is not None:
+            closes = (
+                opener is not None
+                and opener.group("marker")[0] == fence[0]
+                and len(opener.group("marker")) >= fence[1]
+                and not opener.group("info").strip()
+            )
+
+            if closes:
+                fence = None
+
+            continue
+
+        if opener is not None:
+            marker = opener.group("marker")
+            fence = (marker[0], len(marker))
+
+            continue
+
+        if REFERENCE_DEFINITION.match(body):
+            continue
+
+        for pattern in (
+            QUOTE_CODE_SPAN,
+            QUOTE_TAG,
+            QUOTE_LINK_TARGET,
+            QUOTE_ESCAPE,
+        ):
+            body = pattern.sub(lambda match: " " * len(match.group(0)), body)
+
+        if '"' in body or "'" in body:
+            findings.append(
+                Finding(
+                    "MD.PROSE.QUOTES",
+                    index + 1,
+                    "prose holds a straight quote; write curly quotes",
+                    "advisory",
+                ),
+            )
+
+    return findings
+
+
 def check_text(text: str) -> list[Finding]:
     """
     Return deterministic and advisory findings for one Markdown source.
@@ -929,6 +1011,7 @@ def check_text(text: str) -> list[Finding]:
     findings.extend(_list_marker_findings(items))
     findings.extend(_heading_stop_findings(units))
     findings.extend(_fence_style_findings(lines))
+    findings.extend(_quote_findings(lines))
 
     parent_columns = {item.index: item.parent_column for item in items}
     index = 0

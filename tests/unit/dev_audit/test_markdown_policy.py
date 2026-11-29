@@ -60,6 +60,7 @@ def read(relative: str) -> str:
         "accepted/list_indent.md",
         "accepted/table_emoji.md",
         "accepted/list_kinds.md",
+        "accepted/quotes.md",
         "accepted/heading_stops.md",
         "accepted/fence_style.md",
     ],
@@ -872,6 +873,37 @@ def test_list_spacing_rejects_a_blank_inside_one_list() -> None:
     """
 
     assert spacing_lines("rejected/list_kinds.md") == [7, 10]
+
+
+def quote_findings(relative: str) -> dict[int, str]:
+    """
+    Return each straight-quote finding's line and classification.
+    """
+
+    return {
+        item.line: item.classification
+        for item in check_text(read(relative))
+        if item.rule_id == "MD.PROSE.QUOTES"
+    }
+
+
+def test_prose_quotes_accept_curly_prose_and_straight_syntax() -> None:
+    """
+    Curly prose passes, and straight quotes in syntax contexts are left alone.
+    """
+
+    assert quote_findings("accepted/quotes.md") == {}
+
+
+def test_prose_quotes_reject_straight_quotes_in_prose() -> None:
+    """
+    A straight quote in a heading, item, cell, or blockquote is advisory.
+    """
+
+    assert quote_findings("rejected/quotes.md") == dict.fromkeys(
+        [2, 3, 5, 9, 11],
+        "advisory",
+    )
 
 
 def test_heading_stops_accept_other_endings() -> None:

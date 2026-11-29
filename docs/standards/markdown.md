@@ -201,6 +201,21 @@ Automatic unwrapping is advisory until a parser proves that joining source lines
 
 <br />
 
+## Curly quotes in prose (`MD.PROSE.QUOTES`)
+**Classification:** `deterministic` for straight quote characters outside the syntax contexts named below.
+
+**Scope:** Prose in maintained Markdown, including headings, list items, table cells, blockquotes, and the text of HTML blocks.
+
+Write quotation marks and apostrophes in prose as curly quotes: “ and ” for double quotes, ‘ and ’ for single quotes, and ’ for the apostrophe. Straight quotes (`"` and `'`) stay where they are syntax: in fenced code blocks, inline code spans, HTML tags, autolinks, link and image destinations and their titles, and reference-link definitions. A quote escaped with a backslash also stays straight. Adopted 2026-11-29 from the rule the study repositories hold.
+
+**Automation:** `dev/audit/markdown_policy.py` reports each line that holds a straight quote outside those contexts as an `MD.PROSE.QUOTES` finding, reading fences inside blockquotes and list items. The findings are advisory until maintained Markdown reports none, and they then block. The registry entry has `subset` coverage: an indented code block is not recognized, since the repository writes code in fences, and a code span that crosses a line break is read line by line.
+
+**Semantic remainder:** Choose which curly form a straight quote becomes (an opening or closing quote or an apostrophe), and decide whether a prime mark (′ or ″) is meant.
+
+**Exceptions:** Text that must stay byte-exact, such as quoted source, belongs in a code span or fence. Rejected fixtures may hold straight quotes.
+
+<br />
+
 ## Colon-introduced structures (`MD.COLON.STRUCTURE`)
 **Classification:** `deterministic`.
 
