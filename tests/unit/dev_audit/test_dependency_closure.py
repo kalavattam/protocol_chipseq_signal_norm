@@ -728,7 +728,10 @@ function demo() {
             ValueError,
             "artifacts/dev/audit or /private/tmp",
         ):
-            resolve_reports_base(root, root.parent / "unexpected-reports")
+            resolve_reports_base(
+                root,
+                Path("/nonexistent-reports-root/unexpected-reports"),
+            )
 
     def test_configured_rule_scopes_select_only_declared_rules_and_paths(
         self,
