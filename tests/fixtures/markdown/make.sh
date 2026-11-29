@@ -728,8 +728,8 @@ Unordered parent:
   + Child two spaces in.
 EOM
 
-# Rejected: an odd indent on lines 4, 6, and 8 that is not the parent's content
-# column.
+# Rejected: an item off its parent's content column on lines 4, 6, 8, 10, 12,
+# and 17, odd on four of them and even on lines 10 and 12.
 cat << 'EOM' > "${fil_rej_indent}"
 
 # List indentation
@@ -739,6 +739,15 @@ cat << 'EOM' > "${fil_rej_indent}"
      + Five spaces under a single-digit ordered parent.
 2. Two.
  + One space, left of the content column, so a new top-level list.
+- Top again.
+    + Four spaces under an unordered parent.
+1. One.
+  + Two spaces under '1.', so a new top-level list at column two.
+
+A list that starts at 10 cannot interrupt a paragraph.
+
+10. Ten.
+     + Five spaces under a multi-digit ordered parent.
 EOM
 
 # Emoji written as byte escapes, so the recipe itself holds none: a face, a

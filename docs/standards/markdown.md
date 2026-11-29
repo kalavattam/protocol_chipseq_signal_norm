@@ -256,13 +256,13 @@ Use spaces, never tabs, for structural indentation. Preserve tabs that are liter
 
 **Scope:** Ordered and unordered Markdown lists outside fenced code.
 
-Use two-space repository nesting levels when that indentation produces the intended CommonMark container structure. Keep ordinary single-paragraph lists tight: put no blank lines between peer items at any nesting depth or between a parent item and its nested list. Use blank lines only when an item intentionally contains multiple block elements and the list must therefore be loose.
+Put a nested list exactly at its parent item's content column, counted from the parent's marker column: two spaces in under `-` or `+`, three under `1.`, and four under `10.`. A top-level list starts at column zero. Use this one form everywhere, even where CommonMark would also accept a deeper indent. Ruled 2026-11-29. Keep ordinary single-paragraph lists tight: put no blank lines between peer items at any nesting depth or between a parent item and its nested list. Use blank lines only when an item intentionally contains multiple block elements and the list must therefore be loose.
 
-Ordered lists retain decimal markers. List parsing ultimately follows marker width and content indentation under CommonMark. The two-space convention must yield to the indentation an ordered marker needs: content starts three columns in for `1.` and four for `10.`, so a list nested under them sits three or four spaces in. It must also yield to embedded blocks and other cases where fixed indentation would change the container structure.
+Ordered lists retain decimal markers. List parsing follows marker width and content indentation under CommonMark, so the parent's content column, not a fixed width, sets a nested list's indent.
 
-**Automation:** `MD.LIST.SPACING` and `MD.LIST.INDENT` are registered with `subset` coverage for recognized simple lists. Focused fixtures check tight peers, tight nested lists, two-space levels, tabs, and noncanonical simple indentation without deciding complex CommonMark containers. An odd indent is a finding unless it is the content column of the item it nests under, as three spaces under `1.` are.
+**Automation:** `MD.LIST.SPACING` and `MD.LIST.INDENT` are registered with `subset` coverage for recognized simple lists. Focused fixtures check tight peers, tight nested lists, tabs, and simple indentation without deciding complex CommonMark containers. A list item whose marker column differs from its parent item's content column, or from column zero at the top level, is an `MD.LIST.INDENT` finding. An odd indent of that kind blocks; an even one, which the earlier two-space reading accepted, is advisory until maintained Markdown reports none, and the finding then blocks.
 
-**Semantic remainder:** Review intentional loose lists, multi-digit ordered containers, embedded blocks, and ambiguous indentation.
+**Semantic remainder:** Review intentional loose lists, embedded blocks, lists inside complex containers, and ambiguous indentation.
 
 **Exceptions:** A literal example of noncanonical Markdown belongs in a fence or rejected fixture rather than an inline suppression.
 

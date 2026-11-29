@@ -44,7 +44,7 @@ Generated documents the checker must reject:
 - `rejected/unclosed_fence.md`: a fence that never closes
 - `rejected/list_markers.md`: seven `MD.LIST.MARKER` faults: a `*`, a child and a grandchild that break the alternation, a top-level `+`, an unordered child of an ordered item marked `-`, a `+` left of an ordered item's content column, which starts a new top-level list, and a `+` indented under a `- - -` thematic break, which is no item
 - `rejected/fence_style.md`: two advisory `MD.FENCE.STYLE` candidates: a tilde fence on line 4 and a backtick fence without an info string on line 9
-- `rejected/list_indent.md`: three `MD.LIST.INDENT` faults, odd indents that are not the parent's content column: three spaces under `-`, five under `1.`, and one space before a `+` after an ordered item
+- `rejected/list_indent.md`: six `MD.LIST.INDENT` faults, items off their parent's content column: three and four spaces under `-`, five under `1.`, five under `10.`, and a `+` one or two spaces in after an ordered item, which starts a top-level list off column zero
 - `rejected/table_emoji.md`: four `MD.TABLE.CANONICAL` emoji faults, one per table row: a face, a check mark with the emoji presentation selector, a flag, and a keycap
 - `rejected/heading_stops.md`: three `MD.HEADING.CASE` faults: a formal heading, a heading with an ATX closing sequence, and an informal H7 heading, each ending in a full stop
 

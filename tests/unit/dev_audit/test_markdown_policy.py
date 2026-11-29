@@ -743,12 +743,25 @@ def test_list_indent_accepts_the_parent_content_column() -> None:
     assert indent_lines("accepted/list_indent.md") == []
 
 
-def test_list_indent_rejects_other_odd_indents() -> None:
+def test_list_indent_rejects_every_other_column() -> None:
     """
-    An odd indent that is not the parent's content column fails.
+    An item off its parent's content column fails; an even one is advisory.
     """
 
-    assert indent_lines("rejected/list_indent.md") == [4, 6, 8]
+    findings = {
+        item.line: item.classification
+        for item in check_text(read("rejected/list_indent.md"))
+        if item.rule_id == "MD.LIST.INDENT"
+    }
+
+    assert findings == {
+        4: "deterministic",
+        6: "deterministic",
+        8: "deterministic",
+        10: "advisory",
+        12: "advisory",
+        17: "deterministic",
+    }
 
 
 @pytest.mark.parametrize(

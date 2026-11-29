@@ -998,15 +998,25 @@ def check_text(text: str) -> list[Finding]:
             indent = list_match.group("indent")
             parent_column = parent_columns.get(index)
 
-            # An odd indent breaks the two-space levels, unless it is the
-            # content column of the item it nests under, as under '1. ', where
-            # CommonMark needs three spaces.
-            if len(indent) % 2 and len(indent) != parent_column:
+            # A nested list sits at its parent item's content column, and a
+            # top-level list at column zero. An even indent elsewhere stays
+            # advisory until maintained Markdown reports none.
+            if parent_column is None and len(indent) % 2:
                 findings.append(
                     Finding(
                         "MD.LIST.INDENT",
                         index + 1,
                         "list indentation must use two-space levels",
+                    ),
+                )
+            elif parent_column is not None and len(indent) != parent_column:
+                findings.append(
+                    Finding(
+                        "MD.LIST.INDENT",
+                        index + 1,
+                        f"list item starts at column {len(indent)}; its "
+                        f"parent's content column is {parent_column}",
+                        "deterministic" if len(indent) % 2 else "advisory",
                     ),
                 )
 
