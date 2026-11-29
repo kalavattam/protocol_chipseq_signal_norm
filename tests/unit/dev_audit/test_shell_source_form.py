@@ -198,6 +198,24 @@ def test_rejects_local_array_without_arr_prefix() -> None:
     ]
 
 
+def test_associative_array_takes_the_map_prefix() -> None:
+    """
+    An associative array takes 'map_', in either case; an indexed one 'arr_'.
+    """
+
+    accepted = "local -A map_val=()\ndeclare -rA MAP_TIME=()\n"
+    rejected = "local -A arr_val=()\ndeclare -A seen=()\n"
+
+    assert messages(accepted) == []
+    assert messages(rejected) == [
+        "recognized associative array declaration should use the map_ prefix",
+        "recognized associative array declaration should use the map_ prefix",
+    ]
+    assert messages("local -a map_val=()\n") == [
+        "recognized array declaration should use the arr_ prefix",
+    ]
+
+
 def test_excludes_posix_bootstrap_from_bash_only_forms() -> None:
     """
     The explicit POSIX bootstrap is not treated as maintained Bash.

@@ -92,7 +92,7 @@ FUNCTION = re.compile(
     r"^\s*function\s+(?P<name>[A-Za-z_][A-Za-z0-9_]*)\(\)\s*\{",
 )
 ARRAY = re.compile(
-    r"^\s*(?:local|declare)\s+-(?:[A-Za-z]*[aA][A-Za-z]*)\s+"
+    r"^\s*(?:local|declare)\s+-(?P<flags>[A-Za-z]*[aA][A-Za-z]*)\s+"
     r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)",
 )
 HEREDOC = re.compile(
@@ -1021,14 +1021,20 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
             )
 
         array = ARRAY.match(line)
+        associative = array is not None and "A" in array.group("flags")
+        prefix = "map_" if associative else "arr_"
 
-        if array is not None and not array.group("name").startswith("arr_"):
+        if array is not None and not (
+            array.group("name").lower().startswith(prefix)
+        ):
+            kind = "associative array" if associative else "array"
             findings.append(
                 Finding(
                     RULE_ID,
                     path,
                     index,
-                    "recognized array declaration should use the arr_ prefix",
+                    f"recognized {kind} declaration should use the {prefix} "
+                    "prefix",
                 ),
             )
 
