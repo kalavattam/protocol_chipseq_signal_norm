@@ -197,11 +197,15 @@ def _run_checker(
 ) -> subprocess.CompletedProcess[str]:
     """
     Run one checker module on one file of a repository.
+
+    '-B' keeps the checker from writing bytecode into the checkout, since a
+    child process does not inherit the hook's own '-B'.
     """
 
     return subprocess.run(
         [
             sys.executable,
+            "-B",
             "-m",
             module,
             "--root",

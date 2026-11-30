@@ -754,3 +754,40 @@ def test_registered_hooks_write_no_bytecode() -> None:
 
     assert len(calls) == 5
     assert all(" -B -P -m " in call for call in calls)
+
+
+def test_checker_runner_passes_dash_b_to_each_checker(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Each checker a hook runs gets its own '-B', which a child does not inherit.
+
+    Without it the checker writes bytecode into this checkout, which
+    'TEST.EVIDENCE' keeps out of maintained roots.
+    """
+
+    calls: list[list[str]] = []
+
+    def record(
+        command: list[str],
+        **_: object,
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(common.subprocess, "run", record)
+
+    common._run_checker("dev.audit.markdown_policy", ROOT, (), "README.md")
+
+    assert calls == [
+        [
+            sys.executable,
+            "-B",
+            "-m",
+            "dev.audit.markdown_policy",
+            "--root",
+            str(ROOT),
+            "README.md",
+        ],
+    ]
