@@ -253,12 +253,12 @@ def calc_rat_bin(
         8. Optionally compute reciprocal of #6 (linear) or #7 (log2).
     """
 
-    # 1A. Optionally skip an empty pair before any optional pseudocount
-    # addition and/or scaling.
+    # Optionally skip an empty pair before any optional pseudocount addition
+    # and/or scaling.
     if skip_00 == "pre_scale" and abs(sig_a) <= eps and abs(sig_b) <= eps:
         return None
 
-    # 1B. Optionally skip an empty scaled pair. Scaling is applied here for the
+    # Optionally skip an empty scaled pair. Scaling is applied here for the
     # comparison only and runs before any optional pseudocount addition.
     if skip_00 == "post_scale":
         tst_a = sig_a if (scl_a is None or scl_a == 1.0) else (scl_a * sig_a)
@@ -267,11 +267,11 @@ def calc_rat_bin(
         if abs(tst_a) <= eps and abs(tst_b) <= eps:
             return None
 
-    # 2. Add non-neutral pseudocounts, in unscaled track units.
+    # Add non-neutral pseudocounts, in unscaled track units.
     num = sig_a if psc_a in (None, 0.0) else (sig_a + psc_a)
     den = sig_b if psc_b in (None, 0.0) else (sig_b + psc_b)
 
-    # 3. Apply non-neutral scale factors to the regularized values, which is
+    # Apply non-neutral scale factors to the regularized values, which is
     # edgeR's order: 'addPriorCount' regularizes in count space then scales.
     if scl_a not in (None, 1.0):
         num *= scl_a
@@ -279,18 +279,18 @@ def calc_rat_bin(
     if scl_b not in (None, 1.0):
         den *= scl_b
 
-    # 4. Clamp the denominator when a minimum was specified.
+    # Clamp the denominator when a minimum was specified.
     if dep_min is not None and den < dep_min:
         den = dep_min
 
-    # 5. Treat an effectively zero denominator as undefined.
+    # Treat an effectively zero denominator as undefined.
     if abs(den) <= eps:
         return float("nan")
 
-    # 6. Compute the ratio.
+    # Compute the ratio.
     ratio = num / den
 
-    # 7. Apply the optional log2 transformation.
+    # Apply the optional log2 transformation.
     if log2:
         if ratio > 0.0:
             transformed = math.log2(ratio)
@@ -299,10 +299,10 @@ def calc_rat_bin(
         else:
             transformed = float("nan")
 
-        # 8. Apply the optional reciprocal in log space.
+        # Apply the optional reciprocal in log space.
         return -transformed if recip else transformed
 
-    # 8. Apply the optional reciprocal in linear space.
+    # Apply the optional reciprocal in linear space.
     if recip:
         return (1.0 / ratio) if ratio != 0.0 else float("inf")
 
@@ -1213,8 +1213,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             scl_a, scl_b = 1.0, 1.0
 
-        # A bare 'A' would regularize file A alone and leave file B's zero
-        # bins undefined, so it is refused rather than read as 'A:0'.
+        # A bare 'A' would regularize file A alone and leave file B's zero bins
+        # undefined, so it is refused rather than read as 'A:0'.
         if ":" not in args.pseudo:
             raise argparse.ArgumentTypeError(
                 "'--pseudo' needs 'A:B'; use 'A:A' for the same pseudocount "

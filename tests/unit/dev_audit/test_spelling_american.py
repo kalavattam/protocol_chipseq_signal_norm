@@ -65,13 +65,14 @@ def test_reports_capitalized_and_uppercase_words() -> None:
     """
 
     brit_center, brit_normalized = BRITISH["center"], BRITISH["normalized"]
-    text = f"{brit_center.capitalize()} of {brit_normalized.upper()} bins.\n"
+    capital, upper = brit_center.capitalize(), brit_normalized.upper()
+    text = f"{capital} of {upper} bins.\n"
 
     findings = check_text(text, "notes.md")
 
     assert [item.message for item in findings] == [
-        f"British spelling '{brit_center.capitalize()}'; American is 'center'",
-        f"British spelling '{brit_normalized.upper()}'; American is 'normalized'",
+        f"British spelling '{capital}'; American is 'center'",
+        f"British spelling '{upper}'; American is 'normalized'",
     ]
 
 
