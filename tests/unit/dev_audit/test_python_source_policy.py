@@ -2791,3 +2791,22 @@ def test_checker_is_idempotent_and_rule_selector_rejects_near_misses() -> None:
 
     with pytest.raises(SystemExit):
         parse_args(["--rule", "PY.DOCSTRING.LAYOU"])
+
+
+def test_comment_rejects_a_numbered_label_on_a_block_start() -> None:
+    """
+    A comment numbered like a plan step is a finding; a wrapped line is not.
+    """
+
+    expected = (
+        "label a comment by what its block does, in prose; never number it"
+    )
+    numbered = "value = 0\n# 1. Load the table.\nvalue = 1\n"
+    paired = "value = 0\n# 5 and 6. Merge both tables.\nvalue = 1\n"
+    wrapped = "value = 0\n# Count the steps, from 1 to\n# 5. Then stop.\n"
+    inline = "value = 0\nvalue = 1  # 1. Load the table.\n"
+
+    assert expected in rule_messages(numbered, RULE_COMMENTS)
+    assert expected in rule_messages(paired, RULE_COMMENTS)
+    assert expected not in rule_messages(wrapped, RULE_COMMENTS)
+    assert expected not in rule_messages(inline, RULE_COMMENTS)

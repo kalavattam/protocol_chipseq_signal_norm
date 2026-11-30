@@ -72,6 +72,8 @@ fil_acc_long="${dir_acc}/long_header.sh"
 fil_acc_cond="${dir_acc}/conditional.sh"
 fil_rej_cond="${dir_rej}/conditional.sh"
 fil_rej_unparsed="${dir_rej}/conditional_unparsed.txt"
+fil_acc_shape="${dir_acc}/comment_shape.sh"
+fil_rej_shape="${dir_rej}/comment_shape.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -100,7 +102,9 @@ rm_files "${dir_fix}" \
     "${fil_acc_long}" \
     "${fil_acc_cond}" \
     "${fil_rej_cond}" \
-    "${fil_rej_unparsed}"
+    "${fil_rej_unparsed}" \
+    "${fil_acc_shape}" \
+    "${fil_rej_shape}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -945,6 +949,65 @@ if
 then
     :
 fi
+EOM
+
+
+# Accepted: a wrapped line that starts with a number, a continuation aligned
+# under a list item's text, commented-out code, a directive, and numbered or
+# hanging lines in a heredoc body, none of which the comment-shape facets
+# report.
+cat << 'EOM' > "${fil_acc_shape}"
+#!/usr/bin/env bash
+
+# Count the steps, which run from 1 to
+# 5. Each one writes a line.
+x=1
+
+# A list explains the cases:
+# - first, a case whose text
+#   continues under the item's text.
+x=2
+
+# if [[ -n "${x}" ]]; then
+#     echo "commented-out code"
+# fi
+x=3
+
+# shellcheck disable=SC2034
+y=4
+
+cat << 'EOS'
+# 1. A numbered line in a heredoc body
+#     hangs past the marker
+EOS
+EOM
+
+
+# Rejected, one finding each: a numbered comment on line 3, a '5 and 6.' label
+# on line 6, a hanging continuation on line 10, a lowercase start on line 13,
+# prose with no terminal punctuation on line 16, and ' -- ' as a dash on line
+# 19.
+cat << 'EOM' > "${fil_rej_shape}"
+#!/usr/bin/env bash
+
+# 1. Number the first step.
+x=1
+
+# 5 and 6. Number two steps.
+x=2
+
+# A comment whose continuation
+#     hangs past the marker.
+x=3
+
+# lowercase starts this comment.
+x=4
+
+# No terminal punctuation here
+x=5
+
+# A dash -- written as two hyphens.
+x=6
 EOM
 
 

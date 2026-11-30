@@ -552,6 +552,183 @@ def _literal_tab_findings(
     return findings
 
 
+NUMBERED = re.compile(
+    r"^# \d+[A-Za-z]?(?:\s*(?:and|,|to|-)\s*\d+[A-Za-z]?)*[.)]\s",
+)
+LIST_ITEM = re.compile(r"^#(?P<lead> +)(?:[-*+]|\d+[.)])(?P<gap> +)\S")
+HANGING = re.compile(r"^#(?P<pad> {3,})\S")
+CODE_LIKE = re.compile(
+    r"^# +(?:if|elif|else|fi|for|do|done|while|case|esac|local|declare|echo"
+    r"|printf|return|exit|function|then|source)\b|\$\{|\\$|;;$|^# +\w+=",
+)
+NUMBERED_MESSAGE = (
+    "label a comment by what its block does, in prose; never number it"
+)
+HANGING_MESSAGE = (
+    "indent a comment continuation no further than '# ', except under a list "
+    "item's text"
+)
+PROSE_CAPITAL_MESSAGE = "begin ordinary comment prose with a capital letter"
+PROSE_STOP_MESSAGE = "end ordinary comment prose with terminal punctuation"
+PROSE_DASH_MESSAGE = (
+    "write a comma, colon, or parentheses, not ' -- ', as a dash"
+)
+
+
+def _comment_blocks(
+    code_lines: list[tuple[int, str]],
+    header_end: int,
+) -> list[list[tuple[int, str]]]:
+    """
+    Return runs of adjacent full-line comments at one indentation.
+
+    A run holds each line's number and its text from the '#' on. The header, a
+    shebang, and ShellCheck directives are left out.
+    """
+
+    blocks: list[list[tuple[int, str]]] = []
+    previous = (-1, "")
+
+    for index, line in code_lines:
+        text = line.lstrip(" ")
+        indent = line[: len(line) - len(text)]
+
+        if (
+            not text.startswith("#")
+            or index <= header_end
+            or text.startswith(("#!", "# shellcheck"))
+        ):
+            previous = (-1, "")
+
+            continue
+
+        if previous == (index - 1, indent) and blocks:
+            blocks[-1].append((index, text.rstrip()))
+        else:
+            blocks.append([(index, text.rstrip())])
+
+        previous = (index, indent)
+
+    return blocks
+
+
+def _comment_shape_findings(
+    code_lines: list[tuple[int, str]],
+    header_end: int,
+    path: str,
+) -> list[Finding]:
+    """
+    Report numbered comments, hanging indents, and comment prose candidates.
+
+    A numbered comment is the first line of its block, so a wrapped line that
+    happens to start with a number is not one. A hanging indent is a line with
+    three or more spaces after '#' that no list item above it in the block
+    aligns, since two spaces is the retired marker's own facet. Prose takes a
+    capital on its first line, terminal punctuation on its last, and no ' -- '.
+    A block in which any line reads as code, such as commented-out Shell, takes
+    none of the hanging or prose checks, and neither does an inventory of
+    one-word rows. All of these are advisory.
+
+    Parameters
+    ----------
+    code_lines : list[tuple[int, str]]
+        One-based line numbers and lines outside heredoc bodies.
+    header_end : int
+        The header's last row, or 0 without one.
+    path : str
+        Repository-relative path for findings.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Advisory 'SHELL.COMMENT.FORM' findings.
+    """
+
+    findings: list[Finding] = []
+
+    for block in _comment_blocks(code_lines, header_end):
+        first_index, first = block[0]
+        last_index, last = block[-1]
+        columns: set[int] = set()
+
+        code_like = any(CODE_LIKE.search(text) for _, text in block)
+        inventory = all(re.fullmatch(r"# \S+", text) for _, text in block)
+
+        if NUMBERED.match(first):
+            findings.append(
+                Finding(
+                    RULE_COMMENT,
+                    path,
+                    first_index,
+                    NUMBERED_MESSAGE,
+                    "numbered_comment",
+                ),
+            )
+
+        if code_like or (inventory and len(block) > 1):
+            continue
+
+        for index, text in block:
+            item = LIST_ITEM.match(text)
+
+            if item is not None:
+                columns.add(item.end() - 1)
+
+            hanging = HANGING.match(text)
+
+            if (
+                hanging is not None
+                and item is None
+                and hanging.end() - 1 not in columns
+            ):
+                findings.append(
+                    Finding(
+                        RULE_COMMENT,
+                        path,
+                        index,
+                        HANGING_MESSAGE,
+                        "hanging_indent",
+                    ),
+                )
+
+            if " -- " in re.sub(r"'[^']*'", "''", text):
+                findings.append(
+                    Finding(
+                        RULE_COMMENT,
+                        path,
+                        index,
+                        PROSE_DASH_MESSAGE,
+                        "comment_prose",
+                    ),
+                )
+
+        opening = first[2:3]
+
+        if first.startswith("# ") and opening.isalpha() and opening.islower():
+            findings.append(
+                Finding(
+                    RULE_COMMENT,
+                    path,
+                    first_index,
+                    PROSE_CAPITAL_MESSAGE,
+                    "comment_prose",
+                ),
+            )
+
+        if last.startswith("# ") and not last.endswith((".", "!", "?", ":")):
+            findings.append(
+                Finding(
+                    RULE_COMMENT,
+                    path,
+                    last_index,
+                    PROSE_STOP_MESSAGE,
+                    "comment_prose",
+                ),
+            )
+
+    return findings
+
+
 def _read_code_lines(lines: list[str]) -> list[tuple[int, str]]:
     """
     Return each line outside heredoc bodies with its one-based number.
@@ -1108,6 +1285,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
     findings.extend(_case_pair_findings(code_lines, path))
     findings.extend(_dry_run_findings(code_lines, path))
     findings.extend(_literal_tab_findings(lines, code_lines, path))
+    findings.extend(_comment_shape_findings(code_lines, header_end, path))
     findings.extend(
         Finding(RULE_ID, path, index, message, facet)
         for index, facet, message in find_conditional_findings(code_lines)

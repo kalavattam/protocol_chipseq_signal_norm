@@ -474,13 +474,19 @@ def test_comment_wrap_fixtures_accept_and_bound_greedy_prose() -> None:
 
     The accepted script holds every structural boundary the facet recognizes,
     and the boundary script holds breaks that are one column or one unit too
-    long to move, so neither may produce any finding.
+    long to move, so neither may produce any finding. The advisory comment-shape
+    facets read the same scripts on their own terms: the boundary script's
+    indented command display is a hanging-indent candidate.
     """
+
+    shapes = {"numbered_comment", "hanging_indent", "comment_prose"}
 
     for name in ("accepted/comment_wrap.sh", "boundary/comment_wrap.sh"):
         text = (FIXTURES / name).read_text(encoding="utf-8")
 
-        assert check_text(text, f"tests/{name}") == []
+        findings = check_text(text, f"tests/{name}")
+
+        assert [item for item in findings if item.facet not in shapes] == []
 
 
 def test_comment_wrap_fixture_rejects_one_break_per_block() -> None:
@@ -837,3 +843,46 @@ def test_mask_code_carries_quotes_across_lines_and_keeps_columns() -> None:
         'z="$(f "xxxx")" ||',
     ]
     assert [len(code) for _, _, code in masked] == [7, 7, 18]
+
+
+def shape_findings(relative: str) -> list[tuple[int, str]]:
+    """
+    Return the line and facet of one fixture's comment-shape findings.
+    """
+
+    path = FIXTURES / relative
+    findings = check_text(path.read_text(encoding="utf-8"), relative)
+    shapes = {"numbered_comment", "hanging_indent", "comment_prose"}
+
+    return [(item.line, item.facet) for item in findings if item.facet in shapes]
+
+
+def test_comment_shape_accepts_wrapped_numbers_lists_and_code() -> None:
+    """
+    A wrapped number, a list continuation, and commented-out code pass.
+    """
+
+    assert shape_findings("accepted/comment_shape.sh") == []
+
+
+def test_comment_shape_reports_each_departure_as_advisory() -> None:
+    """
+    Report numbered, hanging, and prose departures once each, as advisory.
+    """
+
+    relative = "rejected/comment_shape.sh"
+    text = (FIXTURES / relative).read_text(encoding="utf-8")
+
+    assert shape_findings(relative) == [
+        (3, "numbered_comment"),
+        (6, "numbered_comment"),
+        (10, "hanging_indent"),
+        (13, "comment_prose"),
+        (16, "comment_prose"),
+        (19, "comment_prose"),
+    ]
+    assert not any(
+        item.blocking
+        for item in check_text(text, relative)
+        if item.facet in {"numbered_comment", "hanging_indent", "comment_prose"}
+    )

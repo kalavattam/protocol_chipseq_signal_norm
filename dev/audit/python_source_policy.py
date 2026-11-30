@@ -114,6 +114,9 @@ DIRECTIVE = re.compile(
     r"#\s*(?:fmt:|isort:|mypy:|noqa\b|nosec\b|pragma:|"
     r"pyright:|pylint:|ruff:|type:)",
 )
+NUMBERED_COMMENT = re.compile(
+    r"^# \d+[A-Za-z]?(?:\s*(?:and|,|to|-)\s*\d+[A-Za-z]?)*[.)]\s",
+)
 COMMENT_LITERAL_LABEL = re.compile(r"^(?:Example|Examples|Usage):(?:\s|$)")
 COMMENT_CODE_FRAGMENT = re.compile(
     r"^(?:"
@@ -2993,6 +2996,21 @@ def _check_comments(
                 token,
                 RULE_COMMENTS,
                 "ordinary comment marker must be '# ' or the separator '#'",
+            )
+
+        prior = ordinary_by_line.get(line - 1)
+        prior_full = prior is not None and not (
+            lines[prior.start[0] - 1][: prior.start[1]].strip()
+        )
+
+        if not inline and not prior_full and NUMBERED_COMMENT.match(value):
+            _finding(
+                findings,
+                path,
+                token,
+                RULE_COMMENTS,
+                "label a comment by what its block does, in prose; never "
+                "number it",
             )
 
         if inline and len(before) - len(before.rstrip(" ")) != 2:
