@@ -39,7 +39,7 @@ Applicability is the hard part of this rule, not style.
 | **JSON Schema** — `dev/schemas/*.schema.json`                             | This rule owns the *form*. The vocabulary is externally owned and delegates to `SOURCE.NAMING.SEMANTICS`; no naming obligation is imposed here. |
 | **Serialized inventories** — JSON emitted by a maintained producer        | The producer’s serializer. An author-facing rule cannot reach a file no author writes, so changing its form means changing the emitting call.   |
 
-A record-per-line array — an expanded array whose elements are short inline objects — is a deliberate and good treatment for tabular data, and the canonical rendering preserves it wherever the rows fit the budget. It is the JSON analogue of the bounded cohesive continuation row that `SOURCE.DELIMITED.MULTILINE` already permits. Where the rows do not fit, they expand like anything else; a table is not a licence to run past the budget.
+A record-per-line array — an expanded array whose elements are short inline objects — is a deliberate and good treatment for tabular data, and the canonical rendering preserves it wherever the rows fit the budget. It is the JSON analogue of the bounded cohesive continuation row that `SOURCE.DELIMITED.MULTILINE` already permits. Where the rows do not fit, they expand like anything else; a table is not a license to run past the budget.
 
 <br />
 

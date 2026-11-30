@@ -20,17 +20,24 @@ from __future__ import annotations
 
 from dev.audit.spelling_american import SPELLINGS, check_text
 
+# Each input word comes from the checker's own list by its American form, so
+# this file holds no British spelling of its own to report.
+BRITISH = {american: british for british, american in SPELLINGS.items()}
+
 
 def test_reports_listed_british_words_once_per_line() -> None:
     """
     Report each listed word once per line, with its American form.
     """
 
-    findings = check_text("# The colour of a neighbour's colour.\n", "x.sh")
+    brit_color, brit_neighbor = BRITISH["color"], BRITISH["neighbor"]
+    text = f"# The {brit_color} of a {brit_neighbor}'s {brit_color}.\n"
+
+    findings = check_text(text, "x.sh")
 
     assert [item.message for item in findings] == [
-        "British spelling 'colour'; American is 'color'",
-        "British spelling 'neighbour'; American is 'neighbor'",
+        f"British spelling '{brit_color}'; American is 'color'",
+        f"British spelling '{brit_neighbor}'; American is 'neighbor'",
     ]
     assert not any(item.blocking for item in findings)
 
@@ -40,11 +47,31 @@ def test_reads_identifier_segments_and_ise_forms() -> None:
     Read the words of a 'snake_case' name and each '-ise' form.
     """
 
-    findings = check_text("normalised_bins = summarisation(x)\n", "x.py")
+    brit_normalized = BRITISH["normalized"]
+    brit_summary = BRITISH["summarization"]
+    text = f"{brit_normalized}_bins = {brit_summary}(x)\n"
+
+    findings = check_text(text, "x.py")
 
     assert [item.message for item in findings] == [
-        "British spelling 'normalised'; American is 'normalized'",
-        "British spelling 'summarisation'; American is 'summarization'",
+        f"British spelling '{brit_normalized}'; American is 'normalized'",
+        f"British spelling '{brit_summary}'; American is 'summarization'",
+    ]
+
+
+def test_reports_capitalized_and_uppercase_words() -> None:
+    """
+    Match a word at a sentence start or in capitals as well as in lowercase.
+    """
+
+    brit_center, brit_normalized = BRITISH["center"], BRITISH["normalized"]
+    text = f"{brit_center.capitalize()} of {brit_normalized.upper()} bins.\n"
+
+    findings = check_text(text, "notes.md")
+
+    assert [item.message for item in findings] == [
+        f"British spelling '{brit_center.capitalize()}'; American is 'center'",
+        f"British spelling '{brit_normalized.upper()}'; American is 'normalized'",
     ]
 
 
