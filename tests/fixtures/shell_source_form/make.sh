@@ -953,9 +953,10 @@ EOM
 
 
 # Accepted: a wrapped line that starts with a number, a continuation aligned
-# under a list item's text, commented-out code, a directive, and numbered or
-# hanging lines in a heredoc body, none of which the comment-shape facets
-# report.
+# under a list item's text, commented-out code, a directive, a decorative rule
+# line, a row of '|'-separated labels, a sentence closed inside parentheses,
+# and numbered or hanging lines in a heredoc body, none of which the
+# comment-shape facets report.
 cat << 'EOM' > "${fil_acc_shape}"
 #!/usr/bin/env bash
 
@@ -975,6 +976,15 @@ x=3
 
 # shellcheck disable=SC2034
 y=4
+
+# ---- Legacy section ----
+y=5
+
+# label|input|expected output
+y=6
+
+# A sentence may close inside parentheses (as this one does.)
+y=7
 
 cat << 'EOS'
 # 1. A numbered line in a heredoc body

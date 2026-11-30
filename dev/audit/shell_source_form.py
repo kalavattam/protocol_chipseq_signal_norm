@@ -568,6 +568,10 @@ HANGING_MESSAGE = (
     "indent a comment continuation no further than '# ', except under a list "
     "item's text"
 )
+# A sentence may close inside parentheses or quotes, a decorative rule line or
+# a row of '|'-separated labels is structure rather than prose.
+TERMINAL = (".", "!", "?", ":", ".)", ".'", '."', "?)", "!)")
+RULE_LINE = re.compile(r"[-=*~#]{3,}")
 PROSE_CAPITAL_MESSAGE = "begin ordinary comment prose with a capital letter"
 PROSE_STOP_MESSAGE = "end ordinary comment prose with terminal punctuation"
 PROSE_DASH_MESSAGE = (
@@ -704,7 +708,12 @@ def _comment_shape_findings(
 
         opening = first[2:3]
 
-        if first.startswith("# ") and opening.isalpha() and opening.islower():
+        if (
+            first.startswith("# ")
+            and opening.isalpha()
+            and opening.islower()
+            and "|" not in first
+        ):
             findings.append(
                 Finding(
                     RULE_COMMENT,
@@ -715,7 +724,12 @@ def _comment_shape_findings(
                 ),
             )
 
-        if last.startswith("# ") and not last.endswith((".", "!", "?", ":")):
+        if (
+            last.startswith("# ")
+            and not last.endswith(TERMINAL)
+            and "|" not in last
+            and RULE_LINE.search(last) is None
+        ):
             findings.append(
                 Finding(
                     RULE_COMMENT,
