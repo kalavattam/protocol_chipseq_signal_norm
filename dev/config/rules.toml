@@ -3304,6 +3304,33 @@ strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = []
 
 [[rule]]
+rule_id = "SOURCE.SPELLING.AMERICAN"
+description = "Report British spellings from a governed word list in maintained source and Markdown as advisory candidates."
+normative_document = "docs/standards/source_layout.md"
+normative_section = "American English spelling (`SOURCE.SPELLING.AMERICAN`)"
+owner_classification = "advisory"
+source_checker = "dev/audit/spelling_american.py"
+execution_kind = "original"
+execution_role = "evidence_producer"
+coverage_relation = "subset"
+covered_scope = "Each whole word, snake_case segments included, that dev/config/british_spellings.toml lists, in maintained Python, Shell, AWK, R, and Markdown, through tests/contract/repository/test_spelling_american.sh."
+remaining_scope = "British words the list does not name, protected interface spellings, quotations, proper nouns, and the planned fixer remain review-owned."
+parity_test = "tests/unit/dev_audit/test_spelling_american.py"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.spelling_american", "--root", "."]
+applicable_paths = ["**/*.py", "**/*.sh", "**/*.awk", "**/*.R", "**/*.md"]
+default_severity = "advisory"
+blocking = false
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python3"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = []
+
+[[rule]]
 rule_id = "R.NAMING.IDENTIFIERS"
 description = "Report assigned names and function parameters that are not snake_case, SCREAMING_SNAKE_CASE, or an UpperCamelCase class generator, blocking for a dotted non-function name and advisory for a dotted function name as an S3-method candidate."
 normative_document = "docs/standards/r.md"

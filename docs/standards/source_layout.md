@@ -164,7 +164,7 @@ Write natural-language text in American English spelling: `neighbor`, `behavior`
 
 An externally owned or protected spelling keeps its form at its bounded interface: a public option, a production wrapper or command name, a file format, a serialized field, a package or tool name, and quoted source text. Changing one follows its existing interface owner and [`governance.md`](governance.md); an internal rename follows [`SOURCE.NAMING.SEMANTICS`](#grammatical-naming-and-migration-sourcenamingsemantics).
 
-**Automation:** No dedicated registry entry or checker exists for this owner. A word-list checker and an explicitly invoked fixer are planned; until then, review owns it.
+**Automation:** `dev/audit/spelling_american.py` reports, as an advisory candidate, each whole word in maintained Python, Shell, AWK, R, and Markdown, the segments of a `snake_case` name included, that `dev/config/british_spellings.toml` lists as British, naming its American form. `tests/contract/repository/test_spelling_american.sh` runs it on the repository, asserts the inspected-file count, and warns with the finding count. Registry coverage is `subset`: a British word the list does not name is not read, and the explicitly invoked fixer is still planned.
 
 **Semantic remainder:** Decide whether a spelling belongs to an external or protected interface, whether text is a quotation, and whether a word is a proper noun or a term of art.
 

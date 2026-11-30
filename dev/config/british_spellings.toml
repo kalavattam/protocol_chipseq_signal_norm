@@ -1,0 +1,93 @@
+# British spellings that 'dev/audit/spelling_american.py' reports, with
+# their American forms, for 'SOURCE.SPELLING.AMERICAN' in
+# 'docs/standards/source_layout.md'. Each word is listed rather than derived,
+# except that each '-ise' stem below also yields its '-ised', '-ises',
+# '-ising', '-iser', '-isers', '-isation', and '-isations' forms. A word
+# that is also correct American, such as 'analyses' or 'dialogue', is not
+# listed.
+schema_version = 1
+
+[words]
+aeroplane = "airplane"
+ageing = "aging"
+analyse = "analyze"
+analysed = "analyzed"
+analyser = "analyzer"
+analysers = "analyzers"
+analysing = "analyzing"
+artefact = "artifact"
+artefacts = "artifacts"
+behaviour = "behavior"
+behavioural = "behavioral"
+behaviours = "behaviors"
+cancelled = "canceled"
+cancelling = "canceling"
+catalogue = "catalog"
+catalogues = "catalogs"
+centre = "center"
+centred = "centered"
+centres = "centers"
+colour = "color"
+coloured = "colored"
+colours = "colors"
+defence = "defense"
+favour = "favor"
+favourite = "favorite"
+fibre = "fiber"
+flavour = "flavor"
+grey = "gray"
+honour = "honor"
+judgement = "judgment"
+labelled = "labeled"
+labelling = "labeling"
+labour = "labor"
+licence = "license"
+litre = "liter"
+modelled = "modeled"
+modelling = "modeling"
+neighbour = "neighbor"
+neighbouring = "neighboring"
+neighbours = "neighbors"
+offence = "offense"
+programme = "program"
+programmes = "programs"
+signalling = "signaling"
+travelled = "traveled"
+travelling = "traveling"
+
+[ise]
+stems = [
+    "authori",
+    "capitali",
+    "categori",
+    "centrali",
+    "characteri",
+    "customi",
+    "deseriali",
+    "emphasi",
+    "finali",
+    "generali",
+    "initiali",
+    "locali",
+    "maximi",
+    "minimi",
+    "normali",
+    "optimi",
+    "organi",
+    "paralleli",
+    "parameteri",
+    "penali",
+    "prioriti",
+    "randomi",
+    "recogni",
+    "saniti",
+    "seriali",
+    "speciali",
+    "stabili",
+    "standardi",
+    "summari",
+    "synchroni",
+    "tokeni",
+    "utili",
+    "visuali",
+]
