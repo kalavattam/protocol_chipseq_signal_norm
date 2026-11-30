@@ -3462,7 +3462,7 @@ EOM
     shift 7 || true
 
     local lbl="${*:-${chain} record}"
-    local co rec cnt run got
+    local co rec cnt run got run_first run_start n_run_ctx
     local re_cmt re_start
     local -a arr_ref_arg=()
 
@@ -3550,17 +3550,16 @@ EOM
     got="$(
         grep -E $'^@CO\tpipeline-run: --[a-z_0-9]+=/' <<< "${run}" || true
     )"
+    run_first="$(head -n 1 <<< "${run}")"
+    run_start="$(sed -n $'s/^@CO\tpipeline-run: start=//p' <<< "${run}")"
+    n_run_ctx="$(
+        grep -c -E $'^@CO\tpipeline-run: (host|calls|env)=.' <<< "${run}"
+    )" || true
+
     if [[
-        "$(
-            head -n 1 <<< "${run}"
-        )" == $'@CO\tpipeline-run: --threads='"${threads}"
-            && "$(
-                sed -n $'s/^@CO\tpipeline-run: start=//p' <<< "${run}"
-            )" =~ ${re_start}
-            && "$(
-                grep -c -E \
-                    $'^@CO\tpipeline-run: (host|calls|env)=.' <<< "${run}"
-            )" == 3
+        "${run_first}" == $'@CO\tpipeline-run: --threads='"${threads}"
+            && "${run_start}" =~ ${re_start}
+            && "${n_run_ctx}" == 3
             && "${got}" == "${exp_pth}"
     ]]; then
         record_pass "${lbl}: run lines hold the threads, time, host, and paths"

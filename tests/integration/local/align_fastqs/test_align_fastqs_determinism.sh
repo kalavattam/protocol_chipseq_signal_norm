@@ -302,9 +302,9 @@ for row in "${arr_facts[@]}"; do
 
     if [[ "${n}" == "mismatch" ]]; then
         record_fail "${lbl}: the two runs wrote different record counts"
-    elif [[ "${exp}" == "moved" ]] && (( n > 0 )); then
+    elif [[ "${exp}" == "moved" && "${n}" -gt 0 ]]; then
         record_pass "${lbl}: ${n} tied records moved"
-    elif [[ "${exp}" == "same" ]] && (( n == 0 )); then
+    elif [[ "${exp}" == "same" && "${n}" -eq 0 ]]; then
         record_pass "${lbl}: no record moved"
     else
         record_fail "${lbl}: ${n} records moved, expected '${exp}'"
@@ -374,7 +374,7 @@ for idx in "${!arr_mem[@]}"; do
     fi
 
     n="$(count_moved "${tmp}/mem_${idx}.sam" "${tmp}/mem_${idx}_k10.sam")"
-    if [[ "${n}" != "mismatch" ]] && (( n > 0 )); then
+    if [[ "${n}" != "mismatch" && "${n}" -gt 0 ]]; then
         record_pass "${lbl}: '-K 10000' moves ${n} records"
     else
         record_fail "${lbl}: '-K 10000' moved '${n}' records, expected some"

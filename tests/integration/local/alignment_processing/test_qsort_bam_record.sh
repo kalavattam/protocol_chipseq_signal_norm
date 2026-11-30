@@ -115,7 +115,7 @@ for row in "${rows[@]}"; do
         "${thr}" "${fil_in}" "${fil_out}" "${ref}" \
         "${dir_out}/qsort.out" "${dir_out}/qsort.err" \
         > "${dir_out}/run.log" 2>&1 || rc=$?
-    if (( rc != 0 )) || [[ ! -s "${fil_out}" ]]; then
+    if [[ "${rc}" -ne 0 || ! -s "${fil_out}" ]]; then
         record_fail "${lbl}: sort failed (exit ${rc})"
         continue
     fi
@@ -156,14 +156,13 @@ for row in "${rows[@]}"; do
         record_fail "${lbl}: records lost, or the file is not name-sorted"
     fi
 
-    if [[
-        -n "$(
-            find "${dir_out}" \
-                -name '*.header.sam' \
-                -o -name '*.record.bam' \
-                -o -name '*.tmp.*'
-        )"
-    ]]; then
+    leftover="$(
+        find "${dir_out}" \
+            -name '*.header.sam' \
+            -o -name '*.record.bam' \
+            -o -name '*.tmp.*'
+    )" || true
+    if [[ -n "${leftover}" ]]; then
         record_fail "${lbl}: the record's temporary files are left behind"
     else
         record_pass "${lbl}: the record's temporary files are removed"
@@ -205,7 +204,7 @@ rc=0
 fil_drv="${dir_drv}/out/prior_record.qnam.bam"
 cnt_drv=$'@CO\tpipeline: chain=qsort_bam\n'
 cnt_drv+=$'@CO\tpipeline: --fil_in=prior_record.bam'
-if (( rc != 0 )) || [[ ! -s "${fil_drv}" ]]; then
+if [[ "${rc}" -ne 0 || ! -s "${fil_drv}" ]]; then
     record_fail "driver run failed (exit ${rc}); see '${dir_drv}/run.log'"
 else
     assert_alignment_record \

@@ -189,7 +189,7 @@ for idx in "${!rows[@]}"; do
         "${ref[@]}" \
         "${args[@]}" \
         > "${tmp}/out_${idx}/run.log" 2>&1 || rc=$?
-    if (( rc != 0 )) || [[ ! -s "${fil_out}" ]]; then
+    if [[ "${rc}" -ne 0 || ! -s "${fil_out}" ]]; then
         record_fail "${lbl}: run failed (exit ${rc})"
         continue
     fi
@@ -231,12 +231,11 @@ run_filter filter_alignment_sc \
     --fil_out "${fil_two}" \
     > "${tmp}/twice.log" 2>&1 || true
 
-if [[
-    "$(
-        print_co "${fil_two}" \
-            | grep -c $'^@CO\tpipeline: chain=filter_alignments$'
-    )" == 2
-]]; then
+n_flt="$(
+    print_co "${fil_two}" \
+        | grep -c $'^@CO\tpipeline: chain=filter_alignments$'
+)" || true
+if [[ "${n_flt}" == 2 ]]; then
     record_pass "filtering twice keeps both filter records"
 else
     record_fail "filtering twice lost or merged a filter record"
@@ -284,7 +283,7 @@ rc=0
     > "${dir_drv}/run.log" 2>&1 || rc=$?
 
 fil_drv="${dir_drv}/out/prior_record.sc.bam"
-if (( rc != 0 )) || [[ ! -s "${fil_drv}" ]]; then
+if [[ "${rc}" -ne 0 || ! -s "${fil_drv}" ]]; then
     record_fail "driver run failed (exit ${rc}); see '${dir_drv}/run.log'"
 else
     assert_alignment_record \

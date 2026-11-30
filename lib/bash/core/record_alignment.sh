@@ -80,7 +80,7 @@ fi
 # Print the commit of the checkout holding these libraries, for the pipeline
 # record of an alignment file ('OUTPUT.ALIGNMENT.RECORD').
 function print_record_commit() {
-    local dir_rep commit
+    local dir_rep commit tracked_changes
     local show_help
 
     show_help=$(cat << EOM
@@ -137,10 +137,11 @@ EOM
         return 0
     fi
 
-    if [[ -n "$(
+    tracked_changes="$(
         git -C "${dir_rep}" status --porcelain --untracked-files=no \
             2> /dev/null
-    )" ]]; then
+    )" || true
+    if [[ -n "${tracked_changes}" ]]; then
         commit+="-dirty"
     fi
 

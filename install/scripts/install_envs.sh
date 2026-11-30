@@ -447,7 +447,7 @@ function render_env_yaml() {
 
     pth_yml_eff="${pth_yml}"
 
-    if [[ -z "${pth_yml}" ]] || (( ${#arr_channels[@]} == 0 )); then
+    if [[ -z "${pth_yml}" || "${#arr_channels[@]}" -eq 0 ]]; then
         return 0
     fi
 
@@ -735,7 +735,7 @@ function print_dry_run() {
         printf '\n'
     fi
 
-    if [[ "${env_action}" != "stop" ]] && (( ${#cmd_pkg[@]} > 0 )); then
+    if [[ "${env_action}" != "stop" && "${#cmd_pkg[@]}" -gt 0 ]]; then
         printf 'Package command:'
         for tok in "${cmd_pkg[@]}"; do
             printf ' %q' "${tok}"

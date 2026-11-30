@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5) was used in design, development, and
+# Anthropic Claude Code (Opus 5, Opus 5.5) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -161,8 +161,10 @@ else
     total_findings="$(count_findings "${inventory_log}")"
     residual=$(( total_findings - blocking_findings ))
 
-    if [[ -z "${total_scanned}" ]] \
-        || (( total_scanned < ${#arr_cohort[@]} )); then
+    if [[
+        -z "${total_scanned}"
+            || "${total_scanned}" -lt "${#arr_cohort[@]}"
+    ]]; then
         record_fail \
             "repository inventory scanned '${total_scanned:-none}' path(s)," \
             "fewer than the ${#arr_cohort[@]} cohort file(s)"

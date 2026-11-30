@@ -64,9 +64,11 @@ function handle_git() {
         checkout) printf '%s\n' "${3:-}" > .git/current ;;
 
         rev-parse)
-            if [[ "${2:-}" == "HEAD" && -f .git/current ]] \
-                && [[ "$(< .git/current)" == "v4.1.5" ]]
-            then
+            if [[
+                "${2:-}" == "HEAD"
+                    && -f .git/current
+                    && "$(< .git/current)" == "v4.1.5"
+            ]]; then
                 printf '222\n'
             elif [[ "${2:-}" == "HEAD" ]]; then
                 printf '111\n'

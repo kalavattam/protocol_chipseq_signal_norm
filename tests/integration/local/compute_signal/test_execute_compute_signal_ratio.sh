@@ -1565,14 +1565,15 @@ out_nan="$(
         --csv_pseudo x:1 2>&1
 )" || rc_nan=$?
 
+fil_err_nan="$(
+    find "${dir_err}" -name 'test_execute_compute_ratio_nan_psd.*' \
+        2>/dev/null
+)" || true
 if [[
     "${rc_nan}" -ne 0
-    && "${out_nan}" == *"'--csv_pseudo' was assigned 'x'"*
-    && ! -e "${dir_out}/exec_nan_psd_ratio_A.bedGraph"
-    && -z "$(
-        find "${dir_err}" -name 'test_execute_compute_ratio_nan_psd.*' \
-            2>/dev/null
-    )"
+        && "${out_nan}" == *"'--csv_pseudo' was assigned 'x'"*
+        && ! -e "${dir_out}/exec_nan_psd_ratio_A.bedGraph"
+        && -z "${fil_err_nan}"
 ]]; then
     record_pass "a non-numeric side of an 'A:B' pseudocount stops the run"
 else

@@ -3555,7 +3555,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3593,
+    "line": 3592,
     "logical_option": "--help",
     "owner": "assert_fastq_gzip",
     "path": "tests/support/test_helpers.sh",
@@ -3579,7 +3579,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3725,
+    "line": 3724,
     "logical_option": "--help",
     "owner": "assert_custom_symlink",
     "path": "tests/support/test_helpers.sh",
@@ -3603,7 +3603,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3806,
+    "line": 3805,
     "logical_option": "--help",
     "owner": "warn_help_pattern_missing",
     "path": "tests/support/test_helpers.sh",
@@ -3627,7 +3627,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3885,
+    "line": 3884,
     "logical_option": "--help",
     "owner": "finish",
     "path": "tests/support/test_helpers.sh",

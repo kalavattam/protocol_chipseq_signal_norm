@@ -767,11 +767,9 @@ def test_conditional_facets_accept_the_46_forms_and_lookalikes() -> None:
 
 def test_conditional_facets_report_each_departure_once() -> None:
     """
-    Report each #46 departure once, under its own facet.
+    Report each #46 departure once, under its own facet, as blocking.
 
-    'conditional_keyword', 'leading_operator', and 'for_header' block, since
-    maintained Shell reports none of them; the other facets stay advisory until
-    their sweeps finish.
+    Maintained Shell reports none of the six facets, so all of them block.
     """
 
     relative = "rejected/conditional.sh"
@@ -801,11 +799,11 @@ def test_conditional_facets_report_each_departure_once() -> None:
         for item in check_text(text, relative)
         if item.facet in CONDITIONAL_FACETS
     } == {
-        FACET_CHAIN: False,
+        FACET_CHAIN: True,
         FACET_FOR: True,
         FACET_KEYWORD: True,
-        FACET_LAYOUT: False,
-        FACET_NUMBER: False,
+        FACET_LAYOUT: True,
+        FACET_NUMBER: True,
         FACET_OPERATOR: True,
     }
 

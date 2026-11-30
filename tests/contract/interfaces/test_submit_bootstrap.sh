@@ -247,9 +247,10 @@ for legacy in submit_filter_bams.sh submit_filter_crams.sh; do
 
     set -e
 
-    if [[ "${status_legacy}" -eq "${status_target}" ]] \
-        && [[ "${out_legacy}" == "${out_target}" ]]
-    then
+    if [[
+        "${status_legacy}" -eq "${status_target}"
+            && "${out_legacy}" == "${out_target}"
+    ]]; then
         record_pass "${legacy} preserves arguments, output, and status"
     else
         record_fail "${legacy} compatibility delegation drift"

@@ -52,7 +52,7 @@ function check_case() {
 
     "$@" > "${tmp}/${nam}.out" 2> "${tmp}/${nam}.err" || rc=$?
 
-    if (( rc == 0 )) && [[ ! -s "${tmp}/${nam}.out" ]]; then
+    if [[ "${rc}" -eq 0 && ! -s "${tmp}/${nam}.out" ]]; then
         record_pass "${nam} writes only to stderr and succeeds"
     else
         record_fail "${nam} exited ${rc} or wrote to stdout"

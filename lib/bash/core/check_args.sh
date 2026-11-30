@@ -139,7 +139,7 @@ Examples
 EOM
     )
 
-    if (( $# == 1 )) && [[ "${val}" =~ ^(-h|--h[e]?lp)$ ]]; then
+    if [[ "$#" -eq 1 && "${val}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${val}" ]]; then
@@ -229,7 +229,7 @@ EOM
         return 1
     fi
 
-    if (( $# < 2 )) || [[ -z "${val}" || "${val}" == -* ]]; then
+    if [[ "$#" -lt 2 || -z "${val}" || "${val}" == -* ]]; then
         echo_err_func "${func}" \
             "option '${opt}' requires a value."
         return 1

@@ -573,10 +573,10 @@ function install_julia() {
         esac
     fi
 
-    if
-           [[ "${replace_julia}" != "true" ]] \
-        && [[ "${if_exists}" == "reuse" || "${if_exists}" == "update" ]]
-    then
+    if [[
+        "${replace_julia}" != "true"
+            && ( "${if_exists}" == "reuse" || "${if_exists}" == "update" )
+    ]]; then
         if
             pth_jul_init="$(command -v julia 2>/dev/null)"
         then
@@ -673,6 +673,8 @@ function install_julia() {
 
 function checkout_atria() {
     local pth_atr_init=""
+    local commit_head=""
+    local commit_tag=""
 
     dir_prg="${dir_install}"
     dir_atr="${dir_prg}/Atria"
@@ -739,9 +741,10 @@ function checkout_atria() {
                 git rev-parse --verify --quiet "refs/tags/${atria_tag}" \
                     > /dev/null
             then
-                if [[ "$(
-                    git rev-parse HEAD)" != "$(git rev-list -n 1 "${atria_tag}"
-                )" ]]; then
+                commit_head="$(git rev-parse HEAD)" || true
+                commit_tag="$(git rev-list -n 1 "${atria_tag}")" || true
+
+                if [[ "${commit_head}" != "${commit_tag}" ]]; then
                     if [[ "${if_exists}" == "reuse" ]]; then
                         echo_err \
                             "Atria checkout does not match requested tag" \

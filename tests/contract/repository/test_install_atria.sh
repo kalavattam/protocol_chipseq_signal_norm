@@ -76,17 +76,19 @@ function assert_active_atria() {
     local version="${3:?}"
     local pth_current="${dir_install}/Atria/current"
 
-    if [[ -L "${pth_current}" ]] \
-        && [[ "$(readlink "${pth_current}")" == "${nam_build}" ]]
-    then
+    if [[
+        -L "${pth_current}"
+            && "$(readlink "${pth_current}")" == "${nam_build}"
+    ]]; then
         record_pass "Atria current points to ${nam_build}"
     else
         record_fail "Atria current does not point to ${nam_build}"
     fi
 
-    if [[ -x "${pth_current}/bin/atria" ]] \
-        && [[ "$("${pth_current}/bin/atria" --version)" == "${version}" ]]
-    then
+    if [[
+        -x "${pth_current}/bin/atria"
+            && "$("${pth_current}/bin/atria" --version)" == "${version}"
+    ]]; then
         record_pass "Atria current reports ${version}"
     else
         record_fail "Atria current does not report ${version}"
@@ -155,9 +157,7 @@ then
         record_fail "Atria tag update retained generated dependency state"
     fi
 
-    if [[ -d "${install}/julia-1.8.5" ]] \
-        && [[ -d "${dir_atr}/atria-4.1.4" ]]
-    then
+    if [[ -d "${install}/julia-1.8.5" && -d "${dir_atr}/atria-4.1.4" ]]; then
         record_pass "Atria update retains inactive Julia and Atria builds"
     else
         record_fail "Atria update did not retain inactive builds"

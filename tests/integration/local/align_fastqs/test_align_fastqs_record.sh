@@ -406,7 +406,7 @@ for idx in "${!arr_rows[@]}"; do
     rc=0
     run_helper --threads 1 "${arr_args[@]}" --fil_out "${fil_out}" \
         > "${dir_out}/run.log" 2>&1 || rc=$?
-    if (( rc != 0 )) || [[ ! -s "${fil_out}" ]]; then
+    if [[ "${rc}" -ne 0 || ! -s "${fil_out}" ]]; then
         record_fail "${lbl}: run failed (exit ${rc}); see '${dir_out}/run.log'"
         continue
     fi
@@ -604,12 +604,13 @@ rc=0
     > "${tmp}/twice.log" 2>&1 \
     || rc=$?
 
+n_rec="$(
+    print_co "${fil_two}" \
+        | grep -c $'^@CO\tpipeline: chain=align_fastqs$'
+)" || true
 if [[
     "${rc}" -eq 0
-        && "$(
-            print_co "${fil_two}" \
-                | grep -c $'^@CO\tpipeline: chain=align_fastqs$'
-        )" == 1
+        && "${n_rec}" == 1
         && "$(cat "${tmp}/twice.log")" == *"already carries a pipeline record"*
 ]]; then
     record_pass "writing the record twice leaves one record"
@@ -666,7 +667,7 @@ rc=0
     --max_job 1 \
     > "${dir_drv}/run.log" 2>&1 || rc=$?
 
-if (( rc != 0 )) || [[ ! -s "${fil_drv}" ]]; then
+if [[ "${rc}" -ne 0 || ! -s "${fil_drv}" ]]; then
     record_fail "driver run failed (exit ${rc}); see '${dir_drv}/run.log'"
 else
     add_row \

@@ -208,10 +208,10 @@ function validate_args() {
 
     dir_fnd_real="$(realpath "${dir_fnd}")"
     dir_pwd_real="$(realpath "${PWD}")"
-    if
-           [[ "${dir_pwd_real}" == "${dir_fnd_real}" ]] \
-        || [[ "${dir_pwd_real}" == "${dir_fnd_real}"/* ]]
-    then
+    if [[
+        "${dir_pwd_real}" == "${dir_fnd_real}"
+            || "${dir_pwd_real}" == "${dir_fnd_real}"/*
+    ]]; then
         echo_err \
             "'compress_remove_files.sh' cannot be run from the target" \
             "directory being searched, or from one of its subdirectories." \

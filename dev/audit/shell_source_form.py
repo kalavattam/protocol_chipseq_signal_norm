@@ -603,6 +603,9 @@ BLOCKING_FACETS = frozenset(
         "conditional_keyword",
         "leading_operator",
         "for_header",
+        "test_layout",
+        "number_comparison",
+        "test_chain",
     },
 )
 

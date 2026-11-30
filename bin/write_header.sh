@@ -358,7 +358,7 @@ function report_plan() {
         echo >&2
     fi
 
-    if [[ "${dry_run}" == "true" ]] || [[ "${verbose}" == "true" ]]; then
+    if [[ "${dry_run}" == "true" || "${verbose}" == "true" ]]; then
         echo "##################"
         echo "## Table header ##"
         echo "##################"
