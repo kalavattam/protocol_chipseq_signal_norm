@@ -127,7 +127,7 @@ for row in "${arr_row_exe[@]}"; do
     if [[ "${act}" == "refuse" ]]; then
         if [[
             "${rc}" -ne 0
-            && "${out}" == *"error("*"'${opt}' is for '--mode "*
+                && "${out}" == *"error("*"'${opt}' is for '--mode "*
         ]]; then
             record_pass "${lbl} is refused by name"
         else
@@ -135,9 +135,9 @@ for row in "${arr_row_exe[@]}"; do
         fi
     elif [[
         "${rc}" -eq 0
-        && "${out}" == *"warning("*"'${opt}' has no effect with '--"*
-        && -n "${cmd}"
-        && "${cmd}" != *" ${opt} "*
+            && "${out}" == *"warning("*"'${opt}' has no effect with '--"*
+            && -n "${cmd}"
+            && "${cmd}" != *" ${opt} "*
     ]]; then
         record_pass "${lbl} warns and is not passed on"
     else
@@ -230,8 +230,8 @@ for row in "${arr_row_sub[@]}"; do
     if [[ "${act}" == "refuse" ]]; then
         if [[
             "${rc}" -ne 0
-            && "${out}" == *"error("*"'${opt}' is for '--mode "*
-            && -z "${cmd}"
+                && "${out}" == *"error("*"'${opt}' is for '--mode "*
+                && -z "${cmd}"
         ]]; then
             record_pass "${lbl} is refused by name before any tool runs"
         else
@@ -239,9 +239,9 @@ for row in "${arr_row_sub[@]}"; do
         fi
     elif [[
         "${rc}" -eq 0
-        && "${out}" == *"warning("*"'${opt}' has no effect with '--"*
-        && -n "${cmd}"
-        && "${cmd}" != *" ${opt} "*
+            && "${out}" == *"warning("*"'${opt}' has no effect with '--"*
+            && -n "${cmd}"
+            && "${cmd}" != *" ${opt} "*
     ]]; then
         record_pass "${lbl} warns and is not passed to the tool"
     else
@@ -267,7 +267,7 @@ out="$(
 
 if [[
     "${rc}" -ne 0
-    && "${out}" == *"'--no_report' and an explicit report list contradict"*
+        && "${out}" == *"'--no_report' and an explicit report list contradict"*
 ]]; then
     record_pass "submit refuses '--no_report' with an explicit report list"
 else
@@ -318,7 +318,7 @@ for row in "${arr_row_rpt[@]}"; do
         refuse)
             if [[
                 "${rc}" -ne 0
-                && "${out}" == *"error("*"'${opt}' is for track output"*
+                    && "${out}" == *"error("*"'${opt}' is for track output"*
             ]]; then
                 record_pass "${lbl} is refused by name"
             else
@@ -328,17 +328,17 @@ for row in "${arr_row_rpt[@]}"; do
         *)
             if [[
                 "${rc}" -eq 0
-                && -n "${cmd}"
-                && "${cmd}" != *" --method "*
-                && "${cmd}" != *" --csv_scl_fct "*
-                && "${cmd}" != *" --engine "*
-                && "${cmd}" != *" --siz_win "*
-                && "${cmd}" != *" --dp "*
-                && (
-                    "${act}" == "none"
-                    && "${out}" != *"has no effect"*
-                    || "${out}" == *"warning("*"${msg}"*
-                )
+                    && -n "${cmd}"
+                    && "${cmd}" != *" --method "*
+                    && "${cmd}" != *" --csv_scl_fct "*
+                    && "${cmd}" != *" --engine "*
+                    && "${cmd}" != *" --siz_win "*
+                    && "${cmd}" != *" --dp "*
+                    && (
+                        "${act}" == "none"
+                            && "${out}" != *"has no effect"*
+                            || "${out}" == *"warning("*"${msg}"*
+                    )
             ]]; then
                 record_pass "${lbl} passes on no track setting"
             else
@@ -370,8 +370,8 @@ for row in "${arr_row_rpt[@]}"; do
         refuse)
             if [[
                 "${rc}" -ne 0
-                && "${out}" == *"error("*"'${opt}' is for track output"*
-                && -z "${cmd}"
+                    && "${out}" == *"error("*"'${opt}' is for track output"*
+                    && -z "${cmd}"
             ]]; then
                 record_pass "${lbl} is refused by name before any tool runs"
             else
@@ -381,17 +381,17 @@ for row in "${arr_row_rpt[@]}"; do
         *)
             if [[
                 "${rc}" -eq 0
-                && -n "${cmd}"
-                && "${cmd}" != *" --method "*
-                && "${cmd}" != *" --scl_fct "*
-                && "${cmd}" != *" --engine "*
-                && "${cmd}" != *" --siz_win "*
-                && "${cmd}" != *" --dp "*
-                && (
-                    "${act}" == "none"
-                    && "${out}" != *"has no effect"*
-                    || "${out}" == *"warning("*"${msg}"*
-                )
+                    && -n "${cmd}"
+                    && "${cmd}" != *" --method "*
+                    && "${cmd}" != *" --scl_fct "*
+                    && "${cmd}" != *" --engine "*
+                    && "${cmd}" != *" --siz_win "*
+                    && "${cmd}" != *" --dp "*
+                    && (
+                        "${act}" == "none"
+                            && "${out}" != *"has no effect"*
+                            || "${out}" == *"warning("*"${msg}"*
+                    )
             ]]; then
                 record_pass "${lbl} passes the tool no track setting"
             else
@@ -429,10 +429,10 @@ for siz in "" 20; do
     if [[ -z "${siz}" ]]; then
         if [[
             "${rc}" -eq 0
-            && -s "${dir_one}/se.n_frg.txt"
-            && ! -e "${dir_one}/se.n_ovlp.txt"
-            && "${cmd}" != *" --report_n_ovlp"*
-            && "${cmd}" != *" --siz_bin "*
+                && -s "${dir_one}/se.n_frg.txt"
+                && ! -e "${dir_one}/se.n_ovlp.txt"
+                && "${cmd}" != *" --report_n_ovlp"*
+                && "${cmd}" != *" --siz_bin "*
         ]]; then
             record_pass "submit writes only the one report list given"
         else
@@ -440,8 +440,8 @@ for siz in "" 20; do
         fi
     elif [[
         "${rc}" -ne 0
-        && "${out}" == *"'--siz_bin' is for track output or"*
-        && -z "${cmd}"
+            && "${out}" == *"'--siz_bin' is for track output or"*
+            && -z "${cmd}"
     ]]; then
         record_pass "submit refuses '--siz_bin' without an overlap report"
     else
@@ -467,8 +467,8 @@ out="$(
 
 if [[
     "${rc}" -eq 0
-    && "${out}" != *"has no effect"*
-    && "${out}" == *"--siz_win 20"*
+        && "${out}" != *"has no effect"*
+        && "${out}" == *"--siz_win 20"*
 ]]; then
     record_pass "execute passes '--siz_win' to the 'window' engine silently"
 else
@@ -491,7 +491,7 @@ out="$(
 
 if [[
     "${rc}" -eq 0
-    && "${out}" == *"'--time' has no effect without '--slurm'"*
+        && "${out}" == *"'--time' has no effect without '--slurm'"*
 ]]; then
     record_pass "execute warns about '--time' without '--slurm'"
 else
@@ -519,7 +519,7 @@ out="$(
 
 if [[
     "${rc}" -eq 0
-    && "${out}" != *"has no effect"*
+        && "${out}" != *"has no effect"*
 ]] && ! grep -rq "has no effect" "${dir_edg}/logs"; then
     record_pass "a whole-count 'edger' ratio run passes nothing ignored"
 else
@@ -554,8 +554,8 @@ for typ in "" bedGraph.gz; do
 
     if [[
         "${rc}" -eq 0
-        && "${cmd}" == *".bed.gz"*
-        && "${n_wrn}" -eq "${n_exp}"
+            && "${cmd}" == *".bed.gz"*
+            && "${n_wrn}" -eq "${n_exp}"
     ]]; then
         record_pass \
             "execute coord '--typ_out ${typ:-unset}' warns ${n_exp} time(s)"
@@ -584,7 +584,7 @@ out="$(
 
 if [[
     "${rc}" -ne 0
-    && "${out}" == *"error("*"'--typ_out' is for track output"*
+        && "${out}" == *"error("*"'--typ_out' is for track output"*
 ]]; then
     record_pass "execute refuses '--typ_out' with '--report_only'"
 else
@@ -638,8 +638,8 @@ for pse in "" 1:1; do
 
     if [[
         "${rc}" -ne 0
-        && "${out}" == *"error("*"${msg}"*
-        && -z "${cmd}"
+            && "${out}" == *"error("*"${msg}"*
+            && -z "${cmd}"
     ]]; then
         record_pass "submit refuses ${lbl} before any tool runs"
     else
@@ -681,15 +681,15 @@ for row in "${arr_row_eps[@]}"; do
 
     if [[
         "${rc}" -eq 0
-        && -n "${cmd}"
-        && (
-            "${act}" == "warn"
-            && "${out}" == *"warning("*"${msg}"*
-            && "${cmd}" != *" --eps "*
-            || "${act}" == "none"
-            && "${out}" != *"has no effect"*
-            && "${cmd}" == *" --eps 0.5 "*
-        )
+            && -n "${cmd}"
+            && (
+                "${act}" == "warn"
+                    && "${out}" == *"warning("*"${msg}"*
+                    && "${cmd}" != *" --eps "*
+                    || "${act}" == "none"
+                    && "${out}" != *"has no effect"*
+                    && "${cmd}" == *" --eps 0.5 "*
+            )
     ]]; then
         record_pass "execute handles ${lbl}"
     else
@@ -715,15 +715,15 @@ for row in "${arr_row_eps[@]}"; do
 
     if [[
         "${rc}" -eq 0
-        && -n "${cmd}"
-        && (
-            "${act}" == "warn"
-            && "${out}" == *"warning("*"${msg}"*
-            && "${cmd}" != *" --eps "*
-            || "${act}" == "none"
-            && "${out}" != *"has no effect"*
-            && "${cmd}" == *" --eps 0.5 "*
-        )
+            && -n "${cmd}"
+            && (
+                "${act}" == "warn"
+                    && "${out}" == *"warning("*"${msg}"*
+                    && "${cmd}" != *" --eps "*
+                    || "${act}" == "none"
+                    && "${out}" != *"has no effect"*
+                    && "${cmd}" == *" --eps 0.5 "*
+            )
     ]]; then
         record_pass "submit handles ${lbl}"
     else

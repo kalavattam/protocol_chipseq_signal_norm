@@ -610,8 +610,8 @@ for idx in "${!arr_row_hlp[@]}"; do
         refuse)
             if [[
                 "${rc}" -ne 0
-                && "${out}" == *"error("*"::align_fastqs): ${msg}"*
-                && ! -e "${fil_out}"
+                    && "${out}" == *"error("*"::align_fastqs): ${msg}"*
+                    && ! -e "${fil_out}"
             ]]; then
                 record_pass "${lbl} is refused by name"
             else
@@ -622,8 +622,8 @@ for idx in "${!arr_row_hlp[@]}"; do
         warn)
             if [[
                 "${rc}" -eq 0
-                && "${out}" == *"warning("*"::align_fastqs): ${msg}"*
-                && -s "${fil_out}"
+                    && "${out}" == *"warning("*"::align_fastqs): ${msg}"*
+                    && -s "${fil_out}"
             ]]; then
                 record_pass "${lbl} warns and aligns"
             else

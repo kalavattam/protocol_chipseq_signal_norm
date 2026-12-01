@@ -125,11 +125,11 @@ got="$(
 keys="$(sed -E $'s/^@CO\tpipeline-run: ([^=]+)=.*$/\\1/' <<< "${got}")"
 if [[
     "${keys}" == $'--threads\nstart\nhost\ncalls\nenv\n--fil_in\n--fil_out'
-    && "${got}" == *$'pipeline-run: calls=fnc_x\n'*
-    && "${got}" == *$'pipeline-run: --threads=3\n'*
-    && "${got}" == *$'pipeline-run: env=env_x\n'*
-    && "${got}" == *$'pipeline-run: --fil_in='"${tmp}/in.bam"$'\n'*
-    && "${got}" == *$'pipeline-run: --fil_out=/abs/out.bam'
+        && "${got}" == *$'pipeline-run: calls=fnc_x\n'*
+        && "${got}" == *$'pipeline-run: --threads=3\n'*
+        && "${got}" == *$'pipeline-run: env=env_x\n'*
+        && "${got}" == *$'pipeline-run: --fil_in='"${tmp}/in.bam"$'\n'*
+        && "${got}" == *$'pipeline-run: --fil_out=/abs/out.bam'
 ]]; then
     record_pass "run lines come in order, with relative paths made absolute"
 else
@@ -144,9 +144,9 @@ got="$(
 )"
 if [[
     "${got}" == *$'pipeline-run: env=none\n'*
-    && "${got}" == *$'pipeline-run: slurm_job=123\n'*
-    && "${got}" == *$'pipeline-run: slurm_task=4'
-    && "${got}" == *$'pipeline-run: calls=a.sh > b.sh > fnc_x\n'*
+        && "${got}" == *$'pipeline-run: slurm_job=123\n'*
+        && "${got}" == *$'pipeline-run: slurm_task=4'
+        && "${got}" == *$'pipeline-run: calls=a.sh > b.sh > fnc_x\n'*
 ]]; then
     record_pass "run lines give the call path, Slurm job and task, and no env"
 else
@@ -161,8 +161,8 @@ got="$(
 )"
 if [[
     "${got}" == *$'pipeline-run: slurm_job=123\n'*
-    && "${got}" == *$'pipeline-run: slurm_task=1'
-    && "${got}" != *'slurm_job=124'*
+        && "${got}" == *$'pipeline-run: slurm_task=1'
+        && "${got}" != *'slurm_job=124'*
 ]]; then
     record_pass "an array task gives the array's job ID and its task"
 else

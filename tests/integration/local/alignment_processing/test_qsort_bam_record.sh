@@ -148,8 +148,8 @@ for row in "${arr_row[@]}"; do
     if [[
         "$(run_samtools view -c -T "${ref_fa}" "${fil_out}")" \
             == "$(run_samtools view -c -T "${ref_fa}" "${fil_in}")"
-        && "$(run_samtools view -H -T "${ref_fa}" "${fil_out}")" \
-            == *$'\tSO:queryname'*
+            && "$(run_samtools view -H -T "${ref_fa}" "${fil_out}")" \
+                == *$'\tSO:queryname'*
     ]]; then
         record_pass "${lbl}: every record is kept, sorted by queryname"
     else

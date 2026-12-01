@@ -109,12 +109,12 @@ for row in "${arr_row_fn[@]}"; do
 
     if [[
         "${out}" == "${want}"
-        || (
-            "${rc_exp}" != "0"
-            && -n "${out_exp}"
-            && "${out}" == *"${out_exp}"*
-            && "${out}" == *"rc=${rc_exp}"
-        )
+            || (
+                "${rc_exp}" != "0"
+                    && -n "${out_exp}"
+                    && "${out}" == *"${out_exp}"*
+                    && "${out}" == *"rc=${rc_exp}"
+            )
     ]]; then
         record_pass "${lbl} gives status ${rc_exp}"
     else
@@ -141,7 +141,7 @@ out="$(run_execute --mode signal --csv_fil_in "${in_se}" --typ_out bdg.gz)" \
 
 if [[
     "${rc}" -ne 0
-    && "${out}" == *"'bdg.gz' is not accepted; use 'bedGraph.gz'."*
+        && "${out}" == *"'bdg.gz' is not accepted; use 'bedGraph.gz'."*
 ]]; then
     record_pass "execute refuses '--typ_out bdg.gz'"
 else
@@ -156,8 +156,8 @@ cmd="$(grep -m1 'submit_compute_signal.sh --env' <<< "${out}" || true)"
 
 if [[
     "${rc}" -eq 0
-    && "${cmd}" == *"tiny_se.bedGraph "*
-    && "${out}" != *"Coercing"*
+        && "${cmd}" == *"tiny_se.bedGraph "*
+        && "${out}" != *"Coercing"*
 ]]; then
     record_pass "execute writes '--typ_out BEDGRAPH' as '.bedGraph'"
 else
@@ -173,7 +173,7 @@ out="$(
 
 if [[
     "${rc}" -ne 0
-    && "${out}" == *"'.bdg' is not accepted; the file name must end in"*
+        && "${out}" == *"'.bdg' is not accepted; the file name must end in"*
 ]]; then
     record_pass "execute refuses a '.bdg' ratio input"
 else
@@ -212,8 +212,8 @@ for row in "${arr_row_sub[@]}"; do
 
     if [[
         "${rc}" -ne 0
-        && "${out}" == *"${msg}"*
-        && "${out}" != *"run_py compute_signal_ratio"*
+            && "${out}" == *"${msg}"*
+            && "${out}" != *"run_py compute_signal_ratio"*
     ]]; then
         record_pass "submit refuses a short-suffix ${lbl} before any work"
     else
@@ -319,8 +319,8 @@ out="$(
 
 if [[
     "${rc}" -eq 0
-    && -s "${dir_up}/tiny_se.bedGraph"
-    && "${out}" != *"'--ref_fa'"*
+        && -s "${dir_up}/tiny_se.bedGraph"
+        && "${out}" != *"'--ref_fa'"*
 ]]; then
     record_pass "compute_signal takes '--ref_fa' for 'tiny_se.CRAM'"
 else

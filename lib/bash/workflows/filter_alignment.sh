@@ -641,7 +641,7 @@ function _build_filter_pg_cl() {
     # Record the reference only where CRAM used it.
     if [[
         -n "${ref_fa}"
-        && ( "${fil_in,,}" == *.cram || "${fil_out,,}" == *.cram )
+            && ( "${fil_in,,}" == *.cram || "${fil_out,,}" == *.cram )
     ]]; then
         cl+=" ref_fa=$(_sanitize_pg_value "${ref_fa}")"
     fi

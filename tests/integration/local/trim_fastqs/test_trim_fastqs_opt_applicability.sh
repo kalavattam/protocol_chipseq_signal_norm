@@ -81,7 +81,7 @@ out="$(run_execute "${tmp}/exe_time" --time 1:00:00)" || rc=$?
 
 if [[
     "${rc}" -eq 0
-    && "${out}" == *"warning("*"'--time' has no effect without '--slurm'"*
+        && "${out}" == *"warning("*"'--time' has no effect without '--slurm'"*
 ]]; then
     record_pass "execute warns about '--time' without '--slurm'"
 else
@@ -143,9 +143,9 @@ for idx in "${!arr_row_exe[@]}"; do
         warn)
             if [[
                 "${rc}" -eq 0
-                && "${out}" == *"warning("*"'${opt}' has no effect"*
-                && -n "${cmd}"
-                && "${cmd}" != *" ${opt}"*
+                    && "${out}" == *"warning("*"'${opt}' has no effect"*
+                    && -n "${cmd}"
+                    && "${cmd}" != *" ${opt}"*
             ]]; then
                 record_pass "${lbl} warns and is not passed on"
             else
@@ -157,9 +157,9 @@ for idx in "${!arr_row_exe[@]}"; do
         pass)
             if [[
                 "${rc}" -eq 0
-                && -n "${cmd}"
-                && "${cmd}" == *" ${opt}"*
-                && "${out}" != *"has no effect"*
+                    && -n "${cmd}"
+                    && "${cmd}" == *" ${opt}"*
+                    && "${out}" != *"has no effect"*
             ]]; then
                 record_pass "${lbl} is accepted with no message"
             else
@@ -170,9 +170,9 @@ for idx in "${!arr_row_exe[@]}"; do
         drop)
             if [[
                 "${rc}" -eq 0
-                && -n "${cmd}"
-                && "${cmd}" != *" ${opt}"*
-                && "${out}" != *"has no effect"*
+                    && -n "${cmd}"
+                    && "${cmd}" != *" ${opt}"*
+                    && "${out}" != *"has no effect"*
             ]]; then
                 record_pass "${lbl} is not passed on, with no message"
             else
@@ -207,9 +207,9 @@ cmd_pe="$(grep -m1 "${pat}.*tiny_pe_R1" <<< "${out}" || true)"
 
 if [[
     "${rc}" -eq 0
-    && "${cmd_se}" == *" --sfx_se "* && "${cmd_se}" != *" --sfx_pe "*
-    && "${cmd_pe}" == *" --sfx_pe "* && "${cmd_pe}" != *" --sfx_se "*
-    && "${out}" != *"has no effect"*
+        && "${cmd_se}" == *" --sfx_se "* && "${cmd_se}" != *" --sfx_pe "*
+        && "${cmd_pe}" == *" --sfx_pe "* && "${cmd_pe}" != *" --sfx_se "*
+        && "${out}" != *"has no effect"*
 ]]; then
     record_pass "execute passes each entry only its own suffix"
 else
@@ -276,8 +276,8 @@ for idx in "${!arr_row_sfx[@]}"; do
         refuse)
             if [[
                 "${rc}" -ne 0
-                && "${out}" == *"error("*"${msg}"*
-                && "${n_fq}" -eq 0
+                    && "${out}" == *"error("*"${msg}"*
+                    && "${n_fq}" -eq 0
             ]]; then
                 record_pass "${lbl} is refused before trimming"
             else
@@ -288,9 +288,9 @@ for idx in "${!arr_row_sfx[@]}"; do
         warn)
             if [[
                 "${rc}" -eq 0
-                && "${out}" == *"warning(submit_trim_fastqs.sh"*"${msg}"*
-                && "${out}" != *"::check_string_fastqs): "*
-                && "${n_fq}" -gt 0
+                    && "${out}" == *"warning(submit_trim_fastqs.sh"*"${msg}"*
+                    && "${out}" != *"::check_string_fastqs): "*
+                    && "${n_fq}" -gt 0
             ]]; then
                 record_pass "${lbl} warns once and trims"
             else
@@ -302,8 +302,8 @@ for idx in "${!arr_row_sfx[@]}"; do
         pass)
             if [[
                 "${rc}" -eq 0
-                && "${out}" != *"has no effect"*
-                && "${n_fq}" -gt 0
+                    && "${out}" != *"has no effect"*
+                    && "${n_fq}" -gt 0
             ]]; then
                 record_pass "${lbl} trims with no message"
             else

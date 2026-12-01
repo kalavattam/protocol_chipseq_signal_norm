@@ -109,8 +109,8 @@ for idx in "${!arr_row_exe[@]}"; do
         refuse)
             if [[
                 "${rc}" -ne 0
-                && "${out}" \
-                    == *"error("*"'${arr_act[1]}' is for '--retain sp'"*
+                    && "${out}" \
+                        == *"error("*"'${arr_act[1]}' is for '--retain sp'"*
             ]]; then
                 record_pass "${lbl} is refused by name"
             else
@@ -121,9 +121,9 @@ for idx in "${!arr_row_exe[@]}"; do
         warn)
             if [[
                 "${rc}" -eq 0
-                && "${out}" == *"warning("*"${msg_ref}"*
-                && -n "${cmd}"
-                && "${cmd}" != *" --ref_fa "*
+                    && "${out}" == *"warning("*"${msg_ref}"*
+                    && -n "${cmd}"
+                    && "${cmd}" != *" --ref_fa "*
             ]]; then
                 record_pass "${lbl} warns and is not passed on"
             else
@@ -143,8 +143,8 @@ for idx in "${!arr_row_exe[@]}"; do
 
             if [[
                 "${rc}" -eq 0
-                && "${ok}" == "true"
-                && "${out}" != *"has no effect"*
+                    && "${ok}" == "true"
+                    && "${out}" != *"has no effect"*
             ]]; then
                 record_pass "${lbl} is passed on with no message"
             else
@@ -183,9 +183,9 @@ for out_ext in bam cram; do
 
     if [[
         "${rc}" -eq 0
-        && -n "${cmd_bam}"
-        && "${cmd_cram}" == *" --ref_fa "*
-        && "${has_bam}" == "${want_bam}"
+            && -n "${cmd_bam}"
+            && "${cmd_cram}" == *" --ref_fa "*
+            && "${has_bam}" == "${want_bam}"
     ]]; then
         record_pass \
             "execute passes '--ref_fa' per parallel entry with" \
@@ -214,7 +214,7 @@ out="$(
 
 if [[
     "${rc}" -eq 0
-    && "${out}" == *"warning("*"'--time' has no effect without '--slurm'"*
+        && "${out}" == *"warning("*"'--time' has no effect without '--slurm'"*
 ]]; then
     record_pass "execute warns about '--time' without '--slurm'"
 else
@@ -254,8 +254,8 @@ for opt in --tg --mtr; do
 
     if [[
         "${rc}" -ne 0
-        && "${out}" == *"error("*"'${opt}' is for '--retain sp'"*
-        && ! -e "${dir_out}/bam_in.sc.bam"
+            && "${out}" == *"error("*"'${opt}' is for '--retain sp'"*
+            && ! -e "${dir_out}/bam_in.sc.bam"
     ]]; then
         record_pass "submit '${opt}' with sc is refused before filtering"
     else
@@ -276,9 +276,9 @@ pg="$(print_pg "${dir_out}/bam_in.sc.bam")"
 
 if [[
     "${rc}" -eq 0
-    && "${out}" == *"warning("*"${msg_ref}"*
-    && "${pg}" == *"retain=sc"*
-    && "${pg}" != *"ref_fa="*
+        && "${out}" == *"warning("*"${msg_ref}"*
+        && "${pg}" == *"retain=sc"*
+        && "${pg}" != *"ref_fa="*
 ]]; then
     record_pass "submit '--ref_fa' with BAM only warns and is not recorded"
 else
@@ -301,10 +301,10 @@ pg_cram="$(print_pg "${dir_out}/cram_in.sc.bam")"
 
 if [[
     "${rc}" -eq 0
-    && "${out}" != *"has no effect"*
-    && "${pg_bam}" == *"retain=sc"*
-    && "${pg_bam}" != *"ref_fa="*
-    && "${pg_cram}" == *"ref_fa="*
+        && "${out}" != *"has no effect"*
+        && "${pg_bam}" == *"retain=sc"*
+        && "${pg_bam}" != *"ref_fa="*
+        && "${pg_cram}" == *"ref_fa="*
 ]] && ! grep -rq "has no effect" "${dir_out}/logs"; then
     record_pass "submit passes '--ref_fa' only to a mixed list's CRAM entry"
 else
@@ -340,7 +340,7 @@ out="$(
 )" || rc=$?
 if [[
     "${rc}" -eq 0
-    && "${out}" == *"warning("*"::filter_alignment_sc): ${msg_ref}"*
+        && "${out}" == *"warning("*"::filter_alignment_sc): ${msg_ref}"*
 ]]; then
     record_pass "helper warns about '--ref_fa' with no CRAM"
 else
@@ -373,8 +373,9 @@ for opt in --tg --mtr; do
 
     if [[
         "${rc}" -ne 0
-        && "${out}" == *"error("*"'${opt}' is for S. pombe ('sp') filtering"*
-        && ! -e "${tmp}/helper_${opt#--}.bam"
+            && "${out}" \
+                == *"error("*"'${opt}' is for S. pombe ('sp') filtering"*
+            && ! -e "${tmp}/helper_${opt#--}.bam"
     ]]; then
         record_pass "helper refuses '${opt}' for S. cerevisiae by name"
     else
@@ -398,8 +399,8 @@ pg_cram="$(
 )"
 if [[
     "${pg_bam}" == *"out_ext=bam"*
-    && "${pg_bam}" != *"ref_fa="*
-    && "${pg_cram}" == *"ref_fa=${ref_fa}"*
+        && "${pg_bam}" != *"ref_fa="*
+        && "${pg_cram}" == *"ref_fa=${ref_fa}"*
 ]]; then
     record_pass "helper '@PG' records '--ref_fa' only with CRAM"
 else

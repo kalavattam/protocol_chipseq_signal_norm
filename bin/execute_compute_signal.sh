@@ -1191,7 +1191,7 @@ function validate_args() {
 
             if [[
                 "${report_only}" == "true"
-                && "${no_report}" == "true"
+                    && "${no_report}" == "true"
             ]]; then
                 echo_err \
                     "'--report_only' and '--no_report' contradict: the run" \
@@ -1614,9 +1614,9 @@ function prepare_vecs() {
         # of different depths need their own, so list one per pair or 'edger'.
         if [[
             "${#arr_pseudo[@]}" -eq 1
-            && "${#arr_fil_A[@]}" -gt 1
-            && "${arr_pseudo[0]}" != "edger"
-            && "${arr_pseudo[0]}" != "NA"
+                && "${#arr_fil_A[@]}" -gt 1
+                && "${arr_pseudo[0]}" != "edger"
+                && "${arr_pseudo[0]}" != "NA"
         ]]; then
             echo_err \
                 "a single literal '--csv_pseudo' ('${arr_pseudo[0]}') is not" \

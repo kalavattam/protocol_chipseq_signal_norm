@@ -271,8 +271,8 @@ shopt -u nullglob
 
 if ((
     ${#arr_out_se[@]} == 1
-    && ${#arr_sym_se[@]} == 1
-    && ${#arr_eo_se[@]} == 2
+        && ${#arr_sym_se[@]} == 1
+        && ${#arr_eo_se[@]} == 2
 )); then
     record_pass "submit canonical SE worker creates only expected files"
 else
@@ -386,8 +386,8 @@ shopt -u nullglob
 
 if ((
     ${#arr_out_pe[@]} == 2
-    && ${#arr_sym_pe[@]} == 2
-    && ${#arr_eo_pe[@]} == 4
+        && ${#arr_sym_pe[@]} == 2
+        && ${#arr_eo_pe[@]} == 4
 )); then
     record_pass "submit hidden PE worker creates only expected files"
 else

@@ -2379,7 +2379,7 @@ function check_opts_mode() {
     # '--no_report'.
     if [[
         "${no_report}" == "true"
-        && ( -n "${csv_report_n_frg}" || -n "${csv_report_n_ovlp}" )
+            && ( -n "${csv_report_n_frg}" || -n "${csv_report_n_ovlp}" )
     ]]; then
         echo_err \
             "'--no_report' and an explicit report list contradict: the list" \
@@ -2730,7 +2730,7 @@ function prepare_vecs() {
 
         if [[
             -n "${prior_count}"
-            && " ${arr_pseudo[*]} " != *" edger "*
+                && " ${arr_pseudo[*]} " != *" edger "*
         ]]; then
             echo_err \
                 "'--prior_count' applies only to '--csv_pseudo edger'" \
@@ -2740,7 +2740,7 @@ function prepare_vecs() {
 
         if [[
             -n "${typ_sig}"
-            && " ${arr_pseudo[*]} " != *" edger "*
+                && " ${arr_pseudo[*]} " != *" edger "*
         ]]; then
             echo_err \
                 "'--typ_sig' applies only to '--csv_pseudo edger'" \

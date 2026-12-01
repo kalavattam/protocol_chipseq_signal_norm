@@ -576,7 +576,7 @@ for mode_ro in coord ratio; do
 
     if [[
         "${rc_ro}" -ne 0
-        && "${out_ro}" == *"'--report_only' is for '--mode signal'"*
+            && "${out_ro}" == *"'--report_only' is for '--mode signal'"*
     ]]; then
         record_pass "execute rejects '--report_only' with '--mode ${mode_ro}'"
     else

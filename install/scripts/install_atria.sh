@@ -429,9 +429,9 @@ function resolve_atria_tag() {
                    (( major > best_major )) \
                 || (( major == best_major && minor > best_minor )) \
                 || ((
-                       major == best_major
-                    && minor == best_minor
-                    && patch > best_patch
+                    major == best_major
+                        && minor == best_minor
+                        && patch > best_patch
                 ))
             then
                 best_major=${major}

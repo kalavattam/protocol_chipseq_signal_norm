@@ -1043,7 +1043,7 @@ for case_mix in "${arr_case_mix[@]}"; do
 
         if [[
             ! -s "${dir_edg}/${nam}.bedGraph"
-            || -z "${exp_mix}"
+                || -z "${exp_mix}"
         ]] || ! grep -qF -- "--pseudo ${exp_mix} " "${log_mix}" 2>/dev/null
         then
             n_bad=$(( n_bad + 1 ))
@@ -1139,8 +1139,8 @@ out_bl="$(
 
 if [[
     "${rc_bl}" -ne 0
-    && "${out_bl}" == *"single literal '--csv_pseudo'"*
-    && ! -e "${dir_edg}/bc_lit_tiny_se.bedGraph"
+        && "${out_bl}" == *"single literal '--csv_pseudo'"*
+        && ! -e "${dir_edg}/bc_lit_tiny_se.bedGraph"
 ]]; then
     record_pass "a single literal '--csv_pseudo' is not applied to all pairs"
 else
@@ -1325,8 +1325,8 @@ out_thr="$(
 
 if [[
     "${rc_thr}" -ne 0
-    && "${out_thr}" == *"'--threads' was assigned '0'"*
-    && "${out_thr}" != *"print_parallel_info"*
+        && "${out_thr}" == *"'--threads' was assigned '0'"*
+        && "${out_thr}" != *"print_parallel_info"*
 ]]; then
     record_pass "an invalid '--threads' stops at its own check"
 else
@@ -1378,7 +1378,7 @@ out_pc="$(
 
 if [[
     "${rc_pc}" -ne 0
-    && "${out_pc}" == *"'--prior_count' is for '--mode ratio'"*
+        && "${out_pc}" == *"'--prior_count' is for '--mode ratio'"*
 ]]; then
     record_pass "'--prior_count' is rejected in signal mode"
 else
@@ -1409,8 +1409,9 @@ out_pc="$(
 
 if [[
     "${rc_pc}" -ne 0
-    && "${out_pc}" == *"'--prior_count' applies only to '--csv_pseudo edger'"*
-    && ! -e "${dir_edg}/pc_lit_tiny_se.bedGraph"
+        && "${out_pc}" \
+            == *"'--prior_count' applies only to '--csv_pseudo edger'"*
+        && ! -e "${dir_edg}/pc_lit_tiny_se.bedGraph"
 ]]; then
     record_pass "'--prior_count' is rejected when no element is 'edger'"
 else
@@ -1440,8 +1441,9 @@ out_pc="$(
 
 if [[
     "${rc_pc}" -ne 0
-    && "${out_pc}" == *"'--prior_count' applies only to '--csv_pseudo edger'"*
-    && ! -e "${dir_edg}/pc_none_tiny_se.bedGraph"
+        && "${out_pc}" \
+            == *"'--prior_count' applies only to '--csv_pseudo edger'"*
+        && ! -e "${dir_edg}/pc_none_tiny_se.bedGraph"
 ]]; then
     record_pass "'--prior_count' is rejected when '--csv_pseudo' is omitted"
 else
@@ -1474,8 +1476,8 @@ out_pc="$(
 
 if [[
     "${rc_pc}" -ne 0
-    && "${out_pc}" == *"'--prior_count' was assigned 'two'"*
-    && ! -e "${dir_edg}/pc_bad_tiny_se.bedGraph"
+        && "${out_pc}" == *"'--prior_count' was assigned 'two'"*
+        && ! -e "${dir_edg}/pc_bad_tiny_se.bedGraph"
 ]]; then
     record_pass "a non-numeric '--prior_count' is rejected before any work"
 else
@@ -1506,8 +1508,8 @@ out_bare="$(
 
 if [[
     "${rc_bare}" -ne 0
-    && "${out_bare}" == *"needs 'A:B'"*
-    && ! -e "${dir_out}/exec_bare_ratio_A.bedGraph"
+        && "${out_bare}" == *"needs 'A:B'"*
+        && ! -e "${dir_out}/exec_bare_ratio_A.bedGraph"
 ]]; then
     record_pass "a bare '--csv_pseudo' literal is refused, naming 'A:B'"
 else
@@ -1536,7 +1538,7 @@ out_crd="$(
 
 if [[
     "${rc_crd}" -ne 0
-    && "${out_crd}" == *"'--prior_count' is for '--mode ratio'"*
+        && "${out_crd}" == *"'--prior_count' is for '--mode ratio'"*
 ]]; then
     record_pass "'--prior_count' is rejected in coord mode"
 else

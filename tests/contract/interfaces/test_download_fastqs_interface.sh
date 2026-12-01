@@ -604,7 +604,7 @@ assert_custom_symlink \
 
 if [[
     "${dir_rel}/submit/links/relative_submit.fastq.gz" \
-    -ef "${dir_rel}/submit/out/SRR_REL_SUB.fastq.gz"
+        -ef "${dir_rel}/submit/out/SRR_REL_SUB.fastq.gz"
 ]]; then
     record_pass "direct submit relative symlink resolves to its output"
 else
@@ -654,7 +654,7 @@ assert_custom_symlink \
 
 if [[
     "${dir_rel}/execute/links/relative_execute.fastq.gz" \
-    -ef "${dir_rel}/execute/out/SRR_REL_EXEC.fastq.gz"
+        -ef "${dir_rel}/execute/out/SRR_REL_EXEC.fastq.gz"
 ]]; then
     record_pass "execute relative symlink resolves to its output"
 else

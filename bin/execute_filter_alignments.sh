@@ -203,7 +203,7 @@ EOM
     # A BAM entry run on its own with BAM output gets no reference.
     if [[
         -n "${ref_fa}"
-        && ( "${out_ext}" == "cram" || ",${fil_in_i,,}," == *".cram,"* )
+            && ( "${out_ext}" == "cram" || ",${fil_in_i,,}," == *".cram,"* )
     ]]; then
         arr_cmd_bld+=( --ref_fa "${ref_fa}" )
     fi
@@ -432,8 +432,8 @@ function check_opts_mode() {
     # otherwise.
     if [[
         -n "${ref_fa}"
-        && ",${csv_fil_in,,}," != *".cram,"*
-        && "${out_ext}" != "cram"
+            && ",${csv_fil_in,,}," != *".cram,"*
+            && "${out_ext}" != "cram"
     ]]; then
         echo_warn \
             "'--ref_fa' has no effect without CRAM input or output and is" \

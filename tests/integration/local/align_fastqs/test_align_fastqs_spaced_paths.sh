@@ -239,8 +239,8 @@ rc=0
 
 if [[
     "${rc}" -eq 0
-    && -s "${dir_exe}/tiny_pe.bam"
-    && -s "${dir_exe}/tiny_pe.bam.bai"
+        && -s "${dir_exe}/tiny_pe.bam"
+        && -s "${dir_exe}/tiny_pe.bam.bai"
 ]] && same_records "${dir_pln}/arm_0/tiny.bam" "${dir_exe}/tiny_pe.bam"; then
     record_pass "execute on spaced paths: same records as the helper"
 else

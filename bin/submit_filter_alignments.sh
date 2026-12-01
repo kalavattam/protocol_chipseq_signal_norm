@@ -345,7 +345,7 @@ EOM
     # A mixed list can share one reference; an entry with no CRAM gets none.
     if [[
         -n "${ref_fa}"
-        && ( "${fil_in,,}" == *.cram || "${fil_out,,}" == *.cram )
+            && ( "${fil_in,,}" == *.cram || "${fil_out,,}" == *.cram )
     ]]; then
         arr_cmd_filter+=( --ref_fa "${ref_fa}" )
     fi
@@ -647,8 +647,8 @@ function check_opts_mode() {
     # otherwise.
     if [[
         -n "${ref_fa}"
-        && ",${csv_fil_in,,}," != *".cram,"*
-        && "${out_ext}" != "cram"
+            && ",${csv_fil_in,,}," != *".cram,"*
+            && "${out_ext}" != "cram"
     ]]; then
         echo_warn \
             "'--ref_fa' has no effect without CRAM input or output and is" \

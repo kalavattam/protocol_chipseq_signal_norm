@@ -168,7 +168,7 @@ for idx in "${!arr_row_exe[@]}"; do
         refuse)
             if [[
                 "${rc}" -ne 0
-                && "${out}" == *"error("*"'${opt}' is for '--mode "*
+                    && "${out}" == *"error("*"'${opt}' is for '--mode "*
             ]]; then
                 record_pass "${lbl} is refused by name"
             else
@@ -179,9 +179,9 @@ for idx in "${!arr_row_exe[@]}"; do
         warn)
             if [[
                 "${rc}" -eq 0
-                && "${out}" == *"warning("*"'${opt}' has no effect"*
-                && -n "${cmds}"
-                && "${cmds}" != *" ${opt} "*
+                    && "${out}" == *"warning("*"'${opt}' has no effect"*
+                    && -n "${cmds}"
+                    && "${cmds}" != *" ${opt} "*
             ]]; then
                 record_pass "${lbl} warns and is not passed on"
             else
@@ -198,8 +198,8 @@ for idx in "${!arr_row_exe[@]}"; do
 
             if [[
                 "${rc}" -eq 0
-                && "${n_opt}" -eq "${n_exp}"
-                && "${out}" != *"has no effect"*
+                    && "${n_opt}" -eq "${n_exp}"
+                    && "${out}" != *"has no effect"*
             ]]; then
                 record_pass "${lbl} is accepted with no message"
             else
@@ -293,8 +293,8 @@ for idx in "${!arr_row_sub[@]}"; do
 
     if [[
         "${rc}" -ne 0
-        && "${out}" == *"'${opt}' is for '--mode "*
-        && ! -e "${dir_out}/sf.tsv.part.000000"
+            && "${out}" == *"'${opt}' is for '--mode "*
+            && ! -e "${dir_out}/sf.tsv.part.000000"
     ]]; then
         record_pass "${lbl} is refused by name before any work"
     else
@@ -324,9 +324,9 @@ for idx in "${!arr_row_ref[@]}"; do
     # no other note appears.
     if [[
         "${rc}" -eq 0
-        && "${out}" == *"'--ref_fa' has no effect without CRAM input"*
-        && "${out}" != *"has no effect with '--coef"*
-        && -s "${dir_out}/sf.tsv.part.000000"
+            && "${out}" == *"'--ref_fa' has no effect without CRAM input"*
+            && "${out}" != *"has no effect with '--coef"*
+            && -s "${dir_out}/sf.tsv.part.000000"
     ]]; then
         record_pass "${lbl} warns and still runs"
     else
@@ -379,10 +379,10 @@ out="$(
 
 if [[
     "${rc_bam}" -eq 0
-    && "${rc}" -eq 0
-    && "${out}" == *"'--aln_typ' has no effect with all four"*
-    && "${out}" == *"'--threads' has no effect with all four"*
-    && -s "${dir_cnt}/sf.tsv.part.000000"
+        && "${rc}" -eq 0
+        && "${out}" == *"'--aln_typ' has no effect with all four"*
+        && "${out}" == *"'--threads' has no effect with all four"*
+        && -s "${dir_cnt}/sf.tsv.part.000000"
 ]] && [[
     "$(cut -f 5- "${dir_bam}/sf.tsv.part.000000")" \
         == "$(cut -f 5- "${dir_cnt}/sf.tsv.part.000000")"
@@ -408,8 +408,8 @@ out="$(
 
 if [[
     "${rc}" -eq 0
-    && "${out}" == *"'--ref_fa' has no effect with all four"*
-    && -s "${dir_cnt}/sf_ref.tsv.part.000000"
+        && "${out}" == *"'--ref_fa' has no effect with all four"*
+        && -s "${dir_cnt}/sf_ref.tsv.part.000000"
 ]]; then
     record_pass "submit '--ref_fa' with every count warns and is not checked"
 else
@@ -466,8 +466,8 @@ for idx in "${!arr_row_len[@]}"; do
 
     if [[
         "${rc}" -eq 0
-        && "${out}" == *"'--len_def' has no effect"*
-        && -s "${dir_out}/sf.tsv.part.000000"
+            && "${out}" == *"'--len_def' has no effect"*
+            && -s "${dir_out}/sf.tsv.part.000000"
     ]]; then
         record_pass "${lbl} warns and still runs"
     else
@@ -496,8 +496,8 @@ do
 
     if [[
         "${rc}" -eq 0
-        && "${out}" != *"has no effect"*
-        && -s "${dir_out}/sf.tsv.part.000000"
+            && "${out}" != *"has no effect"*
+            && -s "${dir_out}/sf.tsv.part.000000"
     ]]; then
         record_pass "${lbl} passes only the counts it uses"
     else

@@ -271,7 +271,7 @@ for idx in true false; do
 
     if [[
         "${rc}" -ne 0
-        || "${out}" != *"already carries a pipeline record"*
+            || "${out}" != *"already carries a pipeline record"*
     ]]; then
         record_fail "${lbl}: exit ${rc}, or no skip message: ${out}"
     elif [[ "${idx}" == "false" ]]; then
