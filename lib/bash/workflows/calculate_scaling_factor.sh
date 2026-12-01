@@ -149,13 +149,13 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${key}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'key', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${idx}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'idx', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -163,7 +163,7 @@ EOM
     fi
 
     if ! [[ "${idx}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'idx', must be a non-negative integer:" \
             "'${idx}'."
         return 1
@@ -173,7 +173,7 @@ EOM
         mip) val="${arr_len_mip[idx]:-}" ;;
         min) val="${arr_len_min[idx]:-}" ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 1, 'key', is '${key}' but must be" \
                 "'mip' or 'min'."
             echo >&2
@@ -249,13 +249,13 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${key}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'key', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${idx}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'idx', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -263,7 +263,7 @@ EOM
     fi
 
     if ! [[ "${idx}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'idx', must be a non-negative integer:" \
             "'${idx}'."
         return 1
@@ -275,7 +275,7 @@ EOM
         sip) val="${arr_dep_sip[idx]:-}" ;;
         sin) val="${arr_dep_sin[idx]:-}" ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 1, 'key', is '${key}' but must be" \
                 "'mip', 'min', 'sip', or 'sin'."
             echo >&2
@@ -360,7 +360,7 @@ EOM
     if [[ "${fil_aln,,}" != *.cram ]]; then
         return 0
     elif [[ -z "${ref_fa:-}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "global variable 'ref_fa' is required for CRAM input:" \
             "'${fil_aln}'."
         return 1
@@ -434,7 +434,7 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${fil_aln}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_aln', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -444,13 +444,13 @@ EOM
     validate_var_file "fil_aln" "${fil_aln}" || return 1
 
     if ! command -v samtools > /dev/null 2>&1; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'samtools' is not installed or not in PATH."
         return 1
     fi
 
     if ! [[ "${n}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'n', must be a positive integer: '${n}'."
         return 1
     fi
@@ -469,7 +469,7 @@ EOM
     )
 
     if [[ "${seen}" != "true" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to read usable FLAG values from alignment file" \
             "'${fil_aln}'."
         return 1
@@ -537,7 +537,7 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${fil_aln}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_aln', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -551,7 +551,7 @@ EOM
         se|single) echo "se" ;;
         auto|"")
             typ="$(_detect_typ_aln "${fil_aln}")" || {
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "failed to auto-detect library type for alignment file" \
                     "'${fil_aln}'."
                 return 1
@@ -560,7 +560,7 @@ EOM
             case "${typ}" in
                 pe|se) echo "${typ}" ;;
                 *)
-                    echo_err_func "${FUNCNAME[0]}" \
+                    echo_err \
                         "unexpected detected library type '${typ}' for" \
                         "alignment file" \
                         "'${fil_aln}'."
@@ -569,7 +569,7 @@ EOM
             esac
         ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 2, 'pref', must be 'pe', 'paired'," \
                 "'se', 'single', 'auto', or empty: '${pref}'."
             return 1
@@ -644,7 +644,7 @@ EOM
         ;;
 
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 1, 'aln_typ', must be 'paired', 'pe'," \
                 "'single', or 'se': '${aln_typ}'."
             return 1
@@ -714,13 +714,13 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${threads}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'threads', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${fil_aln}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'fil_aln', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -728,7 +728,7 @@ EOM
     fi
 
     if ! [[ "${threads}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'threads', must be a positive integer:" \
             "'${threads}'."
         return 1
@@ -737,7 +737,7 @@ EOM
     validate_var_file "fil_aln" "${fil_aln}" || return 1
 
     if ! command -v samtools > /dev/null 2>&1; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'samtools' is not installed or not in PATH."
         return 1
     fi
@@ -745,7 +745,7 @@ EOM
     case "${aln_typ}" in
         single|se|paired|pe) : ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 3, 'aln_typ', must be 'paired', 'pe'," \
                 "'single', or 'se': '${aln_typ}'."
             return 1
@@ -764,7 +764,7 @@ EOM
         --expr "${expr}" \
         "${fil_aln}" \
         || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'samtools view' failed for '${fil_aln}' with type" \
                 "'${aln_typ}' and expression '${expr}'."
             return 1
@@ -842,13 +842,13 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${threads}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'threads', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${fil_aln}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'fil_aln', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -856,7 +856,7 @@ EOM
     fi
 
     if ! [[ "${threads}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'threads', must be a positive integer:" \
             "'${threads}'."
         return 1
@@ -865,7 +865,7 @@ EOM
     validate_var_file "fil_aln" "${fil_aln}" || return 1
 
     if ! command -v samtools > /dev/null 2>&1; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'samtools' is not installed or not in PATH."
         return 1
     fi
@@ -874,7 +874,7 @@ EOM
         single|se) aln_typ="single" ;;
         paired|pe) aln_typ="paired" ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 3, 'aln_typ', must be 'paired', 'pe'," \
                 "'single', or 'se': '${aln_typ}'."
             return 1
@@ -886,7 +886,7 @@ EOM
     if [[ "${aln_typ}" == "single" ]]; then
         if [[ -n "${len_lcl}" ]]; then
             if ! [[ "${len_lcl}" =~ ^[1-9][0-9]*([.][0-9]+)?$ ]]; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "positional argument 4, 'len_lcl', must be a positive" \
                     "number: '${len_lcl}'."
                 return 1
@@ -895,7 +895,7 @@ EOM
             return 0
         elif [[ -n "${len_def:-}" ]]; then
             if ! [[ "${len_def}" =~ ^[1-9][0-9]*([.][0-9]+)?$ ]]; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "global variable 'len_def' must be a positive number:" \
                     "'${len_def}'."
                 return 1
@@ -903,7 +903,7 @@ EOM
             echo "${len_def}"
             return 0
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "single-end library detected but no default fragment length" \
                 "provided. Pass a 4th positional argument ('len_lcl') or set" \
                 "global variable 'len_def'."
@@ -928,7 +928,7 @@ EOM
                 exit 1
             }
         }' || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
             "failed for alignment file '${fil_aln}' with type '${aln_typ}'."
             return 1
         }
@@ -1012,19 +1012,19 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${mode}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'mode', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${scr_siq}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'scr_siq', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${scr_spk}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'scr_spk', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -1038,7 +1038,7 @@ EOM
         siq)   run_py "${scr_siq}" "${arr_param[@]}" ;;
         spike) run_py "${scr_spk}" "${arr_param[@]}" ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 1, 'mode', is '${mode}' but must be" \
                 "either 'siq' or 'spike'."
             return 1
@@ -1119,20 +1119,20 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${func}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'func', is missing."
         return 1
     elif [[ -z "${nam_ref}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'nam_ref', is missing."
         return 1
     elif [[ ! "${nam_ref}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'nam_ref', is not a valid Shell" \
             "identifier: '${nam_ref}'."
         return 1
     elif [[ "$#" -eq 0 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "at least one allowed variable name must be supplied."
         return 1
     fi
@@ -1141,7 +1141,7 @@ EOM
 
     for nam in "$@"; do
         if [[ ! "${nam}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "allowed variable name is not a valid Shell identifier:" \
                 "'${nam}'."
             return 1
@@ -1265,25 +1265,25 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${scr_met}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'scr_met', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${fil_aln}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'fil_aln', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${tbl_met}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'tbl_met', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${cfg_met}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'cfg_met', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -1305,7 +1305,7 @@ EOM
                 --shell
         )
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to use script '${scr_met}' with configuration" \
             "'${cfg_met}' to parse siQ-ChIP metadata in '${tbl_met}' for" \
             "file '${fil_aln}'."
@@ -1378,15 +1378,15 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${fil_out}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_out', is missing."
         return 1
     elif [[ -z "${idx}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'idx', is missing."
         return 1
     elif [[ ! "${idx}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'idx', must be a non-negative integer:" \
             "'${idx}'."
         return 1
@@ -1470,7 +1470,7 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${n_in}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'n_in', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -1478,14 +1478,14 @@ EOM
     fi
 
     if ! command -v bc > /dev/null 2>&1; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'bc' is not installed or not in PATH."
         return 1
     fi
 
     for var in n_in siz_bin siz_gen dp; do
         if ! [[ "${!var}" =~ ^[1-9][0-9]*$ ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${var}' must be a positive integer: '${!var}'."
             return 1
         fi
@@ -1494,7 +1494,7 @@ EOM
     case "${mode}" in
         frag|norm) : ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 4, 'mode', must be 'frag' or 'norm':" \
                 "'${mode}'."
             return 1
@@ -1594,31 +1594,31 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${dep}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'dep', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${mod}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'mod', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${egs}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'egs', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${dp}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'dp', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${csv_bin}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 5, 'csv_bin', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -1627,7 +1627,7 @@ EOM
 
     for var in dep egs dp; do
         if ! [[ "${!var}" =~ ^[1-9][0-9]*$ ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${var}' is '${!var}' but must be a positive integer."
             return 1
         fi
@@ -1636,7 +1636,7 @@ EOM
     IFS=',' read -r -a arr_bin <<< "${csv_bin}"
 
     if [[ ${#arr_bin[@]} -eq 0 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "no usable bin sizes were parsed from positional argument 5," \
             "'csv_bin': '${csv_bin}'."
         return 1
@@ -1644,7 +1644,7 @@ EOM
 
     for bin in "${arr_bin[@]}"; do
         if ! [[ "${bin}" =~ ^[1-9][0-9]*$ ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "bin size '${bin}' in positional argument 5, 'csv_bin', must" \
                 "be a positive integer."
             return 1
@@ -1654,7 +1654,7 @@ EOM
     case "${mod}" in
         frag|norm) : ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 2, 'mod', is '${mod}' but must be" \
                 "'frag' or 'norm'."
             return 1
@@ -1732,19 +1732,19 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${dep}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'dep', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${dp}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'dp', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${csv_bin}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'csv_bin', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -1752,14 +1752,14 @@ EOM
     fi
 
     if ! [[ "${dep}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'dep', must be a positive integer:" \
             "'${dep}'."
         return 1
     fi
 
     if ! [[ "${dp}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'dp', must be a positive integer:" \
             "'${dp}'."
         return 1
@@ -1830,7 +1830,7 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${num_fld}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'num_fld', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -1838,7 +1838,7 @@ EOM
     fi
 
     if ! [[ "${num_fld}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'num_fld', must be a positive integer:" \
             "'${num_fld}'."
         return 1
@@ -1976,7 +1976,7 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${idx}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'idx', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -1984,7 +1984,7 @@ EOM
     fi
 
     if ! [[ "${idx}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'idx', must be a non-negative integer:" \
             "'${idx}'."
         return 1
@@ -2005,7 +2005,7 @@ EOM
     # Parse siQ-ChIP metadata, assigning global variables.
     _parse_metadata \
         "${scr_met}" "${fil_ip}" "${tbl_met}" "${cfg_met}" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while running '_parse_metadata' for IP alignment" \
                 "file '${fil_ip}'."
             return 1
@@ -2030,7 +2030,7 @@ EOM
             dep_ip="${dep_ip_met}"
         else
             typ_ip="$(_resolve_typ_fil "${fil_ip}")" || {
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "failed while resolving 'typ_ip'."
                 return 1
             }
@@ -2038,7 +2038,7 @@ EOM
             dep_ip="$(
                 _count_alignments "${threads}" "${fil_ip}" "${typ_ip}"
             )" || {
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "failed while counting alignments for IP file '${fil_ip}'" \
                     "with type '${typ_ip}'."
                 return 1
@@ -2052,7 +2052,7 @@ EOM
             dep_in="${dep_in_met}"
         else
             typ_in="$(_resolve_typ_fil "${fil_in}")" || {
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "failed while resolving 'typ_in'."
                 return 1
             }
@@ -2060,7 +2060,7 @@ EOM
             dep_in="$(
                 _count_alignments "${threads}" "${fil_in}" "${typ_in}"
             )" || {
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "failed while counting alignments for input file '${fil_in}'" \
                     "with type '${typ_in}'."
                 return 1
@@ -2080,7 +2080,7 @@ EOM
     else
         if [[ -z "${typ_ip}" ]]; then
             typ_ip="$(_resolve_typ_fil "${fil_ip}")" || {
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "failed while resolving 'typ_ip'."
                 return 1
             }
@@ -2090,7 +2090,7 @@ EOM
             _calculate_frag_avg \
                 "${threads}" "${fil_ip}" "${typ_ip}" "${len_def:-}"
         )" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while computing average fragment length for IP file" \
                 "'${fil_ip}' with type '${typ_ip}'."
             return 1
@@ -2104,7 +2104,7 @@ EOM
     else
         if [[ -z "${typ_in}" ]]; then
             typ_in="$(_resolve_typ_fil "${fil_in}")" || {
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "failed while resolving 'typ_in'."
                 return 1
             }
@@ -2114,7 +2114,7 @@ EOM
             _calculate_frag_avg \
                 "${threads}" "${fil_in}" "${typ_in}" "${len_def:-}"
         )" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while computing average fragment length for input" \
                 "file '${fil_in}' with type '${typ_in}'."
             return 1
@@ -2160,13 +2160,13 @@ EOM
 
     # Build a row of results, printing them tab-separated with no trailing tab.
     if [[ -z "${fil_out:-}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "global variable 'fil_out' is empty or unset."
         return 1
     fi
 
     if ! [[ -d "$(dirname "${fil_out}")" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "parent directory of 'fil_out' does not exist:" \
             "'$(dirname "${fil_out}")'."
         return 1
@@ -2193,7 +2193,7 @@ EOM
             printf '\n'
         } > "${fil_out_part}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to write per-sample results file '${fil_out_part}'."
         return 1
     fi
@@ -2319,7 +2319,7 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${idx}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'idx', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -2327,7 +2327,7 @@ EOM
     fi
 
     if ! [[ "${idx}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'idx', must be a non-negative integer:" \
             "'${idx}'."
         return 1
@@ -2359,13 +2359,13 @@ EOM
     num_mp="$(_get_dep_idx mip "${idx}")"
     if [[ -z "${num_mp}" ]]; then
         typ_mp="$(_resolve_typ_fil "${mp}")" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while resolving 'typ_mp'."
             return 1
         }
 
         num_mp="$(_count_alignments "${threads}" "${mp}" "${typ_mp}")" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while counting alignments for main IP file '${mp}'" \
                 "with type '${typ_mp}'."
             return 1
@@ -2375,13 +2375,13 @@ EOM
     num_mn="$(_get_dep_idx min "${idx}")"
     if [[ -z "${num_mn}" ]]; then
         typ_mn="$(_resolve_typ_fil "${mn}")" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while resolving 'typ_mn'."
             return 1
         }
 
         num_mn="$(_count_alignments "${threads}" "${mn}" "${typ_mn}")" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while counting alignments for main input file '${mn}'" \
                 "with type '${typ_mn}'."
             return 1
@@ -2391,13 +2391,13 @@ EOM
     num_sp="$(_get_dep_idx sip "${idx}")"
     if [[ -z "${num_sp}" ]]; then
         typ_sp="$(_resolve_typ_fil "${sp}")" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while resolving 'typ_sp'."
             return 1
         }
 
         num_sp="$(_count_alignments "${threads}" "${sp}" "${typ_sp}")" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while counting alignments for spike IP file '${sp}'" \
                 "with type '${typ_sp}'."
             return 1
@@ -2407,13 +2407,13 @@ EOM
     num_sn="$(_get_dep_idx sin "${idx}")"
     if [[ -z "${num_sn}" ]]; then
         typ_sn="$(_resolve_typ_fil "${sn}")" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while resolving 'typ_sn'."
             return 1
         }
 
         num_sn="$(_count_alignments "${threads}" "${sn}" "${typ_sn}")" || {
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed while counting alignments for spike input file" \
                 "'${sn}' with type '${typ_sn}'."
             return 1
@@ -2429,7 +2429,7 @@ EOM
     coef_lcl="${coef_spk:-chiprx_alpha_ratio}"
 
     if [[ "${coef_lcl}" =~ ^([Aa][Ll][Ll])$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'coef_spk=all' is not supported here because this function" \
             "expects a single coefficient value per sample row."
         return 1
@@ -2484,7 +2484,7 @@ EOM
             "${arr_main[@]}" \
             --dp "${dp}"
     )" || {
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed while computing spike-in coefficient '${coef_lcl}' for" \
             "sample idx '${idx}'."
         return 1
@@ -2492,13 +2492,13 @@ EOM
 
     # Build a row of results, printing them tab-separated with no trailing tab.
     if [[ -z "${fil_out:-}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "global variable 'fil_out' is empty or unset."
         return 1
     fi
 
     if ! [[ -d "$(dirname "${fil_out}")" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "parent directory of 'fil_out' does not exist:" \
             "'$(dirname "${fil_out}")'."
         return 1
@@ -2522,7 +2522,7 @@ EOM
             printf '\n'
         } > "${fil_out_part}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to write per-sample results file '${fil_out_part}'."
         return 1
     fi

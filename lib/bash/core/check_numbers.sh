@@ -137,7 +137,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${val}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'val', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -148,11 +148,11 @@ EOM
         return 0
     else
         if [[ -n "${nam}" ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'--${nam}' was assigned '${val}' but must be a" \
                 "non-negative integer or float."
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${val}' is not a non-negative integer or float."
         fi
         return 1
@@ -214,7 +214,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${val}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'val', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -229,11 +229,11 @@ EOM
         return 0
     else
         if [[ -n "${nam}" ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'--${nam}' was assigned '${val}' but must be a" \
                 "positive integer or float."
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${val}' is not a positive integer or float."
         fi
         return 1
@@ -291,7 +291,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${time}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'time', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -300,7 +300,7 @@ EOM
 
     # Check for 'mm:ss', 'h:mm:ss', or 'hh:mm:ss'.
     if [[ ! "${time}" =~ ^([0-9]{1,2}:)?[0-5][0-9]:[0-5][0-9]$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${time}' is not a valid time format. Expected format is" \
             "'mm:ss', 'h:mm:ss', or 'hh:mm:ss'."
         return 1
@@ -362,7 +362,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${val}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'val', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -372,11 +372,11 @@ EOM
     # Perform the check and return an error message if it fails.
     if ! [[ "${val}" =~ ^[0-9]+$ ]]; then
         if [[ -n "${nam}" ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'--${nam}' was assigned '${val}' but must be a" \
                 "non-negative integer."
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${val}' is not a non-negative integer."
         fi
         return 1
@@ -438,7 +438,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${val}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'val', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -448,11 +448,11 @@ EOM
     # Perform the check and return an error message if it fails.
     if ! [[ "${val}" =~ ^[1-9][0-9]*$ ]]; then
         if [[ -n "${nam}" ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'--${nam}' was assigned '${val}' but must be an integer" \
                 "greater than or equal to 1."
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${val}' is not an integer greater than or equal to 1."
         fi
         return 1
@@ -516,13 +516,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam_arr}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${src_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'src_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -530,11 +530,11 @@ EOM
     fi
 
     if ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "array '${nam_arr}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${nam_arr}' is not an indexed array."
         return 1
     fi
@@ -545,7 +545,7 @@ EOM
         val="${ref_arr[${idx}]}"
 
         if ! check_int_pos "${val}" "${src_nam}"; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${src_nam}' element at index '${idx}' failed positive" \
                 "integer validation."
             return 1
@@ -610,13 +610,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam_arr}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${src_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'src_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -624,11 +624,11 @@ EOM
     fi
 
     if ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "array '${nam_arr}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${nam_arr}' is not an indexed array."
         return 1
     fi
@@ -639,7 +639,7 @@ EOM
         val="${ref_arr[${idx}]}"
 
         if ! check_flt_pos "${val}" "${src_nam}"; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${src_nam}' element at index '${idx}' failed positive" \
                 "number validation."
             return 1
@@ -711,7 +711,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${scl_fct}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'scl_fct', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -729,13 +729,13 @@ EOM
 
             # Validate that both 'num' and 'den' are positive floats.
             if ! check_flt_pos "${num}" >/dev/null 2>&1; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "invalid 'num' in '${entry}' (must be a positive float)."
                 return 1
             fi
 
             if ! check_flt_pos "${den}" >/dev/null 2>&1; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "invalid 'den' in '${entry}' (must be a positive float)."
                 return 1
             fi
@@ -749,7 +749,7 @@ EOM
         else
             # Validate single numerator-only entry as a positive float.
             if ! check_flt_pos "${entry}" >/dev/null 2>&1; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "invalid numerator-only scaling factor '${entry}' (must" \
                     "be a positive float)."
                 return 1

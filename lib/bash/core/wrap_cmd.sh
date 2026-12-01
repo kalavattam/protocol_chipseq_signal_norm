@@ -150,7 +150,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil_smp}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_smp', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -158,16 +158,16 @@ EOM
     fi
 
     if [[ -z "${dir_eo:-}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "global variable 'dir_eo' is empty or unset."
         return 1
     elif [[ ! -d "${dir_eo}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "global variable 'dir_eo' is not an existing directory:" \
             "'${dir_eo}'."
         return 1
     elif [[ -z "${nam_job:-}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "global variable 'nam_job' is empty or unset."
         return 1
     fi
@@ -247,14 +247,14 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -n "${log_err}" && -z "${log_out}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'log_err', was supplied without" \
             "positional argument 1, 'log_out'."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -n "${log_out}" && -z "${log_err}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'log_out', was supplied without" \
             "positional argument 2, 'log_err'."
         echo >&2
@@ -265,19 +265,19 @@ EOM
     if
         ! declare -p arr_cmd_bld > /dev/null 2>&1
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "global indexed array 'arr_cmd_bld' is unset."
         return 1
     fi
 
     if [[ "$(declare -p arr_cmd_bld 2> /dev/null)" != declare\ -a* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'arr_cmd_bld' must be an indexed array."
         return 1
     fi
 
     if (( ${#arr_cmd_bld[@]} == 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "global indexed array 'arr_cmd_bld' is empty."
         return 1
     fi

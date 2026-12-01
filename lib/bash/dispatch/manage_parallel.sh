@@ -131,7 +131,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif (( $# > 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "this function does not accept positional arguments."
         echo >&2
         echo "${show_help}" >&2
@@ -159,7 +159,7 @@ EOM
     fi
 
     if ! [[ "${cores}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "unable to determine a valid CPU core count using 'nproc'," \
             "'sysctl -n hw.ncpu', or 'getconf _NPROCESSORS_ONLN'."
         return 1
@@ -234,13 +234,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${slurm}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'slurm', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${threads}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'threads', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -253,14 +253,14 @@ EOM
     # an empty value for the other, which this function never reads.
     if [[ "${slurm}" == "true" ]]; then
         if ! [[ "${max_job}" =~ ^[0-9]+$ ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 2, 'max_job', must be a non-negative" \
                 "integer when Slurm is active: '${max_job}'."
             return 1
         fi
     else
         if ! [[ "${par_job}" =~ ^[1-9][0-9]*$ ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 3, 'par_job', must be a positive integer" \
                 "when Slurm is inactive: '${par_job}'."
             return 1
@@ -268,7 +268,7 @@ EOM
     fi
 
     if ! [[ "${threads}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'threads', must be a positive integer:" \
             "'${threads}'."
         return 1
@@ -350,13 +350,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${max_job}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'max_job', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${num_fil}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'num_fil', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -364,14 +364,14 @@ EOM
     fi
 
     if ! [[ "${max_job}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'max_job', must be a non-negative" \
             "integer: '${max_job}'."
         return 1
     fi
 
     if ! [[ "${num_fil}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'num_fil', must be a non-negative" \
             "integer: '${num_fil}'."
         return 1
@@ -445,13 +445,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${threads}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'threads', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${max_job}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'max_job', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -460,14 +460,14 @@ EOM
 
     # Check integer inputs.
     if ! [[ "${threads}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'threads', must be a positive integer:" \
             "'${threads}'."
         return 1
     fi
 
     if ! [[ "${max_job}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'max_job', must be a positive integer:" \
             "'${max_job}'."
         return 1
@@ -478,7 +478,7 @@ EOM
 
     # Do not allow requested total threads to exceed available cores.
     if [[ "${threads}" -gt "${n_cores}" ]]; then
-        echo_warn_func "${FUNCNAME[0]}" \
+        echo_warn \
             "requested threads ('${threads}') exceed available cores" \
             "('${n_cores}'). Using '${n_cores}'."
         threads="${n_cores}"
@@ -495,7 +495,7 @@ EOM
     # available cores.
     par_job="${max_job}"
     if [[ "${par_job}" -gt "${n_cores}" ]]; then
-        echo_warn_func "${FUNCNAME[0]}" \
+        echo_warn \
             "requested parallel jobs ('${par_job}') exceed available cores" \
             "('${n_cores}'). Using '${n_cores}'."
         par_job="${n_cores}"
@@ -504,7 +504,7 @@ EOM
     # Convert total thread budget into per-job thread count, enforcing 1 thread
     # per job as a minimum.
     if [[ "${threads}" -lt "${par_job}" ]]; then
-        echo_warn_func "${FUNCNAME[0]}" \
+        echo_warn \
             "requested total threads ('${threads}') are fewer than parallel" \
             "jobs ('${par_job}'). Using 1 thread per job."
         threads=1

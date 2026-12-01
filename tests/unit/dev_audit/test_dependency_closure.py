@@ -1360,7 +1360,7 @@ function demo() {
                 len(historical_units),
                 historical_coverage["changed_block_count"],
             ),
-            (136, 527),
+            (136, 635),
         )
 
     def test_tests_linked_semantic_units_report_derived_counts(self) -> None:

@@ -238,7 +238,7 @@ EOM
                 ;;
 
             *)
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "unknown option/parameter passed: '${1}'."
                 echo >&2
                 echo "${show_help}" >&2
@@ -248,7 +248,7 @@ EOM
     done
 
     if [[ -z "${mode}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" "'--mode' is required."
+        echo_err "'--mode' is required."
         echo >&2
         echo "${show_help}" >&2
         return 1
@@ -373,7 +373,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ $# -lt 4 || $# -gt 9 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "expected 4-9 arguments, but got $#."
         echo >&2
         echo "${show_help}" >&2
@@ -492,7 +492,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ $# -ne 3 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "expected 3 arguments, but got $#."
         echo >&2
         echo "${show_help}" >&2
@@ -500,7 +500,7 @@ EOM
     fi
 
     if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "invalid array name '${nam_arr}'."
         return 1
     fi
@@ -508,11 +508,11 @@ EOM
     if
         ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "command array '${nam_arr}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${nam_arr}' is not an indexed array."
         return 1
     fi
@@ -520,7 +520,7 @@ EOM
     local -n cmd_ref="${nam_arr}"
 
     if (( ${#cmd_ref[@]} == 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "received an empty command array '${nam_arr}'."
         return 1
     fi
@@ -532,13 +532,13 @@ EOM
     dir_err="$(dirname "${log_err}")"
 
     if [[ ! -d "${dir_out}" || ! -d "${dir_err}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "log directory missing: '${dir_out}' or '${dir_err}'."
         return 1
     fi
 
     if [[ ! -w "${dir_out}" || ! -w "${dir_err}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "log directory not writable: '${dir_out}' or '${dir_err}'."
         return 1
     fi
@@ -700,7 +700,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ $# -ne 17 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'run_comp_sig()' expects 17 arguments, but got $#."
         echo >&2
         echo "${show_help}" >&2
@@ -786,7 +786,7 @@ function resolve_pseudo_edger() {
     local -a arr_cnt arr_opt
 
     if [[ -z "${fil_A}" || -z "${fil_B}" || -z "${typ_sig}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "track A, track B, and a signal type are all required."
         return 1
     fi
@@ -798,7 +798,7 @@ function resolve_pseudo_edger() {
         "$(derive_report_path "${fil_B}" n_ovlp)"
     do
         if [[ ! -s "${rep}" ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'--csv_pseudo edger' needs '${rep}', which is missing or" \
                 "empty. The signal run that wrote the track writes it too," \
                 "unless it was given '--no_report'."
@@ -834,14 +834,14 @@ function resolve_pseudo_edger() {
             --n_ovlp_B "${arr_cnt[3]}" \
             "${arr_opt[@]}"
     )" || {
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'compute_pseudo --method edger' failed for '${fil_A}' and" \
             "'${fil_B}'."
         return 1
     }
 
     if [[ -z "${spec}" || "${spec}" != *:* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'compute_pseudo' returned '${spec}', which is not an 'A:B'" \
             "pseudocount spec."
         return 1
@@ -1011,7 +1011,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ $# -ne 21 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'run_comp_rat()' expects 21 arguments, but got $#."
         echo >&2
         echo "${show_help}" >&2
@@ -1143,23 +1143,23 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam_arr}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${idx}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'idx', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "invalid array name '${nam_arr}'."
         return 1
     elif ! [[ "${idx}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "array index must be a non-negative integer: '${idx}'."
         return 1
     fi
@@ -1167,11 +1167,11 @@ EOM
     if
         ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "array '${nam_arr}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${nam_arr}' is not an indexed array."
         return 1
     fi
@@ -1179,7 +1179,7 @@ EOM
     local -n ref_arr="${nam_arr}"
 
     if (( idx >= ${#ref_arr[@]} )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "array index '${idx}' is out of range for '${nam_arr}'" \
             "with length '${#ref_arr[@]}'."
         return 1
@@ -1285,7 +1285,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ $# -ne 7 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'task_pro()' expects 7 arguments, but got $#."
         echo >&2
         echo "${show_help}" >&2
@@ -1447,7 +1447,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ $# -ne 2 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'task_epi()' expects 2 arguments, but got $#."
         echo >&2
         echo "${show_help}" >&2
@@ -1534,7 +1534,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ $# -ne 1 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'run_task_sig()' expects 1 argument, but got $#."
         echo >&2
         echo "${show_help}" >&2
@@ -1635,7 +1635,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ $# -ne 1 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'run_task_rat()' expects 1 argument, but got $#."
         echo >&2
         echo "${show_help}" >&2
@@ -1741,7 +1741,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ $# -ne 1 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'run_task_coord()' expects 1 argument, but got $#."
         echo >&2
         echo "${show_help}" >&2

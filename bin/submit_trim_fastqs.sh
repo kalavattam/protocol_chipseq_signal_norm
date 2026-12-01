@@ -429,7 +429,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil_in}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_in', is missing."
         echo >&2
         echo "${show_help}" >&2

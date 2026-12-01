@@ -127,7 +127,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${val}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'val', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -142,7 +142,7 @@ EOM
 
     case "${key}" in
         bdg|bg)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${val}' is not accepted; use 'bedGraph${gz}'."
             return 1
             ;;
@@ -211,7 +211,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${pth}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'pth', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -294,7 +294,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${pth}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'pth', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -309,7 +309,7 @@ EOM
 
     ext="${base##*.}"
     if [[ "${base}" == *.* && "${ext,,}" =~ ^(bdg|bg)$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${pth}': '.${ext}${gz}' is not accepted; the file name must" \
             "end in '.bedGraph${gz:+.gz}'."
         return 1
@@ -368,7 +368,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam', is missing."
         echo >&2
         echo "${show_help}" >&2

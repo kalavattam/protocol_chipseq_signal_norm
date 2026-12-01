@@ -173,7 +173,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil_in}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_in', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -197,7 +197,7 @@ EOM
     case "${out_ext}" in
         bam|cram) : ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 5, 'out_ext', must be 'bam' or 'cram':" \
                 " '${out_ext}'."
             return 1
@@ -379,7 +379,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${threads}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'threads', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -453,7 +453,7 @@ EOM
         if
             ! "${arr_cmd_aln[@]}" --dry_run
         then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "dry run failed for sample '${samp}'."
             return 1
         fi
@@ -465,7 +465,7 @@ EOM
     if
         ! "${arr_cmd_aln[@]}" > "${log_out}" 2> "${log_err}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "alignment failed for sample '${samp}'. See log: '${log_err}'."
         return 1
     fi
@@ -1075,7 +1075,7 @@ function run_job() {
     local fq_1 fq_2 samp fil_out sfx_ent_se sfx_ent_pe
 
     if [[ -z "${fil_in}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_in', is missing."
         return 1
     fi

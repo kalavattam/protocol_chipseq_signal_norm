@@ -224,7 +224,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${scl_fct}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "missing required scaling-factor element."
         echo >&2
         echo "${show_help}" >&2
@@ -237,7 +237,7 @@ EOM
         check_flt_pos "${scl_fct}" "csv_scl_fct" || return 1
         return 0
     elif [[ "${scl_fct}" == *:*:* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "invalid scaling-factor spec in '--csv_scl_fct': '${scl_fct}'." \
             "Expected 'A' or 'A:B'."
         return 1
@@ -246,7 +246,7 @@ EOM
     IFS=':' read -r scl_A scl_B <<< "${scl_fct}"
 
     if [[ -z "${scl_A}" || -z "${scl_B}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "invalid scaling-factor spec in '--csv_scl_fct': '${scl_fct}'." \
             "Expected 'A' or 'A:B'."
         return 1

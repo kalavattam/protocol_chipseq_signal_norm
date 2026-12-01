@@ -137,13 +137,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${env_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'env_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ "${env_nam}" == -* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "unknown option '${env_nam}'. This function accepts only" \
             "'-h', '--hlp', or '--help' as options; otherwise supply" \
             "'env_nam' as positional argument 1."
@@ -160,7 +160,7 @@ EOM
 
     # Check availability of 'conda'.
     if ! command -v conda >/dev/null 2>&1; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'conda' is not available in PATH."
         return 1
     fi
@@ -172,7 +172,7 @@ EOM
         '
     then
         if [[ "${quiet}" == "false" ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "environment '${env_nam}' appears not to be installed."
         fi
         return 1
@@ -230,13 +230,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${prog}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'prog', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ "${prog}" == -* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "unknown option '${prog}'. This function accepts only '-h'," \
             "'--hlp', or '--help' as options; otherwise supply 'prog' as" \
             "positional argument 1."
@@ -246,7 +246,7 @@ EOM
     fi
 
     if ! command -v "${prog}" &> /dev/null; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${prog}' is not in PATH. Please install '${prog}' and/or add" \
             "it to PATH."
         return 1

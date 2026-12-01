@@ -156,31 +156,31 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${id_job}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'id_job', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${id_tsk}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'id_tsk', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${samp}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'samp', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${dir_eo}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'dir_eo', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${nam_job}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 5, 'nam_job', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -199,7 +199,7 @@ EOM
     if
         ! ln -f "${err_ini}" "${err_dsc}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to create hard link: '${err_ini}' to '${err_dsc}'."
         return 1
     fi
@@ -207,7 +207,7 @@ EOM
     if
         ! ln -f "${out_ini}" "${out_dsc}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to create hard link: '${out_ini}' to '${out_dsc}'."
         return 1
     fi

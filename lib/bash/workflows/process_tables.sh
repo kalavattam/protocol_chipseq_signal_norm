@@ -135,7 +135,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${table}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'table', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -145,7 +145,7 @@ EOM
     validate_var_file "table" "${table}" || return 1
 
     if [[ ! -s "${table}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "table file is empty: '${table}'."
         return 1
     fi
@@ -153,7 +153,7 @@ EOM
     if
         ! awk 'NF { found = 1; exit } END { exit(found ? 0 : 1) }' "${table}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "table file '${table}' contains no non-blank lines."
         return 1
     fi
@@ -217,13 +217,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${table}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'table', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${column}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'column', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -244,7 +244,7 @@ EOM
             }
         ' "${table}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "column '${column}' was not found in table header:" \
             "'$(printf '%s' "${header}" | tr '\t' ' ')'."
         return 1
@@ -320,25 +320,25 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${type}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'type', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${table}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'table', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${scl_fct}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'scl_fct', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${name}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'name', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -358,7 +358,7 @@ EOM
             ;;
 
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 1, 'type', is '${type}' but must be" \
                 "'str', 'string', 'bol', 'bool', 'boolean', 'flg', or 'flag'."
             return 1
@@ -368,7 +368,7 @@ EOM
     validate_var_file "table" "${table}" || return 1
 
     if [[ "${type_lc}" == "str" && "${scl_fct_lc}" == "na" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'scl_fct', must not be 'NA' when" \
             "positional argument 1, 'type', resolves to 'string'."
         return 1
@@ -459,13 +459,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${tbl}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'tbl', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${fld}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'fld', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -476,7 +476,7 @@ EOM
     validate_var_file "tbl" "${tbl}" || return 1
 
     if [[ ! -s "${tbl}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "table file is empty: '${tbl}'."
         return 1
     fi
@@ -497,7 +497,7 @@ EOM
             }' \
             "${tbl}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "table file does not contain enough data rows: '${tbl}'."
         return 1
     fi
@@ -509,7 +509,7 @@ EOM
             'NR == (hdr == "true" ? 2 : 1) { exit (NF > 1 ? 0 : 1) }' \
             "${tbl}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "table file does not appear to be tab-separated: '${tbl}'."
         return 1
     fi
@@ -524,7 +524,7 @@ EOM
 
     #  Check that 'fld' is within the valid range of fields.
     if (( fld > num_fld )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "field index '${fld}' is out of range; table '${tbl}' has" \
             "${num_fld} fields."
         return 1
@@ -610,19 +610,19 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${value}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'value', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${valid}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'valid', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${name}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'name', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -642,7 +642,7 @@ EOM
     done
 
     if [[ "${found}" != "true" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "invalid value '${value}' for '${name}'. Valid options are:" \
             "${valid}."
         return 1
@@ -721,25 +721,25 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${table}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'table', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${tbl_col}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'tbl_col', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${norm}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'norm', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${raw}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'raw', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -857,31 +857,31 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${mode}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'mode', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${table}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'table', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${tbl_col}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'tbl_col', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${norm}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'norm', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${raw}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 5, 'raw', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -891,7 +891,7 @@ EOM
     case "${mode}" in
         simple|complex) : ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 1, 'mode', must be 'simple' or 'complex':" \
                 "'${mode}'."
             return 1
@@ -903,7 +903,7 @@ EOM
         || return 1
 
     if ! command -v gawk > /dev/null 2>&1; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'gawk' is required for robust TSV parsing in '${table}'."
         return 1
     fi
@@ -952,28 +952,28 @@ EOM
     done
 
     if (( n_scl > 1 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "table '${table}' contains more than one generic scaling-factor" \
             "column synonym (e.g., 'sf', 'scl', 'scaled', 'alpha', 'alf')."
         return 1
     fi
 
     if (( n_spike > 1 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "table '${table}' contains more than one spike-in scaling-factor" \
             "column synonym (e.g., 'spike', 'spk', 'spike-in', 'si')."
         return 1
     fi
 
     if (( n_siq > 1 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "table '${table}' contains more than one siQ-ChIP scaling-factor" \
             "column synonym (e.g., 'siq', 'siqchip', 'siq_chip', 'siq-chip')."
         return 1
     fi
 
     if (( idx_smp == -1 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "required column 'sample' was not found in table '${table}'."
         return 1
     fi
@@ -987,7 +987,7 @@ EOM
     case "${tbl_col}" in
         scl)
             if (( idx_scl == -1 )); then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "requested generic scaling-factor column was not found in" \
                     "'${table}'."
                 return 1
@@ -996,7 +996,7 @@ EOM
 
         spike)
             if (( idx_spike == -1 )); then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "requested spike-in scaling-factor column was not found" \
                     "in '${table}'."
                 return 1
@@ -1005,7 +1005,7 @@ EOM
 
         siq)
             if (( idx_siq == -1 )); then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "requested siQ-ChIP scaling-factor column was not found" \
                     "in '${table}'."
                 return 1
@@ -1022,7 +1022,7 @@ EOM
                     break 2
                 fi
 
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "encountered a truncated parsed row while reading table" \
                     "'${table}'."
                 return 1
@@ -1201,25 +1201,25 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${table}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'table', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${tbl_col}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'tbl_col', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${norm}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'norm', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${raw}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'raw', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -1307,25 +1307,25 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${table}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'table', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${tbl_col}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'tbl_col', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${norm}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'norm', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${raw}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'raw', is missing."
         echo >&2
         echo "${show_help}" >&2

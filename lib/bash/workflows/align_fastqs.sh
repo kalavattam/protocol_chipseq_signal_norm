@@ -166,7 +166,7 @@ EOM
     fi
 
     if (( $# == 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'arr_nam', is missing."
         return 1
     fi
@@ -175,7 +175,7 @@ EOM
         decl="$(declare -p "${nam_cmd}" 2> /dev/null)" || decl=""
 
         if [[ "${decl}" != "declare -a"* ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${nam_cmd}' is not an indexed array."
             return 1
         fi
@@ -183,7 +183,7 @@ EOM
         local -n ref_prn="${nam_cmd}"
 
         if (( ${#ref_prn[@]} == 0 )); then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "array '${nam_cmd}' is empty."
             return 1
         fi
@@ -322,7 +322,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam_cmd}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'arr_nam', is missing."
         return 1
     fi
@@ -2636,11 +2636,11 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${cnt_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'cnt_nam', is missing."
         return 1
     elif [[ -z "${run_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'run_nam', is missing."
         return 1
     fi
@@ -3569,7 +3569,7 @@ EOM
                 ;;
 
             *)
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "unknown option/parameter passed: '${1}'."
                 echo >&2
                 echo "${show_help}" >&2

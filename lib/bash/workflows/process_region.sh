@@ -122,7 +122,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${region}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'region', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -149,7 +149,7 @@ EOM
         end="${BASH_REMATCH[4]}"
 
         if (( end < start )); then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "range end must be greater than or equal to range start for" \
                 "chromosome '${chr}' in region '${region}'."
             return 1
@@ -157,7 +157,7 @@ EOM
 
         return 0
     else
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "invalid region format '${region}'. Expected a chromosome name" \
             "or range of the form '<chromosome>:<start>-<end>'."
         return 1
@@ -231,13 +231,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${bam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'bam', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${region}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'region', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -249,7 +249,7 @@ EOM
     if
         ! command -v samtools > /dev/null 2>&1
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'samtools' is not installed or not in PATH."
         return 1
     fi
@@ -266,7 +266,7 @@ EOM
     done < <(samtools idxstats "${bam}")
 
     if (( ${#arr_chr[@]} == 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to retrieve chromosome sizes from BAM '${bam}'."
         return 1
     fi
@@ -289,7 +289,7 @@ EOM
     done
 
     if (( siz_chr == 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "chromosome '${chr}' was not found in BAM '${bam}'."
         return 1
     fi
@@ -299,20 +299,20 @@ EOM
     fi
 
     if (( start < 1 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "region start must be at least 1: '${region}'."
         return 1
     fi
 
     if (( end < start )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "region end must be greater than or equal to region start:" \
             "'${region}'."
         return 1
     fi
 
     if (( start > siz_chr || end > siz_chr )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "region '${region}' is out of bounds for chromosome '${chr}' in" \
             "BAM '${bam}' (chromosome size: ${siz_chr})."
         return 1
@@ -390,13 +390,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil_bdg}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_bdg', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${region}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'region', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -416,7 +416,7 @@ EOM
         then
             arr_cmd_cat=( zcat "${fil_bdg}" )
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "cannot read compressed bedGraph '${fil_bdg}': neither" \
                 "'gzip' nor 'zcat' is available."
             return 1
@@ -448,7 +448,7 @@ EOM
     done < <("${arr_cmd_cat[@]}")
 
     if (( ${#arr_chr[@]} == 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to retrieve chromosome bounds from bedGraph '${fil_bdg}'."
         return 1
     fi
@@ -472,7 +472,7 @@ EOM
     done
 
     if (( siz_chr == 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "chromosome '${chr}' was not found in bedGraph '${fil_bdg}'."
         return 1
     fi
@@ -482,20 +482,20 @@ EOM
     fi
 
     if (( start < 1 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "region start must be at least 1: '${region}'."
         return 1
     fi
 
     if (( end < start )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "region end must be greater than or equal to region start:" \
             "'${region}'."
         return 1
     fi
 
     if (( start > siz_chr || end > siz_chr )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "region '${region}' is out of bounds for chromosome '${chr}' in" \
             "bedGraph '${fil_bdg}' (maximum observed end: ${siz_chr})."
         return 1

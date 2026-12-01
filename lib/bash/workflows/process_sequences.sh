@@ -144,7 +144,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${bam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'bam', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -155,7 +155,7 @@ EOM
 
     # Check that Samtools is available in PATH.
     if ! command -v samtools > /dev/null 2>&1; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "samtools is either not installed or not in PATH."
         return 1
     fi
@@ -166,7 +166,7 @@ EOM
     )
 
     if [[ -z "${line_pg}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "no recognized '@PG' entry with 'ID:bowtie2' or 'ID:bwa' in the" \
             "BAM header."
         return 1
@@ -254,7 +254,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${csv_fil_in}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'csv_fil_in', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -268,7 +268,7 @@ EOM
         num_prt=$(awk -F',' '{ print NF }' <<< "${fq}")
 
         if (( num_prt > 2 )); then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "too many comma-delimited values in FASTQ entry: '${fq}'."
             return 1
         fi
@@ -279,7 +279,7 @@ EOM
             has_pe=true
 
             if [[ -z "${sfx_pe}" ]]; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "positional argument 3, 'sfx_pe', is missing; paired-end" \
                     "entry '${fq}' needs it."
                 return 1
@@ -289,7 +289,7 @@ EOM
             validate_var_file "fq_2" "${fq_2}" || return 1
 
             if [[ "${fq_1}" != *"${sfx_pe}" ]]; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "PE FASTQ read-1 file '${fq_1}' does not match expected" \
                     "suffix '${sfx_pe}'."
                 return 1
@@ -298,7 +298,7 @@ EOM
             sfx_pe_2="$(get_paired_suffix "${fq_1}" "${sfx_pe}")" || return 1
 
             if [[ "${fq_2}" != *"${sfx_pe_2}" ]]; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "PE FASTQ read-2 file '${fq_2}' does not match expected" \
                     "suffix '${sfx_pe_2}'."
                 return 1
@@ -309,7 +309,7 @@ EOM
             has_se=true
 
             if [[ -z "${sfx_se}" ]]; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "positional argument 2, 'sfx_se', is missing; single-end" \
                     "entry '${fq}' needs it."
                 return 1
@@ -318,7 +318,7 @@ EOM
             validate_var_file "fq_1" "${fq_1}" || return 1
 
             if [[ "${fq_1}" != *"${sfx_se}" ]]; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "SE FASTQ file '${fq_1}' does not match expected suffix" \
                     "'${sfx_se}'."
                 return 1
@@ -329,12 +329,12 @@ EOM
     # Per 'HELP.PARAMETER.APPLICABILITY', a suffix for a layout that no entry
     # has is warned about.
     if [[ -n "${sfx_se}" && "${has_se}" != "true" ]]; then
-        echo_warn_func "${FUNCNAME[0]}" \
+        echo_warn \
             "'sfx_se' has no effect with paired-end input and is ignored."
     fi
 
     if [[ -n "${sfx_pe}" && "${has_pe}" != "true" ]]; then
-        echo_warn_func "${FUNCNAME[0]}" \
+        echo_warn \
             "'sfx_pe' has no effect with single-end input and is ignored."
     fi
 
@@ -400,13 +400,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${file}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'file', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${sfx_pe}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'sfx_pe', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -516,7 +516,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil_in}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_in', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -624,43 +624,43 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${threads}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'threads', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${fq_1}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'fq_1', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${fq_2}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'fq_2', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${dir_out}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'dir_out', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${log_out}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 5, 'log_out', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${log_err}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 6, 'log_err', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${samp}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 7, 'samp', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -696,7 +696,7 @@ EOM
     )
 
     if ! "${arr_cmd_atria[@]}" > "${log_out}" 2> "${log_err}"; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "read trimming failed for sample '${samp}'. See log:" \
             "'${log_err}'."
         return 1
@@ -763,7 +763,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif (( $# > 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "this function does not accept options other than '-h', '--hlp'," \
             "or '--help': '${1}'."
         echo >&2
@@ -772,7 +772,7 @@ EOM
     fi
 
     if [[ -t 0 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "stdin is a terminal. Pipe FASTQ paths into '${FUNCNAME[0]}' or" \
             "redirect them from a file."
         echo >&2

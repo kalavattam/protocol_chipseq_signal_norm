@@ -147,7 +147,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${var_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'var_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -156,10 +156,10 @@ EOM
 
     if [[ -z "${var_val}" ]]; then
         if [[ "${idx}" -ne 0 ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${var_nam}' is empty or unset for array index '${idx}'."
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${var_nam}' is empty or unset."
         fi
         return 1
@@ -233,13 +233,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${var_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'var_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${var_val}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'var_val', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -250,20 +250,20 @@ EOM
 
     if [[ ! -f "${var_val}" ]]; then
         if [[ "${idx}" -ne 0 ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${var_nam}' does not exist as a regular file for array" \
                 "index '${idx}'."
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${var_nam}' does not exist as a regular file."
         fi
         return 1
     elif [[ "${chk_r}" == "true" && ! -r "${var_val}" ]]; then
         if [[ "${idx}" -ne 0 ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${var_nam}' is not readable for array index '${idx}'."
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${var_nam}' is not readable."
         fi
         return 1
@@ -336,13 +336,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${var_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'var_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${var_val}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'var_val', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -353,21 +353,21 @@ EOM
 
     if [[ ! -d "${var_val}" ]]; then
         if [[ "${idx}" -ne 0 ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "directory for '${var_nam}' does not exist for array index" \
                 "'${idx}'."
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "directory for '${var_nam}' does not exist."
         fi
         return 1
     elif [[ "${chk_w}" == "true" && ! -w "${var_val}" ]]; then
         if [[ "${idx}" -ne 0 ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "directory for '${var_nam}' is not writable for array index" \
                 "'${idx}'."
         else
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "directory for '${var_nam}' is not writable."
         fi
         return 1
@@ -441,13 +441,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${var_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'var_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${pth_fil}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'pth_fil', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -524,13 +524,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${var_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'var_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${pth_dir}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'pth_dir', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -604,7 +604,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${desc}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'desc', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -615,7 +615,7 @@ EOM
 
     #  Check that files were supplied.
     if (( $# < 1 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "no files supplied to validate for '${desc}'."
         return 1
     fi
@@ -623,7 +623,7 @@ EOM
     #  Check each supplied file path.
     for file in "$@"; do
         if [[ ! -f "${file}" ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${desc}' file does not exist as a regular file: '${file}'."
             return 1
         fi
@@ -698,13 +698,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam_arr_1}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_arr_1', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${nam_arr_2}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'nam_arr_2', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -715,7 +715,7 @@ EOM
         ! "${nam_arr_1}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$
             || ! "${nam_arr_2}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$
     ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "invalid array name '${nam_arr_1}' and/or '${nam_arr_2}'."
         return 1
     fi
@@ -723,11 +723,11 @@ EOM
     if
         ! decl="$(declare -p "${nam_arr_1}" 2> /dev/null)"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${nam_arr_1}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${nam_arr_1}' is not an indexed array."
         return 1
     fi
@@ -735,11 +735,11 @@ EOM
     if
         ! decl="$(declare -p "${nam_arr_2}" 2> /dev/null)"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${nam_arr_2}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${nam_arr_2}' is not an indexed array."
         return 1
     fi
@@ -751,7 +751,7 @@ EOM
     len_2="${#ref_2[@]}"
 
     if (( len_1 != len_2 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "array length mismatch. '${nam_arr_1}' has '${len_1}'" \
             "element(s), whereas '${nam_arr_2}' has '${len_2}'."
         return 1
@@ -821,13 +821,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${type}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'type', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${item}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'item', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -836,7 +836,7 @@ EOM
 
     #  Validate 'type'.
     if [[ "${type}" != "f" && "${type}" != "d" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'type', is invalid: '${type}'. Expected" \
             "'f' for file or 'd' for directory."
         return 1
@@ -859,14 +859,14 @@ EOM
     case "${type}" in
         f)
             if [[ ! -f "${item}" ]]; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "${msg}: '${item}'."
                 return 1
             fi
             ;;
         d)
             if [[ ! -d "${item}" ]]; then
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "${msg}: '${item}'."
                 return 1
             fi
@@ -935,7 +935,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${1:-}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "at least one array name must be supplied."
         echo >&2
         echo "${show_help}" >&2
@@ -1022,13 +1022,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam_arr}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${src_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'src_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -1036,7 +1036,7 @@ EOM
     fi
 
     if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "invalid array name '${nam_arr}'."
         return 1
     fi
@@ -1044,12 +1044,12 @@ EOM
     if
         ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "reconstructed array '${nam_arr}' is unset. Check input for" \
             "serialized variable '${src_nam}'."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${nam_arr}' is not an indexed array."
         return 1
     fi
@@ -1058,7 +1058,7 @@ EOM
     len_arr="${#ref_arr[@]}"
 
     if (( len_arr == 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "reconstructed array '${nam_arr}' is empty. Check input for" \
             "serialized variable '${src_nam}'."
         return 1
@@ -1130,13 +1130,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${n_req}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'n_req', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ $# -lt 2 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "at least one array name must be supplied after 'n_req'."
         echo >&2
         echo "${show_help}" >&2
@@ -1144,7 +1144,7 @@ EOM
     fi
 
     if ! [[ "${n_req}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'n_req', must be a non-negative integer."
         echo >&2
         echo "${show_help}" >&2
@@ -1155,7 +1155,7 @@ EOM
 
     for nam_arr in "$@"; do
         if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "invalid array name '${nam_arr}'."
             return 1
         fi
@@ -1163,11 +1163,11 @@ EOM
         if
             ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"
         then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "array '${nam_arr}' is unset."
             return 1
         elif [[ "${decl}" != declare\ -a* ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'${nam_arr}' is not an indexed array."
             return 1
         fi
@@ -1181,7 +1181,7 @@ EOM
         fi
 
         if (( len_arr != 0 && len_arr != 1 && len_arr != n_req )); then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "array '${nam_arr}' has length '${len_arr}', but expected 0," \
                 "1, or ${n_req}."
             return 1
@@ -1255,7 +1255,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ $# -lt 2 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'n_req' and at least one array name are required."
         echo >&2
         echo "${show_help}" >&2

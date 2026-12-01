@@ -297,7 +297,7 @@ EOM
                 ;;
 
             *)
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "unknown option/parameter passed: '${1}'."
                 echo >&2
                 echo "${show_help}" >&2
@@ -756,7 +756,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${rec_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'rec_nam', is missing."
         return 1
     fi
@@ -900,19 +900,19 @@ EOM
     fi
 
     if [[ -z "${func}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'func', is missing."
         return 1
     elif [[ -z "${fil_in}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'fil_in', is missing."
         return 1
     elif [[ -z "${fil_out}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'fil_out', is missing."
         return 1
     elif [[ -z "${chrs}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'chrs', is missing."
         return 1
     fi
@@ -1198,7 +1198,7 @@ EOM
             "${arr_ref_arg[@]}" \
             "${fil_in}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to generate '${pth_in}'."
         _cleanup_filter_alignment_tmp "${pth_in}" "${pth_out}"
         return 1
@@ -1228,7 +1228,7 @@ EOM
                 -o "${fil_out}" \
                 "${pth_out}"
         then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed to generate '${fil_out}'."
             _cleanup_filter_alignment_tmp "${pth_in}" "${pth_out}"
             return 1
@@ -1237,7 +1237,7 @@ EOM
         if
             ! samtools view -@ "${threads}" -b -o "${fil_out}" "${pth_out}"
         then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed to generate '${fil_out}'."
             _cleanup_filter_alignment_tmp "${pth_in}" "${pth_out}"
             return 1
@@ -1432,7 +1432,7 @@ EOM
             "${arr_ref_arg[@]}" \
             "${fil_in}"
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to generate '${pth_in}'."
         _cleanup_filter_alignment_tmp "${pth_in}" "${pth_out}"
         return 1
@@ -1461,7 +1461,7 @@ EOM
                 -o "${fil_out}" \
                 "${pth_out}"
         then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed to generate '${fil_out}'."
             _cleanup_filter_alignment_tmp "${pth_in}" "${pth_out}"
             return 1
@@ -1470,7 +1470,7 @@ EOM
         if
             ! samtools view -b "${pth_out}" > "${fil_out}"
         then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed to generate '${fil_out}'."
             _cleanup_filter_alignment_tmp "${pth_in}" "${pth_out}"
             return 1

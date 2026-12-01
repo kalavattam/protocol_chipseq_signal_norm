@@ -203,18 +203,18 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil', is missing."
         return 1
     elif [[ ! -r "${fil}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" "cannot read '${fil}'."
+        echo_err "cannot read '${fil}'."
         return 1
     fi
 
     if
         ! val="$(md5sum < "${fil}")"
     then
-        echo_err_func "${FUNCNAME[0]}" "'md5sum' failed on '${fil}'."
+        echo_err "'md5sum' failed on '${fil}'."
         return 1
     fi
 
@@ -286,7 +286,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${aligner}" || -z "${index}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional arguments 'aligner' and 'index' are required."
         return 1
     fi
@@ -299,7 +299,7 @@ EOM
             elif [[ -f "${index}.1.bt2l" ]]; then
                 arr_ext=( "${arr_ext[@]/%/.bt2l}" )
             else
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "no Bowtie 2 index at '${index}' (no '.1.bt2' or" \
                     "'.1.bt2l' file)."
                 return 1
@@ -310,7 +310,7 @@ EOM
         bwa-mem2) arr_ext=( .0123 .amb .ann .bwt.2bit.64 .pac ) ;;
 
         *)
-            echo_err_func "${FUNCNAME[0]}" "unknown aligner '${aligner}'."
+            echo_err "unknown aligner '${aligner}'."
             return 1
             ;;
     esac
@@ -324,7 +324,7 @@ EOM
     if
         ! val="$(printf '%s\n' "${arr_lin[@]}" | md5sum)"
     then
-        echo_err_func "${FUNCNAME[0]}" "'md5sum' failed on the index list."
+        echo_err "'md5sum' failed on the index list."
         return 1
     fi
 
@@ -388,7 +388,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${prg}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'prg', is missing."
         return 1
     fi
@@ -484,11 +484,11 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${rec_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'rec_nam', is missing."
         return 1
     elif (( ($# - 3) % 2 != 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "each 'key' needs a 'path'."
         return 1
     fi

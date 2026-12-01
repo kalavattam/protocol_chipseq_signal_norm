@@ -174,7 +174,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${idx}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'idx', is missing."
         echo >&2
         echo "${show_help}" >&2

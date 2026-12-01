@@ -144,13 +144,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil_in}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_in', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ "${fil_in}" == -* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "unknown option '${fil_in}'. This function accepts only '-h'," \
             "'--hlp', or '--help' as options; otherwise supply 'fil_in' as" \
             "positional argument 1."
@@ -161,7 +161,7 @@ EOM
 
     # Validate input file.
     if [[ ! -f "${fil_in}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "input file not found or not accessible: '${fil_in}'."
         return 1
     fi
@@ -176,7 +176,7 @@ EOM
             -v bnd_lt="${bnd_lt}" \
             'BEGIN { exit (bnd_gt < bnd_lt) ? 0 : 1 }'
     then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'bnd_gt' must be less than 'bnd_lt', but got '${bnd_gt}' and" \
             "'${bnd_lt}'."
         return 1

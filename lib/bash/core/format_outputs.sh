@@ -260,7 +260,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${slurm}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'slurm', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -275,7 +275,7 @@ EOM
     elif [[ "${slurm}" == "true" ]]; then
         # For Slurm commands, require a script path.
         if [[ -z "${scr}" ]]; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "positional argument 2, 'scr', is missing when 'slurm' is" \
                 "true-like."
             echo >&2
@@ -467,7 +467,7 @@ EOM
 
     # Require text.
     if [[ -z "${text}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--text' is required (or supply text as trailing args). For" \
             "more information, run 'print_banner_pretty -h'."
         return 1
@@ -475,21 +475,21 @@ EOM
 
     # Require wrap character.
     if [[ -z "${wrap}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--wrap' must not be empty."
         return 1
     fi
 
     # Check 'pad'.
     if ! [[ ${pad} =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--pad' must be a non-negative integer, but got '${pad}'."
         return 1
     fi
 
     # Check 'cols' (if set).
     if ! [[ ${cols} =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--cols' must be a non-negative integer, but got '${cols}'."
         return 1
     fi
@@ -628,7 +628,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam_arr}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -636,17 +636,17 @@ EOM
     fi
 
     if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "invalid array name '${nam_arr}'."
         return 1
     fi
 
     if ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "array '${nam_arr}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${nam_arr}' is not an indexed array."
         return 1
     fi
@@ -654,7 +654,7 @@ EOM
     local -n ref_cmd="${nam_arr}"
 
     if (( ${#ref_cmd[@]} == 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "array '${nam_arr}' is empty."
         return 1
     fi
@@ -762,7 +762,7 @@ EOM
 
             *)
                 if [[ "${1}" == -* ]]; then
-                    echo_err_func "${FUNCNAME[0]}" \
+                    echo_err \
                         "unknown option/parameter passed: '${1}'."
                     echo >&2
                     echo "${show_help}" >&2
@@ -777,7 +777,7 @@ EOM
 
     # Check that 'first_n' is a non-negative integer.
     if ! [[ ${first_n} =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'first_n' ('--head <int>') must be a non-negative integer, but" \
             "got '${first_n}'."
         return 1
@@ -790,7 +790,7 @@ EOM
     local arr_cmd=( "$@" )
     local n=${#arr_cmd[@]}
     if (( n == 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "a command must be supplied after any formatting options."
         echo >&2
         echo "${show_help}" >&2
@@ -914,7 +914,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${typ_sig}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'typ_sig', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -988,7 +988,7 @@ function derive_report_path() {
     local base
 
     if [[ -z "${fil_trk}" || -z "${label}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "a track path and a count label are both required."
         return 1
     fi

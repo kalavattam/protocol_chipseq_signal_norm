@@ -156,7 +156,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil_in}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'fil_in', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -172,7 +172,7 @@ EOM
     case "${out_ext}" in
         bam|cram) : ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'out_ext' must be 'bam' or 'cram': '${out_ext}'."
             return 1
             ;;
@@ -192,7 +192,7 @@ EOM
             fil_out="${dir_out}/${samp}.sp.${out_ext}"
             ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'--retain' must be 'sc' or 'sp'."
             return 1
             ;;
@@ -324,7 +324,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam_fnc}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_fnc', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -368,7 +368,7 @@ EOM
 
     # Run the filtering function and capture logs.
     if ! "${arr_cmd_filter[@]}" > "${log_out}" 2> "${log_err}"; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "filtering failed for sample '${samp}'. See log: '${log_err}'."
         return 1
     fi

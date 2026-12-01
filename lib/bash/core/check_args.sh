@@ -143,7 +143,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${val}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "argument '${nam}' must be Boolean-like and non-empty."
         return 1
     fi
@@ -154,7 +154,7 @@ EOM
         true|t|yes|y|1) echo "true"  ;;
         false|f|no|n|0) echo "false" ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "argument '${nam}' must be Boolean-like: true/t/yes/y/1 or" \
                 "false/f/no/n/0: '${val}'."
             return 1
@@ -222,7 +222,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${opt}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'opt', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -320,7 +320,7 @@ EOM
                 ;;
 
             *)
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "unknown option/parameter passed: '${1}'."
                 echo >&2
                 echo "${show_help}" >&2
@@ -331,7 +331,7 @@ EOM
 
     # Check that required arguments are supplied.
     if [[ -z "${nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--name' is required."
         echo >&2
         echo "${show_help}" >&2
@@ -341,7 +341,7 @@ EOM
     # Check that the argument has been supplied; return an informative error
     # message if not.
     if [[ -z "${asm}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--${nam}' is required."
         return 1
     fi
@@ -410,13 +410,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam_1}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_1', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${nam_2}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'nam_2', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -425,12 +425,12 @@ EOM
 
     # Validate mutually exclusive arguments.
     if [[ -n "${val_1}" && -n "${val_2}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "only one of '--${nam_1}' or '--${nam_2}' can be specified at a" \
             "time."
         return 1
     elif [[ -z "${val_1}" && -z "${val_2}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "one of '--${nam_1}' or '--${nam_2}' must be specified."
         return 1
     fi
@@ -501,25 +501,25 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${flg_1}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'flg_1', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${nam_1}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'nam_1', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${flg_2}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'flg_2', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${nam_2}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'nam_2', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -531,7 +531,7 @@ EOM
 
     # Perform the checks.
     if [[ "${flg_1}" == "true" && "${flg_2}" == "true" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "only one of '--${nam_1}' or '--${nam_2}' can be specified at a" \
             "time."
         return 1
@@ -621,21 +621,21 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ "${act}" != "refuse" && "${act}" != "warn" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'act', must be 'refuse' or 'warn':" \
             "'${act}'."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${cnd}" || -z "${val}" || -z "${lst}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional arguments 2-4, 'cnd', 'val', and 'lst', are" \
             "required."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif (( $# % 2 != 0 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "options after 'lst' must come in 'opt value' pairs."
         echo >&2
         echo "${show_help}" >&2
@@ -735,19 +735,19 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${var_dsc}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'var_dsc', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${val_num}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'val_num', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${val_den}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 3, 'val_den', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -755,7 +755,7 @@ EOM
     fi
 
     if [[ -n "${out_nam}" && ! "${out_nam}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 4, 'out_nam', must be a valid Shell" \
             "variable name: '${out_nam}'."
         return 1
@@ -766,7 +766,7 @@ EOM
             printf -v "${out_nam}" '%s' "${val_num}"
         fi
     else
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'${var_dsc}' does not match between numerator (${val_num}) and" \
             "denominator (${val_den})."
         return 1
@@ -834,13 +834,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif (( $# < 2 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'val', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -849,21 +849,21 @@ EOM
 
     # Check for empty value.
     if [[ -z "${val}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "improperly formatted '${nam}' value: '${val}' (empty value)."
         return 1
     fi
 
     # Check for improper commas.
     if [[ "${val}" =~ ,{2,} || "${val}" =~ ^, || "${val}" =~ ,$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "improperly formatted '${nam}' value: '${val}' (invalid commas)."
         return 1
     fi
 
     # Check for improper semicolons.
     if [[ "${val}" =~ \;{2,} || "${val}" =~ ^\; || "${val}" =~ \;$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "improperly formatted '${nam}' value: '${val}' (invalid" \
             "semicolons)."
         return 1
@@ -871,7 +871,7 @@ EOM
 
     # Check for mixed improper delimiters.
     if [[ "${val}" =~ ,\; || "${val}" =~ \;, ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "improperly formatted '${nam}' value: '${val}' (mixed invalid" \
             "delimiters)."
         return 1
@@ -882,7 +882,7 @@ EOM
         "${val}" =~ [[:space:]]+,[[:space:]]*
             || "${val}" =~ [[:space:]]*,[[:space:]]+
     ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "improperly formatted '${nam}' value: '${val}' (spaces around" \
             "commas)."
         return 1
@@ -893,7 +893,7 @@ EOM
         "${val}" =~ [[:space:]]+\;[[:space:]]*
             || "${val}" =~ [[:space:]]*\;[[:space:]]+
     ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "improperly formatted '${nam}' value: '${val}' (spaces around" \
             "semicolons)."
         return 1

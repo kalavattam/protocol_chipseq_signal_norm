@@ -235,7 +235,7 @@ EOM
                 ;;
 
             *)
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "unknown option/parameter passed: '${1}'."
                 echo >&2
                 echo "${show_help}" >&2
@@ -245,43 +245,43 @@ EOM
     done
 
     if [[ -z "${nam_arr}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--arr_nam' is required."
         return 1
     elif [[ ! "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--arr_nam' must be a valid Shell variable name: '${nam_arr}'."
         return 1
     fi
 
     if [[ -z "${dir_fnd}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--dir_fnd' is required."
         return 1
     fi
 
     if [[ ! -d "${dir_fnd}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "directory associated with '--dir_fnd' does not exist:" \
             "'${dir_fnd}'."
         return 1
     fi
 
     if [[ ! -r "${dir_fnd}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "directory associated with '--dir_fnd' is not readable:" \
             "'${dir_fnd}'."
         return 1
     fi
 
     if [[ -z "${pattern}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--pattern' is required."
         return 1
     fi
 
     if [[ -n "${depth}" && ! "${depth}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "'--depth' must be a positive integer: '${depth}'."
         return 1
     fi

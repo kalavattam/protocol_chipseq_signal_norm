@@ -138,7 +138,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${dir}" || -z "${stem}" || -z "${mate}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "expected three arguments: 'dir', 'stem', and 'mate'."
         echo >&2
         echo "${show_help}" >&2
@@ -149,7 +149,7 @@ EOM
         1|2) printf '%s\n' "${dir}/${stem}_R${mate}.fastq.gz" ;;
         NA)  printf '%s\n' "${dir}/${stem}.fastq.gz"          ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'mate' must be '1', '2', or 'NA': '${mate}'."
             return 1
             ;;
@@ -223,7 +223,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil}" || -z "${md5}" || -z "${siz}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "expected three arguments: 'fil', 'md5', and 'siz'."
         echo >&2
         echo "${show_help}" >&2
@@ -357,7 +357,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif (( $# != 7 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "expected seven arguments: 'acc', 'url', 'fil_out', 'md5'," \
             "'siz', 'log_out', and 'log_err'."
         echo >&2
@@ -485,7 +485,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil}" || -z "${acc}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "expected two arguments: 'fil' and 'acc'."
         echo >&2
         echo "${show_help}" >&2
@@ -589,7 +589,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif (( $# != 3 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "expected three arguments: 'acc', 'fq_1', and 'fq_2'."
         echo >&2
         echo "${show_help}" >&2
@@ -842,7 +842,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif (( $# != 5 )); then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "expected five arguments: 'dir_out', 'acc', 'dir_sym', 'cus'," \
             "and 'layout'."
         echo >&2
@@ -854,7 +854,7 @@ EOM
         pe) arr_mate=( 1 2 ) ;;
         se) arr_mate=( NA )  ;;
         *)
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "'layout' must be 'pe' or 'se': '${layout}'."
             return 1
             ;;
@@ -1156,7 +1156,7 @@ EOM
                 ;;
 
             *)
-                echo_err_func "${FUNCNAME[0]}" \
+                echo_err \
                     "unknown option/parameter passed: '${1}'."
                 echo >&2
                 echo "${show_help}" >&2

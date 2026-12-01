@@ -448,10 +448,10 @@ function run_job() {
     local fil_in fil_out samp log_out log_err ref_job=""
 
     if ! [[ "${idx}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" "invalid task index: '${idx}'."
+        echo_err "invalid task index: '${idx}'."
         return 1
     elif (( idx >= ${#arr_fil_ins[@]} )); then
-        echo_err_func "${FUNCNAME[0]}" "task index is out of bounds: '${idx}'."
+        echo_err "task index is out of bounds: '${idx}'."
         return 1
     fi
 

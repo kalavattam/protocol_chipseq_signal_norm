@@ -147,13 +147,13 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${nam_arr}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     elif [[ -z "${len_tgt}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'len_tgt', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -162,7 +162,7 @@ EOM
 
     # Check that target length is int >= 0.
     if ! [[ "${len_tgt}" =~ ^[0-9]+$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 2, 'len_tgt', must be a non-negative" \
             "integer: '${len_tgt}'."
         echo >&2
@@ -172,7 +172,7 @@ EOM
 
     # Check that 'nam_arr' is a valid Bash variable name.
     if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_arr', must be a valid Shell" \
             "variable name: '${nam_arr}'."
         return 1
@@ -185,7 +185,7 @@ EOM
         declare -g -a "${nam_arr}"
         len_cur=0
     elif [[ "${decl}" != declare\ -a* ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'nam_arr', must name an indexed array:" \
             "'${nam_arr}'."
         return 1

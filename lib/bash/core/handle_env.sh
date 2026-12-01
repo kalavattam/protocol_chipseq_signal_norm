@@ -199,7 +199,7 @@ EOM
             ;;
 
         *)
-            echo_warn_func "${FUNCNAME[0]}" \
+            echo_warn \
                 "unsupported shell '${shl_cur}' for Conda hook" \
                 "initialization; only 'bash' and 'zsh' are handled" \
                 "explicitly. Proceeding to try 'conda deactivate' anyway."
@@ -209,7 +209,7 @@ EOM
     # If hook-sourcing failed, bail still with 'set -e' / 'set -u' off, but
     # restore flags before returning.
     if [[ "${rc}" -ne 0 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to initialize Conda Shell hook."
         _restore_errexit_nounset "${had_e}" "${had_u}"
         return 1
@@ -217,7 +217,7 @@ EOM
 
     if command -v conda &> /dev/null; then
         if ! conda deactivate; then
-            echo_err_func "${FUNCNAME[0]}" \
+            echo_err \
                 "failed to deactivate environment using conda."
             rc=1
         fi
@@ -302,7 +302,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${env_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'env_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
@@ -329,7 +329,7 @@ EOM
             ;;
 
         *)
-            echo_warn_func "${FUNCNAME[0]}" \
+            echo_warn \
                 "unsupported shell '${shl_cur}'; environment activation may" \
                 "not work as expected."
             ;;
@@ -338,7 +338,7 @@ EOM
     # If sourcing the hook failed, bail still with '-e' / '-u' off, but ensure
     # flags are restored before returning.
     if [[ "${rc}" -ne 0 ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "failed to initialize Conda Shell hook."
         _restore_errexit_nounset "${had_e}" "${had_u}"
         return 1
@@ -359,7 +359,7 @@ EOM
     fi
 
     if [[ "${has_env}" == false ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "environment '${env_nam}' does not exist."
         _restore_errexit_nounset "${had_e}" "${had_u}"
         return 1
@@ -391,7 +391,7 @@ EOM
         return 0
     fi
 
-    echo_err_func "${FUNCNAME[0]}" \
+    echo_err \
         "failed to activate environment '${env_nam}'."
     _restore_errexit_nounset "${had_e}" "${had_u}"
     return 1
@@ -460,7 +460,7 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${env_nam}" ]]; then
-        echo_err_func "${FUNCNAME[0]}" \
+        echo_err \
             "positional argument 1, 'env_nam', is missing."
         echo >&2
         echo "${show_help}" >&2
