@@ -80,6 +80,11 @@ fil_acc_ctx="${dir_acc}/diagnostic_context.sh"
 fil_rej_ctx="${dir_rej}/diagnostic_context.sh"
 fil_acc_ind="${dir_acc}/test_indent.sh"
 fil_rej_ind="${dir_rej}/test_indent.sh"
+fil_acc_opd="${dir_acc}/test_operand.sh"
+fil_rej_opd="${dir_rej}/test_operand.sh"
+fil_acc_kwd="${dir_acc}/keyword_indent.sh"
+fil_rej_kwd="${dir_rej}/keyword_indent.sh"
+fil_rej_kwd_unparsed="${dir_rej}/keyword_unparsed.txt"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -116,7 +121,12 @@ rm_files "${dir_fix}" \
     "${fil_acc_ctx}" \
     "${fil_rej_ctx}" \
     "${fil_acc_ind}" \
-    "${fil_rej_ind}"
+    "${fil_rej_ind}" \
+    "${fil_acc_opd}" \
+    "${fil_rej_opd}" \
+    "${fil_acc_kwd}" \
+    "${fil_rej_kwd}" \
+    "${fil_rej_kwd_unparsed}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -1254,6 +1264,253 @@ if [[
     "${left}" \
     == "${b}"
     ]]; then
+    :
+fi
+EOM
+
+
+# Accepted: one operand on each line of a multi-line test, a group written on
+# one line as one operand, a group laid out over lines, and '&&' inside a
+# multi-line command substitution and inside a one-line one.
+cat << 'EOM' > "${fil_acc_opd}"
+#!/usr/bin/env bash
+
+if [[
+    -n "${a}"
+        && ( -z "${b}" && -n "${c}" )
+        || (
+            -z "${d}"
+                && -n "${e}"
+        )
+]]; then
+    :
+fi
+
+if [[
+    "${rc}" -eq 0
+        && "$(
+            cd "${dir}" && pwd
+        )" == "$(cd "${dir}" && pwd)"
+]]; then
+    :
+fi
+
+if ((
+    a < 4
+        || ( a == 4 && b < 4 )
+)); then
+    :
+fi
+EOM
+
+
+# Rejected, two operands on one line each: in a '[[ ]]' test on line 4, in a
+# '(( ))' test beside a group on line 10, after a leading operator on line 17,
+# and inside a group laid out over lines on line 25.
+cat << 'EOM' > "${fil_rej_opd}"
+#!/usr/bin/env bash
+
+if [[
+    -n "${a}" && -n "${b}"
+]]; then
+    :
+fi
+
+if ((
+    a < 4 || ( a == 4 && b < 4 )
+)); then
+    :
+fi
+
+if [[
+    -n "${a}"
+        || -z "${b}" && -n "${c}"
+]]; then
+    :
+fi
+
+if [[
+    -n "${a}"
+        && (
+            -z "${c}" || -n "${d}"
+        )
+]]; then
+    :
+fi
+EOM
+
+
+# Accepted: a chain under a bare 'if', an 'elif' over a prefix assignment and a
+# command that forwards another with its own options, the block form with a
+# pipeline continuation, a negated brace group holding a 'case' and closed
+# before a redirection, a bare 'while' over a prefix assignment on the
+# command's line, a capture from a multi-line command substitution, and a
+# multi-line 'for' header.
+cat << 'EOM' > "${fil_acc_kwd}"
+#!/usr/bin/env bash
+
+if
+    [[ -n "${a}" ]] \
+        && grep -q x "${b}" \
+        || ! cmp -s "${a}" "${b}"
+then
+    :
+elif
+    PYTHONDONTWRITEBYTECODE=1 \
+    run_capture \
+        "label" \
+        "${log}" \
+        "${TEST_BASH}" "${scr}" \
+            --flag "${a}"
+then
+    :
+fi
+
+if
+    ! build_fixture \
+        "${a}" \
+        | grep -q x \
+||
+    [[ -s "${b}" ]]
+then
+    :
+fi
+
+if
+    ! {
+        case "${a}" in
+            x) printf 'x\n' ;;
+        esac
+        printf '%s\n' "${b}"
+    } > /dev/null 2>&1
+then
+    :
+fi
+
+while
+    IFS= read -r line
+do
+    :
+done < "${a}"
+
+if
+    out="$(
+        printf '%s' "${a}"
+    )"
+then
+    :
+fi
+
+for item in \
+    "${a}" \
+    "${b}" "${c}"
+do
+    :
+done
+EOM
+
+
+# Rejected, one departure each: a chain's first member two levels in on line 4
+# and an operator-led member one level in on line 5, a chain member that spans
+# lines on line 12, a block's first argument too shallow on line 20, its bare
+# '||' one level in on line 21, and the next invocation off its level on line
+# 22, a command one level past its prefix assignment on line 29, a subshell's
+# closer one level in on line 38, 'then' off its keyword on line 39 and on the
+# test's line on line 44, a 'for' item two levels in on line 49 and 'do' off
+# its header on line 51, a keyword line whose test goes on past it on lines 55
+# and 61, and 'then' after a substitution's closer on line 70.
+cat << 'EOM' > "${fil_rej_kwd}"
+#!/usr/bin/env bash
+
+if
+        [[ -n "${a}" ]] \
+    && grep -q x "${b}"
+then
+    :
+fi
+
+if
+    run_tool \
+        "${a}" \
+        && grep -q x "${b}"
+then
+    :
+fi
+
+if
+    ! build_fixture \
+      "${a}" \
+    ||
+      [[ -s "${b}" ]]
+then
+    :
+fi
+
+if
+    CONFIRM=1 \
+        run_tool "${a}"
+then
+    :
+fi
+
+if
+    ! (
+        set -o pipefail
+        printf '%s\n' "${a}" | grep -q x
+        )
+  then
+    :
+fi
+
+if
+    grep -q x "${a}"; then
+    :
+fi
+
+for item in \
+      "${a}" \
+    "${b}"
+  do
+    :
+done
+
+if grep -q x \
+    "${a}"
+then
+    :
+fi
+
+if out="$(
+    printf '%s' "${a}"
+)"; then
+    :
+fi
+
+if
+    out="$(
+        printf '%s' "${a}"
+    )"; then
+    :
+fi
+EOM
+
+
+# Rejected: a chain member line without '\' on line 4 and a last test line
+# ending in '\' on line 11. Bash cannot parse either, so the file is not named
+# '.sh'.
+cat << 'EOM' > "${fil_rej_kwd_unparsed}"
+#!/usr/bin/env bash
+
+if
+    grep -q x "${a}"
+        && grep -q y "${b}"
+then
+    :
+fi
+
+if
+    grep -q x "${a}" \
+then
     :
 fi
 EOM

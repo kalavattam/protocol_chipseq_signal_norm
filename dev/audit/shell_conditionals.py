@@ -56,7 +56,16 @@ FACET_NUMBER = "number_comparison"
 FACET_FOR = "for_header"
 FACET_CHAIN = "test_chain"
 FACET_INDENT = "test_indent"
+FACET_OPERAND = "test_operand"
+FACET_KEYWORD_INDENT = "keyword_indent"
 INDENT_STEP = 4
+BARE_KEYWORD = re.compile(r"^(?P<indent> *)(?P<keyword>if|elif|while|until)$")
+KEYWORD_TEST = re.compile(r"^\s*(?:if|elif|while|until)\s+(?P<test>\S.*)$")
+FOR_ALONE = re.compile(r"^(?P<indent> *)for\s+\w+\s+in\s*\\$")
+PREFIX_ASSIGNMENT = re.compile(r"^(?:!\s+)?[A-Za-z_]\w*=\S*\s*\\$")
+KEYWORD_END = {"if": "then", "elif": "then", "while": "do", "until": "do"}
+WORD_END = " \t;&|<>"
+CLOSER_REST = re.compile(r'^[)}\]]+"?(?:\s*$|\s+(?:\d*[<>]|\\$|\|))')
 MESSAGES = {
     "keyword": (
         "put a conditional keyword alone on its line, with no '\\' after it"
@@ -107,6 +116,40 @@ MESSAGES = {
     "indent_comparison": (
         "indent a continued comparison one level past its left operand"
     ),
+    "operand": "put one operand on each line of a multi-line test",
+    "keyword_spans": (
+        "put a conditional keyword alone on its line when its test spans lines"
+    ),
+    "keyword_end": "put 'then' or 'do' alone at its keyword's indentation",
+    "chain_first": "indent a chain's first member one level past its keyword",
+    "chain_operator": (
+        "indent an operator-led chain member two levels past its keyword"
+    ),
+    "chain_spans": (
+        "write a chain whose member spans lines in the block form, each "
+        "member a block"
+    ),
+    "chain_backslash": (
+        "end each chain member line but the last with '\\', and the last "
+        "without one"
+    ),
+    "block_operator": (
+        "put a block form's bare '&&' or '||' at its keyword's indentation"
+    ),
+    "invocation": (
+        "indent a tested command, with its prefix assignments, one level past "
+        "its keyword"
+    ),
+    "argument": (
+        "indent a tested command's first continuation line one level past it, "
+        "and none less"
+    ),
+    "group_closer": (
+        "put a group's closer alone at its opener line's indentation, any "
+        "redirection after it"
+    ),
+    "for_item_indent": "indent a multi-line 'for' header's items one level",
+    "for_do_indent": "put 'do' at its 'for' header's indentation",
 }
 
 
@@ -258,6 +301,9 @@ def find_conditional_findings(
     findings.extend(_for_findings(masked))
     findings.extend(_chain_findings(masked))
     findings.extend(_indent_findings(masked))
+    findings.extend(_operand_findings(masked))
+    findings.extend(_keyword_indent_findings(masked))
+    findings.extend(_for_indent_findings(masked))
 
     return sorted(findings)
 
@@ -749,5 +795,470 @@ def _indent_findings(
         if stripped.endswith("(") and not stripped.endswith("$("):
             bases.append(level)
             first = True
+
+    return findings
+
+
+def _walk_constructs(code: str, stack: list[str], base: int) -> list[int]:
+    """
+    Track the constructs one masked line opens and closes.
+
+    The stack holds 'sub' for '$(', 'paren' for any other '(', 'test' for '[[',
+    'brace' for a '{' word, and 'case' for a 'case' word; a ')' that would
+    close a 'case' entry ends a pattern and closes nothing. Returns the columns
+    of each '&&' and '||' found while the stack holds exactly 'base' entries,
+    none of them 'sub'.
+    """
+
+    operators: list[int] = []
+    index = 0
+    length = len(code)
+
+    while index < length:
+        char = code[index]
+        pair = code[index : index + 2]
+        at_word = index == 0 or code[index - 1] in " \t;&|(!"
+
+        if char == "\\":
+            index += 2
+
+            continue
+
+        if pair in ("&&", "||"):
+            if len(stack) == base and "sub" not in stack:
+                operators.append(index)
+
+            index += 2
+
+            continue
+
+        if pair == "$(":
+            stack.append("sub")
+            index += 2
+
+            continue
+
+        if pair == "[[" and at_word and _ends_word(code, index + 2):
+            stack.append("test")
+            index += 2
+
+            continue
+
+        if pair == "]]" and stack and stack[-1] == "test":
+            stack.pop()
+            index += 2
+
+            continue
+
+        if char == "(":
+            stack.append("paren")
+        elif char == ")" and stack and stack[-1] in ("paren", "sub"):
+            stack.pop()
+        elif char == "{" and at_word and _ends_word(code, index + 1):
+            stack.append("brace")
+        elif char == "}" and at_word and stack and stack[-1] == "brace":
+            stack.pop()
+        elif at_word and _starts_keyword(code, index, "case"):
+            stack.append("case")
+        elif (
+            at_word
+            and _starts_keyword(code, index, "esac")
+            and stack
+            and stack[-1] == "case"
+        ):
+            stack.pop()
+
+        index += 1
+
+    return operators
+
+
+def _starts_keyword(code: str, column: int, word: str) -> bool:
+    """
+    Return whether one whole word starts at one column of a masked line.
+    """
+
+    return code.startswith(word, column) and _ends_word(
+        code,
+        column + len(word),
+    )
+
+
+def _ends_word(code: str, column: int) -> bool:
+    """
+    Return whether a word ends at one column of a masked line.
+    """
+
+    return column >= len(code) or code[column] in WORD_END
+
+
+def _indent(code: str) -> int:
+    """
+    Return the number of leading spaces on one line.
+    """
+
+    return len(code) - len(code.lstrip(" "))
+
+
+def _operand_findings(
+    masked: list[tuple[int, str, str]],
+) -> list[tuple[int, str, str]]:
+    """
+    Report a line of a multi-line test that holds two operands.
+
+    A line holds two operands when, after any leading operator, it holds an
+    '&&' or '||' outside the groups and substitutions it opens itself, so a
+    group written on one line is one operand. Lines inside a multi-line command
+    substitution or group opened by an earlier line are left to their own
+    lines: a group's lines are judged as a test's, and a substitution's lines
+    are left to review.
+    """
+
+    findings: list[tuple[int, str, str]] = []
+    token = ""
+    stack: list[str] = []
+
+    for number, _, code in masked:
+        if not token:
+            unclosed = _unclosed_opener(code)
+
+            if unclosed is not None and not code[unclosed[0] + 2 :].strip():
+                token = unclosed[1]
+                stack = []
+
+            continue
+
+        if not code.strip():
+            continue
+
+        closer = _find_closer(code, token, 0)
+
+        if closer is not None and not code[:closer].strip():
+            token = ""
+
+            continue
+
+        substitution = "sub" in stack and not code.strip().startswith(")")
+        stripped = code.lstrip(" ")
+        lead = 2 if stripped.startswith(("&&", "||")) else 0
+        base = stack.count("paren")
+        operators = _walk_constructs(stripped[lead:], stack, base)
+
+        if operators and not substitution:
+            findings.append((number, FACET_OPERAND, MESSAGES["operand"]))
+
+    return findings
+
+
+def _keyword_indent_findings(
+    masked: list[tuple[int, str, str]],
+) -> list[tuple[int, str, str]]:
+    """
+    Report indentation departures under a bare 'if', 'elif', 'while', 'until'.
+
+    The test runs to the 'then' or 'do' that stands at the keyword's depth. Its
+    lines at that depth take one of three forms: a block form when a bare '&&'
+    or '||' line separates its members, a chain when a member line begins with
+    an operator, and otherwise a single command. Lines inside a group,
+    substitution, or quoted string that an earlier line opened are not judged,
+    except the line that closes a group opened at the test's depth.
+    """
+
+    findings: list[tuple[int, str, str]] = []
+
+    for position, (number, _, code) in enumerate(masked):
+        bare = BARE_KEYWORD.match(code)
+
+        if bare is None:
+            if _test_continues(code):
+                findings.append(
+                    (number, FACET_KEYWORD_INDENT, MESSAGES["keyword_spans"]),
+                )
+
+            continue
+
+        level = len(bare.group("indent"))
+        body, end = _gather_keyword_body(
+            masked,
+            position,
+            KEYWORD_END[bare.group("keyword")],
+        )
+
+        if end is None:
+            continue
+
+        number, _, line = end
+
+        if line.strip() not in ("then", "do") or _indent(line) != level:
+            findings.append(
+                (number, FACET_KEYWORD_INDENT, MESSAGES["keyword_end"]),
+            )
+
+        findings.extend(_closer_findings(body))
+        top = [item for item in body if item[2] == 0]
+        stripped = [item[1].strip() for item in top]
+
+        if any(text in ("&&", "||") for text in stripped):
+            findings.extend(_command_findings(top, level))
+        elif any(text.startswith(("&&", "||")) for text in stripped):
+            findings.extend(_chain_indent_findings(body, top, level))
+        else:
+            findings.extend(_command_findings(top, level))
+
+        if body and body[-1][1].endswith("\\"):
+            findings.append(
+                (
+                    body[-1][0],
+                    FACET_KEYWORD_INDENT,
+                    MESSAGES["chain_backslash"],
+                ),
+            )
+
+    return findings
+
+
+def _test_continues(code: str) -> bool:
+    """
+    Return whether a keyword line's test goes on past the line.
+
+    The test goes on when the line ends in '\\' or leaves a group or
+    substitution open, unless it ends with 'then' or 'do' or opens a multi-line
+    '[[ ]]' or '(( ))' test, which has its own form.
+    """
+
+    keyword = KEYWORD_TEST.match(code)
+
+    if keyword is None or _unclosed_opener(code) is not None:
+        return False
+
+    test = keyword.group("test").rstrip()
+
+    if re.search(r"(?:^|;)\s*(?:then|do)$", test):
+        return False
+
+    stack: list[str] = []
+    _walk_constructs(test, stack, -1)
+
+    return bool(stack) or test.endswith("\\")
+
+
+def _gather_keyword_body(
+    masked: list[tuple[int, str, str]],
+    position: int,
+    word: str,
+) -> tuple[list[tuple[int, str, int, int]], tuple[int, str, str] | None]:
+    """
+    Return the test lines under a bare keyword and the line that ends them.
+
+    Each test line comes with its stack depth before and after it; a line that
+    begins inside a quoted string has depth -1 at both ends. The ending line is
+    the first, at the keyword's depth, that is 'then' or 'do' or ends with one
+    after ';'.
+    """
+
+    body: list[tuple[int, str, int, int]] = []
+    stack: list[str] = []
+    ending = re.compile(rf"(?:^|;)\s*{word}$")
+
+    for number, line, code in masked[position + 1 :]:
+        stripped = code.strip()
+
+        if not stripped:
+            continue
+
+        if code[:1] == "x" and line[:1].isspace():
+            body.append((number, code, -1, -1))
+
+            continue
+
+        before = len(stack)
+        trial = list(stack)
+        _walk_constructs(code, trial, -1)
+
+        if not trial and ending.search(stripped):
+            return body, (number, line, code)
+
+        stack[:] = trial
+        body.append((number, code, before, len(stack)))
+
+    return body, None
+
+
+def _closer_findings(
+    body: list[tuple[int, str, int, int]],
+) -> list[tuple[int, str, str]]:
+    """
+    Report a closer of a group opened at the test's depth that strays.
+
+    The line that returns the depth to zero, when it begins with ')' or '}',
+    stands at the indentation of the line that opened the group and holds
+    nothing after the closer but a quote, a redirection, a pipe, or '\\'.
+    """
+
+    findings: list[tuple[int, str, str]] = []
+    opener = 0
+
+    for number, code, before, after in body:
+        if before == 0 and after > 0:
+            opener = _indent(code)
+        elif before > 0 and after == 0 and code.strip()[:1] in ")}":
+            stripped = code.strip()
+
+            if _indent(code) != opener or not CLOSER_REST.match(stripped):
+                findings.append(
+                    (number, FACET_KEYWORD_INDENT, MESSAGES["group_closer"]),
+                )
+
+    return findings
+
+
+def _chain_indent_findings(
+    body: list[tuple[int, str, int, int]],
+    top: list[tuple[int, str, int, int]],
+    level: int,
+) -> list[tuple[int, str, str]]:
+    """
+    Report a chain's member indentation and a member that spans lines.
+    """
+
+    findings: list[tuple[int, str, str]] = []
+    quoted = {
+        body[index - 1][0]
+        for index in range(1, len(body))
+        if body[index][2] == -1 and body[index - 1][2] == 0
+    }
+
+    for index, (number, code, _, after) in enumerate(top):
+        stripped = code.strip()
+
+        if index == 0:
+            want, key = level + INDENT_STEP, "chain_first"
+        elif stripped.startswith(("&&", "||")):
+            want, key = level + 2 * INDENT_STEP, "chain_operator"
+        else:
+            want, key = -1, "chain_spans"
+
+        if _indent(code) != want:
+            findings.append((number, FACET_KEYWORD_INDENT, MESSAGES[key]))
+
+        if (after > 0 or number in quoted) and key != "chain_spans":
+            findings.append(
+                (number, FACET_KEYWORD_INDENT, MESSAGES["chain_spans"]),
+            )
+
+    findings.extend(
+        (number, FACET_KEYWORD_INDENT, MESSAGES["chain_backslash"])
+        for number, code, before, after in body[:-1]
+        if before == 0
+        and after == 0
+        and number not in quoted
+        and not code.endswith("\\")
+    )
+
+    return findings
+
+
+def _command_findings(
+    top: list[tuple[int, str, int, int]],
+    level: int,
+) -> list[tuple[int, str, str]]:
+    """
+    Report the indentation of tested commands and of the block form.
+
+    Each block, or the single command, begins with its invocation one level
+    past the keyword, after any prefix assignments on lines of their own at the
+    same level. Its first continuation line sits one level past the invocation
+    and none sits less. A bare '&&' or '||' stands at the keyword's
+    indentation.
+    """
+
+    findings: list[tuple[int, str, str]] = []
+    invocation = level + INDENT_STEP
+    expect_invocation = True
+    continuation = 0
+
+    for number, code, _, _ in top:
+        stripped = code.strip()
+
+        if stripped in ("&&", "||"):
+            if _indent(code) != level:
+                findings.append(
+                    (number, FACET_KEYWORD_INDENT, MESSAGES["block_operator"]),
+                )
+
+            expect_invocation = True
+
+            continue
+
+        if expect_invocation:
+            if _indent(code) != invocation:
+                findings.append(
+                    (number, FACET_KEYWORD_INDENT, MESSAGES["invocation"]),
+                )
+
+            expect_invocation = bool(PREFIX_ASSIGNMENT.match(stripped))
+            continuation = 0
+
+            continue
+
+        continuation += 1
+        depth = _indent(code)
+
+        if depth < invocation + INDENT_STEP or (
+            continuation == 1 and depth != invocation + INDENT_STEP
+        ):
+            findings.append(
+                (number, FACET_KEYWORD_INDENT, MESSAGES["argument"]),
+            )
+
+    return findings
+
+
+def _for_indent_findings(
+    masked: list[tuple[int, str, str]],
+) -> list[tuple[int, str, str]]:
+    """
+    Report a multi-line 'for' header's item and 'do' indentation.
+
+    Item lines at the header's depth sit one level past 'for', and 'do' at the
+    'for' indentation.
+    """
+
+    findings: list[tuple[int, str, str]] = []
+
+    for position, (_, _, code) in enumerate(masked):
+        header = FOR_ALONE.match(code)
+
+        if header is None:
+            continue
+
+        level = len(header.group("indent"))
+        stack: list[str] = []
+        items = True
+
+        for number, _, line in masked[position + 1 :]:
+            stripped = line.strip()
+
+            if not stripped:
+                continue
+
+            if not stack and stripped == "do":
+                if _indent(line) != level:
+                    findings.append(
+                        (number, FACET_FOR, MESSAGES["for_do_indent"]),
+                    )
+
+                break
+
+            if not items:
+                break
+
+            if not stack and _indent(line) != level + INDENT_STEP:
+                findings.append(
+                    (number, FACET_FOR, MESSAGES["for_item_indent"]),
+                )
+
+            _walk_constructs(line, stack, -1)
+            items = bool(stack) or line.endswith("\\")
 
     return findings

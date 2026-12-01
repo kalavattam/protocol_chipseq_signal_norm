@@ -337,6 +337,7 @@ def test_test_indent_rejects_each_level_departure() -> None:
     """
 
     relative = "rejected/test_indent.sh"
+
     findings = check_text(
         (FIXTURES / relative).read_text(encoding="utf-8"),
         relative,
@@ -346,6 +347,76 @@ def test_test_indent_rejects_each_level_departure() -> None:
     assert all(
         item.blocking for item in findings if item.facet == "test_indent"
     )
+
+
+def test_test_operand_accepts_one_operand_per_line() -> None:
+    """
+    One operand per line, one-line groups, and substitutions pass.
+    """
+
+    assert facet_lines("accepted/test_operand.sh", "test_operand") == []
+
+
+def test_test_operand_reports_two_operands_on_one_line() -> None:
+    """
+    Report each line of a multi-line test that holds two operands.
+    """
+
+    relative = "rejected/test_operand.sh"
+
+    findings = check_text(
+        (FIXTURES / relative).read_text(encoding="utf-8"),
+        relative,
+    )
+
+    assert facet_lines(relative, "test_operand") == [4, 10, 17, 25]
+    assert not any(
+        item.blocking for item in findings if item.facet == "test_operand"
+    )
+
+
+def test_keyword_indent_accepts_each_keyword_form() -> None:
+    """
+    A chain, the block form, single commands, and a 'for' header pass.
+    """
+
+    relative = "accepted/keyword_indent.sh"
+
+    assert facet_lines(relative, "keyword_indent") == []
+    assert facet_lines(relative, "for_header") == []
+
+
+def test_keyword_indent_reports_each_departure() -> None:
+    """
+    Report each chain, block, command, closer, and keyword departure.
+    """
+
+    relative = "rejected/keyword_indent.sh"
+
+    findings = check_text(
+        (FIXTURES / relative).read_text(encoding="utf-8"),
+        relative,
+    )
+    lines = facet_lines(relative, "keyword_indent")
+
+    assert lines == [4, 5, 12, 20, 21, 22, 29, 38, 39, 44, 55, 61, 70]
+    assert facet_lines(relative, "for_header") == [49, 51]
+    assert not any(
+        item.blocking for item in findings if item.facet == "keyword_indent"
+    )
+    assert all(
+        item.blocking for item in findings if item.facet == "for_header"
+    )
+
+
+def test_keyword_indent_reports_a_misplaced_member_backslash() -> None:
+    """
+    Report a chain line without '\\' and a last test line with one.
+    """
+
+    relative = "rejected/keyword_unparsed.txt"
+
+    assert facet_lines(relative, "keyword_indent") == [4, 11]
 
 
 def test_excludes_posix_bootstrap_from_bash_only_forms() -> None:
