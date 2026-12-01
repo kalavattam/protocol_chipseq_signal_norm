@@ -6,9 +6,11 @@
 # Copyright 2024-2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
-# GPT-5.6) were used in design, development, and documentation, with all output
-# reviewed, edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
+#   GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -17,7 +19,7 @@
 # exit_1
 
 
-#  Require Bash >= 4.4 before defining functions
+#  Require Bash >= 4.4 before defining functions.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be sourced or run under Bash >= 4.4." >&2
@@ -41,7 +43,7 @@ elif ((
     fi
 fi
 
-#  Source required helper functions if needed
+#  Source required helper functions if needed.
 {
     _dir_src_exit="$(
         cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd
@@ -75,17 +77,17 @@ fi
 }
 
 
-#  Exit script with code 0 if not in "interactive mode"
+#  Exit script with code 0 if not in "interactive mode".
 # shellcheck disable=SC2154
 function exit_0() { if [[ "${interactive}" != "true" ]]; then exit 0; fi; }
 
 
-#  Exit script with code 1 if not in "interactive mode"
+#  Exit script with code 1 if not in "interactive mode".
 # shellcheck disable=SC2154
 function exit_1() { if [[ "${interactive}" != "true" ]]; then exit 1; fi; }
 
 
-#  Print an error message when function script is executed directly
+#  Print an error message when function script is executed directly.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     err_source_only "${BASH_SOURCE[0]}"
 fi

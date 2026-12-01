@@ -30,7 +30,7 @@
 # expand_arr_bcst
 
 
-#  Require Bash >= 4.4 before defining functions
+#  Require Bash >= 4.4 before defining functions.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be sourced or run under Bash >= 4.4." >&2
@@ -54,7 +54,7 @@ elif ((
     fi
 fi
 
-#  Source required helper functions if needed
+#  Source required helper functions if needed.
 {
     _dir_src_in="$(
         cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd
@@ -542,7 +542,7 @@ EOM
 }
 
 
-#  Print one or more variable-assignment strings to stderr
+#  Print one or more variable-assignment strings to stderr.
 function debug_var() { printf "%s\n\n" "$@" >&2; }
 
 
@@ -613,14 +613,14 @@ EOM
 
     shift
 
-    #  Check that files were supplied
+    #  Check that files were supplied.
     if (( $# < 1 )); then
         echo_err_func "${FUNCNAME[0]}" \
             "no files supplied to validate for '${desc}'."
         return 1
     fi
 
-    #  Check each supplied file path
+    #  Check each supplied file path.
     for file in "$@"; do
         if [[ ! -f "${file}" ]]; then
             echo_err_func "${FUNCNAME[0]}" \
@@ -816,7 +816,7 @@ Examples
 EOM
     )
 
-    #  Parse and check function parameters
+    #  Parse and check function parameters.
     if [[ "${type}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
@@ -834,7 +834,7 @@ EOM
         return 1
     fi
 
-    #  Validate 'type'
+    #  Validate 'type'.
     if [[ "${type}" != "f" && "${type}" != "d" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
             "positional argument 1, 'type', is invalid: '${type}'. Expected" \
@@ -1283,7 +1283,7 @@ EOM
 }
 
 
-#  Print an error message when function script is executed directly
+#  Print an error message when function script is executed directly.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     err_source_only "${BASH_SOURCE[0]}"
 fi

@@ -18,14 +18,14 @@ set -euo pipefail
 
 TEST_NAME="clean test outputs dry-run"
 
-#  Source shared test helpers
+#  Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
 source "$(
     git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
 )/tests/support/test_helpers.sh"
 
 
-#  Assert one explicitly scoped cleanup dry-run exits successfully
+#  Assert one explicitly scoped cleanup dry-run exits successfully.
 function assert_clean_dry() {
     local nam_cas="${1:-cleanup}"
     local log="${2:-}"
@@ -67,7 +67,7 @@ print_section "${TEST_NAME}"
 
 mkdir -p "${dir_log}"
 
-#  Check concise help output
+#  Check concise help output.
 if
     run_capture \
         "clean_test_outputs help" \
@@ -86,7 +86,7 @@ else
 fi
 
 
-#  Check selector validation and unknown-option handling
+#  Check selector validation and unknown-option handling.
 if
     run_capture \
         "clean_test_outputs no selector" \
@@ -116,7 +116,7 @@ else
 fi
 
 
-#  Check explicitly scoped cleanup plans without deleting files
+#  Check explicitly scoped cleanup plans without deleting files.
 assert_clean_dry \
     "all" \
     "${log_dry_all}" \

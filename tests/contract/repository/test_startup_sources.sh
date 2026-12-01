@@ -18,7 +18,7 @@ set -euo pipefail
 
 TEST_NAME="startup and helper sourcing"
 
-#  Source shared test helpers
+#  Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
 source "$(
     git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
@@ -27,7 +27,7 @@ source "$(
 
 print_section "${TEST_NAME}"
 
-#  Source each function script in isolation to catch immediate load failures
+#  Source each function script in isolation to catch immediate load failures.
 while IFS= read -r file; do
     rel="$(print_relpath "${file}")"
     log="${TEST_DIR_LOG}/source/${rel//\//__}.log"

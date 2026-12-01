@@ -26,7 +26,7 @@
 # parse_table_simple
 
 
-#  Require Bash >= 4.4 before defining functions
+#  Require Bash >= 4.4 before defining functions.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be sourced or run under Bash >= 4.4." >&2
@@ -50,7 +50,7 @@ elif ((
     fi
 fi
 
-#  Source required helper functions if needed
+#  Source required helper functions if needed.
 {
     _dir_src_tbls="$(
         cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd
@@ -454,7 +454,7 @@ Examples
 EOM
     )
 
-    #  Parse and check function arguments
+    #  Parse and check function arguments.
     if [[ "${tbl}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
@@ -472,7 +472,7 @@ EOM
         return 1
     fi
 
-    #  Check that 'tbl' exists, is readable, and is not empty
+    #  Check that 'tbl' exists, is readable, and is not empty.
     validate_var_file "tbl" "${tbl}" || return 1
 
     if [[ ! -s "${tbl}" ]]; then
@@ -481,7 +481,7 @@ EOM
         return 1
     fi
 
-    #  Validate 'fld' is a positive integer
+    #  Validate 'fld' is a positive integer.
     check_int_pos "${fld}" "fld" || return 1
 
     hdr="$(normalize_bool "${hdr}" "hdr")" || return 1
@@ -502,7 +502,7 @@ EOM
         return 1
     fi
 
-    #  Check that 'tbl' is tab-separated by checking the first data line
+    #  Check that 'tbl' is tab-separated by checking the first data line.
     if
         ! awk \
             -F '\t' -v hdr="${hdr}" \
@@ -514,7 +514,7 @@ EOM
         return 1
     fi
 
-    #  Determine the number of fields in 'tbl' from the first data line
+    #  Determine the number of fields in 'tbl' from the first data line.
     num_fld="$(
         awk \
             -F '\t' -v hdr="${hdr}" \
@@ -522,7 +522,7 @@ EOM
             "${tbl}"
     )"
 
-    #  Check that 'fld' is within the valid range of fields
+    #  Check that 'fld' is within the valid range of fields.
     if (( fld > num_fld )); then
         echo_err_func "${FUNCNAME[0]}" \
             "field index '${fld}' is out of range; table '${tbl}' has" \
@@ -530,7 +530,7 @@ EOM
         return 1
     fi
 
-    #  Extract the specified field and return it as a comma-separated string
+    #  Extract the specified field and return it as a comma-separated string.
     awk \
         -F '\t' \
         -v fld="${fld}" \
@@ -1336,7 +1336,7 @@ EOM
 }
 
 
-#  Print an error message when function script is executed directly
+#  Print an error message when function script is executed directly.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     err_source_only "${BASH_SOURCE[0]}"
 fi

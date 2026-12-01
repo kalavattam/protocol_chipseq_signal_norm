@@ -141,7 +141,7 @@ mkdirs "${dir_acc}" "${dir_bnd}" "${dir_nap}" "${dir_rej}" "${dir_fmt}"
 # backtick in a fixture body reaches the shell, and a fixture that is
 # deliberately malformed Markdown stays malformed exactly as written.
 
-# Accepted: documents the checker must report nothing about
+# Accepted: documents the checker must report nothing about.
 cat << 'EOM' > "${fil_acc_anchors}"
 
 # Accepted explicit-anchor fixture

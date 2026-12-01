@@ -18,7 +18,7 @@
 # construct_find
 
 
-#  Require Bash >= 4.4 before defining functions
+#  Require Bash >= 4.4 before defining functions.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be sourced or run under Bash >= 4.4." >&2
@@ -42,7 +42,7 @@ elif ((
     fi
 fi
 
-#  Source required helper functions if needed
+#  Source required helper functions if needed.
 {
     _dir_src_find="$(
         cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd
@@ -321,7 +321,7 @@ EOM
 }
 
 
-#  Print an error message when function script is executed directly
+#  Print an error message when function script is executed directly.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     err_source_only "${BASH_SOURCE[0]}"
 fi

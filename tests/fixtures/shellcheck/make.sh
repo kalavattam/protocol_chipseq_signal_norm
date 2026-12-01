@@ -38,7 +38,7 @@ dir_fix="${dir_scr}"
 # shellcheck source=tests/support/fixture_helpers.sh
 source "${dir_scr}/../../support/fixture_helpers.sh"
 
-# Declare every generated path up front
+# Declare every generated path up front.
 dir_script="${dir_fix}/script"
 dir_tool="${dir_fix}/tool"
 fil_bash="${dir_script}/bash.sh"

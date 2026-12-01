@@ -18,14 +18,14 @@ set -euo pipefail
 
 TEST_NAME="docs consistency"
 
-#  Source shared test helpers
+#  Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
 source "$(
     git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
 )/tests/support/test_helpers.sh"
 
 
-#  Fail when required style docs or focused style tests are missing
+#  Fail when required style docs or focused style tests are missing.
 function scan_required_files() {
     local found=0
     local file
@@ -45,7 +45,7 @@ function scan_required_files() {
 }
 
 
-#  Fail when required owner IDs are missing from their maintained standards
+#  Fail when required owner IDs are missing from their maintained standards.
 function scan_owner_ids() {
     local found=0
     local file label pattern rule_id
@@ -93,7 +93,7 @@ EOM
 }
 
 
-#  Fail when the task router loses language routing, owners, or commands
+#  Fail when the task router loses language routing, owners, or commands.
 function scan_python_task_router() {
     local found=0
     local required
@@ -145,7 +145,7 @@ function scan_python_task_router() {
 }
 
 
-#  Fail when shared comment or delimiter semantics lack language realizations
+#  Fail when shared comment or delimiter semantics lack language realizations.
 function scan_language_layout_realizations() {
     local file found=0 label pattern
 
@@ -178,7 +178,7 @@ EOM
 }
 
 
-#  Fail if TODOs are centralized away from their associated code/docs
+#  Fail if TODOs are centralized away from their associated code/docs.
 function scan_retired_todo_notebook() {
     local file="${ROOT_REPO}/docs/dev/maintainer_todos.md"
 
@@ -192,7 +192,7 @@ function scan_retired_todo_notebook() {
 }
 
 
-#  Fail when bounded public module docstrings retain broken private-doc paths
+#  Fail when bounded public module docstrings retain broken private-doc paths.
 function scan_broken_python_see_also() {
     local found=0
     local file

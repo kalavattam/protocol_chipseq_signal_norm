@@ -87,7 +87,7 @@ mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 # expected set of rule owners is a unit-level property rather than a
 # precondition of having a fixture at all.
 
-# Accepted: modules the checker must report nothing about
+# Accepted: modules the checker must report nothing about.
 cat << 'EOM' > "${fil_acc_canonical}"
 """
 Exercise canonical deterministic Python source forms.

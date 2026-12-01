@@ -18,14 +18,14 @@ set -euo pipefail
 
 TEST_NAME="combine scaling-factor parts"
 
-#  Source shared test helpers
+#  Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
 source "$(
     git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
 )/tests/support/test_helpers.sh"
 
 
-#  Assert one successful combination with reverse-ordered input files
+#  Assert one successful combination with reverse-ordered input files.
 function assert_combined_mode() {
     local mode="${1:-}"
     local csv_in="${2:-}"
@@ -81,7 +81,7 @@ function assert_combined_mode() {
 }
 
 
-#  Assert one expected combine_parts_scaling_factor.sh failure
+#  Assert one expected combine_parts_scaling_factor.sh failure.
 function assert_combine_fails() {
     local label="${1:-expected failure}"
     local fil_log="${2:-}"
@@ -190,7 +190,7 @@ then
 fi
 
 
-#  Help should print usage and exit cleanly
+#  Help should print usage and exit cleanly.
 if
     run_capture \
         "combine scaling-factor help" \
@@ -209,7 +209,7 @@ else
 fi
 
 
-#  Combine spike-in and siQ-ChIP parts passed in reverse order
+#  Combine spike-in and siQ-ChIP parts passed in reverse order.
 assert_combined_mode \
     spike \
     "${spk_2},${spk_0}" \
@@ -247,7 +247,7 @@ assert_pattern_absent \
     "combined scaling-factor siq TSV stays data-only"
 
 
-#  Combine one spike-in part into a one-row table
+#  Combine one spike-in part into a one-row table.
 if
     run_capture \
         "combine scaling-factor one part" \
@@ -280,7 +280,7 @@ assert_pattern_found \
     "combine_parts_scaling_factor.sh one-part writes expected row"
 
 
-#  Confirm part files are retained by default
+#  Confirm part files are retained by default.
 assert_file_nonempty \
     "${spk_0}" \
     "default combination retains first spike-in part"
@@ -290,7 +290,7 @@ assert_file_nonempty \
     "default combination retains second spike-in part"
 
 
-#  Confirm dry-run validation writes no final table
+#  Confirm dry-run validation writes no final table.
 if
     run_capture \
         "combine scaling-factor dry-run" \
@@ -315,7 +315,7 @@ else
 fi
 
 
-#  Confirm dry-run no_parts reports removal but retains copied inputs
+#  Confirm dry-run no_parts reports removal but retains copied inputs.
 mkdir -p "${dir_prt_dry}"
 
 cp \
@@ -355,7 +355,7 @@ else
 fi
 
 
-#  Confirm invalid inputs fail clearly
+#  Confirm invalid inputs fail clearly.
 assert_combine_fails \
     "rejects missing mode" \
     "${fil_log_missing_mode}" \
@@ -443,7 +443,7 @@ assert_combine_fails \
     --fil_out "${fil_out_spk}"
 
 
-#  Confirm force replaces output and no_parts removes only validated inputs
+#  Confirm force replaces output and no_parts removes only validated inputs.
 mkdir -p "${dir_prt_tmp}"
 
 cp \

@@ -30,7 +30,7 @@ fi
 set -euo pipefail
 
 
-# Resolve paths relative to 'tests/fixtures'
+# Resolve paths relative to 'tests/fixtures'.
 dir_scr="$(cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd)"
 dir_fix="${dir_scr}"
 

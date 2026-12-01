@@ -6,9 +6,10 @@
 # Copyright 2025-2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6) were
-# used in design, development, and documentation, with all output reviewed,
-# edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -18,7 +19,7 @@
 # run_py
 
 
-#  Require Bash >= 4.4 before defining functions
+#  Require Bash >= 4.4 before defining functions.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be sourced or run under Bash >= 4.4." >&2
@@ -47,7 +48,7 @@ fi
 PY_INVOKE="${PY_INVOKE:-console}"
 PROTOCOL_PYTHON="${PROTOCOL_PYTHON:-python}"
 
-#  Set internal fallback repo root for module conversion and PYTHONPATH setup
+#  Set internal fallback repo root for module conversion and PYTHONPATH setup.
 _run_py_dir_rep="$(
     cd "$(dirname "${BASH_SOURCE[0]}")/../../.." > /dev/null 2>&1 && pwd
 )"
@@ -298,7 +299,7 @@ EOM
 }
 
 
-#  Print an error message when function script is executed directly
+#  Print an error message when function script is executed directly.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     echo "error($(basename "${BASH_SOURCE[0]}")):" \
         "this script is intended to be sourced before use; do not run it as," \

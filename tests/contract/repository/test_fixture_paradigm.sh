@@ -396,7 +396,7 @@ function check_generators() {
 }
 
 
-# Property 6: the README carries the shared sections
+# Property 6: the README carries the shared sections.
 function check_readme() {
     local root="${1}"
     local readme="${dir_fix}/${root}/README.md"

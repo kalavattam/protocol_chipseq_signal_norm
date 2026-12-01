@@ -20,7 +20,7 @@
 # source_helpers
 
 
-#  Require Bash >= 4.4 before defining functions
+#  Require Bash >= 4.4 before defining functions.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be sourced or run under Bash >= 4.4." >&2
@@ -54,7 +54,7 @@ if ! declare -p __SOURCED_HELPERS >/dev/null 2>&1; then
     declare -gA __SOURCED_HELPERS=()
 fi
 
-#  Resolve the directory containing this source helper
+#  Resolve the directory containing this source helper.
 __DIR_SOURCE_HELPERS="$(
     cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd
 )"
@@ -160,7 +160,7 @@ EOM
         fi
     fi
 
-    #  Canonicalize without requiring GNU realpath behavior
+    #  Canonicalize without requiring GNU realpath behavior.
     if [[ ! -f "${path}" ]]; then
         _source_helper_err "helper file not found: '${path}'."
         return 1
