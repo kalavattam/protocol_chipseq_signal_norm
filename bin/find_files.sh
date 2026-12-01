@@ -15,7 +15,7 @@
 # Distributed under the MIT license.
 
 
-#  Require Bash >= 4.4 before doing any work.
+# Require Bash >= 4.4 before doing any work.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be run under Bash >= 4.4." >&2
@@ -29,14 +29,14 @@ elif ((
     exit 1
 fi
 
-#  Run in safe mode, exiting on errors, unset variables, and pipe failures.
+# Run in safe mode, exiting on errors, unset variables, and pipe failures.
 set -euo pipefail
 
-#  Set path to the 'scripts' directory.
+# Set path to the 'scripts' directory.
 dir_scr="$(cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd)"
 
 
-#  Source shared helpers.
+# Source shared helpers.
 function source_helpers_script() {
     local fnc_src
 
@@ -56,8 +56,8 @@ function source_helpers_script() {
         return 1
     }
 
-    #TODO: source function to normalize Boolean strings (do not rely on just
-    #+     "true", "false")
+    # TODO: source function to normalize Boolean strings (do not rely on just
+    # "true", "false").
     source_helpers "${dir_fnc}" \
         check_args \
         check_env \

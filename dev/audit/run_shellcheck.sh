@@ -14,7 +14,7 @@
 # Distributed under the MIT license.
 
 
-#  Run repository ShellCheck with explicit managed-tool provenance.
+# Run repository ShellCheck with explicit managed-tool provenance.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." > /dev/null 2>&1 && pwd)"
