@@ -446,6 +446,37 @@ function report() {
     assert all(item.blocking for item in findings)
 
 
+def test_context_basename_reports_basename_of_the_run_script() -> None:
+    """
+    Report a context naming the run script through basename, quoted or not.
+
+    The parameter expansion passes, and so does the defining file's basename,
+    which a login shell's '-bash' cannot reach.
+    """
+
+    text = """
+function report() {
+    echo "error($(basename "${0}")::report):" \\
+        "quoted." >&2
+    echo "error($(basename $0)::report):" \\
+        "unquoted." >&2
+    echo "error(${0##*/}::report):" \\
+        "expanded." >&2
+    echo "error($(basename "${BASH_SOURCE[0]}")::report):" \\
+        "the defining file." >&2
+}
+"""
+
+    findings = [
+        item
+        for item in check_text(text, "tool.sh")
+        if item.facet == "context_basename"
+    ]
+
+    assert [item.line for item in findings] == [3, 5]
+    assert not any(item.blocking for item in findings)
+
+
 def test_test_indent_accepts_the_46_levels() -> None:
     """
     Operands, operators, groups, and closers at their levels pass.

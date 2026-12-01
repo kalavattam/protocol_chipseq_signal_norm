@@ -193,6 +193,12 @@ DIAGNOSTIC_FORM_FACET = "diagnostic_form"
 STREAM_FACET = "diagnostic_stream"
 STREAM_MESSAGE = "direct an error diagnostic to stderr with '>&2'"
 TYPE_FACET = "diagnostic_type"
+BASENAME_FACET = "context_basename"
+BASENAME_MESSAGE = (
+    "name the run script ${0##*/} with any leading '-' removed, not "
+    '$(basename "${0}")'
+)
+RUN_BASENAME = re.compile(r'\$\(basename[ \t]+"?\$(?:0|\{0\})"?[ \t]*\)')
 TYPE_MESSAGE = "write a diagnostic's message type in lowercase snake_case"
 # Any word before '(...):' in an echo's first argument reads as a message type.
 ANY_TYPE = re.compile(
@@ -1092,6 +1098,17 @@ def _diagnostic_context_findings(
 
             context = echo.group("context")
             derived = any(token in context for token in ON_BEHALF_TOKENS)
+
+            if RUN_BASENAME.search(context):
+                findings.append(
+                    Finding(
+                        DIAGNOSTIC_RULE_ID,
+                        path,
+                        number,
+                        BASENAME_MESSAGE,
+                        BASENAME_FACET,
+                    ),
+                )
 
             if indents and not derived:
                 message = CONTEXT_FUNCTION_MESSAGE
