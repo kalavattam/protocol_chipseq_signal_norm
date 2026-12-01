@@ -243,9 +243,9 @@ Keep ordinary Shell source within 79 columns when a readable split preserves beh
 
 **Scope:** Maintained top-level Shell parsers and local function parsers.
 
-An unknown option emits the repository-standard error through the role-appropriate helper, preserves the exact offending token, emits applicable help, and returns or exits with status 1. Function diagnostics identify `${FUNCNAME[0]}`; script diagnostics identify the script basename. Do not silently shift or reinterpret an unknown option as a positional value.
+An unknown option emits the repository-standard error through the role-appropriate helper, preserves the exact offending token, emits applicable help, and returns or exits with status 1. Report it through `echo_err`, which names the function inside one and the script outside, as [`SHELL.DIAGNOSTIC.FORM`](#shell-diagnostic-source-form-shelldiagnosticform) describes, not through a `_func` variant given the parser’s own name (ruled 2026-11-30). Do not silently shift or reinterpret an unknown option as a positional value.
 
-**Automation:** `dev/audit/unknown_option_helpers.py` emits `SHELL.UNKNOWN_OPTION` summary evidence and maps its message, helper, function-name, help, and status facets to this owner. Focused fixtures provide `subset` coverage for recognized parser forms.
+**Automation:** `dev/audit/unknown_option_helpers.py` emits `SHELL.UNKNOWN_OPTION` summary evidence and maps its message, helper, help, and status facets to this owner; the helper facet wants `echo_err` in every parser role. Focused fixtures provide `subset` coverage for recognized parser forms.
 
 **Semantic remainder:** Identify forwarding and parser roles not represented by the recognized source forms.
 

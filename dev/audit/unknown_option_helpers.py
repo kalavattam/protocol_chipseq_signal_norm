@@ -204,11 +204,7 @@ def check_text(path: str, text: str) -> list[Finding]:
 
         helper_match = HELPER.search(block)
         current = helper_match.group("helper") if helper_match else "<missing>"
-        required = (
-            "echo_err_func"
-            if classification == "reusable_function"
-            else "echo_err"
-        )
+        required = "echo_err"
         identity = f"{path}::{owner}"
 
         if UNKNOWN_TEXT not in block:
@@ -236,20 +232,6 @@ def check_text(path: str, text: str) -> list[Finding]:
                         f"{classification} interface requires {required}; "
                         f"found {current}"
                     ),
-                ),
-            )
-
-        if (
-            classification == "reusable_function"
-            and "${FUNCNAME[0]}" not in block
-        ):
-            findings.append(
-                Finding(
-                    path,
-                    index,
-                    identity,
-                    "SHELL.UNKNOWN_OPTION.FUNCNAME",
-                    "function error requires ${FUNCNAME[0]}",
                 ),
             )
 
@@ -345,11 +327,7 @@ def scan_repository(
             )
             block = "\n".join(text.splitlines()[max(0, index - 2) : index + 7])
             match = HELPER.search(block)
-            required = (
-                "echo_err_func"
-                if classification == "reusable_function"
-                else "echo_err"
-            )
+            required = "echo_err"
             inventory.append(
                 {
                     "path": path,

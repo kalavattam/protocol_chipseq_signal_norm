@@ -68,7 +68,14 @@ class UnknownOptionHelpersTest(unittest.TestCase):
     Distinguish reusable keyword interfaces from top-level CLIs.
     """
 
-    def test_library_function_using_echo_err_func_passes(self) -> None:
+    def test_library_function_using_echo_err_passes(self) -> None:
+        text = FUNCTION_HELP.format(
+            error="echo_err \"unknown option/parameter passed: '${1}'.\"",
+        )
+
+        self.assertEqual(check_text("lib/bash/core/demo.sh", text), [])
+
+    def test_library_function_passing_its_own_name_fails(self) -> None:
         text = FUNCTION_HELP.format(
             error=(
                 'echo_err_func "${FUNCNAME[0]}" '
@@ -76,16 +83,9 @@ class UnknownOptionHelpersTest(unittest.TestCase):
             ),
         )
 
-        self.assertEqual(check_text("lib/bash/core/demo.sh", text), [])
-
-    def test_library_function_using_echo_err_fails(self) -> None:
-        text = FUNCTION_HELP.format(
-            error="echo_err \"unknown option/parameter passed: '${1}'.\"",
-        )
-
         self.assertTrue(check_text("lib/bash/core/demo.sh", text))
 
-    def test_top_level_main_uses_script_context(self) -> None:
+    def test_top_level_main_uses_echo_err(self) -> None:
         good = SCRIPT_MAIN.format(
             error="echo_err \"unknown option/parameter passed: '${1}'.\"",
         )
@@ -99,21 +99,11 @@ class UnknownOptionHelpersTest(unittest.TestCase):
         self.assertEqual(check_text("bin/demo.sh", good), [])
         self.assertTrue(check_text("bin/demo.sh", bad))
 
-    def test_function_requires_funcname_and_exact_wording(self) -> None:
-        missing_name = FUNCTION_HELP.format(
-            error=(
-                'echo_err_func "demo" '
-                "\"unknown option/parameter passed: '${1}'.\""
-            ),
-        )
+    def test_function_requires_exact_wording(self) -> None:
         wrong_words = FUNCTION_HELP.format(
-            error=(
-                'echo_err_func "${FUNCNAME[0]}" '
-                "\"unknown parameter passed: '${1}'.\""
-            ),
+            error="echo_err \"unknown parameter passed: '${1}'.\"",
         )
 
-        self.assertTrue(check_text("lib/bash/core/demo.sh", missing_name))
         self.assertTrue(check_text("lib/bash/core/demo.sh", wrong_words))
 
     def test_help_emission_and_return_are_required(self) -> None:
@@ -123,10 +113,7 @@ class UnknownOptionHelpersTest(unittest.TestCase):
         )
 
         missing_status = FUNCTION_HELP.replace("            return 1\n", "")
-        error = (
-            'echo_err_func "${FUNCNAME[0]}" '
-            "\"unknown option/parameter passed: '${1}'.\""
-        )
+        error = "echo_err \"unknown option/parameter passed: '${1}'.\""
 
         self.assertTrue(
             check_text(
