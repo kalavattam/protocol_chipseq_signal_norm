@@ -374,6 +374,42 @@ def test_diagnostic_context_rejects_misnamed_contexts_as_blocking() -> None:
     assert all(item.blocking for item in findings if item.facet)
 
 
+def test_diagnostic_form_blocks_and_context_reads_a_merged_prefix() -> None:
+    """
+    Block each form finding, and judge a merged prefix's context too.
+
+    A prefix merged with its prose breaks the form, and its context is judged
+    as if it stood alone, so one inside a function that names no function, or
+    one outside any function that names one, is reported twice.
+    """
+
+    text = """
+function report() {
+    echo "error(tool.sh): text." >&2
+    echo "error(tool.sh::report): text." >&2
+}
+
+echo "error(tool.sh::report): text." >&2
+echo "error(tool.sh): text." >&2
+"""
+
+    findings = [
+        item
+        for item in check_text(text, "tool.sh")
+        if item.rule_id == "SHELL.DIAGNOSTIC.FORM"
+    ]
+
+    assert sorted((item.line, item.facet) for item in findings) == [
+        (3, "diagnostic_context"),
+        (3, "diagnostic_form"),
+        (4, "diagnostic_form"),
+        (7, "diagnostic_context"),
+        (7, "diagnostic_form"),
+        (8, "diagnostic_form"),
+    ]
+    assert all(item.blocking for item in findings)
+
+
 def test_test_indent_accepts_the_46_levels() -> None:
     """
     Operands, operators, groups, and closers at their levels pass.

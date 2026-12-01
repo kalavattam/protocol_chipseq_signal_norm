@@ -180,8 +180,8 @@ DIAGNOSTIC_CONTINUATION = re.compile(
     r'^(?P<indent>[ \t]+)"(?P<message>.*)"(?P<tail>[ \t].*)?$',
 )
 DIAGNOSTIC_ECHO = re.compile(
-    rf'(?<![\w-])echo[ \t]+"(?P<type>{MESSAGE_TYPE})\((?P<context>.*?)\):"'
-    r"(?=[ \t]|$)",
+    rf'(?<![\w-])echo[ \t]+"(?P<type>{MESSAGE_TYPE})\((?P<context>.*?)\):'
+    r'(?:"(?=[ \t]|$)|[ \t])',
 )
 FUNC_ARGUMENT = re.compile(
     r"(?<![\w-])echo_(?:err|warn|note)_func[ \t]+"
@@ -189,6 +189,7 @@ FUNC_ARGUMENT = re.compile(
 )
 FUNCTION_OPEN = re.compile(r"^(?P<indent>[ ]*)function[ ]+\w+\(\)[ ]*\{$")
 CONTEXT_FACET = "diagnostic_context"
+DIAGNOSTIC_FORM_FACET = "diagnostic_form"
 ON_BEHALF_TOKENS = (
     "::",
     "print_context_diag",
@@ -1036,14 +1037,14 @@ def _diagnostic_context_findings(
     """
     Report diagnostic contexts that misname their function, and _func calls.
 
-    A direct 'echo' diagnostic inside a function body, which opens with
-    'function name() {' and closes with '}' at its indentation, names its
-    function after '::', derives it with 'print_context_diag', or, in a helper
-    reporting on behalf of its caller, names the caller with 'FUNCNAME[1]' or
-    'BASH_SOURCE[1]' expansions; one outside any function names no function. A
-    '_func' helper given '${FUNCNAME[0]}' names the caller the plain helper
-    already finds. Each command is found in masked code, so a string or a
-    comment is never judged.
+    A direct 'echo' diagnostic, its prefix alone or merged with its prose,
+    inside a function body, which opens with 'function name() {' and closes
+    with '}' at its indentation, names its function after '::', derives it with
+    'print_context_diag', or, in a helper reporting on behalf of its caller,
+    names the caller with 'FUNCNAME[1]' or 'BASH_SOURCE[1]' expansions; one
+    outside any function names no function. A '_func' helper given
+    '${FUNCNAME[0]}' names the caller the plain helper already finds. Each
+    command is found in masked code, so a string or a comment is never judged.
     """
 
     findings: list[Finding] = []
@@ -1159,6 +1160,7 @@ BLOCKING_FACETS = frozenset(
         "test_chain",
         "array_name",
         "diagnostic_context",
+        "diagnostic_form",
         "func_argument",
         "retired_marker",
         "test_indent",
@@ -1199,10 +1201,18 @@ def _append_diagnostic_finding(
     message: str,
 ) -> None:
     """
-    Append one diagnostic-form finding.
+    Append one diagnostic-form finding, under the 'diagnostic_form' facet.
     """
 
-    findings.append(Finding(DIAGNOSTIC_RULE_ID, path, line, message))
+    findings.append(
+        Finding(
+            DIAGNOSTIC_RULE_ID,
+            path,
+            line,
+            message,
+            DIAGNOSTIC_FORM_FACET,
+        ),
+    )
 
 
 def _check_split_diagnostic_echo(
