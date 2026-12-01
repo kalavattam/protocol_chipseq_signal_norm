@@ -410,6 +410,42 @@ echo "error(tool.sh): text." >&2
     assert all(item.blocking for item in findings)
 
 
+def test_diagnostic_stream_and_type_block() -> None:
+    """
+    Block an error diagnostic left on stdout and a type not in snake_case.
+
+    Only an error must reach stderr, so a warning without '>&2' passes here.
+    """
+
+    text = """
+function report() {
+    echo "error(tool.sh::report):" \\
+        "to stdout."
+    echo "warning(tool.sh::report):" \\
+        "a warning may go elsewhere."
+    echo "error(tool.sh::report):" \\
+        "to stderr." >&2
+    echo "Error(tool.sh::report):" \\
+        "capitalized." >&2
+    echo "dryRun(tool.sh::report):" \\
+        "camel case." >&2
+}
+"""
+
+    findings = [
+        item
+        for item in check_text(text, "tool.sh")
+        if item.facet in {"diagnostic_stream", "diagnostic_type"}
+    ]
+
+    assert [(item.line, item.facet) for item in findings] == [
+        (3, "diagnostic_stream"),
+        (9, "diagnostic_type"),
+        (11, "diagnostic_type"),
+    ]
+    assert all(item.blocking for item in findings)
+
+
 def test_test_indent_accepts_the_46_levels() -> None:
     """
     Operands, operators, groups, and closers at their levels pass.

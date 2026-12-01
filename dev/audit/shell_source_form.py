@@ -190,6 +190,14 @@ FUNC_ARGUMENT = re.compile(
 FUNCTION_OPEN = re.compile(r"^(?P<indent>[ ]*)function[ ]+\w+\(\)[ ]*\{$")
 CONTEXT_FACET = "diagnostic_context"
 DIAGNOSTIC_FORM_FACET = "diagnostic_form"
+STREAM_FACET = "diagnostic_stream"
+STREAM_MESSAGE = "direct an error diagnostic to stderr with '>&2'"
+TYPE_FACET = "diagnostic_type"
+TYPE_MESSAGE = "write a diagnostic's message type in lowercase snake_case"
+# Any word before '(...):' in an echo's first argument reads as a message type.
+ANY_TYPE = re.compile(
+    r'^[ \t]*echo[ \t]+"(?P<type>[A-Za-z_][A-Za-z0-9_]*)\([^"]*\):',
+)
 ON_BEHALF_TOKENS = (
     "::",
     "print_context_diag",
@@ -1176,6 +1184,8 @@ BLOCKING_FACETS = frozenset(
         "array_name",
         "diagnostic_context",
         "diagnostic_form",
+        "diagnostic_stream",
+        "diagnostic_type",
         "func_argument",
         "retired_marker",
         "comment_wrap",
@@ -1383,6 +1393,16 @@ def _check_diagnostic_continuations(
                 current_number,
                 "diagnostic final line has an unrecognized source suffix",
             )
+        elif not tail and diagnostic.group("prefix").startswith("error("):
+            findings.append(
+                Finding(
+                    DIAGNOSTIC_RULE_ID,
+                    path,
+                    line_number,
+                    STREAM_MESSAGE,
+                    STREAM_FACET,
+                ),
+            )
 
         return continuation + 1
 
@@ -1435,6 +1455,22 @@ def check_diagnostic_forms(lines: list[str], path: str) -> list[Finding]:
             index += 1
 
             continue
+
+        typed = ANY_TYPE.match(line)
+
+        if typed is not None and not re.fullmatch(
+            MESSAGE_TYPE,
+            typed.group("type"),
+        ):
+            findings.append(
+                Finding(
+                    DIAGNOSTIC_RULE_ID,
+                    path,
+                    index + 1,
+                    TYPE_MESSAGE,
+                    TYPE_FACET,
+                ),
+            )
 
         if _check_split_diagnostic_echo(lines, index, path, findings):
             index += 1
