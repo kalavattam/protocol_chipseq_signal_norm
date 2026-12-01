@@ -34,7 +34,7 @@ WRAP_COLUMN = 79
 LICENSE_ROW = "# Distributed under the MIT license."
 COMMENT_LINE = re.compile(r"^(?P<indent>[ \t]*)# (?P<pad> *)(?P<body>\S.*)$")
 COMMENT_FENCE = re.compile(r"^[ \t]*#[ \t]*(?:'''|```|~~~)\S*[ \t]*$")
-LIST_ITEM = re.compile(r"^(?:[-*]|\d+[.)]|[A-Z]{2,}:)\s")
+LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)]|[A-Z]{2,}:)\s")
 INVENTORY_ROW = re.compile(r"^\S*[^\s.,;:!?](?:\s+#\S+)?$")
 FORMULA_START = re.compile(r"^[(\d]\S*\s.*\s=\s")
 UNIT_CLOSERS = {"(": ")", "[": "]", "{": "}", "'": "'", '"': '"', "`": "`"}

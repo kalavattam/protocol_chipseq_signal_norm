@@ -320,8 +320,8 @@ for idx in "${!arr_row_ref[@]}"; do
         run_submit "${dir_out}" spike "${arr_spk[@]}" --ref_fa "${fil_ref}"
     )" || rc=$?
 
-    # The helper passes the calculator only the counts the coefficient uses,
-    # so no other note appears.
+    # The helper passes the calculator only the counts the coefficient uses, so
+    # no other note appears.
     if [[
         "${rc}" -eq 0
         && "${out}" == *"'--ref_fa' has no effect without CRAM input"*

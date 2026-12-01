@@ -155,6 +155,14 @@ set -euo pipefail
 # TODO: decide whether the filter belongs in its own module.
 value=1
 
+# Each template stands for one case:
+# - Main file:
+#   + 'm1' is a pair.
+#   + 'm2' is a pair marked as duplicates.
+# - Side file:
+#   + 'u1' has both mates unaligned.
+value=3
+
 # _parse_args
 # _filter_records
 # _write_output
