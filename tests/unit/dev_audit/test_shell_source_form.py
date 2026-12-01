@@ -333,12 +333,19 @@ def test_test_indent_accepts_the_46_levels() -> None:
 
 def test_test_indent_rejects_each_level_departure() -> None:
     """
-    Report each operand, operator, group, comparison, and closer departure.
+    Block each operand, operator, group, comparison, and closer departure.
     """
 
-    lines = facet_lines("rejected/test_indent.sh", "test_indent")
+    relative = "rejected/test_indent.sh"
+    findings = check_text(
+        (FIXTURES / relative).read_text(encoding="utf-8"),
+        relative,
+    )
 
-    assert lines == [4, 5, 14, 15, 22, 23]
+    assert facet_lines(relative, "test_indent") == [4, 5, 14, 15, 22, 23]
+    assert all(
+        item.blocking for item in findings if item.facet == "test_indent"
+    )
 
 
 def test_excludes_posix_bootstrap_from_bash_only_forms() -> None:

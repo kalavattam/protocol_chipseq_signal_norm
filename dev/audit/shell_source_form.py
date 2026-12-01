@@ -1151,6 +1151,7 @@ BLOCKING_FACETS = frozenset(
         "diagnostic_context",
         "func_argument",
         "retired_marker",
+        "test_indent",
     },
 )
 
