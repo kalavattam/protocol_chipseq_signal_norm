@@ -40,7 +40,8 @@ if [[ -z "${BASH_VERSION:-}" ]]; then
         exit 1
     fi
 elif ((
-    BASH_VERSINFO[0] < 4 || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
+    BASH_VERSINFO[0] < 4
+        || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
 )); then
     echo "error($(basename "${BASH_SOURCE[0]}")):" \
         "this script requires Bash >= 4.4; current version is" \
@@ -109,7 +110,8 @@ function print_context_diag() {
         # A script's top level ('main' in the bottom frame) and a sourced
         # file's top level ('source') are not functions.
         if [[
-            "${fun}" == "source" || ( "${fun}" == "main" && dep -eq bot )
+            "${fun}" == "source"
+                || ( "${fun}" == "main" && dep -eq bot )
         ]]; then
             fun=""
         fi

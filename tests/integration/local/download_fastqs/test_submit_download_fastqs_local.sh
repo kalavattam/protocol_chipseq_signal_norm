@@ -131,7 +131,8 @@ else
                 'import sys; print(sys.executable)' \
                 2>> "${log_env}"
         )" || [[
-            "${py}" != /* || ! -x "${py}"
+            "${py}" != /*
+                || ! -x "${py}"
         ]]
     then
         record_fail \

@@ -21,7 +21,8 @@ if [[ -z "${BASH_VERSION:-}" ]]; then
         "this script must be run under Bash >= 4.4." >&2
     exit 1
 elif ((
-    BASH_VERSINFO[0] < 4 || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
+    BASH_VERSINFO[0] < 4
+        || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
 )); then
     echo "error($(basename "${BASH_SOURCE[0]}")):" \
         "this script requires Bash >= 4.4; current version is" \
@@ -1002,7 +1003,9 @@ function validate_args() {
     # With every count supplied, jobs read no file, so threads matter only for
     # sizing Slurm or parallel jobs, not for a serial local run.
     if [[
-        "${all_cnt}" == "true" && "${slurm}" != "true" && "${max_job}" == "1"
+        "${all_cnt}" == "true"
+            && "${slurm}" != "true"
+            && "${max_job}" == "1"
     ]]; then
         if [[ "${threads_set}" == "true" ]]; then
             echo_warn \
@@ -1194,7 +1197,9 @@ function validate_vecs() {
 
     # A CRAM file is decoded only when a count is derived from it.
     if [[
-        "${need_ref}" == "true" && -z "${ref_fa}" && "${all_cnt}" != "true"
+        "${need_ref}" == "true"
+            && -z "${ref_fa}"
+            && "${all_cnt}" != "true"
     ]]; then
         echo_err "'--ref_fa' is required when an input alignment file is CRAM."
         return 1

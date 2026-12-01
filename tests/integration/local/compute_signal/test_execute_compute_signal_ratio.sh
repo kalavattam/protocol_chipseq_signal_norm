@@ -1260,7 +1260,8 @@ txt_miss="${out_miss}$(
 )"
 
 if [[
-    "${txt_miss}" == *"n_frg"* && "${txt_miss}" == *"--csv_pseudo edger"*
+    "${txt_miss}" == *"n_frg"*
+        && "${txt_miss}" == *"--csv_pseudo edger"*
 ]]; then
     record_pass "a missing count names the report and the flag that needed it"
 else
@@ -1351,7 +1352,8 @@ out_sig="$(
 )" || true
 
 if [[
-    "${out_sig}" == *"'--typ_sig'"* && "${out_sig}" == *"'--method'"*
+    "${out_sig}" == *"'--typ_sig'"*
+        && "${out_sig}" == *"'--method'"*
 ]]; then
     record_pass "'--typ_sig' is rejected in signal mode, naming '--method'"
 else

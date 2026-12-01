@@ -543,7 +543,8 @@ out_bad="$(
 )" || true
 
 if [[
-    "${out_bad}" == *"'--report_only'"* && "${out_bad}" == *"'--no_report'"*
+    "${out_bad}" == *"'--report_only'"*
+        && "${out_bad}" == *"'--no_report'"*
 ]]; then
     record_pass \
         "execute rejects '--report_only' with '--no_report', naming both"

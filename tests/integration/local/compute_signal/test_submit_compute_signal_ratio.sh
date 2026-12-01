@@ -950,7 +950,8 @@ out_ts="$(
 
 if [[
     "${rc_ts}" -ne 0
-        && "${out_ts}" == *"'--typ_sig'"* && "${out_ts}" == *"'--method'"*
+        && "${out_ts}" == *"'--typ_sig'"*
+        && "${out_ts}" == *"'--method'"*
         && ! -e "${tmp}/signal_ts.bedGraph"
 ]]; then
     record_pass "submit rejects '--typ_sig' in signal mode, naming '--method'"

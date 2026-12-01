@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5) was used in design, development, and
+# Anthropic Claude Code (Opus 5, Opus 5.5) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -18,7 +18,8 @@ if [[ -z "${BASH_VERSION:-}" ]]; then
         "this script must be run under Bash >= 4.4." >&2
     exit 1
 elif ((
-    BASH_VERSINFO[0] < 4 || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
+    BASH_VERSINFO[0] < 4
+        || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
 )); then
     echo "error($(basename "${BASH_SOURCE[0]}")):" \
         "this script requires Bash >= 4.4; current version is" \

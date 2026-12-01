@@ -20,7 +20,8 @@ if [[ -z "${BASH_VERSION:-}" ]]; then
         "this test suite requires Bash >= 4.4." >&2
     exit 1
 elif ((
-    BASH_VERSINFO[0] < 4 || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
+    BASH_VERSINFO[0] < 4
+        || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
 )); then
     echo "error(test_helpers.sh):" \
         "this test suite requires Bash >= 4.4; current version is" \
@@ -754,7 +755,8 @@ EOM
     fi
 
     if [[
-        -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base"
+        -n "${CONDA_DEFAULT_ENV:-}"
+            && "${CONDA_DEFAULT_ENV}" != "base"
     ]]; then
         printf -v "${env_ref}" '%s' "${CONDA_DEFAULT_ENV}"
         return 0

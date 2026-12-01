@@ -776,7 +776,8 @@ for mod in remove separate; do
         fi
 
         if [[
-            -n "${st3}" && -n "${st4}"
+            -n "${st3}"
+                && -n "${st4}"
                 && "${st3}${st4}" != *"samtools index"*
                 && "${n_idx5}" == "${exp_idx5}"
         ]]; then
@@ -795,7 +796,8 @@ for mod in remove separate; do
         fi
 
         if [[
-            "${n_lvl4}" == "${exp_lvl4}" && "${n_b4}" == "${exp_b4}"
+            "${n_lvl4}" == "${exp_lvl4}"
+                && "${n_b4}" == "${exp_b4}"
                 && "${n_lvl6}" == "${exp_lvl6}"
                 && "$(grep -c 'level=1' <<< "${st3}")" == "${exp_lvl3}"
         ]]; then

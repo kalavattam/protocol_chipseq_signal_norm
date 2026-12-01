@@ -54,7 +54,8 @@ function assert_normalized() {
 
     run_normalize "${tkn}"
     if [[
-        "${NORMALIZE_STATUS}" -eq 0 && "${NORMALIZE_OUT}" == "${exp}"
+        "${NORMALIZE_STATUS}" -eq 0
+            && "${NORMALIZE_OUT}" == "${exp}"
     ]]; then
         record_pass "normalize_bool '${tkn}' -> '${exp}'"
     else

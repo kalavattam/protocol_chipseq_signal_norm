@@ -22,7 +22,8 @@ if [[ -z "${BASH_VERSION:-}" ]]; then
         "this script must be run under Bash >= 4.4." >&2
     exit 1
 elif ((
-    BASH_VERSINFO[0] < 4 || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
+    BASH_VERSINFO[0] < 4
+        || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
 )); then
     echo "error($(basename "${BASH_SOURCE[0]}")):" \
         "this script requires Bash >= 4.4; current version is" \

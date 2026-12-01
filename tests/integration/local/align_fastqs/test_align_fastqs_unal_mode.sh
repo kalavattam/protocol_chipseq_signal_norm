@@ -569,7 +569,8 @@ for ent in "${arr_ins[@]}"; do
                         | tr -d ' '
                 )"
                 if [[
-                    "${n_bad}" -eq 0 && "${n_pp}" -eq 0
+                    "${n_bad}" -eq 0
+                        && "${n_pp}" -eq 0
                         && ( "${req}" == "yes" || "${n_imp}" -eq 0 )
                 ]]; then
                     record_pass \
@@ -649,7 +650,8 @@ for ent in "${arr_ins[@]}"; do
             done
 
             if [[
-                "${got}" == "${exp}" && "${n_sum}" == "${n_raw}"
+                "${got}" == "${exp}"
+                    && "${n_sum}" == "${n_raw}"
                     && "${ok_tsv}" == "true"
             ]]; then
                 record_pass \
@@ -690,7 +692,8 @@ for ent in "${arr_ins[@]}"; do
                         | tr -d ' '
                 )"
                 if [[
-                    "${inp} ${cal}" == "bridge aln" && "${n_exp}" -ne 1
+                    "${inp} ${cal}" == "bridge aln"
+                        && "${n_exp}" -ne 1
                 ]]; then
                     record_fail \
                         "${lbl}: the raw output splits ${n_exp} templates," \
@@ -715,7 +718,8 @@ for ent in "${arr_ins[@]}"; do
 
             # The side file's read names, where pinned above.
             if [[
-                "${req}" == "no" && -n "${map_side_exp[${inp} ${cal}]:-}"
+                "${req}" == "no"
+                    && -n "${map_side_exp[${inp} ${cal}]:-}"
             ]]; then
                 got="$(print_names "${fil_side}")"
                 if [[ "${got}" == "${map_side_exp[${inp} ${cal}]}" ]]; then
@@ -730,7 +734,9 @@ for ent in "${arr_ins[@]}"; do
             # With the default Bowtie 2 PE call, the side file holds exactly
             # the pairs Bowtie 2 reports as not aligned concordantly.
             if [[
-                "${cal}" == "bt2" && "${typ}" == "pe" && "${req}" == "no"
+                "${cal}" == "bt2"
+                    && "${typ}" == "pe"
+                    && "${req}" == "no"
             ]]; then
                 n_cnc="$(
                     awk \
@@ -1382,7 +1388,8 @@ for al in bowtie2 bwa; do
     )" || true
 
     if [[
-        "${rc}" -eq 0 && "${got}" == "${exp}"
+        "${rc}" -eq 0
+            && "${got}" == "${exp}"
             && "${hdr}" == "file category templates records"*" records_mapq_low"
     ]]; then
         record_pass "the table from the hand-made files is as expected (${al})"
@@ -1413,7 +1420,8 @@ for bad in neg odd; do
     exp="${exp/main:duplicate_all:1:2:NA:NA/main:duplicate_all:NA:NA:NA:NA}"
 
     if [[
-        "${rc}" -eq 0 && "${got}" == "${exp}"
+        "${rc}" -eq 0
+            && "${got}" == "${exp}"
     ]] \
         && grep -q "'duplicate_all' row is NA" "${tmp}/fix.${bad}.diag.log"
     then

@@ -142,7 +142,8 @@ function check_outputs() {
         if [[ "${res}" == "same "* && "${res}" != "same 0" ]]; then
             record_pass "${lbl}: '${fil##*/}' is at the default level"
         elif [[
-            "${res}" == "same 0" && "$(run_samtools view -c "${fil}")" == 0
+            "${res}" == "same 0"
+                && "$(run_samtools view -c "${fil}")" == 0
         ]]; then
             record_pass "${lbl}: '${fil##*/}' holds no records"
         else

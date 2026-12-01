@@ -155,7 +155,8 @@ for idx in "${!arr_row_exe[@]}"; do
             )"
 
             if [[
-                "${rc}" -ne 0 && "${msg}" == "error(execute_align_fastqs.sh"*
+                "${rc}" -ne 0
+                    && "${msg}" == "error(execute_align_fastqs.sh"*
             ]]; then
                 record_pass "${lbl} is refused by name"
             else
@@ -232,8 +233,10 @@ cmd_pe="$(grep -m1 "${pat}.*tiny_pe_R1" <<< "${out}" || true)"
 
 if [[
     "${rc}" -eq 0
-        && "${cmd_se}" == *" --sfx_se "* && "${cmd_se}" != *" --sfx_pe "*
-        && "${cmd_pe}" == *" --sfx_pe "* && "${cmd_pe}" != *" --sfx_se "*
+        && "${cmd_se}" == *" --sfx_se "*
+        && "${cmd_se}" != *" --sfx_pe "*
+        && "${cmd_pe}" == *" --sfx_pe "*
+        && "${cmd_pe}" != *" --sfx_se "*
         && "${out}" != *"has no effect"*
 ]]; then
     record_pass "execute passes each entry only its own suffix"

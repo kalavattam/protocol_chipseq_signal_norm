@@ -21,7 +21,8 @@ if [[ -z "${BASH_VERSION:-}" ]]; then
         "this script must be run under Bash >= 4.4." >&2
     exit 1
 elif ((
-    BASH_VERSINFO[0] < 4 || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
+    BASH_VERSINFO[0] < 4
+        || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
 )); then
     echo "error($(basename "${BASH_SOURCE[0]}")):" \
         "this script requires Bash >= 4.4; current version is" \
@@ -2752,7 +2753,9 @@ function prepare_vecs() {
         # every minimum is above epsilon, no denominator reaches the zero
         # guard, and without '--skip_00' epsilon acts nowhere.
         if [[
-            "${eps}" != "NA" && "${skip_00}" == "NA" && -n "${csv_dep_min}"
+            "${eps}" != "NA"
+                && "${skip_00}" == "NA"
+                && -n "${csv_dep_min}"
         ]]; then
             if
                 awk -v eps="${eps}" -v lst="${csv_dep_min}" '
@@ -2953,14 +2956,16 @@ function run_jobs() {
             echo_err "Slurm task ID is invalid: '${id_tsk}'."
             return 1
         elif [[
-            "${mode}" == "ratio" && "${id_tsk}" -gt "${#arr_fil_A[@]}"
+            "${mode}" == "ratio"
+                && "${id_tsk}" -gt "${#arr_fil_A[@]}"
         ]]; then
             echo_err \
                 "Slurm task ID '${id_tsk}' exceeds number of ratio entries:" \
                 "'${#arr_fil_A[@]}'."
             return 1
         elif [[
-            "${mode}" != "ratio" && "${id_tsk}" -gt "${#arr_fil_in[@]}"
+            "${mode}" != "ratio"
+                && "${id_tsk}" -gt "${#arr_fil_in[@]}"
         ]]; then
             echo_err \
                 "Slurm task ID '${id_tsk}' exceeds number of input entries:" \

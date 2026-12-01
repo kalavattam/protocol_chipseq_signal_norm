@@ -46,7 +46,8 @@ if [[ -z "${BASH_VERSION:-}" ]]; then
         exit 1
     fi
 elif ((
-    BASH_VERSINFO[0] < 4 || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
+    BASH_VERSINFO[0] < 4
+        || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4 )
 )); then
     echo "error($(basename "${BASH_SOURCE[0]}")):" \
         "this script requires Bash >= 4.4; current version is" \
@@ -1173,7 +1174,9 @@ EOM
 
         # shellcheck disable=SC2016
         if [[
-            "${rhs}" == *'$('* || "${rhs}" == *'`'* || "${rhs}" == *';'*
+            "${rhs}" == *'$('*
+                || "${rhs}" == *'`'*
+                || "${rhs}" == *';'*
         ]]; then
             echo_err_func "${func}" \
                 "metadata parser emitted unsafe Shell value for variable" \

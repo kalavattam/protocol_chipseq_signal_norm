@@ -207,8 +207,10 @@ cmd_pe="$(grep -m1 "${pat}.*tiny_pe_R1" <<< "${out}" || true)"
 
 if [[
     "${rc}" -eq 0
-        && "${cmd_se}" == *" --sfx_se "* && "${cmd_se}" != *" --sfx_pe "*
-        && "${cmd_pe}" == *" --sfx_pe "* && "${cmd_pe}" != *" --sfx_se "*
+        && "${cmd_se}" == *" --sfx_se "*
+        && "${cmd_se}" != *" --sfx_pe "*
+        && "${cmd_pe}" == *" --sfx_pe "*
+        && "${cmd_pe}" != *" --sfx_se "*
         && "${out}" != *"has no effect"*
 ]]; then
     record_pass "execute passes each entry only its own suffix"

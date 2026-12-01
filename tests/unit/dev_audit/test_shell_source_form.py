@@ -359,7 +359,7 @@ def test_test_operand_accepts_one_operand_per_line() -> None:
 
 def test_test_operand_reports_two_operands_on_one_line() -> None:
     """
-    Report each line of a multi-line test that holds two operands.
+    Block each line of a multi-line test that holds two operands.
     """
 
     relative = "rejected/test_operand.sh"
@@ -370,7 +370,7 @@ def test_test_operand_reports_two_operands_on_one_line() -> None:
     )
 
     assert facet_lines(relative, "test_operand") == [4, 10, 17, 25]
-    assert not any(
+    assert all(
         item.blocking for item in findings if item.facet == "test_operand"
     )
 
