@@ -55,6 +55,8 @@ FACET_OPERATOR = "leading_operator"
 FACET_NUMBER = "number_comparison"
 FACET_FOR = "for_header"
 FACET_CHAIN = "test_chain"
+FACET_INDENT = "test_indent"
+INDENT_STEP = 4
 MESSAGES = {
     "keyword": (
         "put a conditional keyword alone on its line, with no '\\' after it"
@@ -90,6 +92,20 @@ MESSAGES = {
     "chain": (
         "merge a chain of '[[ ]]' tests and plain '(( ))' comparisons into "
         "one '[[ ]]'"
+    ),
+    "indent_operand": (
+        "indent a multi-line test's first operand one level past its opener"
+    ),
+    "indent_operator": (
+        "indent an operator-led line one level past the test's first operand"
+    ),
+    "indent_group": (
+        "indent a group's operands and operators as a test's, and its ')' at "
+        "the group's line"
+    ),
+    "indent_closer": "put a multi-line test's closer at its opener's indent",
+    "indent_comparison": (
+        "indent a continued comparison one level past its left operand"
     ),
 }
 
@@ -241,6 +257,7 @@ def find_conditional_findings(
     findings.extend(_operator_findings(masked))
     findings.extend(_for_findings(masked))
     findings.extend(_chain_findings(masked))
+    findings.extend(_indent_findings(masked))
 
     return sorted(findings)
 
@@ -645,3 +662,92 @@ def _mergeable(code: str, source: str) -> bool:
         return PLAIN_COMPARISON.match(source[2:-2]) is not None
 
     return False
+
+
+def _indent_findings(
+    masked: list[tuple[int, str, str]],
+) -> list[tuple[int, str, str]]:
+    """
+    Report indentation departures inside multi-line '[[ ]]' and '(( ))' tests.
+
+    The first operand sits one level past the opener's line and each
+    operator-led line one level further; a parenthesized group that opens at a
+    line's end lays out its own operands and operators the same way from its
+    line, and its ')' stands at that line's indentation. A line that begins
+    with a comparison operator sits one level past the line before it, and the
+    closer stands at the opener's indentation. Any other line inside a test,
+    such as one inside a multi-line command substitution, is left to review.
+    """
+
+    findings: list[tuple[int, str, str]] = []
+    token = ""
+    bases: list[int] = []
+    first = False
+    previous = 0
+
+    for number, _, code in masked:
+        stripped = code.strip()
+        level = len(code) - len(code.lstrip(" "))
+
+        if not token:
+            unclosed = _unclosed_opener(code)
+
+            if unclosed is not None and not code[unclosed[0] + 2 :].strip():
+                token = unclosed[1]
+                bases = [level]
+                first = True
+                previous = level
+
+            continue
+
+        if not stripped:
+            continue
+
+        closer = _find_closer(code, token, 0)
+
+        if closer is not None and not code[:closer].strip():
+            if level != bases[0]:
+                findings.append(
+                    (number, FACET_INDENT, MESSAGES["indent_closer"]),
+                )
+
+            token = ""
+
+            continue
+
+        grouped = len(bases) > 1
+
+        if stripped == ")" and grouped:
+            if level != bases[-1]:
+                findings.append(
+                    (number, FACET_INDENT, MESSAGES["indent_group"]),
+                )
+
+            bases.pop()
+            previous = level
+
+            continue
+
+        if COMPARISON_START.match(stripped):
+            want, key = previous + INDENT_STEP, "indent_comparison"
+        elif stripped.startswith(("&&", "||")):
+            want = bases[-1] + 2 * INDENT_STEP
+            key = "indent_group" if grouped else "indent_operator"
+        elif first:
+            want = bases[-1] + INDENT_STEP
+            key = "indent_group" if grouped else "indent_operand"
+        else:
+            want, key = level, ""
+
+        if key and level != want:
+            findings.append((number, FACET_INDENT, MESSAGES[key]))
+
+        if not COMPARISON_START.match(stripped):
+            previous = level
+            first = False
+
+        if stripped.endswith("(") and not stripped.endswith("$("):
+            bases.append(level)
+            first = True
+
+    return findings

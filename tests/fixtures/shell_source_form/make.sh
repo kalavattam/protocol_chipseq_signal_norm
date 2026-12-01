@@ -78,6 +78,8 @@ fil_acc_array="${dir_acc}/array_name.sh"
 fil_rej_array="${dir_rej}/array_name.sh"
 fil_acc_ctx="${dir_acc}/diagnostic_context.sh"
 fil_rej_ctx="${dir_rej}/diagnostic_context.sh"
+fil_acc_ind="${dir_acc}/test_indent.sh"
+fil_rej_ind="${dir_rej}/test_indent.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -112,7 +114,9 @@ rm_files "${dir_fix}" \
     "${fil_acc_array}" \
     "${fil_rej_array}" \
     "${fil_acc_ctx}" \
-    "${fil_rej_ctx}"
+    "${fil_rej_ctx}" \
+    "${fil_acc_ind}" \
+    "${fil_rej_ind}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -1177,6 +1181,81 @@ function check_one() {
     echo "warning(FUNCNAME[1] named):" \
         "a literal mention is not the caller." >&2
 }
+EOM
+
+
+# Accepted: a multi-line '[[ ]]' test with its operand and operators at their
+# levels and a group laid out from its own line; a comparison continued past
+# its left operand; a multi-line '(( ))' test; and a pipeline inside a command
+# substitution, which is left to review.
+cat << 'EOM' > "${fil_acc_ind}"
+#!/usr/bin/env bash
+
+if [[
+    -n "${a}"
+        && -n "${b}"
+        && (
+            -z "${c}"
+                || -n "${d}"
+        )
+]]; then
+    :
+fi
+
+if [[
+    "${a_long_left_operand}" \
+        == "${b}"
+]]; then
+    :
+fi
+
+if ((
+    a > 1
+        || b > 2
+)); then
+    :
+fi
+
+if [[
+    "$(printf '%s' "${a}" \
+        | wc -c)" -gt 1
+]]; then
+    :
+fi
+EOM
+
+
+# Rejected, one departure each: a first operand two levels in on line 4, an
+# operator at the operand's level on line 5, a group's operator at its
+# operand's level on line 14 and its ')' one level in on line 15, a continued
+# comparison at the left operand's level on line 22, and a closer one level in
+# on line 23.
+cat << 'EOM' > "${fil_rej_ind}"
+#!/usr/bin/env bash
+
+if [[
+        -n "${a}"
+    && -n "${b}"
+]]; then
+    :
+fi
+
+if [[
+    -n "${a}"
+        && (
+            -z "${c}"
+            || -n "${d}"
+            )
+]]; then
+    :
+fi
+
+if [[
+    "${left}" \
+    == "${b}"
+    ]]; then
+    :
+fi
 EOM
 
 
