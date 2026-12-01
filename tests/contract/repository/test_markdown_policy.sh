@@ -36,29 +36,29 @@ cd "${ROOT_REPO}"
 
 print_section "${TEST_NAME}"
 
-python_cmd=( "${TEST_PYTHON}" )
+arr_cmd=( "${TEST_PYTHON}" )
 
-"${python_cmd[@]}" -m pytest -q tests/unit/dev_audit/test_markdown_policy.py
-"${python_cmd[@]}" -m dev.tools.markdown_format \
+"${arr_cmd[@]}" -m pytest -q tests/unit/dev_audit/test_markdown_policy.py
+"${arr_cmd[@]}" -m dev.tools.markdown_format \
     --root . > "${PREVIEW}"
 
 status=0
-"${python_cmd[@]}" -m dev.audit.markdown_policy --root . --json \
+"${arr_cmd[@]}" -m dev.audit.markdown_policy --root . --json \
     > "${REPORT}" \
     || status=$?
 (( status == 0 ))
 
-"${python_cmd[@]}" -m json.tool "${REPORT}" > /dev/null
+"${arr_cmd[@]}" -m json.tool "${REPORT}" > /dev/null
 
 if
-    ! "${python_cmd[@]}" \
+    ! "${arr_cmd[@]}" \
         "${ROOT_REPO}/tests/support/check_findings.py" \
         "${REPORT}"
 then
     record_fail "Markdown checker reported deterministic findings"
 fi
 
-"${python_cmd[@]}" -m dev.audit.markdown_policy --root . --counts \
+"${arr_cmd[@]}" -m dev.audit.markdown_policy --root . --counts \
     > "${COUNTS}"
 
 # The checker must have inspected every maintained Markdown file: an argument

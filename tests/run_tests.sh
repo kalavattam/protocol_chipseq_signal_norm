@@ -299,15 +299,15 @@ for group in "${arr_groups[@]}"; do
     add_group "${group}"
 done
 
-declare -A arr_seen_tests=()
+declare -A map_seen_test=()
 declare -a arr_unique_tests=()
 for test_script in "${arr_shell_tests[@]}"; do
     test_script="$(
         cd "$(dirname "${test_script}")" > /dev/null 2>&1 \
             && printf '%s/%s\n' "$(pwd -P)" "$(basename "${test_script}")"
     )"
-    if [[ -z "${arr_seen_tests[${test_script}]:-}" ]]; then
-        arr_seen_tests["${test_script}"]=1
+    if [[ -z "${map_seen_test[${test_script}]:-}" ]]; then
+        map_seen_test["${test_script}"]=1
         arr_unique_tests+=( "${test_script}" )
     fi
 done

@@ -30,7 +30,7 @@ function scan_inline_top_level_help() {
     local found=0
     local file line
 
-    for file in "${files_top[@]}"; do
+    for file in "${arr_file_top[@]}"; do
         case "$(basename "${file}")" in
             install_envs_entrypoint.sh)
                 continue
@@ -60,7 +60,7 @@ function scan_external_main_help() {
     local found=0
     local file base stem fil_hlp fun_hlp
 
-    for file in "${files_top[@]}"; do
+    for file in "${arr_file_top[@]}"; do
         base="$(basename "${file}")"
         stem="${base%.sh}"
 
@@ -114,7 +114,7 @@ function scan_submit_dir_scr_policy() {
     local found=0
     local file base stem fil_hlp
 
-    for file in "${files_submit[@]}"; do
+    for file in "${arr_file_submit[@]}"; do
         base="$(basename "${file}")"
         stem="${base%.sh}"
 
@@ -208,7 +208,7 @@ function scan_execute_submit_dir_scr_policy() {
     local found=0
     local file base line
 
-    for file in "${files_execute[@]}"; do
+    for file in "${arr_file_execute[@]}"; do
         base="$(basename "${file}")"
 
         case "${base}" in
@@ -306,9 +306,9 @@ function scan_execute_submit_dir_scr_policy() {
 print_section "${TEST_NAME}"
 
 # Scan maintained top-level Shell CLIs for wrapper structural drift.
-files_top=()
+arr_file_top=()
 while IFS= read -r file; do
-    files_top+=( "${file}" )
+    arr_file_top+=( "${file}" )
 done < <(
     {
         find "${ROOT_REPO}/bin" -maxdepth 1 -type f -name '*.sh' -print
@@ -317,17 +317,17 @@ done < <(
     } | sort
 )
 
-files_submit=()
+arr_file_submit=()
 while IFS= read -r file; do
-    files_submit+=( "${file}" )
+    arr_file_submit+=( "${file}" )
 done < <(
     find "${ROOT_REPO}/bin" -maxdepth 1 -type f -name 'submit_*.sh' -print \
         | sort
 )
 
-files_execute=()
+arr_file_execute=()
 while IFS= read -r file; do
-    files_execute+=( "${file}" )
+    arr_file_execute+=( "${file}" )
 done < <(
     find "${ROOT_REPO}/bin" \
         -maxdepth 1 -type f -name 'execute_*.sh' -print \

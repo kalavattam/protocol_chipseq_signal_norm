@@ -6,8 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.6) were used in design, development, and
-# documentation, with all output reviewed, edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -22,9 +24,9 @@ source "$(
 cd "${ROOT_REPO}"
 print_section "${TEST_NAME}"
 
-python_cmd=( "${TEST_PYTHON}" )
+arr_cmd=( "${TEST_PYTHON}" )
 
-"${python_cmd[@]}" -m pytest -q tests/unit/dev_audit/test_standards_registry.py
-"${python_cmd[@]}" -m dev.audit.standards_registry --root . --report-only
+"${arr_cmd[@]}" -m pytest -q tests/unit/dev_audit/test_standards_registry.py
+"${arr_cmd[@]}" -m dev.audit.standards_registry --root . --report-only
 record_pass "registry checker and fixtures completed"
 finish

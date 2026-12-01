@@ -27,7 +27,7 @@ source "$(
 
 function run_case_spike() {
     local cas="${1:-}"
-    local arr_cmd_nam="${2:-}"
+    local nam_cmd="${2:-}"
     local row_0="${3:-}"
     local row_1="${4:-}"
     local method="${5:-}"
@@ -42,7 +42,7 @@ function run_case_spike() {
     run_case_scaling_factor_execute \
         "${cas}" \
         spike \
-        "${arr_cmd_nam}" \
+        "${nam_cmd}" \
         "${dir_out}" \
         "${dir_log}" \
         spike \

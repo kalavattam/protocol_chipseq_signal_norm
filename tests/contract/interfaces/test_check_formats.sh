@@ -70,7 +70,7 @@ function run_fmt() {
 
 # Helper rows: function|argument|status|output. A refusal row expects its error
 # text; an unrecognized row expects no output.
-rows_fn=(
+arr_row_fn=(
     "canonicalize_fmt|bedGraph|0|bedGraph"
     "canonicalize_fmt|BEDGRAPH.gz|0|bedGraph.gz"
     "canonicalize_fmt|bEdGrApH|0|bedGraph"
@@ -95,7 +95,7 @@ rows_fn=(
     "strip_fmt_suffix|x.txt|0|x.txt"
 )
 
-for row in "${rows_fn[@]}"; do
+for row in "${arr_row_fn[@]}"; do
     IFS='|' read -r fnc arg rc_exp out_exp <<< "${row}"
     out="$(run_fmt "${fnc}" "${arg}")"
     lbl="${fnc} '${arg}'"
@@ -194,12 +194,12 @@ function run_submit() {
 
 # 'submit' refuses a short suffix on an input or an output, before any work:
 # label|input A|output|message.
-rows_sub=(
+arr_row_sub=(
     "input|${tmp}/IP.bg.gz|${dir_out}/r.bedGraph|'.bg.gz' is not accepted"
     "output|${fil_A}|${dir_out}/r.bdg|'.bdg' is not accepted"
 )
 
-for row in "${rows_sub[@]}"; do
+for row in "${arr_row_sub[@]}"; do
     IFS='|' read -r lbl in_A fil_out msg <<< "${row}"
 
     rc=0

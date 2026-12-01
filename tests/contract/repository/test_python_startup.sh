@@ -36,7 +36,7 @@ ret_alias_in="--in""file"
 ret_alias_out="--out""file"
 ret_alias_short="-""i"
 
-hlp_scr=(
+arr_hlp_scr=(
     "src/protocol_chipseq_signal_norm/cli/add_coeffs_namespaced.py"
     "src/protocol_chipseq_signal_norm/cli/calculate_scaling_factor_siqchip.py"
     "src/protocol_chipseq_signal_norm/cli/calculate_scaling_factor_spike.py"
@@ -69,7 +69,7 @@ if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
         exit $?
     fi
 
-    py_cmd=( "${py}" )
+    arr_py_cmd=( "${py}" )
 else
     # shellcheck disable=SC2154
     if
@@ -96,14 +96,14 @@ else
         exit $?
     fi
 
-    py_cmd=( "${py}" )
+    arr_py_cmd=( "${py}" )
 fi
 
 if
-    ! "${py_cmd[@]}" -c 'import sys; sys.exit(sys.version_info < (3, 11))'
+    ! "${arr_py_cmd[@]}" -c 'import sys; sys.exit(sys.version_info < (3, 11))'
 then
     record_fail \
-        "$("${py_cmd[@]}" --version 2>&1) is older than Python 3.11"
+        "$("${arr_py_cmd[@]}" --version 2>&1) is older than Python 3.11"
     finish
     exit $?
 fi
@@ -113,7 +113,7 @@ if
     run_capture \
         "python version policy" \
         "${log_pol_py}" \
-        "${py_cmd[@]}" -m dev.audit.python_version_policy \
+        "${arr_py_cmd[@]}" -m dev.audit.python_version_policy \
             --root "${ROOT_REPO}" \
             --strict
 then
@@ -136,7 +136,7 @@ while IFS= read -r file; do
         run_capture \
             "python compile ${rel}" \
             "${log}" \
-            "${py_cmd[@]}" -m py_compile "${file}"
+            "${arr_py_cmd[@]}" -m py_compile "${file}"
     then
         record_pass "python syntax ${rel}"
     else
@@ -150,20 +150,20 @@ done < <(
 
 # Reconcile the declared roster against what the package ships: a hardcoded
 # list cannot notice a twelfth CLI, and a missing entry degraded to a skip.
-cli_found=()
+arr_cli=()
 
 while IFS= read -r file; do
-    cli_found+=( "$(print_relpath "${file}")" )
+    arr_cli+=( "$(print_relpath "${file}")" )
 done < <(
     find "${ROOT_REPO}/src/protocol_chipseq_signal_norm/cli" \
         -type f -name '*.py' ! -name '__init__.py' -print \
         | LC_ALL=C sort
 )
 
-if [[ "${cli_found[*]}" == "${hlp_scr[*]}" ]]; then
+if [[ "${arr_cli[*]}" == "${arr_hlp_scr[*]}" ]]; then
     record_pass \
         "declared help roster matches the shipped CLI modules" \
-        "(${#cli_found[@]})"
+        "(${#arr_cli[@]})"
 else
     # Name the differing entries rather than dumping both rosters.
     cnt_dif=0
@@ -175,8 +175,8 @@ else
             "shipped CLI module absent from the declared help roster: ${rel}"
     done < <(
         comm -13 \
-            <(printf '%s\n' "${hlp_scr[@]}"   | LC_ALL=C sort) \
-            <(printf '%s\n' "${cli_found[@]}" | LC_ALL=C sort)
+            <(printf '%s\n' "${arr_hlp_scr[@]}"   | LC_ALL=C sort) \
+            <(printf '%s\n' "${arr_cli[@]}" | LC_ALL=C sort)
     )
 
     while IFS= read -r rel; do
@@ -187,8 +187,8 @@ else
             "${rel}"
     done < <(
         comm -23 \
-            <(printf '%s\n' "${hlp_scr[@]}"   | LC_ALL=C sort) \
-            <(printf '%s\n' "${cli_found[@]}" | LC_ALL=C sort)
+            <(printf '%s\n' "${arr_hlp_scr[@]}"   | LC_ALL=C sort) \
+            <(printf '%s\n' "${arr_cli[@]}" | LC_ALL=C sort)
     )
 
     # Equal sets in a different order reach this branch with no difference.
@@ -203,7 +203,7 @@ fi
 # 'add_help_cap()' carries no help flag at all. Render both forms.
 cnt_hlp=0
 
-for rel in "${cli_found[@]}"; do
+for rel in "${arr_cli[@]}"; do
     file="${ROOT_REPO}/${rel}"
 
     if [[ ! -f "${file}" ]]; then
@@ -221,7 +221,7 @@ for rel in "${cli_found[@]}"; do
             run_capture \
                 "python help ${flg} ${rel}" \
                 "${log}" \
-                "${py_cmd[@]}" "${file}" "${flg}"
+                "${arr_py_cmd[@]}" "${file}" "${flg}"
         then
             assert_file_nonempty "${log}" "python ${flg} ${rel} help"
 
@@ -234,12 +234,12 @@ for rel in "${cli_found[@]}"; do
 done
 
 # Assert the inspected count, not the finding count alone.
-if (( cnt_hlp == 2 * ${#cli_found[@]} )); then
+if (( cnt_hlp == 2 * ${#arr_cli[@]} )); then
     record_pass \
-        "help rendered in both forms for ${#cli_found[@]} CLI modules"
+        "help rendered in both forms for ${#arr_cli[@]} CLI modules"
 else
     record_fail \
-        "help render coverage is ${cnt_hlp} of $(( 2 * ${#cli_found[@]} ))" \
+        "help render coverage is ${cnt_hlp} of $(( 2 * ${#arr_cli[@]} ))" \
         "expected renders"
 fi
 
@@ -256,7 +256,7 @@ if
     run_capture \
         "help literal tuple sweep" \
         "${log_tup_hlp}" \
-        "${py_cmd[@]}" \
+        "${arr_py_cmd[@]}" \
             "${ROOT_REPO}/tests/support/find_help_tuples.py" \
             "${ROOT_REPO}/src"
 then
@@ -278,7 +278,7 @@ if
     run_capture \
         "python compute_signal rejects retired input alias" \
         "${log_ret_in}" \
-        "${py_cmd[@]}" "${ROOT_REPO}/src/protocol_chipseq_signal_norm/cli/compute_signal.py" \
+        "${arr_py_cmd[@]}" "${ROOT_REPO}/src/protocol_chipseq_signal_norm/cli/compute_signal.py" \
             "${ret_alias_in}" x \
             --fil_in canonical.bam \
             --fil_out y
@@ -298,7 +298,7 @@ if
     run_capture \
         "python compute_signal rejects retired output alias" \
         "${log_ret_out}" \
-        "${py_cmd[@]}" "${ROOT_REPO}/src/protocol_chipseq_signal_norm/cli/compute_signal.py" \
+        "${arr_py_cmd[@]}" "${ROOT_REPO}/src/protocol_chipseq_signal_norm/cli/compute_signal.py" \
             --fil_in x \
             --fil_out canonical.bedGraph \
             "${ret_alias_out}" y
@@ -318,7 +318,7 @@ if
     run_capture \
         "python compute_signal rejects retired short input alias" \
         "${log_ret_i}" \
-        "${py_cmd[@]}" "${ROOT_REPO}/src/protocol_chipseq_signal_norm/cli/compute_signal.py" \
+        "${arr_py_cmd[@]}" "${ROOT_REPO}/src/protocol_chipseq_signal_norm/cli/compute_signal.py" \
             "${ret_alias_short}" x \
             --fil_in canonical.bam \
             --fil_out y
@@ -340,7 +340,7 @@ if
     run_capture \
         "python calculate-scaling-factor spike default" \
         "${log_def_spk}" \
-        "${py_cmd[@]}" -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_spike \
+        "${arr_py_cmd[@]}" -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_spike \
             --main_ip 100 \
             --spike_ip 10 \
             --main_in 100 \

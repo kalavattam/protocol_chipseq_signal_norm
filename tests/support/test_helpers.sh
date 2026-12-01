@@ -933,7 +933,7 @@ EOM
 
 # Assert exactly one path was found by a caller-specific search.
 function assert_path_found() {
-    local arr_ref="${1:-}"
+    local nam_arr="${1:-}"
     local lbl="${2:-path}"
     local dir_srch="${3:-}"
     local out_ref="${4:-}"
@@ -944,7 +944,7 @@ function assert_path_found() {
 Usage
 -----
   assert_path_found
-    [--help] arr_ref lbl dir_srch out_ref
+    [--help] nam_arr lbl dir_srch out_ref
 
   Assert that a caller-specific search found exactly one path.
 
@@ -953,7 +953,7 @@ Parameters
   -h, --help : flag
     Display this help message and exit.
 
-  1  arr_ref : str
+  1  nam_arr : str
     Name of the indexed array containing candidate paths.
 
   2  lbl : str
@@ -999,22 +999,22 @@ Examples
 EOM
     )
 
-    if [[ "${arr_ref}" =~ ^(-h|--h[e]?lp)$ ]]; then
+    if [[ "${nam_arr}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
     fi
 
-    local -n arr_lcl="${arr_ref}"
+    local -n ref_lcl="${nam_arr}"
 
-    if (( ${#arr_lcl[@]} == 1 )); then
-        pth_fnd="${arr_lcl[0]}"
+    if (( ${#ref_lcl[@]} == 1 )); then
+        pth_fnd="${ref_lcl[0]}"
         printf -v "${out_ref}" '%s' "${pth_fnd}"
         record_pass "one ${lbl} found"
     else
         printf -v "${out_ref}" ''
         record_fail \
             "expected exactly one ${lbl} in $(print_relpath "${dir_srch}")," \
-            "found ${#arr_lcl[@]}"
+            "found ${#ref_lcl[@]}"
     fi
 }
 
@@ -1708,16 +1708,16 @@ function run_case_filter() {
     local retain="${1:-}"
     local nam_cas="${2:-}"
     local log_lcl="${3:-}"
-    local arr_cmd_ref="${4:-}"
+    local nam_cmd="${4:-}"
     local nam_job_pfx="${5:-}"
-    local arr_arg_ref="${6:-}"
+    local nam_arg="${6:-}"
     local show_help
 
     show_help=$(cat << 'EOM'
 Usage
 -----
   run_case_filter
-    [--help] retain nam_cas log_lcl arr_cmd_ref nam_job_pfx arr_arg_ref [label...]
+    [--help] retain nam_cas log_lcl nam_cmd nam_job_pfx nam_arg [label...]
 
   Run one filter-alignments retain-mode wrapper case.
 
@@ -1735,13 +1735,13 @@ Parameters
   3  log_lcl : file
     Log file for the wrapper command.
 
-  4  arr_cmd_ref : str
+  4  nam_cmd : str
     Name of the command array to execute.
 
   5  nam_job_pfx : str
     Job-name prefix.
 
-  6  arr_arg_ref : str
+  6  nam_arg : str
     Name of the array containing additional wrapper arguments.
 
   7+ label : str
@@ -1799,7 +1799,7 @@ EOM
 
     local lbl="${*:-filter-alignments retain=${retain} ${nam_cas}}"
 
-    if [[ -z "${arr_cmd_ref}" ]]; then
+    if [[ -z "${nam_cmd}" ]]; then
         record_fail "${lbl}; missing command array reference"
         return 1
     fi
@@ -1809,16 +1809,16 @@ EOM
         return 1
     fi
 
-    if [[ -z "${arr_arg_ref}" ]]; then
+    if [[ -z "${nam_arg}" ]]; then
         record_fail "${lbl}; missing argument array reference"
         return 1
     fi
 
     # shellcheck disable=SC2178
-    local -n arr_cmd="${arr_cmd_ref}"
-    local -n arr_arg="${arr_arg_ref}"
+    local -n ref_cmd="${nam_cmd}"
+    local -n ref_arg="${nam_arg}"
 
-    if (( ${#arr_cmd[@]} == 0 )); then
+    if (( ${#ref_cmd[@]} == 0 )); then
         record_fail "${lbl}; command array is empty"
         return 1
     fi
@@ -1826,11 +1826,11 @@ EOM
     if
         run_capture \
             "${lbl}" "${log_lcl}" \
-            "${arr_cmd[@]}" \
+            "${ref_cmd[@]}" \
                 --env_nam "${env_nam}" \
                 --retain "${retain}" \
                 --nam_job "${nam_job_pfx}_${nam_cas}" \
-                "${arr_arg[@]}"
+                "${ref_arg[@]}"
     then
         record_pass "${lbl} exits 0"
     else
@@ -2181,7 +2181,7 @@ EOM
 function run_case_scaling_factor_execute() {
     local cas="${1:-}"
     local mode="${2:-}"
-    local arr_cmd_nam="${3:-}"
+    local nam_cmd="${3:-}"
     local dir_out_lcl="${4:-}"
     local dir_log_lcl="${5:-}"
     local out_suffix="${6:-}"
@@ -2197,7 +2197,7 @@ function run_case_scaling_factor_execute() {
 Usage
 -----
   run_case_scaling_factor_execute
-    [--help] cas mode arr_cmd_nam dir_out_lcl dir_log_lcl out_suffix job_prefix header row_0 row_1 tail_0 tail_1 [arg...]
+    [--help] cas mode nam_cmd dir_out_lcl dir_log_lcl out_suffix job_prefix header row_0 row_1 tail_0 tail_1 [arg...]
 
   Run one execute-level calculate-scaling-factor two-row case and assert the generated final and part files.
 
@@ -2212,7 +2212,7 @@ Parameters
   2  mode : str
     Scaling-factor mode label.
 
-  3  arr_cmd_nam : str
+  3  nam_cmd : str
     Name of the base command array.
 
   4  dir_out_lcl : dir
@@ -2305,7 +2305,7 @@ EOM
 
     shift 12 || true
 
-    local -n arr_cmd_ref="${arr_cmd_nam}"
+    local -n ref_cmd="${nam_cmd}"
 
     local expect_header=true
     local fil_out="${dir_out_lcl}/scaling.${cas}.${out_suffix}.tsv"
@@ -2314,7 +2314,7 @@ EOM
     local nam_job="${job_prefix}_${cas}"
     local log="${dir_log_lcl}/execute_${out_suffix}_${cas}.log"
     local -a arr_case=(
-        "${arr_cmd_ref[@]}"
+        "${ref_cmd[@]}"
         --env_nam "${env_nam}"
         --fil_out "${fil_out}"
         --nam_job "${nam_job}"
@@ -2376,7 +2376,7 @@ EOM
 function run_case_scaling_factor_submit_part() {
     local cas="${1:-}"
     local mode="${2:-}"
-    local arr_cmd_nam="${3:-}"
+    local nam_cmd="${3:-}"
     local fil_out="${4:-}"
     local idx_out="${5:-}"
     local fil_log="${6:-}"
@@ -2388,7 +2388,7 @@ function run_case_scaling_factor_submit_part() {
 Usage
 -----
   run_case_scaling_factor_submit_part
-    [--help] cas mode arr_cmd_nam fil_out idx_out fil_log row_exp header [arg...]
+    [--help] cas mode nam_cmd fil_out idx_out fil_log row_exp header [arg...]
 
   Run one submit-level calculate-scaling-factor one-part case and assert the generated part file.
 
@@ -2403,7 +2403,7 @@ Parameters
   2  mode : str
     Scaling-factor mode label.
 
-  3  arr_cmd_nam : str
+  3  nam_cmd : str
     Name of the base command array.
 
   4  fil_out : file
@@ -2480,7 +2480,7 @@ EOM
 
     shift 8 || true
 
-    local -n arr_cmd_ref="${arr_cmd_nam}"
+    local -n ref_cmd="${nam_cmd}"
 
     local idx_fmt=""
     local fil_prt=""
@@ -2492,7 +2492,7 @@ EOM
         run_capture \
             "submit calculate-scaling-factor ${mode} ${cas}" \
             "${fil_log}" \
-            "${arr_cmd_ref[@]}" \
+            "${ref_cmd[@]}" \
             "$@"
     then
         record_pass "submit_calculate_scaling_factor.sh ${mode} ${cas} exits 0"
@@ -3128,14 +3128,14 @@ function assert_cram_count() {
     local ref_fa="${2:-}"
     local exp="${3:-}"
     local fil_cnt="${4:-}"
-    local arr_ref="${5:-}"
+    local nam_arr="${5:-}"
     local show_help
 
     show_help=$(cat << 'EOM'
 Usage
 -----
   assert_cram_count
-    [--help] cram ref_fa exp fil_cnt arr_ref [label...]
+    [--help] cram ref_fa exp fil_cnt nam_arr [label...]
 
   Assert a reference-backed CRAM read count for one or more regions.
 
@@ -3156,7 +3156,7 @@ Parameters
   4  fil_cnt : file
     File that receives the observed count.
 
-  5  arr_ref : str
+  5  nam_arr : str
     Name of the indexed array containing regions to count.
 
   6+ label : str
@@ -3211,21 +3211,21 @@ EOM
 
     local lbl="${*:-CRAM count}"
 
-    if [[ -z "${arr_ref}" ]]; then
+    if [[ -z "${nam_arr}" ]]; then
         record_fail "${lbl}; missing region array reference"
         return 1
     fi
 
-    local -n arr_rgn="${arr_ref}"
+    local -n ref_rgn="${nam_arr}"
 
-    if (( ${#arr_rgn[@]} == 0 )); then
+    if (( ${#ref_rgn[@]} == 0 )); then
         record_fail "${lbl}; region array is empty"
         return 1
     fi
 
     run_capture \
         "${lbl}" "${fil_cnt}" \
-        run_samtools view -T "${ref_fa}" -c "${cram}" "${arr_rgn[@]}"
+        run_samtools view -T "${ref_fa}" -c "${cram}" "${ref_rgn[@]}"
 
     assert_pattern_found \
         "${fil_cnt}" \

@@ -37,7 +37,7 @@ else
     exit $?
 fi
 
-env_cmd=( "${manager}" run --no-capture-output -n env_protocol )
+arr_env_cmd=( "${manager}" run --no-capture-output -n env_protocol )
 package_artifacts="${TEST_DIR_OUT}/package"
 mkdir -p "${package_artifacts}/wheel"
 package_source="$(mktemp -d "${package_artifacts}/source.XXXXXX")"
@@ -52,7 +52,7 @@ cp -R \
 chk_pkg="${ROOT_REPO}/tests/support/check_python_package.py"
 
 if
-    "${env_cmd[@]}" python "${chk_pkg}" packages "${ROOT_REPO}"
+    "${arr_env_cmd[@]}" python "${chk_pkg}" packages "${ROOT_REPO}"
 then
     record_pass "setuptools discovers only the intended src package"
 else
@@ -62,7 +62,7 @@ fi
 if
     (
         cd /private/tmp
-        env -u PYTHONPATH "${env_cmd[@]}" python "${chk_pkg}" import-path
+        env -u PYTHONPATH "${arr_env_cmd[@]}" python "${chk_pkg}" import-path
     )
 then
     record_pass "editable package imports outside the checkout root"
@@ -71,14 +71,14 @@ else
 fi
 
 if
-    "${env_cmd[@]}" python "${chk_pkg}" entry-points
+    "${arr_env_cmd[@]}" python "${chk_pkg}" entry-points
 then
     record_pass "console and explicit-module forms share each typed main"
 else
     record_fail "console-entrypoint registration or main identity failed"
 fi
 
-commands=(
+arr_command=(
     add_coeffs_namespaced
     calculate_scaling_factor_siqchip
     calculate_scaling_factor_spike
@@ -92,8 +92,8 @@ commands=(
     relativize_scaling_factors
     sum_bdg
 )
-for command_name in "${commands[@]}"; do
-    if "${env_cmd[@]}" sh -c \
+for command_name in "${arr_command[@]}"; do
+    if "${arr_env_cmd[@]}" sh -c \
         'command -v "$1" >/dev/null && "$1" --help >/dev/null 2>&1' \
         _ "${command_name}"
     then
@@ -103,7 +103,7 @@ for command_name in "${commands[@]}"; do
     fi
 done
 
-if "${env_cmd[@]}" python -m pip wheel \
+if "${arr_env_cmd[@]}" python -m pip wheel \
     --no-deps \
     --no-build-isolation \
     --wheel-dir "${package_artifacts}/wheel" \

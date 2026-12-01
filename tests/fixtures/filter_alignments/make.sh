@@ -61,7 +61,7 @@ sam_ord="${dir_sam}/reordered.sam"
 bam_ord="${dir_bam}/reordered.bam"
 lin_aln=$'@CO\tpipeline: chain=align_fastqs'
 
-contigs=(
+arr_contig=(
     I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI Mito
     SP_I SP_II SP_III SP_II_TG SP_MTR SP_Mito
     chrUn
@@ -103,7 +103,7 @@ mkdirs "${dir_sam}" "${dir_ref}" "${dir_bam}" "${dir_cram}"
 : > "${ref}"
 : > "${fai}"
 offset=0
-for contig in "${contigs[@]}"; do
+for contig in "${arr_contig[@]}"; do
     header=">${contig}"
     printf '%s\n%s\n' "${header}" "${seq_100}" >> "${ref}"
     offset=$(( offset + ${#header} + 1 ))
@@ -115,7 +115,7 @@ done
 {
     write_sam_line '@HD' 'VN:1.6' 'SO:coordinate'
 
-    for contig in "${contigs[@]}"; do
+    for contig in "${arr_contig[@]}"; do
         write_sam_line '@SQ' "SN:${contig}" 'LN:100'
     done
 

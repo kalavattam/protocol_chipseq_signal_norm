@@ -33,11 +33,11 @@ function scan_fixed_files() {
 
     shift 3
 
-    local fil_scn=( "$@" )
+    local arr_fil_scn=( "$@" )
     local found=0
     local file line
 
-    for file in "${fil_scn[@]}"; do
+    for file in "${arr_fil_scn[@]}"; do
         while IFS= read -r line; do
             found=1
             if [[ "${sev}" == "warn" ]]; then
@@ -60,7 +60,7 @@ function scan_fixed() {
     local ptn="${2:-}"
     local sev="${3:-fail}"
 
-    scan_fixed_files "${lbl}" "${ptn}" "${sev}" "${files[@]}"
+    scan_fixed_files "${lbl}" "${ptn}" "${sev}" "${arr_file[@]}"
 }
 
 
@@ -68,10 +68,10 @@ function scan_fixed() {
 function scan_retired_ref_fa_aliases() {
     local found=0
     local file line
-    local -a fil_scn=()
+    local -a arr_fil_scn=()
 
     while IFS= read -r file; do
-        fil_scn+=( "${file}" )
+        arr_fil_scn+=( "${file}" )
     done < <(
         {
             find \
@@ -100,7 +100,7 @@ function scan_retired_ref_fa_aliases() {
         } | sort
     )
 
-    for file in "${fil_scn[@]}"; do
+    for file in "${arr_fil_scn[@]}"; do
         case "$(basename "${file}")" in
             test_help_style.sh|test_python_style.sh)
                 continue
@@ -136,7 +136,7 @@ function scan_tabs() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_warn "hard tab: $(print_relpath "${file}"):${line}"
@@ -155,7 +155,7 @@ function scan_usage_legacy_precision() {
     local file line
     local ptn="--r""nd"
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -184,7 +184,7 @@ function scan_fixed_nonparser() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail "${lbl}: $(print_relpath "${file}"):${line}"
@@ -206,7 +206,7 @@ function scan_legacy_colon_headings() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -244,7 +244,7 @@ function scan_major_section_format() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -294,7 +294,7 @@ function scan_retired_user_headings() {
     local file line
     local allow_output=0
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         allow_output=0
         if [[ "${file}" == "${ROOT_REPO}/lib/bash/"* ]]; then
             allow_output=1
@@ -327,7 +327,7 @@ function scan_legacy_parameter_rows() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -363,7 +363,7 @@ function scan_malformed_positional_parameter_rows() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -396,9 +396,9 @@ function scan_malformed_positional_parameter_rows() {
 function scan_argument_placeholders() {
     local found=0
     local file line
-    local -a fil_scn=( "${files[@]}" "${files_py[@]}" )
+    local -a arr_fil_scn=( "${arr_file[@]}" "${arr_file_py[@]}" )
 
-    for file in "${fil_scn[@]}"; do
+    for file in "${arr_fil_scn[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -454,7 +454,7 @@ function scan_parameter_mini_grammar_types() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -490,7 +490,7 @@ function scan_choice_set_format() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -535,7 +535,7 @@ function scan_optional_marker() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -555,7 +555,7 @@ function scan_usage_bracket_advisory() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_warn \
@@ -635,9 +635,9 @@ function scan_usage_bracket_advisory() {
 function scan_under_specific_placeholders() {
     local found=0
     local file line
-    local -a fil_scn=( "${files[@]}" "${files_py[@]}" )
+    local -a arr_fil_scn=( "${arr_file[@]}" "${arr_file_py[@]}" )
 
-    for file in "${fil_scn[@]}"; do
+    for file in "${arr_fil_scn[@]}"; do
         while IFS= read -r line; do
             found=1
             record_warn \
@@ -689,9 +689,9 @@ function scan_under_specific_placeholders() {
 function scan_unquoted_string_defaults() {
     local found=0
     local file line
-    local -a fil_scn=( "${files[@]}" )
+    local -a arr_fil_scn=( "${arr_file[@]}" )
 
-    for file in "${fil_scn[@]}"; do
+    for file in "${arr_fil_scn[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -732,7 +732,7 @@ function scan_retired_prefix_short_alias() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -760,7 +760,7 @@ function scan_generic_suffix_aliases() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -787,7 +787,7 @@ function scan_user_facing_helper_inventories() {
     local found=0
     local file line
 
-    for file in "${files[@]}"; do
+    for file in "${arr_file[@]}"; do
         while IFS= read -r line; do
             found=1
             record_fail \
@@ -943,7 +943,7 @@ function scan_parameter_alias_sets() {
     if output="$(
         PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.help_aliases \
-                --root "${ROOT_REPO}" "${files[@]}" 2>&1
+                --root "${ROOT_REPO}" "${arr_file[@]}" 2>&1
     )"; then
         record_pass "${output}"
         return 0
@@ -1009,9 +1009,9 @@ function warn_submit_help_source_spacing() {
 print_section "${TEST_NAME}"
 
 # Scan top-level script help text and extracted help files for style drift.
-files=()
+arr_file=()
 while IFS= read -r file; do
-    files+=( "${file}" )
+    arr_file+=( "${file}" )
 done < <(
     {
         find "${ROOT_REPO}/bin" -maxdepth 1 -type f -name '*.sh' -print
@@ -1022,9 +1022,9 @@ done < <(
 )
 
 # Scan user-facing Python CLIs for parser and entrypoint consistency.
-files_py=()
+arr_file_py=()
 while IFS= read -r file; do
-    files_py+=( "${file}" )
+    arr_file_py+=( "${file}" )
 done < <(
     {
         find "${ROOT_REPO}/src/protocol_chipseq_signal_norm/cli" \

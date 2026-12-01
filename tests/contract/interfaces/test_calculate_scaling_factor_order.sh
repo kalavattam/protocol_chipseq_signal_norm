@@ -76,7 +76,7 @@ help_submit="$(
 )"
 log_execute="${TEST_DIR_LOG}/calculate_scaling_factor_execute.help.log"
 log_submit="${TEST_DIR_LOG}/calculate_scaling_factor_submit.help.log"
-order=(
+arr_order=(
     --aln_typ
     --ref_fa
     --csv_mip
@@ -109,17 +109,17 @@ do
     assert_order_in_region \
         "${file}" "${label} Usage follows canonical option order" \
         $'Usage\n-----' $'\nParameters\n----------' \
-        "${order[@]}"
+        "${arr_order[@]}"
     assert_order_in_region \
         "${file}" "${label} Parameters follows canonical option order" \
         $'Parameters\n----------' $'\nNotes\n-----' \
-        "${order[@]}"
+        "${arr_order[@]}"
 done
 
 assert_order_in_region \
     "${execute}" "execute build_cmd forwards canonical option order" \
     "function build_cmd() {" "function build_cmd_cmb() {" \
-    "${order[@]}"
+    "${arr_order[@]}"
 assert_order_in_region \
     "${execute}" "execute defaults follow canonical option order" \
     "function init_arg_defs() {" "function init_defs() {" \

@@ -68,7 +68,7 @@ function check_case() {
 
 
 # The expected stderr for each case the run script takes as its argument.
-declare -A arr_exp=(
+declare -A map_exp=(
     [top]="error(run.sh): script top level"
     [top_func]="error(run.sh): script top level, empty name"
     [fn_scr]="error(run.sh::fn_scr): script function"
@@ -79,13 +79,13 @@ declare -A arr_exp=(
     [lib_top]="note(run.sh>lib.sh): lib top level"
 )
 
-arr_exp[fn_lib_off]="warning(run.sh>lib.sh::fn_lib_never):"
-arr_exp[fn_lib_off]+=" lib function off the stack"$'\n'
-arr_exp[fn_lib_off]+="note(run.sh::fn_scr): script function off the stack"
+map_exp[fn_lib_off]="warning(run.sh>lib.sh::fn_lib_never):"
+map_exp[fn_lib_off]+=" lib function off the stack"$'\n'
+map_exp[fn_lib_off]+="note(run.sh::fn_scr): script function off the stack"
 
-arr_exp[fn_lib_note]="note(run.sh>lib.sh::fn_lib_note): lib note"$'\n'
-arr_exp[fn_lib_note]+="note(run.sh>lib.sh::fn_lib_note): lib note, empty name"$'\n'
-arr_exp[fn_lib_note]+="warning(run.sh>lib.sh::fn_lib_note): lib warning"
+map_exp[fn_lib_note]="note(run.sh>lib.sh::fn_lib_note): lib note"$'\n'
+map_exp[fn_lib_note]+="note(run.sh>lib.sh::fn_lib_note): lib note, empty name"$'\n'
+map_exp[fn_lib_note]+="warning(run.sh>lib.sh::fn_lib_note): lib warning"
 
 for arg in \
     top top_func fn_scr main fn_lib fn_lib_func fn_scr_for fn_lib_off \
@@ -93,7 +93,7 @@ for arg in \
 do
     check_case \
         "${arg}" \
-        "${arr_exp[${arg}]}" \
+        "${map_exp[${arg}]}" \
         "${TEST_BASH}" "${fil_run}" "${ROOT_REPO}" "${arg}"
 done
 
