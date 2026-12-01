@@ -306,9 +306,9 @@ def test_diagnostic_context_accepts_named_functions_and_lookalikes() -> None:
     assert facet_lines(relative, "func_argument") == []
 
 
-def test_diagnostic_context_rejects_misnamed_contexts_as_advisory() -> None:
+def test_diagnostic_context_rejects_misnamed_contexts_as_blocking() -> None:
     """
-    Report each misnamed context and each _func call given its caller.
+    Block each misnamed context and each _func call given its caller.
     """
 
     relative = "rejected/diagnostic_context.sh"
@@ -318,9 +318,9 @@ def test_diagnostic_context_rejects_misnamed_contexts_as_advisory() -> None:
         relative,
     )
 
-    assert facet_lines(relative, "diagnostic_context") == [3, 7, 9]
+    assert facet_lines(relative, "diagnostic_context") == [3, 7, 9, 13]
     assert facet_lines(relative, "func_argument") == [11, 12]
-    assert not any(item.blocking for item in findings)
+    assert all(item.blocking for item in findings if item.facet)
 
 
 def test_excludes_posix_bootstrap_from_bash_only_forms() -> None:

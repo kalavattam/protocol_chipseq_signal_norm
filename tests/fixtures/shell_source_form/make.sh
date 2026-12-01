@@ -1151,7 +1151,8 @@ EOM
 
 # Rejected: a top-level context naming a function on line 3; inside a function,
 # contexts naming only the file on lines 7 and 9; and '_func' helpers given
-# '${FUNCNAME[0]}' quoted on line 11 and '${FUNCNAME}' bare on line 12.
+# '${FUNCNAME[0]}' quoted on line 11 and '${FUNCNAME}' bare on line 12; and a
+# context that only mentions 'FUNCNAME[1]' as text on line 13.
 cat << 'EOM' > "${fil_rej_ctx}"
 #!/usr/bin/env bash
 
@@ -1165,6 +1166,8 @@ function check_one() {
         "a literal file alone." >&2
     echo_err_func "${FUNCNAME[0]}" "the caller passed explicitly."
     echo_note_func ${FUNCNAME} "unquoted, without an index."
+    echo "warning(FUNCNAME[1] named):" \
+        "a literal mention is not the caller." >&2
 }
 EOM
 
