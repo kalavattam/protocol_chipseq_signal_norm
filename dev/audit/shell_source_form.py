@@ -1139,6 +1139,7 @@ BLOCKING_FACETS = frozenset(
         "test_layout",
         "number_comparison",
         "test_chain",
+        "array_name",
     },
 )
 

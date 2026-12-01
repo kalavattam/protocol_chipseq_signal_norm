@@ -229,9 +229,9 @@ def test_array_name_accepts_arr_arrays_and_lookalikes() -> None:
     assert facet_lines("accepted/array_name.sh", "array_name") == []
 
 
-def test_array_name_rejects_each_unprefixed_array_as_advisory() -> None:
+def test_array_name_rejects_each_misnamed_array_as_blocking() -> None:
     """
-    Report each assigned, read, or declared array once, as advisory.
+    Report each misnamed array, nameref, or scalar once, as blocking.
     """
 
     relative = "rejected/array_name.sh"
@@ -241,8 +241,10 @@ def test_array_name_rejects_each_unprefixed_array_as_advisory() -> None:
         relative,
     )
 
-    assert sorted(facet_lines(relative, "array_name")) == list(range(3, 20))
-    assert not any(item.blocking for item in findings)
+    arrays = [item for item in findings if item.facet == "array_name"]
+
+    assert sorted(item.line for item in arrays) == list(range(3, 20))
+    assert all(item.blocking for item in arrays)
 
 
 def test_array_name_reads_assignments_after_then_do_and_else() -> None:
