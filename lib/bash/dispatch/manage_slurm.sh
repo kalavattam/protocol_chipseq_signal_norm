@@ -17,7 +17,7 @@
 # set_logs_slurm
 
 
-#  Require Bash >= 4.4 before defining functions.
+# Require Bash >= 4.4 before defining functions.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be sourced or run under Bash >= 4.4." >&2
@@ -41,7 +41,7 @@ elif ((
     fi
 fi
 
-#  Source required helper functions if needed.
+# Source required helper functions if needed.
 {
     _dir_src_slurm="$(
         cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd
@@ -75,7 +75,7 @@ fi
 }
 
 
-#  Derive Slurm log-file paths and create descriptive hard-linked log names.
+# Derive Slurm log-file paths and create descriptive hard-linked log names.
 function set_logs_slurm() {
     local id_job="${1:-}"    # Slurm job ID
     local id_tsk="${2:-}"    # Slurm task ID within the job array
@@ -189,13 +189,13 @@ EOM
 
     validate_var_dir "dir_eo" "${dir_eo}" || return 1
 
-    #  Set log paths.
+    # Set log paths.
     err_ini="${dir_eo}/${nam_job}.${id_job}-${id_tsk}.stderr.txt"
     out_ini="${dir_eo}/${nam_job}.${id_job}-${id_tsk}.stdout.txt"
     err_dsc="${dir_eo}/${nam_job}.${samp}.${id_job}-${id_tsk}.stderr.txt"
     out_dsc="${dir_eo}/${nam_job}.${samp}.${id_job}-${id_tsk}.stdout.txt"
 
-    #  Create hard-linked log files.
+    # Create hard-linked log files.
     if
         ! ln -f "${err_ini}" "${err_dsc}"
     then
@@ -212,12 +212,12 @@ EOM
         return 1
     fi
 
-    #  Return values.
+    # Return values.
     echo "${err_ini},${out_ini},${err_dsc},${out_dsc}"
 }
 
 
-#  Print an error message when function script is executed directly.
+# Print an error message when function script is executed directly.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     err_source_only "${BASH_SOURCE[0]}"
 fi

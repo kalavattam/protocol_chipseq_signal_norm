@@ -237,8 +237,8 @@ EOM
 }
 
 
-#MAYBE: 'check_arg_supplied' overlaps 'validate_var' in 'check_inputs.sh';
-#+      may retire one after call sites settle
+# MAYBE: 'check_arg_supplied' overlaps 'validate_var' in 'check_inputs.sh';
+# may retire one after call sites settle.
 #NOTE 2026-04-20: has been removed from all repo scripts, etc.
 function check_arg_supplied() {
     local asm=""

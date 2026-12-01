@@ -30,7 +30,7 @@
 # expand_arr_bcst
 
 
-#  Require Bash >= 4.4 before defining functions.
+# Require Bash >= 4.4 before defining functions.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be sourced or run under Bash >= 4.4." >&2
@@ -54,7 +54,7 @@ elif ((
     fi
 fi
 
-#  Source required helper functions if needed.
+# Source required helper functions if needed.
 {
     _dir_src_in="$(
         cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd
@@ -542,7 +542,7 @@ EOM
 }
 
 
-#  Print one or more variable-assignment strings to stderr.
+# Print one or more variable-assignment strings to stderr.
 function debug_var() { printf "%s\n\n" "$@" >&2; }
 
 
@@ -613,14 +613,14 @@ EOM
 
     shift
 
-    #  Check that files were supplied.
+    # Check that files were supplied.
     if (( $# < 1 )); then
         echo_err \
             "no files supplied to validate for '${desc}'."
         return 1
     fi
 
-    #  Check each supplied file path.
+    # Check each supplied file path.
     for file in "$@"; do
         if [[ ! -f "${file}" ]]; then
             echo_err \
@@ -761,8 +761,8 @@ EOM
 }
 
 
-#TODO: retire this function once all call sites have been moved to the
-#+     'validate_*' family
+# TODO: retire this function once all call sites have been moved to the
+# 'validate_*' family.
 function check_file_dir_exists() {
     local type="${1:-}"   # Item type: 'f' for file or 'd' for directory
     local item="${2:-}"   # File or directory path to check
@@ -816,7 +816,7 @@ Examples
 EOM
     )
 
-    #  Parse and check function parameters.
+    # Parse and check function parameters.
     if [[ "${type}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
@@ -834,7 +834,7 @@ EOM
         return 1
     fi
 
-    #  Validate 'type'.
+    # Validate 'type'.
     if [[ "${type}" != "f" && "${type}" != "d" ]]; then
         echo_err \
             "positional argument 1, 'type', is invalid: '${type}'. Expected" \
@@ -842,8 +842,8 @@ EOM
         return 1
     fi
 
-    #  Check file or directory existence; construct and return error message if
-    #+ applicable
+    # Check file or directory existence; construct and return error message if
+    # applicable.
     if [[ "${type}" == "f" ]]; then
         typ_itm="file"
         msg="file does not exist"
@@ -1283,7 +1283,7 @@ EOM
 }
 
 
-#  Print an error message when function script is executed directly.
+# Print an error message when function script is executed directly.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     err_source_only "${BASH_SOURCE[0]}"
 fi

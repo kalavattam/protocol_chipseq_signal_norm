@@ -19,7 +19,7 @@
 # run_py
 
 
-#  Require Bash >= 4.4 before defining functions.
+# Require Bash >= 4.4 before defining functions.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be sourced or run under Bash >= 4.4." >&2
@@ -43,12 +43,12 @@ elif ((
     fi
 fi
 
-#  Use installed console commands locally; bundled Slurm runs opt into module
-#+ dispatch with an explicit Python interpreter and bundled source root.
+# Use installed console commands locally; bundled Slurm runs opt into module
+# dispatch with an explicit Python interpreter and bundled source root.
 PY_INVOKE="${PY_INVOKE:-console}"
 PROTOCOL_PYTHON="${PROTOCOL_PYTHON:-python}"
 
-#  Set internal fallback repo root for module conversion and PYTHONPATH setup.
+# Set internal fallback repo root for module conversion and PYTHONPATH setup.
 _run_py_dir_rep="$(
     cd "$(dirname "${BASH_SOURCE[0]}")/../../.." > /dev/null 2>&1 && pwd
 )"
@@ -299,7 +299,7 @@ EOM
 }
 
 
-#  Print an error message when function script is executed directly.
+# Print an error message when function script is executed directly.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     echo "error($(basename "${BASH_SOURCE[0]}")):" \
         "this script is intended to be sourced before use; do not run it as," \

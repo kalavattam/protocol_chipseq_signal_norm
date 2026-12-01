@@ -20,7 +20,7 @@
 # source_helpers
 
 
-#  Require Bash >= 4.4 before defining functions.
+# Require Bash >= 4.4 before defining functions.
 if [[ -z "${BASH_VERSION:-}" ]]; then
     echo "error(shell):" \
         "this script must be sourced or run under Bash >= 4.4." >&2
@@ -44,17 +44,16 @@ elif ((
     fi
 fi
 
-#  Initialize global registry of sourced helper files
-#+
-#+ Key: canonical absolute file path
-#+ Value:
-#+   loading = currently being sourced
-#+   loaded  = successfully sourced
+# Initialize global registry of sourced helper files.
+#
+# Each entry maps a canonical absolute file path to its state:
+# - loading: currently being sourced;
+# - loaded: successfully sourced.
 if ! declare -p map_sourced_helper >/dev/null 2>&1; then
     declare -gA map_sourced_helper=()
 fi
 
-#  Resolve the directory containing this source helper.
+# Resolve the directory containing this source helper.
 __DIR_SOURCE_HELPERS="$(
     cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd
 )"
@@ -130,8 +129,8 @@ EOM
         return 1
     fi
 
-    #  Allow an absolute path, a responsibility-qualified relative path, or a
-    #+ unique basename found under the Bash-library responsibility roots.
+    # Allow an absolute path, a responsibility-qualified relative path, or a
+    # unique basename found under the Bash-library responsibility roots.
     if [[ "${helper}" == /* ]]; then
         path="${helper}"
         [[ "${path}" == *.sh ]] || path="${path}.sh"
@@ -160,7 +159,7 @@ EOM
         fi
     fi
 
-    #  Canonicalize without requiring GNU realpath behavior.
+    # Canonicalize without requiring GNU realpath behavior.
     if [[ ! -f "${path}" ]]; then
         _source_helper_err "helper file not found: '${path}'."
         return 1
@@ -236,9 +235,9 @@ EOM
             ;;
 
         loading)
-            #  Break recursive source cycles. The first source chain continues
-            #+ loading the file; the recursive request is treated as already
-            #+ satisfied for import-control purposes.
+            # Break recursive source cycles. The first source chain continues
+            # loading the file; the recursive request is treated as already
+            # satisfied for import-control purposes.
             return 0
             ;;
     esac
