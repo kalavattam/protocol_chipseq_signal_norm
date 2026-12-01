@@ -461,7 +461,7 @@ EOM
 
 
 function check_arr_int_pos() {
-    local arr_nam="${1:-}"
+    local nam_arr="${1:-}"
     local src_nam="${2:-}"
     local idx val decl
     local show_help
@@ -470,16 +470,16 @@ function check_arr_int_pos() {
 Usage
 -----
   check_arr_int_pos
-    [--help] arr_nam src_nam
+    [--help] nam_arr src_nam
 
-  Check that every element in named indexed array 'arr_nam' is a positive integer.
+  Check that every element in named indexed array 'nam_arr' is a positive integer.
 
 Parameters
 ----------
   -h, --help : flag
     Display this help message and exit.
 
-  1  arr_nam : str
+  1  nam_arr : str
     Name of indexed array to validate.
 
   2  src_nam : str
@@ -512,12 +512,12 @@ Examples
 EOM
     )
 
-    if [[ "${arr_nam}" =~ ^(-h|--h[e]?lp)$ ]]; then
+    if [[ "${nam_arr}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
-    elif [[ -z "${arr_nam}" ]]; then
+    elif [[ -z "${nam_arr}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 1, 'arr_nam', is missing."
+            "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
@@ -529,20 +529,20 @@ EOM
         return 1
     fi
 
-    if ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"; then
+    if ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"; then
         echo_err_func "${FUNCNAME[0]}" \
-            "array '${arr_nam}' is unset."
+            "array '${nam_arr}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "'${arr_nam}' is not an indexed array."
+            "'${nam_arr}' is not an indexed array."
         return 1
     fi
 
-    local -n arr_ref="${arr_nam}"
+    local -n ref_arr="${nam_arr}"
 
-    for idx in "${!arr_ref[@]}"; do
-        val="${arr_ref[${idx}]}"
+    for idx in "${!ref_arr[@]}"; do
+        val="${ref_arr[${idx}]}"
 
         if ! check_int_pos "${val}" "${src_nam}"; then
             echo_err_func "${FUNCNAME[0]}" \
@@ -555,7 +555,7 @@ EOM
 
 
 function check_arr_num_pos() {
-    local arr_nam="${1:-}"
+    local nam_arr="${1:-}"
     local src_nam="${2:-}"
     local idx val decl
     local show_help
@@ -564,16 +564,16 @@ function check_arr_num_pos() {
 Usage
 -----
   check_arr_num_pos
-    [--help] arr_nam src_nam
+    [--help] nam_arr src_nam
 
-  Check that every element in named indexed array 'arr_nam' is a positive integer or float.
+  Check that every element in named indexed array 'nam_arr' is a positive integer or float.
 
 Parameters
 ----------
   -h, --help : flag
     Display this help message and exit.
 
-  1  arr_nam : str
+  1  nam_arr : str
     Name of indexed array to validate.
 
   2  src_nam : str
@@ -606,12 +606,12 @@ Examples
 EOM
     )
 
-    if [[ "${arr_nam}" =~ ^(-h|--h[e]?lp)$ ]]; then
+    if [[ "${nam_arr}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
-    elif [[ -z "${arr_nam}" ]]; then
+    elif [[ -z "${nam_arr}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 1, 'arr_nam', is missing."
+            "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
@@ -623,20 +623,20 @@ EOM
         return 1
     fi
 
-    if ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"; then
+    if ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"; then
         echo_err_func "${FUNCNAME[0]}" \
-            "array '${arr_nam}' is unset."
+            "array '${nam_arr}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "'${arr_nam}' is not an indexed array."
+            "'${nam_arr}' is not an indexed array."
         return 1
     fi
 
-    local -n arr_ref="${arr_nam}"
+    local -n ref_arr="${nam_arr}"
 
-    for idx in "${!arr_ref[@]}"; do
-        val="${arr_ref[${idx}]}"
+    for idx in "${!ref_arr[@]}"; do
+        val="${ref_arr[${idx}]}"
 
         if ! check_flt_pos "${val}" "${src_nam}"; then
             echo_err_func "${FUNCNAME[0]}" \
@@ -651,10 +651,10 @@ EOM
 #TODO: audit current usage; keep this helper even if unused
 function check_scl_fct() {
     local scl_fct="${1:-}"  # Comma-separated scaling factors to validate
-    local entries=()        # Array for individual comma-separated components
+    local arr_entry=()        # Array for individual comma-separated components
     local entry             # Individual scaling factor: 'num:den' or 'num'
     local num den           # Values for validation and formatting
-    local val_fmt=()        # Array for validated and formatted entries
+    local arr_val_fmt=()        # Array for validated and formatted entries
     local out_str           # Final formatted, comma-separated string output
     local show_help         # Help message/function documentation
 
@@ -719,9 +719,9 @@ EOM
     fi
 
     # Split the input string by commas.
-    IFS=',' read -ra entries <<< "${scl_fct}"
+    IFS=',' read -ra arr_entry <<< "${scl_fct}"
 
-    for entry in "${entries[@]}"; do
+    for entry in "${arr_entry[@]}"; do
         # Check that entry is a 'num:den' pair (containing a colon).
         if [[ "${entry}" == *:* ]]; then
             # Split into num and den.
@@ -745,7 +745,7 @@ EOM
             if [[ "${den}" == .* ]]; then den="0${den}"; fi
 
             # Add back to the formatted values as 'num:den'.
-            val_fmt+=( "${num}:${den}" )
+            arr_val_fmt+=( "${num}:${den}" )
         else
             # Validate single numerator-only entry as a positive float.
             if ! check_flt_pos "${entry}" >/dev/null 2>&1; then
@@ -759,12 +759,12 @@ EOM
             if [[ "${entry}" == .* ]]; then entry="0${entry}"; fi
 
             # Append as 'entry:1' (numerator-only case).
-            val_fmt+=( "${entry}:1" )
+            arr_val_fmt+=( "${entry}:1" )
         fi
     done
 
     # Join the validated, formatted values back into a comma-separated string.
-    out_str=$(IFS=','; echo "${val_fmt[*]}")
+    out_str=$(IFS=','; echo "${arr_val_fmt[*]}")
 
     # Output the final formatted string.
     echo "${out_str}"

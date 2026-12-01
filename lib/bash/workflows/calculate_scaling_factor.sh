@@ -296,14 +296,14 @@ EOM
 # Set Samtools reference arguments for one BAM or CRAM input.
 function _set_ref_arg_cram() {
     local fil_aln="${1:-}"
-    local arr_ref_nam="${2:-}"
+    local nam_ref="${2:-}"
     local show_help
 
     show_help=$(cat << EOM
 Usage
 -----
   _set_ref_arg_cram
-    [--help] fil_aln arr_ref_nam
+    [--help] fil_aln nam_ref
 
   Populate a named array with Samtools reference arguments for CRAM input.
 
@@ -315,7 +315,7 @@ Parameters
   1  fil_aln : file
     Input BAM or CRAM alignment file.
 
-  2  arr_ref_nam : str
+  2  nam_ref : str
     Name of the caller-owned array to populate.
 
 Returns
@@ -353,9 +353,9 @@ EOM
         return 0
     fi
 
-    local -n arr_ref="${arr_ref_nam}"
+    local -n ref_arr="${nam_ref}"
 
-    arr_ref=()
+    ref_arr=()
 
     if [[ "${fil_aln,,}" != *.cram ]]; then
         return 0
@@ -368,7 +368,7 @@ EOM
 
     validate_var_file "ref_fa" "${ref_fa}" || return 1
     # shellcheck disable=SC2034
-    arr_ref=( -T "${ref_fa}" )
+    ref_arr=( -T "${ref_fa}" )
 }
 
 
@@ -1032,11 +1032,11 @@ EOM
     fi
 
     shift 3
-    local params=( "$@" )
+    local arr_param=( "$@" )
 
     case "${mode}" in
-        siq)   run_py "${scr_siq}" "${params[@]}" ;;
-        spike) run_py "${scr_spk}" "${params[@]}" ;;
+        siq)   run_py "${scr_siq}" "${arr_param[@]}" ;;
+        spike) run_py "${scr_spk}" "${arr_param[@]}" ;;
         *)
             echo_err_func "${FUNCNAME[0]}" \
                 "positional argument 1, 'mode', is '${mode}' but must be" \
@@ -1049,10 +1049,10 @@ EOM
 
 function _import_shell_asgmt() {
     local func="${1:-}"
-    local arr_ref_nam="${2:-}"
+    local nam_ref="${2:-}"
     shift 2
 
-    local -A arr_allowed=()
+    local -A map_allowed=()
     local line nam rhs stmt
     local show_help
 
@@ -1060,7 +1060,7 @@ function _import_shell_asgmt() {
 Usage
 -----
   _import_shell_asgmt
-    [--help] func arr_ref allowed_name [allowed_name ...]
+    [--help] func nam_ref allowed_name [allowed_name ...]
 
   Import validated Shell assignments from an array of Python-emitted lines.
 
@@ -1078,7 +1078,7 @@ Parameters
   1  func : str
     Calling-function name for error reporting.
 
-  2  arr_ref : str
+  2  nam_ref : str
     Name of array variable containing Shell-assignment lines.
 
   3+ allowed_name : str
@@ -1122,14 +1122,14 @@ EOM
         echo_err_func "${FUNCNAME[0]}" \
             "positional argument 1, 'func', is missing."
         return 1
-    elif [[ -z "${arr_ref_nam}" ]]; then
+    elif [[ -z "${nam_ref}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 2, 'arr_ref', is missing."
+            "positional argument 2, 'nam_ref', is missing."
         return 1
-    elif [[ ! "${arr_ref_nam}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+    elif [[ ! "${nam_ref}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 2, 'arr_ref', is not a valid Shell" \
-            "identifier: '${arr_ref_nam}'."
+            "positional argument 2, 'nam_ref', is not a valid Shell" \
+            "identifier: '${nam_ref}'."
         return 1
     elif [[ "$#" -eq 0 ]]; then
         echo_err_func "${FUNCNAME[0]}" \
@@ -1137,7 +1137,7 @@ EOM
         return 1
     fi
 
-    local -n arr_lines_ref="${arr_ref_nam}"
+    local -n ref_line="${nam_ref}"
 
     for nam in "$@"; do
         if [[ ! "${nam}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
@@ -1146,10 +1146,10 @@ EOM
                 "'${nam}'."
             return 1
         fi
-        arr_allowed["${nam}"]=1
+        map_allowed["${nam}"]=1
     done
 
-    for line in "${arr_lines_ref[@]}"; do
+    for line in "${ref_line[@]}"; do
         [[ -z "${line}" ]] && continue
 
         if [[
@@ -1164,7 +1164,7 @@ EOM
         nam="${BASH_REMATCH[1]}"
         rhs="${BASH_REMATCH[2]}"
 
-        if [[ -z "${arr_allowed[${nam}]+x}" ]]; then
+        if [[ -z "${map_allowed[${nam}]+x}" ]]; then
             echo_err_func "${func}" \
                 "metadata parser attempted to assign unexpected variable" \
                 "'${nam}'."

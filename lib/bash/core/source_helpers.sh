@@ -50,8 +50,8 @@ fi
 #+ Value:
 #+   loading = currently being sourced
 #+   loaded  = successfully sourced
-if ! declare -p __SOURCED_HELPERS >/dev/null 2>&1; then
-    declare -gA __SOURCED_HELPERS=()
+if ! declare -p map_sourced_helper >/dev/null 2>&1; then
+    declare -gA map_sourced_helper=()
 fi
 
 #  Resolve the directory containing this source helper.
@@ -209,7 +209,7 @@ Notes
     - bash >= 4.4
     - dirname
 
-  - Uses a global associative array registry named '__SOURCED_HELPERS'.
+  - Uses a global associative array registry named 'map_sourced_helper'.
   - Detects circular sourcing while a file is already being loaded and returns 0 instead of re-sourcing it.
 
 Examples
@@ -230,7 +230,7 @@ EOM
 
     path="$(_source_helper_resolve "${helper}" "${dir_fnc}")" || return 1
 
-    case "${__SOURCED_HELPERS[${path}]:-}" in
+    case "${map_sourced_helper[${path}]:-}" in
         loaded)
             return 0
             ;;
@@ -243,16 +243,16 @@ EOM
             ;;
     esac
 
-    __SOURCED_HELPERS["${path}"]="loading"
+    map_sourced_helper["${path}"]="loading"
 
     # shellcheck disable=SC1090
     if ! source "${path}"; then
-        unset '__SOURCED_HELPERS[${path}]'
+        unset 'map_sourced_helper[${path}]'
         _source_helper_err "failed to source '${path}'."
         return 1
     fi
 
-    __SOURCED_HELPERS["${path}"]="loaded"
+    map_sourced_helper["${path}"]="loaded"
     return 0
 }
 

@@ -34,18 +34,18 @@ set -euo pipefail
 
 # 'sbatch' copies this script, so '--dir_scr' must outrank 'BASH_SOURCE'.
 function resolve_dir_scr() {
-    local -a args=( "$@" )
+    local -a arr_arg=( "$@" )
     local i
 
-    for (( i = 0; i < ${#args[@]}; i++ )); do
-        case "${args[i]}" in
+    for (( i = 0; i < ${#arr_arg[@]}; i++ )); do
+        case "${arr_arg[i]}" in
             -ds|--dir[_-]scr)
                 if
-                       (( i + 1 < ${#args[@]} )) \
-                    && [[ -n "${args[i + 1]}" ]] \
-                    && [[ "${args[i + 1]}" != -* ]]
+                       (( i + 1 < ${#arr_arg[@]} )) \
+                    && [[ -n "${arr_arg[i + 1]}" ]] \
+                    && [[ "${arr_arg[i + 1]}" != -* ]]
                 then
-                    printf '%s\n' "${args[i + 1]}"
+                    printf '%s\n' "${arr_arg[i + 1]}"
                     return 0
                 fi
                 ;;
@@ -218,7 +218,7 @@ function run_filtering() {
     local samp="${11:-}"     # Sample name for log file naming.
     local ref_fa="${12:-}"   # Reference FASTA file for CRAM input/output.
     local log_out log_err    # 'nam_fnc' stdout and stderr log files.
-    local -a cmd_filter      # Command array for filtering function.
+    local -a arr_cmd_filter      # Command array for filtering function.
     local show_help          # Help message.
 
     show_help=$(cat << EOM
@@ -335,7 +335,7 @@ EOM
     log_out="${dir_eo}/${nam_job}.${samp}.stdout.txt"
     log_err="${dir_eo}/${nam_job}.${samp}.stderr.txt"
 
-    cmd_filter=(
+    arr_cmd_filter=(
         "${nam_fnc}"
             --threads "${threads}"
             --fil_in "${fil_in}"
@@ -347,27 +347,27 @@ EOM
         -n "${ref_fa}"
         && ( "${fil_in,,}" == *.cram || "${fil_out,,}" == *.cram )
     ]]; then
-        cmd_filter+=( --ref_fa "${ref_fa}" )
+        arr_cmd_filter+=( --ref_fa "${ref_fa}" )
     fi
 
     if [[ "${mito}" == "true" ]]; then
-        cmd_filter+=( --mito )
+        arr_cmd_filter+=( --mito )
     fi
 
     if [[ "${tg}" == "true" ]]; then
-        cmd_filter+=( --tg )
+        arr_cmd_filter+=( --tg )
     fi
 
     if [[ "${mtr}" == "true" ]]; then
-        cmd_filter+=( --mtr )
+        arr_cmd_filter+=( --mtr )
     fi
 
     if [[ "${chk_chr}" == "true" ]]; then
-        cmd_filter+=( --chk_chr )
+        arr_cmd_filter+=( --chk_chr )
     fi
 
     # Run the filtering function and capture logs.
-    if ! "${cmd_filter[@]}" > "${log_out}" 2> "${log_err}"; then
+    if ! "${arr_cmd_filter[@]}" > "${log_out}" 2> "${log_err}"; then
         echo_err_func "${FUNCNAME[0]}" \
             "filtering failed for sample '${samp}'. See log: '${log_err}'."
         return 1

@@ -152,10 +152,10 @@ EOM
 
     if [[ -n "${scl_fct}" ]]; then
         local raw="${scl_fct}"
-        local arr val
+        local arr_val val
 
-        IFS=',' read -r -a arr <<< "${raw}"
-        for val in "${arr[@]}"; do
+        IFS=',' read -r -a arr_val <<< "${raw}"
+        for val in "${arr_val[@]}"; do
             # Strip all whitespace.
             val="${val//[[:space:]]/}"
             if [[ -n "${val}" && "${val}" != "NA" ]]; then
@@ -1707,11 +1707,11 @@ function config_exec() {
 # Activate environment.
 function setup_env() {
     local out
-    local -a env_msg
+    local -a arr_env_msg
 
     # TODO: this environment activation block is repeated verbatim many times
     # across the 'execute_*.sh' scripts: modularize.
-    env_msg=(
+    arr_env_msg=(
         "'handle_env' failed for 'env_nam=${env_nam}'. Check that Conda/Mamba"
         "are available and that the environment exists."
     )
@@ -1726,14 +1726,14 @@ function setup_env() {
             echo
             echo
         else
-            echo_err "${env_msg[*]}"
+            echo_err "${arr_env_msg[*]}"
             return 1
         fi
     else
         if
             ! handle_env "${env_nam}" > /dev/null 2>&1
         then
-            echo_err "${env_msg[*]}"
+            echo_err "${arr_env_msg[*]}"
             return 1
         fi
     fi
@@ -1910,14 +1910,14 @@ function print_vecs_serialized() {
 # Dispatch Slurm, GNU Parallel, or serial work.
 function run_jobs() {
     local config idx log_out log_err n_fail
-    local -a cmd_slurm
+    local -a arr_cmd_slurm
 
     if [[ "${slurm}" == "true" ]]; then
         # Slurm execution.
         build_cmd "UNSET"
 
-        unset cmd_slurm && declare -a cmd_slurm
-        cmd_slurm=(
+        unset arr_cmd_slurm && declare -a arr_cmd_slurm
+        arr_cmd_slurm=(
             sbatch
                 --job-name="${nam_job}"
                 --nodes=1
@@ -1932,13 +1932,13 @@ function run_jobs() {
         if [[ "${dry_run}" == "true" || "${verbose}" == "true" ]]; then
             print_banner_pretty "Call to 'sbatch'"
             echo
-            printf '%q ' "${cmd_slurm[@]}"
+            printf '%q ' "${arr_cmd_slurm[@]}"
             echo
             echo
         fi
 
         if [[ "${dry_run}" == "false" ]]; then
-            "${cmd_slurm[@]}" || return 1
+            "${arr_cmd_slurm[@]}" || return 1
         fi
     else
         # Non-Slurm execution: GNU Parallel ('par_job > 1') or serial

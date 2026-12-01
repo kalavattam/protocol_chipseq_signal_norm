@@ -34,18 +34,18 @@ set -euo pipefail
 
 # 'sbatch' copies this script, so '--dir_scr' must outrank 'BASH_SOURCE'.
 function resolve_dir_scr() {
-    local -a args=( "$@" )
+    local -a arr_arg=( "$@" )
     local i
 
-    for (( i = 0; i < ${#args[@]}; i++ )); do
-        case "${args[i]}" in
+    for (( i = 0; i < ${#arr_arg[@]}; i++ )); do
+        case "${arr_arg[i]}" in
             -ds|--dir[_-]scr)
                 if
-                       (( i + 1 < ${#args[@]} )) \
-                    && [[ -n "${args[i + 1]}" ]] \
-                    && [[ "${args[i + 1]}" != -* ]]
+                       (( i + 1 < ${#arr_arg[@]} )) \
+                    && [[ -n "${arr_arg[i + 1]}" ]] \
+                    && [[ "${arr_arg[i + 1]}" != -* ]]
                 then
-                    printf '%s\n' "${args[i + 1]}"
+                    printf '%s\n' "${arr_arg[i + 1]}"
                     return 0
                 fi
                 ;;
@@ -298,7 +298,7 @@ function set_args_opt() {
     local eps="${7:-NA}"
     local skip_00="${8:-NA}"
     local drp_nan="${9:-false}"
-    local -a optional  # Optional CLI arguments.
+    local -a arr_optional  # Optional CLI arguments.
     local show_help    # Help text.
 
     # TODO: break parameter options under Usage across semantic paragraphs.
@@ -380,51 +380,51 @@ EOM
         return 1
     fi
 
-    optional=()
+    arr_optional=()
 
     if [[ "${scl_fct}" != "NA" ]]; then
-        optional+=( --scl_fct "${scl_fct}" )
+        arr_optional+=( --scl_fct "${scl_fct}" )
     fi
 
     if [[ "${opt_var}" != "NA" ]]; then
         if [[ "${mode}" == "signal" ]]; then
-            optional+=( --usr_frg "${opt_var}" )
+            arr_optional+=( --usr_frg "${opt_var}" )
         elif [[ "${mode}" == "ratio" ]]; then
-            optional+=( --dep_min "${opt_var}" )
+            arr_optional+=( --dep_min "${opt_var}" )
         fi
     fi
 
     if [[ "${dp}" != "NA" ]]; then
-        optional+=( --dp "${dp}" )
+        arr_optional+=( --dp "${dp}" )
     fi
 
     if [[ "${mode}" == "ratio" ]]; then
-        if [[ "${track}" == "true" ]]; then optional+=( --track ); fi
+        if [[ "${track}" == "true" ]]; then arr_optional+=( --track ); fi
 
         if [[ "${pseudo}" != "NA" ]]; then
-            optional+=( --pseudo "${pseudo}" )
+            arr_optional+=( --pseudo "${pseudo}" )
         fi
 
-        if [[ "${eps}" != "NA" ]]; then optional+=( --eps "${eps}" ); fi
+        if [[ "${eps}" != "NA" ]]; then arr_optional+=( --eps "${eps}" ); fi
 
         if [[ "${skip_00}" != "NA" ]]; then
-            optional+=( --skip_00 "${skip_00}" )
+            arr_optional+=( --skip_00 "${skip_00}" )
         fi
 
-        if [[ "${drp_nan}" == "true" ]]; then optional+=( --drp_nan ); fi
+        if [[ "${drp_nan}" == "true" ]]; then arr_optional+=( --drp_nan ); fi
     fi
 
     # Return values as comma-separated list.
-    ( IFS=','; echo "${optional[*]}" )
+    ( IFS=','; echo "${arr_optional[*]}" )
 }
 
 
 function run_dry_or_wet() {
-    local arr_nam="${1:-}"
+    local nam_arr="${1:-}"
     local log_out="${2:-}"
     local log_err="${3:-}"
     local dir_out dir_err decl  # Derived directories and declaration metadata.
-    local -a cmd_cpy            # Local copy of the command array.
+    local -a arr_cmd_cpy            # Local copy of the command array.
     local show_help             # Help text.
 
     # TODO: break parameter options under Usage across semantic paragraphs.
@@ -432,7 +432,7 @@ function run_dry_or_wet() {
 Usage
 -----
   run_dry_or_wet
-    [--help] arr_nam log_out log_err
+    [--help] nam_arr log_out log_err
 
   Print or execute a command stored in an array variable, with stdout/stderr redirected to log files.
 
@@ -441,7 +441,7 @@ Parameters
   -h, --help : flag
     Display this help message and exit.
 
-  1  arr_nam : str
+  1  nam_arr : str
     Name of the command array.
 
   2  log_out : file
@@ -499,33 +499,33 @@ EOM
         return 1
     fi
 
-    if ! [[ "${arr_nam}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+    if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "invalid array name '${arr_nam}'."
+            "invalid array name '${nam_arr}'."
         return 1
     fi
 
     if
-        ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+        ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"
     then
         echo_err_func "${FUNCNAME[0]}" \
-            "command array '${arr_nam}' is unset."
+            "command array '${nam_arr}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "'${arr_nam}' is not an indexed array."
+            "'${nam_arr}' is not an indexed array."
         return 1
     fi
 
-    local -n cmd_ref="${arr_nam}"
+    local -n cmd_ref="${nam_arr}"
 
     if (( ${#cmd_ref[@]} == 0 )); then
         echo_err_func "${FUNCNAME[0]}" \
-            "received an empty command array '${arr_nam}'."
+            "received an empty command array '${nam_arr}'."
         return 1
     fi
 
-    cmd_cpy=( "${cmd_ref[@]}" )
+    arr_cmd_cpy=( "${cmd_ref[@]}" )
 
     # Refuse to run if log dirs are neither existent nor writable.
     dir_out="$(dirname "${log_out}")"
@@ -545,7 +545,7 @@ EOM
 
     # In "debug" or "dry-run mode", show the exact command and redirections.
     if [[ "${debug}" == "true" || "${dry_run}" == "true" ]]; then
-        printf '%q ' "${cmd_cpy[@]}" >&2
+        printf '%q ' "${arr_cmd_cpy[@]}" >&2
         echo ">> ${log_out} 2>> ${log_err}" >&2
         echo >&2
         echo >&2
@@ -553,7 +553,7 @@ EOM
 
     # Execute the command with logging when not in dry-run mode.
     if [[ "${dry_run}" == "false" ]]; then
-        "${cmd_cpy[@]}" >> "${log_out}" 2>> "${log_err}"
+        "${arr_cmd_cpy[@]}" >> "${log_out}" 2>> "${log_err}"
         return $?
     fi
 
@@ -580,7 +580,7 @@ function run_comp_sig() {
     local nam_job="${16:-}"
     local dsc="${17:-}"
     local log_out log_err  # Explicit local variable declarations.
-    local -a optional cmd  # Optional arguments and command array.
+    local -a arr_optional arr_cmd  # Optional arguments and command array.
     local show_help        # Help text.
 
     # TODO: break parameter options under Usage across semantic paragraphs.
@@ -708,13 +708,13 @@ EOM
     fi
 
     # Generate optional arguments array dynamically.
-    IFS="," read -r -a optional <<< "$(
+    IFS="," read -r -a arr_optional <<< "$(
         set_args_opt "signal" "${scl_fct}" "${usr_frg}" "${dp}"
     )"
 
     # Debug array of optional arguments.
     if [[ "${debug}" == "true" ]]; then
-        echo "set_args_opt(): optional=( ${optional[*]} )" >&2
+        echo "set_args_opt(): arr_optional=( ${arr_optional[*]} )" >&2
         echo >&2
     fi
 
@@ -723,7 +723,7 @@ EOM
     log_err="${dir_eo}/${nam_job}.${dsc}.stderr.txt"
 
     # Build call to 'compute_signal.py' via 'run_py'.
-    cmd=(
+    arr_cmd=(
         run_py "${scr_sig}"
             --verbose
             --threads "${threads}"
@@ -731,47 +731,47 @@ EOM
     )
 
     if [[ -n "${siz_bin}" ]]; then
-        cmd+=( --siz_bin "${siz_bin}" )
+        arr_cmd+=( --siz_bin "${siz_bin}" )
     fi
 
     if [[ -n "${fil_out}" ]]; then
-        cmd+=( --fil_out "${fil_out}" )
+        arr_cmd+=( --fil_out "${fil_out}" )
     fi
 
     if [[ -n "${method}" ]]; then
-        cmd+=( --method "${method}" )
+        arr_cmd+=( --method "${method}" )
     fi
 
     if [[ -n "${ref_fa}" ]]; then
-        cmd+=( --ref_fa "${ref_fa}" )
+        arr_cmd+=( --ref_fa "${ref_fa}" )
     fi
 
     if [[ -n "${engine}" ]]; then
-        cmd+=( --engine "${engine}" )
+        arr_cmd+=( --engine "${engine}" )
     fi
 
     if [[ -n "${siz_win}" ]]; then
-        cmd+=( --siz_win "${siz_win}" )
+        arr_cmd+=( --siz_win "${siz_win}" )
     fi
 
     if [[ "${report_n_frg}" == "DERIVE" ]]; then
-        cmd+=( --report_n_frg )
+        arr_cmd+=( --report_n_frg )
     elif [[ -n "${report_n_frg}" ]]; then
-        cmd+=( --report_n_frg "${report_n_frg}" )
+        arr_cmd+=( --report_n_frg "${report_n_frg}" )
     fi
 
     if [[ "${report_n_ovlp}" == "DERIVE" ]]; then
-        cmd+=( --report_n_ovlp )
+        arr_cmd+=( --report_n_ovlp )
     elif [[ -n "${report_n_ovlp}" ]]; then
-        cmd+=( --report_n_ovlp "${report_n_ovlp}" )
+        arr_cmd+=( --report_n_ovlp "${report_n_ovlp}" )
     fi
 
-    if [[ "${#optional[@]}" -gt 0 && -n "${optional[0]}" ]]; then
-        cmd+=( "${optional[@]}" )
+    if [[ "${#arr_optional[@]}" -gt 0 && -n "${arr_optional[0]}" ]]; then
+        arr_cmd+=( "${arr_optional[@]}" )
     fi
 
     # Debug or execute call to 'compute_signal.py'.
-    run_dry_or_wet cmd "${log_out}" "${log_err}" || return 1
+    run_dry_or_wet arr_cmd "${log_out}" "${log_err}" || return 1
 }
 
 
@@ -783,7 +783,7 @@ function resolve_pseudo_edger() {
     local typ_sig="${3:-}"
     local prior_count="${4:-}"
     local rep spec
-    local -a cnt opt
+    local -a arr_cnt arr_opt
 
     if [[ -z "${fil_A}" || -z "${fil_B}" || -z "${typ_sig}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
@@ -805,34 +805,34 @@ function resolve_pseudo_edger() {
             return 1
         fi
 
-        cnt+=( "$(< "${rep}")" )
+        arr_cnt+=( "$(< "${rep}")" )
     done
 
     # Only the fractional types read fragment counts; the others would warn.
     case "${typ_sig}" in
         unadj|frag|norm|nc)
-            opt+=( --n_frg_A "${cnt[0]}" --n_frg_B "${cnt[1]}" )
+            arr_opt+=( --n_frg_A "${arr_cnt[0]}" --n_frg_B "${arr_cnt[1]}" )
             ;;
     esac
 
     # With both overlap counts given, only 'unadj' reads the tracks for their
     # column totals; the others would warn.
     if [[ "${typ_sig}" == "unadj" ]]; then
-        opt+=( --fil_A "${fil_A}" --fil_B "${fil_B}" )
+        arr_opt+=( --fil_A "${fil_A}" --fil_B "${fil_B}" )
     fi
 
     # Empty leaves the prior count to 'compute_pseudo', which owns the default.
     if [[ -n "${prior_count}" ]]; then
-        opt+=( --prior_count "${prior_count}" )
+        arr_opt+=( --prior_count "${prior_count}" )
     fi
 
     spec="$(
         run_py compute_pseudo \
             --method edger \
             --typ_sig "${typ_sig}" \
-            --n_ovlp_A "${cnt[2]}" \
-            --n_ovlp_B "${cnt[3]}" \
-            "${opt[@]}"
+            --n_ovlp_A "${arr_cnt[2]}" \
+            --n_ovlp_B "${arr_cnt[3]}" \
+            "${arr_opt[@]}"
     )" || {
         echo_err_func "${FUNCNAME[0]}" \
             "'compute_pseudo --method edger' failed for '${fil_A}' and" \
@@ -874,7 +874,7 @@ function run_comp_rat() {
     local typ_sig="${20:-}"
     local prior_count="${21:-}"
     local log_out log_err  # Local variable declarations.
-    local -a optional cmd  # Local array declarations.
+    local -a arr_optional arr_cmd  # Local array declarations.
     local show_help        # Help text.
 
     # TODO: break parameter options under Usage across semantic paragraphs.
@@ -1028,7 +1028,7 @@ EOM
     fi
 
     # Generate optional arguments array dynamically.
-    IFS="," read -r -a optional <<< "$(
+    IFS="," read -r -a arr_optional <<< "$(
         set_args_opt \
             "ratio" \
             "${scl_fct}" \
@@ -1043,7 +1043,7 @@ EOM
 
     # Debug array of optional arguments.
     if [[ "${debug}" == "true" ]]; then
-        echo "set_args_opt(): optional=( ${optional[*]} )" >&2
+        echo "set_args_opt(): arr_optional=( ${arr_optional[*]} )" >&2
         echo >&2
     fi
 
@@ -1052,7 +1052,7 @@ EOM
     log_err="${dir_eo}/${nam_job}.${dsc}.stderr.txt"
 
     # Build call to 'compute_signal_ratio.py' via 'run_py'.
-    cmd=(
+    arr_cmd=(
         run_py "${scr_rat}"
             --verbose
             --fil_A "${fil_A}"
@@ -1062,29 +1062,29 @@ EOM
     )
 
     # If any, then append optional flags.
-    if [[ "${#optional[@]}" -gt 0 && -n "${optional[0]}" ]]; then
-        cmd+=( "${optional[@]}" )
+    if [[ "${#arr_optional[@]}" -gt 0 && -n "${arr_optional[0]}" ]]; then
+        arr_cmd+=( "${arr_optional[@]}" )
     fi
 
     if [[ "${skp_pfx}" != "NA" ]]; then
-        cmd+=( --skp_pfx "${skp_pfx}" )
+        arr_cmd+=( --skp_pfx "${skp_pfx}" )
     fi
 
     if [[ -n "${chr_siz}" ]]; then
-        cmd+=( --chr_siz "${chr_siz}" )
+        arr_cmd+=( --chr_siz "${chr_siz}" )
     fi
 
     if [[ "${strict_bins}" == "true" ]]; then
-        cmd+=( --strict_bins )
+        arr_cmd+=( --strict_bins )
     fi
 
     # Debug or execute call to 'compute_signal_ratio.py'.
-    run_dry_or_wet cmd "${log_out}" "${log_err}" || return 1
+    run_dry_or_wet arr_cmd "${log_out}" "${log_err}" || return 1
 }
 
 
 function get_arr_elem() {
-    local arr_nam="${1:-}"  # Name of indexed array.
+    local nam_arr="${1:-}"  # Name of indexed array.
     local idx="${2:-}"      # Array index.
     local decl              # Output from 'declare -p'.
     local show_help         # Help message.
@@ -1094,7 +1094,7 @@ function get_arr_elem() {
 Usage
 -----
   get_arr_elem
-    [--help] arr_nam idx
+    [--help] nam_arr idx
 
   Print one element from a named indexed array.
 
@@ -1103,7 +1103,7 @@ Parameters
   -h, --help : flag
     Display this help message and exit.
 
-  1  arr_nam : str
+  1  nam_arr : str
     Name of indexed array.
 
   2  idx : int
@@ -1139,12 +1139,12 @@ Examples
 EOM
     )
 
-    if [[ "${arr_nam}" =~ ^(-h|--h[e]?lp)$ ]]; then
+    if [[ "${nam_arr}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
-    elif [[ -z "${arr_nam}" ]]; then
+    elif [[ -z "${nam_arr}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 1, 'arr_nam', is missing."
+            "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
@@ -1154,9 +1154,9 @@ EOM
         echo >&2
         echo "${show_help}" >&2
         return 1
-    elif ! [[ "${arr_nam}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+    elif ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "invalid array name '${arr_nam}'."
+            "invalid array name '${nam_arr}'."
         return 1
     elif ! [[ "${idx}" =~ ^[0-9]+$ ]]; then
         echo_err_func "${FUNCNAME[0]}" \
@@ -1165,27 +1165,27 @@ EOM
     fi
 
     if
-        ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+        ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"
     then
         echo_err_func "${FUNCNAME[0]}" \
-            "array '${arr_nam}' is unset."
+            "array '${nam_arr}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "'${arr_nam}' is not an indexed array."
+            "'${nam_arr}' is not an indexed array."
         return 1
     fi
 
-    local -n arr_ref="${arr_nam}"
+    local -n ref_arr="${nam_arr}"
 
-    if (( idx >= ${#arr_ref[@]} )); then
+    if (( idx >= ${#ref_arr[@]} )); then
         echo_err_func "${FUNCNAME[0]}" \
-            "array index '${idx}' is out of range for '${arr_nam}'" \
-            "with length '${#arr_ref[@]}'."
+            "array index '${idx}' is out of range for '${nam_arr}'" \
+            "with length '${#ref_arr[@]}'."
         return 1
     fi
 
-    printf "%s\n" "${arr_ref[idx]}"
+    printf "%s\n" "${ref_arr[idx]}"
 }
 
 

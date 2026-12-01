@@ -1299,7 +1299,7 @@ function _write_diag_tsv() {
     local rol fil cat cnt n_tpl n_rec n_dup n_pri tot_dup tot_pri
     local all_tpl all_rec ok_dup
     local -a arr_rol arr_row
-    local -A arr_fil_rol
+    local -A map_fil_rol
     local show_help
 
     show_help=$(cat << EOM
@@ -1421,10 +1421,10 @@ EOM
         return 0
     fi
 
-    arr_fil_rol=( [unal]="${fil_unal}" [mapq]="${fil_mapq}" )
+    map_fil_rol=( [unal]="${fil_unal}" [mapq]="${fil_mapq}" )
     arr_rol=( unal )
     if [[ -n "${fq_2}" ]]; then
-        arr_fil_rol[improp]="${fil_improp}"
+        map_fil_rol[improp]="${fil_improp}"
         arr_rol+=( improp )
     fi
     arr_rol+=( mapq )
@@ -1471,7 +1471,7 @@ EOM
     read -r tot_dup tot_pri <<< "${cnt}"
 
     for rol in "${arr_rol[@]}"; do
-        fil="${arr_fil_rol[${rol}]}"
+        fil="${map_fil_rol[${rol}]}"
         if
             ! {
                 n_dup="$(samtools view -c -@ "${threads}" -f 1024 "${fil}")" \
@@ -1528,7 +1528,7 @@ EOM
             "${tot_pri}" "${tot_dup}"
 
         for rol in "${arr_rol[@]}"; do
-            fil="${arr_fil_rol[${rol}]}"
+            fil="${map_fil_rol[${rol}]}"
 
             # One 'gawk' pass counts every improper row.
             if [[ "${rol}" == "improp" ]]; then

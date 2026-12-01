@@ -180,9 +180,9 @@ EOM
             return 1
         fi
 
-        local -n arr_prn_ref="${nam_cmd}"
+        local -n ref_prn="${nam_cmd}"
 
-        if (( ${#arr_prn_ref[@]} == 0 )); then
+        if (( ${#ref_prn[@]} == 0 )); then
             echo_err_func "${FUNCNAME[0]}" \
                 "array '${nam_cmd}' is empty."
             return 1
@@ -195,12 +195,12 @@ EOM
 
         # Start with the program and, where it has one, its subcommand.
         idx=1
-        case "${arr_prn_ref[0]}" in
+        case "${ref_prn[0]}" in
             samtools|bwa|bwa-mem2) idx=2 ;;
         esac
 
         # Options that take a value, by program.
-        case "${arr_prn_ref[*]:0:idx}" in
+        case "${ref_prn[*]:0:idx}" in
             bowtie2)                  opt_val="-p --seed -x -I -X -1 -2 -U" ;;
             "samtools view")          opt_val="-@ -F -f -q -o -U -T -O -N" ;;
             "samtools markdup")       opt_val="-@ -d -f -O" ;;
@@ -216,10 +216,10 @@ EOM
         # A short utility keeps its leading options, with their values, on the
         # first line, as in 'mv -f' or 'uniq -c'; only its operands go on
         # continuation lines.
-        case "${arr_prn_ref[0]}" in
+        case "${ref_prn[0]}" in
             mv|rm|cut|uniq|awk|gzip)
-                while [[ "${arr_prn_ref[idx]:-}" == -* ]]; do
-                    if [[ " ${opt_val} " == *" ${arr_prn_ref[idx]} "* ]]; then
+                while [[ "${ref_prn[idx]:-}" == -* ]]; do
+                    if [[ " ${opt_val} " == *" ${ref_prn[idx]} "* ]]; then
                         idx=$(( idx + 1 ))
                     fi
 
@@ -228,17 +228,17 @@ EOM
                 ;;
         esac
 
-        printf -v tok '%q ' "${arr_prn_ref[@]:0:idx}"
+        printf -v tok '%q ' "${ref_prn[@]:0:idx}"
         arr_lin+=( "${ind}${pfx}${tok% }" )
 
-        while (( idx < ${#arr_prn_ref[@]} )); do
-            printf -v tok '%q' "${arr_prn_ref[idx]}"
+        while (( idx < ${#ref_prn[@]} )); do
+            printf -v tok '%q' "${ref_prn[idx]}"
 
             if
-                [[ " ${opt_val} " == *" ${arr_prn_ref[idx]} "* ]] \
-                    && (( idx + 1 < ${#arr_prn_ref[@]} ))
+                [[ " ${opt_val} " == *" ${ref_prn[idx]} "* ]] \
+                    && (( idx + 1 < ${#ref_prn[@]} ))
             then
-                printf -v tok '%s %q' "${tok}" "${arr_prn_ref[idx+1]}"
+                printf -v tok '%s %q' "${tok}" "${ref_prn[idx+1]}"
                 idx=$(( idx + 1 ))
             fi
 
@@ -251,7 +251,7 @@ EOM
             idx=$(( idx + 1 ))
         done
 
-        unset -n arr_prn_ref
+        unset -n ref_prn
         idx_cmd=$(( idx_cmd + 1 ))
     done
 
@@ -332,8 +332,8 @@ EOM
         return
     fi
 
-    local -n arr_run_ref="${nam_cmd}"
-    "${arr_run_ref[@]}"
+    local -n ref_run="${nam_cmd}"
+    "${ref_run[@]}"
 }
 
 
@@ -3202,7 +3202,7 @@ function align_fastqs() {
     local fil_wrk fil_qnam_out bam_qnam txt_mrk dist_mrk
     local txt_all dist_all fil_tsv lin_opt lin_opt_all kind
     local fin_mrk fin_spl idx_rec
-    local -A arr_wrk arr_out arr_qnam_out arr_bam_qnam arr_cnt
+    local -A map_wrk map_out map_qnam_out map_bam_qnam map_cnt
     local -a arr_kind
 
     # shellcheck disable=SC2034  # Filled and read by name in the helpers.
@@ -3628,14 +3628,14 @@ EOM
     arr_kind+=( mapq )
 
     for kind in "${arr_kind[@]}"; do
-        arr_wrk[${kind}]="${fil_wrk%.bam}.${kind}.bam"
-        arr_out[${kind}]="${arr_wrk[${kind}]}"
-        arr_qnam_out[${kind}]="${fil_wrk%.bam}.${kind}.qnam.bam"
+        map_wrk[${kind}]="${fil_wrk%.bam}.${kind}.bam"
+        map_out[${kind}]="${map_wrk[${kind}]}"
+        map_qnam_out[${kind}]="${fil_wrk%.bam}.${kind}.qnam.bam"
         if [[ "${out_fmt}" == "cram" ]]; then
-            arr_out[${kind}]="${fil_out%.cram}.${kind}.cram"
-            arr_qnam_out[${kind}]="${fil_out%.cram}.${kind}.qnam.cram"
+            map_out[${kind}]="${fil_out%.cram}.${kind}.cram"
+            map_qnam_out[${kind}]="${fil_out%.cram}.${kind}.qnam.cram"
         fi
-        arr_bam_qnam[${kind}]="${fil_wrk%.bam}.${kind}.qnam.bam"
+        map_bam_qnam[${kind}]="${fil_wrk%.bam}.${kind}.qnam.bam"
     done
 
     txt_all="${fil_wrk%.bam}.all.markdup.txt"
@@ -3794,9 +3794,9 @@ EOM
             "${threads}" \
             "${fq_2}" \
             "${fil_wrk}" \
-            "${arr_wrk[unal]}" \
-            "${arr_wrk[improp]:-}" \
-            "${arr_wrk[mapq]}" \
+            "${map_wrk[unal]}" \
+            "${map_wrk[improp]:-}" \
+            "${map_wrk[mapq]}" \
             "${fin_spl}" \
             || return 1
     fi
@@ -3810,23 +3810,23 @@ EOM
     # line ends the content lines.
     if [[ "${unal_mode}" == "separate" ]]; then
         lin_opt_all="$(_print_optical_line "${dist_all}")"
-        arr_cnt=(
+        map_cnt=(
             [unal]="unaligned reads and their mates, aligned or not"
             [improp]="pairs with both mates aligned that --req_flg rejects"
             [mapq]="templates that --mapq rejects and --req_flg does not"
         )
 
         for kind in "${arr_kind[@]}"; do
-            local -n arr_rec_kind="arr_rec_${kind}"
+            local -n ref_rec_kind="arr_rec_${kind}"
             # shellcheck disable=SC2034  # Read in '_write_align_record'.
-            arr_rec_kind=(
+            ref_rec_kind=(
                 "${arr_rec_cnt[@]}"
-                $'@CO\tpipeline: content='"${arr_cnt[${kind}]}"
+                $'@CO\tpipeline: content='"${map_cnt[${kind}]}"
                 $'@CO\tpipeline: warning=not for signal or scaling'
                 $'@CO\tpipeline: markdup=all files (Markdup 2)'
                 "${lin_opt_all}"
             )
-            unset -n arr_rec_kind
+            unset -n ref_rec_kind
         done
     fi
 
@@ -3852,7 +3852,7 @@ EOM
                 "${FUNCNAME[0]}" \
                 "${dry_run}" \
                 "${threads}" \
-                "${arr_wrk[${kind}]}" \
+                "${map_wrk[${kind}]}" \
                 "arr_rec_${kind}" \
                 arr_rec_run \
                 "${idx_rec}" \
@@ -3868,9 +3868,9 @@ EOM
             "${fq_2}" \
             "${mapq}" \
             "${fil_wrk}" \
-            "${arr_wrk[unal]}" \
-            "${arr_wrk[improp]:-}" \
-            "${arr_wrk[mapq]}" \
+            "${map_wrk[unal]}" \
+            "${map_wrk[improp]:-}" \
+            "${map_wrk[mapq]}" \
             "${txt_all}.gz" \
             "${fil_tsv}" \
             || return 1
@@ -3899,12 +3899,12 @@ EOM
                 "${dry_run}" \
                 "${threads}" \
                 "${out_fmt}" \
-                "${arr_out[${kind}]}" \
-                "${arr_wrk[${kind}]}" \
+                "${map_out[${kind}]}" \
+                "${map_wrk[${kind}]}" \
                 "${ref_fa}" \
                 "${qname}" \
-                "${arr_bam_qnam[${kind}]}" \
-                "${arr_qnam_out[${kind}]}" \
+                "${map_bam_qnam[${kind}]}" \
+                "${map_qnam_out[${kind}]}" \
                 false \
                 || return 1
         done

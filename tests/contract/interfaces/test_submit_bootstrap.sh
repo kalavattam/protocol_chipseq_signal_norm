@@ -180,10 +180,10 @@ fi
 if
     "${TEST_BASH}" -c '
         source "$1"
-            registry_before="$(declare -p __SOURCED_HELPERS)"
+            registry_before="$(declare -p map_sourced_helper)"
             _source_helper_resolve --help > "$2" 2> "$3"
             status=$?
-            registry_after="$(declare -p __SOURCED_HELPERS)"
+            registry_after="$(declare -p map_sourced_helper)"
             (( status == 0 )) && [[ "${registry_before}" == "${registry_after}" ]]
         ' _ \
     "${ROOT_REPO}/lib/bash/core/source_helpers.sh" \

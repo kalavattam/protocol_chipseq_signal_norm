@@ -387,7 +387,7 @@ out="$(
         --sfx_pe "_R1.atria.fastq.gz" \
         --req_flg 2>&1
 )" || rc=$?
-n_req="$(grep -c "cmd_aln+=(--req_flg)" <<< "${out}" || true)"
+n_req="$(grep -c "arr_cmd_aln+=(--req_flg)" <<< "${out}" || true)"
 
 if [[
     "${rc}" -eq 0

@@ -83,7 +83,7 @@ function construct_find() {
     local depth=""
     local include=""
     local exclude=""
-    local arr_nam=""
+    local nam_arr=""
     local show_help
     local patt
     local -a arr_inc
@@ -175,7 +175,7 @@ EOM
                     echo "${show_help}" >&2
                     return 1
                 }
-                arr_nam="${2:-}"
+                nam_arr="${2:-}"
                 shift 2
                 ;;
 
@@ -244,13 +244,13 @@ EOM
         esac
     done
 
-    if [[ -z "${arr_nam}" ]]; then
+    if [[ -z "${nam_arr}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
             "'--arr_nam' is required."
         return 1
-    elif [[ ! "${arr_nam}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+    elif [[ ! "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "'--arr_nam' must be a valid Shell variable name: '${arr_nam}'."
+            "'--arr_nam' must be a valid Shell variable name: '${nam_arr}'."
         return 1
     fi
 
@@ -286,28 +286,28 @@ EOM
         return 1
     fi
 
-    local -n arr_out="${arr_nam}"
-    arr_out=()
+    local -n ref_out="${nam_arr}"
+    ref_out=()
 
-    arr_out+=( find )
+    ref_out+=( find )
 
     if [[ "${follow}" == "true" ]]; then
-        arr_out+=( -L )
+        ref_out+=( -L )
     fi
 
-    arr_out+=( "${dir_fnd}" )
+    ref_out+=( "${dir_fnd}" )
 
     if [[ -n "${depth}" ]]; then
-        arr_out+=( -maxdepth "${depth}" )
+        ref_out+=( -maxdepth "${depth}" )
     fi
 
-    arr_out+=( -type f -name "${pattern}" )
+    ref_out+=( -type f -name "${pattern}" )
 
     if [[ -n "${include}" ]]; then
         IFS=',' read -r -a arr_inc <<< "${include}"
         for patt in "${arr_inc[@]}"; do
             [[ -n "${patt}" ]] || continue
-            arr_out+=( -name "${patt}" )
+            ref_out+=( -name "${patt}" )
         done
     fi
 
@@ -315,7 +315,7 @@ EOM
         IFS=',' read -r -a arr_exc <<< "${exclude}"
         for patt in "${arr_exc[@]}"; do
             [[ -n "${patt}" ]] || continue
-            arr_out+=( ! -name "${patt}" )
+            ref_out+=( ! -name "${patt}" )
         done
     fi
 }

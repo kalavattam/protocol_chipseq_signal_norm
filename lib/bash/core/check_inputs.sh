@@ -634,8 +634,8 @@ EOM
 
 
 function check_arr_lengths() {
-    local arr_nam_1="${1:-}"  # Name of first indexed array
-    local arr_nam_2="${2:-}"  # Name of second indexed array
+    local nam_arr_1="${1:-}"  # Name of first indexed array
+    local nam_arr_2="${2:-}"  # Name of second indexed array
     local len_1               # Size of first array
     local len_2               # Size of second array
     local decl
@@ -645,7 +645,7 @@ function check_arr_lengths() {
 Usage
 -----
   check_arr_lengths
-    [--help] arr_nam_1 arr_nam_2
+    [--help] nam_arr_1 nam_arr_2
 
   Check that two named indexed arrays exist and have matching lengths.
 
@@ -654,10 +654,10 @@ Parameters
   -h, --help : flag
     Display this help message and exit.
 
-  1  arr_nam_1 : str
+  1  nam_arr_1 : str
     Name of the first indexed array.
 
-  2  arr_nam_2 : str
+  2  nam_arr_2 : str
     Name of the second indexed array.
 
 Returns
@@ -694,66 +694,66 @@ Examples
 EOM
     )
 
-    if [[ "${arr_nam_1}" =~ ^(-h|--h[e]?lp)$ ]]; then
+    if [[ "${nam_arr_1}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
-    elif [[ -z "${arr_nam_1}" ]]; then
+    elif [[ -z "${nam_arr_1}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 1, 'arr_nam_1', is missing."
+            "positional argument 1, 'nam_arr_1', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
-    elif [[ -z "${arr_nam_2}" ]]; then
+    elif [[ -z "${nam_arr_2}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 2, 'arr_nam_2', is missing."
+            "positional argument 2, 'nam_arr_2', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     fi
 
     if [[
-        ! "${arr_nam_1}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$
-            || ! "${arr_nam_2}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$
+        ! "${nam_arr_1}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$
+            || ! "${nam_arr_2}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$
     ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "invalid array name '${arr_nam_1}' and/or '${arr_nam_2}'."
+            "invalid array name '${nam_arr_1}' and/or '${nam_arr_2}'."
         return 1
     fi
 
     if
-        ! decl="$(declare -p "${arr_nam_1}" 2> /dev/null)"
+        ! decl="$(declare -p "${nam_arr_1}" 2> /dev/null)"
     then
         echo_err_func "${FUNCNAME[0]}" \
-            "'${arr_nam_1}' is unset."
+            "'${nam_arr_1}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "'${arr_nam_1}' is not an indexed array."
+            "'${nam_arr_1}' is not an indexed array."
         return 1
     fi
 
     if
-        ! decl="$(declare -p "${arr_nam_2}" 2> /dev/null)"
+        ! decl="$(declare -p "${nam_arr_2}" 2> /dev/null)"
     then
         echo_err_func "${FUNCNAME[0]}" \
-            "'${arr_nam_2}' is unset."
+            "'${nam_arr_2}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "'${arr_nam_2}' is not an indexed array."
+            "'${nam_arr_2}' is not an indexed array."
         return 1
     fi
 
-    local -n arr_1="${arr_nam_1}"
-    local -n arr_2="${arr_nam_2}"
+    local -n ref_1="${nam_arr_1}"
+    local -n ref_2="${nam_arr_2}"
 
-    len_1="${#arr_1[@]}"
-    len_2="${#arr_2[@]}"
+    len_1="${#ref_1[@]}"
+    len_2="${#ref_2[@]}"
 
     if (( len_1 != len_2 )); then
         echo_err_func "${FUNCNAME[0]}" \
-            "array length mismatch. '${arr_nam_1}' has '${len_1}'" \
-            "element(s), whereas '${arr_nam_2}' has '${len_2}'."
+            "array length mismatch. '${nam_arr_1}' has '${len_1}'" \
+            "element(s), whereas '${nam_arr_2}' has '${len_2}'."
         return 1
     fi
 
@@ -876,7 +876,7 @@ EOM
 
 
 function debug_arr_contents() {
-    local arr_nam    # Name of array variable to inspect
+    local nam_arr    # Name of array variable to inspect
     local decl
     local show_help  # Help message
 
@@ -942,31 +942,31 @@ EOM
         return 1
     fi
 
-    for arr_nam in "$@"; do
-        if ! [[ "${arr_nam}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+    for nam_arr in "$@"; do
+        if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
             continue
         fi
 
         if
-            ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+            ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"
         then
             continue
         elif [[ "${decl}" != declare\ -a* ]]; then
             continue
         fi
 
-        local -n arr_ref="${arr_nam}"
-        if (( ${#arr_ref[@]} > 0 )); then
-            echo "  - ${arr_nam}=( ${arr_ref[*]} )" >&2
+        local -n ref_arr="${nam_arr}"
+        if (( ${#ref_arr[@]} > 0 )); then
+            echo "  - ${nam_arr}=( ${ref_arr[*]} )" >&2
         fi
     done
 }
 
 
 function check_arr_nonempty() {
-    local arr_nam="${1:-}"
+    local nam_arr="${1:-}"
     local src_nam="${2:-}"
-    local arr_len=0
+    local len_arr=0
     local decl
     local show_help
 
@@ -974,16 +974,16 @@ function check_arr_nonempty() {
 Usage
 -----
   check_arr_nonempty
-    [--help] arr_nam src_nam
+    [--help] nam_arr src_nam
 
-  Check that reconstructed array 'arr_nam' has at least one element after being built from serialized source variable 'src_nam'.
+  Check that reconstructed array 'nam_arr' has at least one element after being built from serialized source variable 'src_nam'.
 
 Parameters
 ----------
   -h, --help : flag
     Display this help message and exit.
 
-  1  arr_nam : str
+  1  nam_arr : str
     Name of the reconstructed array variable to check.
 
   2  src_nam : str
@@ -1018,12 +1018,12 @@ Examples
 EOM
     )
 
-    if [[ "${arr_nam}" =~ ^(-h|--h[e]?lp)$ ]]; then
+    if [[ "${nam_arr}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
-    elif [[ -z "${arr_nam}" ]]; then
+    elif [[ -z "${nam_arr}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 1, 'arr_nam', is missing."
+            "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
@@ -1035,31 +1035,31 @@ EOM
         return 1
     fi
 
-    if ! [[ "${arr_nam}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+    if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "invalid array name '${arr_nam}'."
+            "invalid array name '${nam_arr}'."
         return 1
     fi
 
     if
-        ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+        ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"
     then
         echo_err_func "${FUNCNAME[0]}" \
-            "reconstructed array '${arr_nam}' is unset. Check input for" \
+            "reconstructed array '${nam_arr}' is unset. Check input for" \
             "serialized variable '${src_nam}'."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "'${arr_nam}' is not an indexed array."
+            "'${nam_arr}' is not an indexed array."
         return 1
     fi
 
-    local -n arr_ref="${arr_nam}"
-    arr_len="${#arr_ref[@]}"
+    local -n ref_arr="${nam_arr}"
+    len_arr="${#ref_arr[@]}"
 
-    if (( arr_len == 0 )); then
+    if (( len_arr == 0 )); then
         echo_err_func "${FUNCNAME[0]}" \
-            "reconstructed array '${arr_nam}' is empty. Check input for" \
+            "reconstructed array '${nam_arr}' is empty. Check input for" \
             "serialized variable '${src_nam}'."
         return 1
     fi
@@ -1070,8 +1070,8 @@ EOM
 
 function check_arr_len_bcst() {
     local n_req="${1:-}"  # Required full length for per-sample arrays
-    local arr_nam         # Name of array being checked
-    local arr_len         # Length of current array
+    local nam_arr         # Name of array being checked
+    local len_arr         # Length of current array
     local decl
     local show_help       # Help message
 
@@ -1153,36 +1153,36 @@ EOM
 
     shift
 
-    for arr_nam in "$@"; do
-        if ! [[ "${arr_nam}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+    for nam_arr in "$@"; do
+        if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
             echo_err_func "${FUNCNAME[0]}" \
-                "invalid array name '${arr_nam}'."
+                "invalid array name '${nam_arr}'."
             return 1
         fi
 
         if
-            ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+            ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"
         then
             echo_err_func "${FUNCNAME[0]}" \
-                "array '${arr_nam}' is unset."
+                "array '${nam_arr}' is unset."
             return 1
         elif [[ "${decl}" != declare\ -a* ]]; then
             echo_err_func "${FUNCNAME[0]}" \
-                "'${arr_nam}' is not an indexed array."
+                "'${nam_arr}' is not an indexed array."
             return 1
         fi
 
-        local -n arr_ref="${arr_nam}"
+        local -n ref_arr="${nam_arr}"
 
-        if [[ -v "arr_ref[@]" ]]; then
-            arr_len="${#arr_ref[@]}"
+        if [[ -v "ref_arr[@]" ]]; then
+            len_arr="${#ref_arr[@]}"
         else
-            arr_len=0
+            len_arr=0
         fi
 
-        if (( arr_len != 0 && arr_len != 1 && arr_len != n_req )); then
+        if (( len_arr != 0 && len_arr != 1 && len_arr != n_req )); then
             echo_err_func "${FUNCNAME[0]}" \
-                "array '${arr_nam}' has length '${arr_len}', but expected 0," \
+                "array '${nam_arr}' has length '${len_arr}', but expected 0," \
                 "1, or ${n_req}."
             return 1
         fi
@@ -1194,7 +1194,7 @@ EOM
 
 function expand_arr_bcst() {
     local n_req="${1:-}"
-    local arr_nam val idx
+    local nam_arr val idx
     local show_help
 
     show_help=$(cat << EOM
@@ -1265,20 +1265,20 @@ EOM
     check_arr_len_bcst "$@" || return 1
     shift
 
-    for arr_nam in "$@"; do
-        local -n arr_bcst="${arr_nam}"
+    for nam_arr in "$@"; do
+        local -n ref_bcst="${nam_arr}"
 
         if
-            [[ -v "arr_bcst[@]" ]] && (( ${#arr_bcst[@]} == 1 && n_req > 1 ))
+            [[ -v "ref_bcst[@]" ]] && (( ${#ref_bcst[@]} == 1 && n_req > 1 ))
         then
-            val="${arr_bcst[0]}"
+            val="${ref_bcst[0]}"
 
             for (( idx = 1; idx < n_req; idx++ )); do
-                arr_bcst+=( "${val}" )
+                ref_bcst+=( "${val}" )
             done
         fi
 
-        unset -n arr_bcst
+        unset -n ref_bcst
     done
 }
 

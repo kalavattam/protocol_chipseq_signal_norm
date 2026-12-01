@@ -577,7 +577,7 @@ EOM
 
 
 function print_cmd_array() {
-    local arr_nam="${1:-}"  # Name of command array to print.
+    local nam_arr="${1:-}"  # Name of command array to print.
     local decl              # Output from 'declare -p' for array validation.
     local show_help         # Help message.
 
@@ -585,7 +585,7 @@ function print_cmd_array() {
 Usage
 -----
   print_cmd_array
-    [--help] arr_nam
+    [--help] nam_arr
 
   Pretty-print a command array as a Shell-escaped single-line command.
 
@@ -594,12 +594,12 @@ Parameters
   -h, --help : flag
     Display this help message and exit.
 
-  1  arr_nam : str
+  1  nam_arr : str
     Name of the indexed array variable to print.
 
 Returns
 -------
-  0 after printing the Shell-escaped array contents to stdout; 1 if 'arr_nam' is missing, invalid, unset, or not an indexed array.
+  0 after printing the Shell-escaped array contents to stdout; 1 if 'nam_arr' is missing, invalid, unset, or not an indexed array.
 
 Notes
 -----
@@ -624,42 +624,42 @@ Examples
 EOM
     )
 
-    if [[ "${arr_nam}" =~ ^(-h|--h[e]?lp)$ ]]; then
+    if [[ "${nam_arr}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
-    elif [[ -z "${arr_nam}" ]]; then
+    elif [[ -z "${nam_arr}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 1, 'arr_nam', is missing."
+            "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     fi
 
-    if ! [[ "${arr_nam}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+    if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "invalid array name '${arr_nam}'."
+            "invalid array name '${nam_arr}'."
         return 1
     fi
 
-    if ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"; then
+    if ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"; then
         echo_err_func "${FUNCNAME[0]}" \
-            "array '${arr_nam}' is unset."
+            "array '${nam_arr}' is unset."
         return 1
     elif [[ "${decl}" != declare\ -a* ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "'${arr_nam}' is not an indexed array."
+            "'${nam_arr}' is not an indexed array."
         return 1
     fi
 
-    local -n arr_cmd_ref="${arr_nam}"
+    local -n ref_cmd="${nam_arr}"
 
-    if (( ${#arr_cmd_ref[@]} == 0 )); then
+    if (( ${#ref_cmd[@]} == 0 )); then
         echo_err_func "${FUNCNAME[0]}" \
-            "array '${arr_nam}' is empty."
+            "array '${nam_arr}' is empty."
         return 1
     fi
 
-    printf '%q ' "${arr_cmd_ref[@]}"
+    printf '%q ' "${ref_cmd[@]}"
     printf '\n'
 
     return 0
@@ -787,8 +787,8 @@ EOM
     fi
 
     # Handle remaining args, which are the actual command.
-    local cmd=( "$@" )
-    local n=${#cmd[@]}
+    local arr_cmd=( "$@" )
+    local n=${#arr_cmd[@]}
     if (( n == 0 )); then
         echo_err_func "${FUNCNAME[0]}" \
             "a command must be supplied after any formatting options."
@@ -802,10 +802,10 @@ EOM
 
     # First line: print up to 'first_n' tokens.
     local i=0
-    printf '%s%q' "${indent}" "${cmd[0]}"
+    printf '%s%q' "${indent}" "${arr_cmd[0]}"
     i=1
     while (( i < n && i < first_n )); do
-        printf ' %q' "${cmd[i]}"
+        printf ' %q' "${arr_cmd[i]}"
         (( i++ ))
     done
 
@@ -826,18 +826,18 @@ EOM
             if
                 (
                     [[ ${pair_flg} == "true" ]] \
-                    && [[ ${cmd[start_i]} == -* ]] \
+                    && [[ ${arr_cmd[start_i]} == -* ]] \
                     && (( start_i + 1 < n )) \
-                    && [[ ${cmd[start_i+1]} != -* ]]
+                    && [[ ${arr_cmd[start_i+1]} != -* ]]
                 )
             then
                 end_i=$(( start_i + 1 ))
             fi
 
-            # Print tokens 'cmd[start_i..end_i]'.
-            printf '%s%q' "${cont}" "${cmd[start_i]}"
+            # Print tokens 'arr_cmd[start_i..end_i]'.
+            printf '%s%q' "${cont}" "${arr_cmd[start_i]}"
             for (( k = start_i + 1; k <= end_i; k++ )); do
-                printf ' %q' "${cmd[k]}"
+                printf ' %q' "${arr_cmd[k]}"
             done
 
             if (( end_i == n - 1 )); then

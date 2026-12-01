@@ -34,23 +34,23 @@ set -euo pipefail
 
 # Resolve 'dir_scr' for 'sbatch', which copies this script elsewhere.
 dir_scr=""
-_arr_arg=( "$@" )
-for (( _idx = 0; _idx < ${#_arr_arg[@]}; _idx++ )); do
-    case "${_arr_arg[_idx]}" in
+arr_arg=( "$@" )
+for (( _idx = 0; _idx < ${#arr_arg[@]}; _idx++ )); do
+    case "${arr_arg[_idx]}" in
         -ds|--dir[_-]scr)
             if
-                   (( _idx + 1 < ${#_arr_arg[@]} )) \
-                && [[ -n "${_arr_arg[_idx + 1]}" ]] \
-                && [[ "${_arr_arg[_idx + 1]}" != -* ]]
+                   (( _idx + 1 < ${#arr_arg[@]} )) \
+                && [[ -n "${arr_arg[_idx + 1]}" ]] \
+                && [[ "${arr_arg[_idx + 1]}" != -* ]]
             then
-                dir_scr="${_arr_arg[_idx + 1]}"
+                dir_scr="${arr_arg[_idx + 1]}"
             fi
 
             break
             ;;
     esac
 done
-unset _arr_arg _idx
+unset arr_arg _idx
 
 if [[ -z "${dir_scr}" ]]; then
     dir_scr="$(cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd)"
@@ -270,7 +270,7 @@ function validate_args() {
 function build_header() {
     local fmt_str
     local num_fld
-    local -a nam_col
+    local -a arr_nam_col
 
     case "${mode}" in
         siq)
@@ -283,7 +283,7 @@ function build_header() {
 
             case "${num_fld}" in
                 12)
-                    nam_col=(
+                    arr_nam_col=(
                         "fil_ip" "fil_in" "siq" "eqn"
                         "mass_ip" "mass_in" "vol_all" "vol_in"
                         "dep_ip" "dep_in" "len_ip" "len_in"
@@ -291,7 +291,7 @@ function build_header() {
                     ;;
 
                 14)
-                    nam_col=(
+                    arr_nam_col=(
                         "fil_ip" "fil_in" "siq" "eqn"
                         "mass_ip" "mass_in" "vol_all" "vol_in"
                         "dep_ip" "dep_in" "len_ip" "len_in"
@@ -310,18 +310,18 @@ function build_header() {
             ;;
 
         spike)
-            nam_col=(
+            arr_nam_col=(
                 "main_ip" "spike_ip" "main_in" "spike_in" "spike" "coef"
                 "num_mp" "num_sp" "num_mn" "num_sn"
             )
             ;;
     esac
 
-    fmt_str=$(printf "%s\t" "${nam_col[@]}")
+    fmt_str=$(printf "%s\t" "${arr_nam_col[@]}")
     fmt_str="${fmt_str%$'\t'}\n"
 
     # shellcheck disable=SC2059
-    header=$(printf "${fmt_str}" "${nam_col[@]}")
+    header=$(printf "${fmt_str}" "${arr_nam_col[@]}")
 }
 
 

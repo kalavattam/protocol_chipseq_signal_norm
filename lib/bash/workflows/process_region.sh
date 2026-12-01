@@ -330,7 +330,7 @@ function check_region_bdg() {
     local ref_chr ref_end
     local siz_chr=0
     local i
-    local cmd_cat
+    local arr_cmd_cat
     local -a arr_chr arr_siz
     local show_help
 
@@ -410,11 +410,11 @@ EOM
         if
             command -v gzip > /dev/null 2>&1
         then
-            cmd_cat=( gzip -cd "${fil_bdg}" )
+            arr_cmd_cat=( gzip -cd "${fil_bdg}" )
         elif
             command -v zcat > /dev/null 2>&1
         then
-            cmd_cat=( zcat "${fil_bdg}" )
+            arr_cmd_cat=( zcat "${fil_bdg}" )
         else
             echo_err_func "${FUNCNAME[0]}" \
                 "cannot read compressed bedGraph '${fil_bdg}': neither" \
@@ -422,7 +422,7 @@ EOM
             return 1
         fi
     else
-        cmd_cat=( cat "${fil_bdg}" )
+        arr_cmd_cat=( cat "${fil_bdg}" )
     fi
 
     while IFS=$'\t' read -r ref_chr _ ref_end _; do
@@ -445,7 +445,7 @@ EOM
         elif (( ref_end > siz_chr )); then
             arr_siz[i]="${ref_end}"
         fi
-    done < <("${cmd_cat[@]}")
+    done < <("${arr_cmd_cat[@]}")
 
     if (( ${#arr_chr[@]} == 0 )); then
         echo_err_func "${FUNCNAME[0]}" \

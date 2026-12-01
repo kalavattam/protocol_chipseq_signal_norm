@@ -78,7 +78,7 @@ fi
 
 # shellcheck disable=SC2034
 function populate_array_empty() {
-    local arr_nam="${1:-}"  # Name of target array variable (string)
+    local nam_arr="${1:-}"  # Name of target array variable (string)
     local len_tgt="${2:-}"  # Desired length if empty ('int >= 0')
     local fill="${3:-NA}"   # Value to insert
     local i                 # Loop index
@@ -90,7 +90,7 @@ function populate_array_empty() {
 Usage
 -----
   populate_array_empty
-    [--help] arr_nam len_tgt [fill]
+    [--help] nam_arr len_tgt [fill]
 
   Populate a named indexed array with '\${fill}' (default: "NA") only if it is currently empty.
     - If the named variable does not exist, it is initialized as an empty indexed array.
@@ -103,7 +103,7 @@ Parameters
   -h, --help : flag
     Display this help message and exit.
 
-  1  arr_nam : str
+  1  nam_arr : str
     Name of the target array variable (not a reference).
 
   2  len_tgt : int
@@ -143,12 +143,12 @@ EOM
     )
 
     # Parse and check function arguments.
-    if [[ "${arr_nam}" =~ ^(-h|--h[e]?lp)$ ]]; then
+    if [[ "${nam_arr}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
-    elif [[ -z "${arr_nam}" ]]; then
+    elif [[ -z "${nam_arr}" ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 1, 'arr_nam', is missing."
+            "positional argument 1, 'nam_arr', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
@@ -170,35 +170,35 @@ EOM
         return 1
     fi
 
-    # Check that 'arr_nam' is a valid Bash variable name.
-    if ! [[ "${arr_nam}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+    # Check that 'nam_arr' is a valid Bash variable name.
+    if ! [[ "${nam_arr}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 1, 'arr_nam', must be a valid Shell" \
-            "variable name: '${arr_nam}'."
+            "positional argument 1, 'nam_arr', must be a valid Shell" \
+            "variable name: '${nam_arr}'."
         return 1
     fi
 
     # Ensure the target exists and is an indexed array.
     if
-        ! decl="$(declare -p "${arr_nam}" 2> /dev/null)"
+        ! decl="$(declare -p "${nam_arr}" 2> /dev/null)"
     then
-        declare -g -a "${arr_nam}"
+        declare -g -a "${nam_arr}"
         len_cur=0
     elif [[ "${decl}" != declare\ -a* ]]; then
         echo_err_func "${FUNCNAME[0]}" \
-            "positional argument 1, 'arr_nam', must name an indexed array:" \
-            "'${arr_nam}'."
+            "positional argument 1, 'nam_arr', must name an indexed array:" \
+            "'${nam_arr}'."
         return 1
     elif [[ "${decl}" != *"["* ]]; then
         len_cur=0
     else
-        eval "len_cur=\${#${arr_nam}[@]}"
+        eval "len_cur=\${#${nam_arr}[@]}"
     fi
 
     # Only populate if the array is empty.
     if (( len_cur == 0 )); then
         for (( i = 0; i < len_tgt; i++ )); do
-            printf -v "${arr_nam}[${i}]" '%s' "${fill}"
+            printf -v "${nam_arr}[${i}]" '%s' "${fill}"
         done
     fi
 }

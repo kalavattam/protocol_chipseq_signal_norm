@@ -34,18 +34,18 @@ set -euo pipefail
 
 # 'sbatch' copies this script, so '--dir_scr' must outrank 'BASH_SOURCE'.
 function resolve_dir_scr() {
-    local -a args=( "$@" )
+    local -a arr_arg=( "$@" )
     local i
 
-    for (( i = 0; i < ${#args[@]}; i++ )); do
-        case "${args[i]}" in
+    for (( i = 0; i < ${#arr_arg[@]}; i++ )); do
+        case "${arr_arg[i]}" in
             -ds|--dir[_-]scr)
                 if
-                       (( i + 1 < ${#args[@]} )) \
-                    && [[ -n "${args[i + 1]}" ]] \
-                    && [[ "${args[i + 1]}" != -* ]]
+                       (( i + 1 < ${#arr_arg[@]} )) \
+                    && [[ -n "${arr_arg[i + 1]}" ]] \
+                    && [[ "${arr_arg[i + 1]}" != -* ]]
                 then
-                    printf '%s\n' "${args[i + 1]}"
+                    printf '%s\n' "${arr_arg[i + 1]}"
                     return 0
                 fi
                 ;;
@@ -236,7 +236,7 @@ function run_alignment() {
     local samp="${19:-}"
     local dry_run="${20:-false}"
     local log_out log_err
-    local -a cmd_aln
+    local -a arr_cmd_aln
     local show_help
 
     # TODO: break parameter options under Usage across semantic paragraphs.
@@ -392,7 +392,7 @@ EOM
 
     # Build the alignment command as an array so optional arguments can be
     # appended without word splitting paths or option values.
-    cmd_aln=(
+    arr_cmd_aln=(
         align_fastqs
             --threads "${threads}"
             --aligner "${aligner}"
@@ -402,44 +402,44 @@ EOM
     )
 
     case "${aligner}" in
-        bowtie2) cmd_aln+=( --bt2_mode "${bt2_mode}" ) ;;
-        bwa)     cmd_aln+=( --bwa_alg "${bwa_alg}" ) ;;
+        bowtie2) arr_cmd_aln+=( --bt2_mode "${bt2_mode}" ) ;;
+        bwa)     arr_cmd_aln+=( --bwa_alg "${bwa_alg}" ) ;;
     esac
 
-    cmd_aln+=( --mapq "${mapq}" )
+    arr_cmd_aln+=( --mapq "${mapq}" )
 
     # A mixed list can require pairs; a single-end entry gets no '--req_flg'.
     if [[ "${req_flg}" == "true" && "${fq_2}" != "NA" ]]; then
-        cmd_aln+=( --req_flg )
+        arr_cmd_aln+=( --req_flg )
     fi
 
     # Likewise, only a paired-end entry gets the Bowtie 2 fragment settings.
     if [[ -n "${bt2_X}" && "${fq_2}" != "NA" ]]; then
-        cmd_aln+=( --bt2_X "${bt2_X}" )
+        arr_cmd_aln+=( --bt2_X "${bt2_X}" )
     fi
 
     if [[ "${bt2_inherited}" == "true" && "${fq_2}" != "NA" ]]; then
-        cmd_aln+=( --bt2_inherited )
+        arr_cmd_aln+=( --bt2_inherited )
     fi
 
     if [[ "${bt2_relaxed}" == "true" && "${fq_2}" != "NA" ]]; then
-        cmd_aln+=( --bt2_relaxed )
+        arr_cmd_aln+=( --bt2_relaxed )
     fi
 
     if [[ -n "${unal_mode}" ]]; then
-        cmd_aln+=( --unal_mode "${unal_mode}" )
+        arr_cmd_aln+=( --unal_mode "${unal_mode}" )
     fi
 
     if [[ "${fil_out}" == *.cram ]]; then
-        cmd_aln+=( --ref_fa "${ref_fa}" )
+        arr_cmd_aln+=( --ref_fa "${ref_fa}" )
     fi
 
     if [[ "${fq_2}" != "NA" ]]; then
-        cmd_aln+=( --fq_2 "${fq_2}" )
+        arr_cmd_aln+=( --fq_2 "${fq_2}" )
     fi
 
     if [[ "${qname}" == "true" ]]; then
-        cmd_aln+=( --qname )
+        arr_cmd_aln+=( --qname )
     fi
 
     # In a dry run, show the call and its log redirections, then let
@@ -447,11 +447,11 @@ EOM
     if [[ "${dry_run}" == "true" ]]; then
         printf '\n%s\n' "# Sample '${samp}': call to 'align_fastqs'."
         printf '%s \\\n    > %q \\\n    2> %q\n\n' \
-            "$(print_cmd_pretty --pair_flg --head 1 "${cmd_aln[@]}")" \
+            "$(print_cmd_pretty --pair_flg --head 1 "${arr_cmd_aln[@]}")" \
             "${log_out}" "${log_err}"
 
         if
-            ! "${cmd_aln[@]}" --dry_run
+            ! "${arr_cmd_aln[@]}" --dry_run
         then
             echo_err_func "${FUNCNAME[0]}" \
                 "dry run failed for sample '${samp}'."
@@ -463,7 +463,7 @@ EOM
 
     # Run alignment function with specified parameters.
     if
-        ! "${cmd_aln[@]}" > "${log_out}" 2> "${log_err}"
+        ! "${arr_cmd_aln[@]}" > "${log_out}" 2> "${log_err}"
     then
         echo_err_func "${FUNCNAME[0]}" \
             "alignment failed for sample '${samp}'. See log: '${log_err}'."

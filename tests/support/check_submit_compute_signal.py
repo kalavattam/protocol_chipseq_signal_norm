@@ -18,7 +18,7 @@ Check how 'submit_compute_signal.sh' calls its dispatch helpers.
 - 'arity <script>': for each 'run_comp_*' call site, compare the arguments it
   passes with the count its helper's '[[ $# -ne <n> ]]' guard expects. Prints
   one 'OK' or 'MISMATCH' line per call site, then 'CALLS <n>'.
-- 'forwarding <script>': classify each 'cmd+=( --report_n_frg ... )' and
+- 'forwarding <script>': classify each 'arr_cmd+=( --report_n_frg ... )' and
   '--report_n_ovlp' append. A bare append must sit under the 'DERIVE' guard,
   and a valued one under a non-empty guard. Prints one line per append, then
   'BARE <n>' and 'VALUED <n>'.
@@ -113,7 +113,7 @@ def report_forwarding(path: str) -> None:
 
     for index, line in enumerate(source):
         append = re.match(
-            r"\s*cmd\+=\( --report_(n_frg|n_ovlp)(.*)\)\s*$",
+            r"\s*arr_cmd\+=\( --report_(n_frg|n_ovlp)(.*)\)\s*$",
             line,
         )
 

@@ -661,11 +661,11 @@ function parse_fld_opt() {
     local col="${4}"
     local iter="${5}"
     local run_acc="${6}"
-    local -n arr_ref="${7}"
+    local -n ref_arr="${7}"
     local fld
     local -a arr_fld
 
-    arr_ref=( "NA" "NA" )
+    ref_arr=( "NA" "NA" )
 
     if [[ -z "${idx}" ]]; then
         return 0
@@ -686,8 +686,8 @@ function parse_fld_opt() {
         return 1
     fi
 
-    # shellcheck disable=SC2034  # 'arr_ref' names the caller's array.
-    arr_ref=( "${arr_fld[0]:-NA}" "${arr_fld[1]:-NA}" )
+    # shellcheck disable=SC2034  # 'ref_arr' names the caller's array.
+    ref_arr=( "${arr_fld[0]:-NA}" "${arr_fld[1]:-NA}" )
 }
 
 
@@ -711,7 +711,7 @@ function validate_vecs_dl() {
 # Build the unique raw-download job vectors.
 function parse_jobs_uniq() {
     local i key
-    local -A arr_seen_key_acc arr_seen_cus
+    local -A map_seen_key_acc map_seen_cus
 
     unset arr_job_acc arr_job_url_1 arr_job_url_2 arr_job_cus
     unset arr_job_md5_1 arr_job_md5_2 arr_job_siz_1 arr_job_siz_2
@@ -726,14 +726,14 @@ function parse_jobs_uniq() {
         key+=$'\t'"${arr_md5_1[i]}"$'\t'"${arr_md5_2[i]}"
         key+=$'\t'"${arr_siz_1[i]}"$'\t'"${arr_siz_2[i]}"
 
-        if [[ -n "${arr_seen_cus[${arr_cus[i]}]:-}" ]]; then
+        if [[ -n "${map_seen_cus[${arr_cus[i]}]:-}" ]]; then
             echo_err "duplicate custom_name in input TSV: '${arr_cus[i]}'."
             return 1
         fi
-        arr_seen_cus["${arr_cus[i]}"]=1
+        map_seen_cus["${arr_cus[i]}"]=1
 
-        if [[ -n "${arr_seen_key_acc[${arr_acc[i]}]:-}" ]]; then
-            if [[ "${arr_seen_key_acc[${arr_acc[i]}]}" != "${key}" ]]; then
+        if [[ -n "${map_seen_key_acc[${arr_acc[i]}]:-}" ]]; then
+            if [[ "${map_seen_key_acc[${arr_acc[i]}]}" != "${key}" ]]; then
                 echo_err \
                     "run_accession '${arr_acc[i]}' appears with conflicting" \
                     "FASTQ URL, MD5, or size values."
@@ -743,7 +743,7 @@ function parse_jobs_uniq() {
             continue
         fi
 
-        arr_seen_key_acc["${arr_acc[i]}"]="${key}"
+        map_seen_key_acc["${arr_acc[i]}"]="${key}"
         arr_job_acc+=( "${arr_acc[i]}" )
         arr_job_url_1+=( "${arr_url_1[i]}" )
         arr_job_url_2+=( "${arr_url_2[i]}" )

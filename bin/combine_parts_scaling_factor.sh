@@ -33,23 +33,23 @@ set -euo pipefail
 
 # Resolve 'dir_scr' for 'sbatch', which copies this script elsewhere.
 dir_scr=""
-_arr_arg=( "$@" )
-for (( _idx = 0; _idx < ${#_arr_arg[@]}; _idx++ )); do
-    case "${_arr_arg[_idx]}" in
+arr_arg=( "$@" )
+for (( _idx = 0; _idx < ${#arr_arg[@]}; _idx++ )); do
+    case "${arr_arg[_idx]}" in
         -ds|--dir[_-]scr)
             if
-                   (( _idx + 1 < ${#_arr_arg[@]} )) \
-                && [[ -n "${_arr_arg[_idx + 1]}" ]] \
-                && [[ "${_arr_arg[_idx + 1]}" != -* ]]
+                   (( _idx + 1 < ${#arr_arg[@]} )) \
+                && [[ -n "${arr_arg[_idx + 1]}" ]] \
+                && [[ "${arr_arg[_idx + 1]}" != -* ]]
             then
-                dir_scr="${_arr_arg[_idx + 1]}"
+                dir_scr="${arr_arg[_idx + 1]}"
             fi
 
             break
             ;;
     esac
 done
-unset _arr_arg _idx
+unset arr_arg _idx
 
 if [[ -z "${dir_scr}" ]]; then
     dir_scr="$(cd "$(dirname "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd)"
@@ -219,7 +219,7 @@ function prepare_parts() {
     local idx_norm
     local num_fld
     local num_lin
-    local -A fil_seen idx_seen
+    local -A map_fil_seen map_idx_seen
     local -a arr_ord
 
     IFS=',' read -r -a arr_fil_in <<< "${csv_fil_in}"
@@ -257,11 +257,11 @@ function prepare_parts() {
         if [[ "${fil_in_abs}" == "${fil_out_abs}" ]]; then
             echo_err "'--fil_out' is also an input part file: '${fil_out}'."
             return 1
-        elif [[ -n "${fil_seen[${fil_in_abs}]:-}" ]]; then
+        elif [[ -n "${map_fil_seen[${fil_in_abs}]:-}" ]]; then
             echo_err "duplicate input part file: '${fil_in}'."
             return 1
         fi
-        fil_seen["${fil_in_abs}"]=1
+        map_fil_seen["${fil_in_abs}"]=1
 
         base="$(basename "${fil_in}")"
         if [[ "${base}" =~ \.part\.([0-9]+)$ ]]; then
@@ -274,11 +274,11 @@ function prepare_parts() {
         fi
 
         idx_norm="$(printf '%s\n' "${idx}" | sed 's/^0*//; s/^$/0/')"
-        if [[ -n "${idx_seen[${idx_norm}]:-}" ]]; then
+        if [[ -n "${map_idx_seen[${idx_norm}]:-}" ]]; then
             echo_err "duplicate numeric part index '${idx_norm}'."
             return 1
         fi
-        idx_seen["${idx_norm}"]=1
+        map_idx_seen["${idx_norm}"]=1
 
         num_lin="$(awk 'END { print NR + 0 }' "${fil_in}")"
         if [[ "${num_lin}" -ne 1 ]]; then

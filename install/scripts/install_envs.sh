@@ -164,11 +164,12 @@ function init_arg_defs() {
     pkg_mgr_v=""
 
     arr_channels=()
-    cmd=()
-    packages=()
-    requested_packages=()
-    cmd_pkg=()
-    declare -ga arr_channels cmd packages requested_packages cmd_pkg
+    arr_cmd=()
+    arr_package=()
+    arr_requested_package=()
+    arr_cmd_pkg=()
+    declare -ga arr_channels arr_cmd arr_package arr_requested_package \
+        arr_cmd_pkg
 }
 
 
@@ -212,7 +213,7 @@ function parse_args() {
                     help_install_envs >&2
                     return 1
                 }
-                requested_packages+=( "${2}" )
+                arr_requested_package+=( "${2}" )
                 shift 2
                 ;;
 
@@ -287,7 +288,7 @@ function validate_args() {
 
     # '--update_package' only makes sense when reconciling, so it implies
     # '--if_exists update'; refuse only an explicit, conflicting '--if_exists'.
-    if (( ${#requested_packages[@]} > 0 )); then
+    if (( ${#arr_requested_package[@]} > 0 )); then
         if [[ "${if_exists_explicit}" != "true" ]]; then
             if_exists=update
         elif [[ "${if_exists}" != "update" ]]; then
@@ -335,8 +336,8 @@ function load_yaml_update_specs() {
     local line=""
     local section=""
     local value=""
-    local -a yaml_channels=()
-    local -a yaml_packages=()
+    local -a arr_yaml_channel=()
+    local -a arr_yaml_package=()
 
     while IFS= read -r line || [[ -n "${line}" ]]; do
         case "${line}" in
@@ -368,8 +369,8 @@ function load_yaml_update_specs() {
             fi
 
             case "${section}" in
-                channels) yaml_channels+=( "${value}" ) ;;
-                dependencies) yaml_packages+=( "${value}" ) ;;
+                channels) arr_yaml_channel+=( "${value}" ) ;;
+                dependencies) arr_yaml_package+=( "${value}" ) ;;
                 *)
                     echo_err \
                         "unexpected YAML list entry in '${pth_yml}':" \
@@ -384,7 +385,7 @@ function load_yaml_update_specs() {
         fi
     done < "${pth_yml}"
 
-    if (( ${#yaml_channels[@]} == 0 || ${#yaml_packages[@]} == 0 )); then
+    if (( ${#arr_yaml_channel[@]} == 0 || ${#arr_yaml_package[@]} == 0 )); then
         echo_err \
             "environment YAML must declare non-empty channels and" \
             "dependencies: '${pth_yml}'."
@@ -394,10 +395,10 @@ function load_yaml_update_specs() {
     # '--channels' adds ahead of the declared channels, as '-c' does in conda;
     # only '--override_channels' drops the declared ones.
     if [[ "${override_channels}" != "true" ]]; then
-        arr_channels+=( "${yaml_channels[@]}" )
+        arr_channels+=( "${arr_yaml_channel[@]}" )
     fi
 
-    packages=( "${yaml_packages[@]}" )
+    arr_package=( "${arr_yaml_package[@]}" )
 }
 
 
@@ -576,13 +577,13 @@ function resolve_pkg_mgr() {
 
 
 function init_cmd_with_condarc() {
-    cmd=()
+    arr_cmd=()
 
     if [[ -n "${pth_condarc}" ]]; then
         # Set for this command alone. The caller's own configuration is left
         # untouched, and the assignment is part of the command the dry run
         # prints, so what is reported is what runs.
-        cmd=( env "CONDARC=${pth_condarc}" )
+        arr_cmd=( env "CONDARC=${pth_condarc}" )
     fi
 }
 
@@ -595,9 +596,9 @@ function build_create_cmd() {
     init_cmd_with_condarc
 
     if [[ -n "${pth_yml}" ]]; then
-        cmd+=( "${pkg_mgr}" env create -f "${pth_yml_eff}" )
+        arr_cmd+=( "${pkg_mgr}" env create -f "${pth_yml_eff}" )
     else
-        cmd+=( "${pkg_mgr}" create -n "${env_nam}" )
+        arr_cmd+=( "${pkg_mgr}" create -n "${env_nam}" )
     fi
 
     # Channel flags belong only to the package-list form. On the YAML form the
@@ -605,20 +606,20 @@ function build_create_cmd() {
     # 'env create' subcommand rejects these flags outright.
     if [[ -z "${pth_yml}" ]]; then
         if [[ "${override_channels}" == "true" ]]; then
-            cmd+=( --override-channels )
+            arr_cmd+=( --override-channels )
         fi
 
         for channel in "${arr_channels[@]}"; do
-            cmd+=( -c "${channel}" )
+            arr_cmd+=( -c "${channel}" )
         done
     fi
 
     if [[ "${yes}" == "true" ]]; then
-        cmd+=( --yes )
+        arr_cmd+=( --yes )
     fi
 
     if [[ -z "${pth_yml}" && "${env_nam}" == "env_align" ]]; then
-        packages=(  # Note: retained for old work; not exposed in the docs.
+        arr_package=(  # Note: retained for old work; not exposed in the docs.
             bamtools
             bbmap
             bedtools
@@ -644,7 +645,7 @@ function build_create_cmd() {
             wget
         )
     elif [[ -z "${pth_yml}" && "${env_nam}" == "env_repro" ]]; then
-        packages=(  # Note: Not exposing this to users in the docs.
+        arr_package=(  # Note: Not exposing this to users in the docs.
             bc
             bowtie2=2.3.4.2  # Note: explicitly pinning old version.
             deeptools=3.3.1  # Note: explicitly pinning old version.
@@ -668,7 +669,7 @@ function build_pkg_cmd() {
     validate_var "pkg_mgr" "${pkg_mgr}" || return 1
 
     if [[ "${env_nam}" == "env_protocol" ]]; then
-        cmd_pkg=(
+        arr_cmd_pkg=(
             "${pkg_mgr}" run -n "${env_nam}"
                 python -m pip install
                     --editable "${dir_rep}"
@@ -729,15 +730,15 @@ function print_dry_run() {
 
     if [[ "${env_action}" == "create" || "${env_action}" == "update" ]]; then
         printf 'Environment command:'
-        for tok in "${cmd[@]}" "${packages[@]}"; do
+        for tok in "${arr_cmd[@]}" "${arr_package[@]}"; do
             printf ' %q' "${tok}"
         done
         printf '\n'
     fi
 
-    if [[ "${env_action}" != "stop" && "${#cmd_pkg[@]}" -gt 0 ]]; then
+    if [[ "${env_action}" != "stop" && "${#arr_cmd_pkg[@]}" -gt 0 ]]; then
         printf 'Package command:'
-        for tok in "${cmd_pkg[@]}"; do
+        for tok in "${arr_cmd_pkg[@]}"; do
             printf ' %q' "${tok}"
         done
         printf '\n'
@@ -749,7 +750,7 @@ function handle_existing_env() {
     local found=false
     local requested=""
     local yaml_package=""
-    local -a yaml_packages=()
+    local -a arr_yaml_package=()
 
     if
         ! check_env_installed "${env_nam}" "true"
@@ -810,14 +811,14 @@ function handle_existing_env() {
 
             load_yaml_update_specs || return 1
 
-            if (( ${#requested_packages[@]} > 0 )); then
-                yaml_packages=( "${packages[@]}" )
-                packages=()
+            if (( ${#arr_requested_package[@]} > 0 )); then
+                arr_yaml_package=( "${arr_package[@]}" )
+                arr_package=()
 
-                for requested in "${requested_packages[@]}"; do
+                for requested in "${arr_requested_package[@]}"; do
                     found=false
 
-                    for yaml_package in "${yaml_packages[@]}"; do
+                    for yaml_package in "${arr_yaml_package[@]}"; do
                         if [[ "${requested}" == "${yaml_package}" ]]; then
                             found=true
                             break
@@ -831,7 +832,7 @@ function handle_existing_env() {
                         return 1
                     fi
 
-                    packages+=( "${requested}" )
+                    arr_package+=( "${requested}" )
                 done
             fi
 
@@ -840,20 +841,20 @@ function handle_existing_env() {
             render_condarc || return 1
 
             init_cmd_with_condarc
-            cmd+=( "${pkg_mgr}" install -n "${env_nam}" )
+            arr_cmd+=( "${pkg_mgr}" install -n "${env_nam}" )
 
             # Pass conda's '--override-channels' only when the caller asked for
             # '--override_channels', so the update path agrees with creation.
             if [[ "${override_channels}" == "true" ]]; then
-                cmd+=( --override-channels )
+                arr_cmd+=( --override-channels )
             fi
 
             for channel in "${arr_channels[@]}"; do
-                cmd+=( -c "${channel}" )
+                arr_cmd+=( -c "${channel}" )
             done
 
             if [[ "${yes}" == "true" ]]; then
-                cmd+=( --yes )
+                arr_cmd+=( --yes )
             fi
 
             echo \
@@ -890,13 +891,13 @@ function run_install() {
     handle_env_deactivate
 
     if [[ "${env_action}" == "update" && "${yes}" == "true" ]]; then
-        CONDA_ALWAYS_YES=true "${cmd[@]}" "${packages[@]}" || {
+        CONDA_ALWAYS_YES=true "${arr_cmd[@]}" "${arr_package[@]}" || {
             echo_err \
                 "failed to update environment '${env_nam}'. Please check the" \
                 "error message(s) above."
             return 1
         }
-    elif ! "${cmd[@]}" "${packages[@]}"; then
+    elif ! "${arr_cmd[@]}" "${arr_package[@]}"; then
         echo_err \
             "failed to ${env_action} environment '${env_nam}'. Please check" \
             "the error message(s) above."
@@ -906,11 +907,11 @@ function run_install() {
 
 
 function install_pkg_editable() {
-    (( ${#cmd_pkg[@]} > 0 )) || return 0
+    (( ${#arr_cmd_pkg[@]} > 0 )) || return 0
 
     echo "Refreshing editable package in '${env_nam}'."
     mkdir -p "${dir_rep}/artifacts/tests/package"
-    if ! "${cmd_pkg[@]}"; then
+    if ! "${arr_cmd_pkg[@]}"; then
         echo_err \
             "failed to install the editable package in '${env_nam}'."
         return 1

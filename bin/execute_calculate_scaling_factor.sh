@@ -1292,25 +1292,25 @@ function config_exec() {
 
     # Debug parallelization information.
     if [[ "${mode}" == "spike" ]]; then
-        unset extra && typeset -a extra
-        extra=( "arr_sip" "arr_sin" )
+        unset arr_extra && typeset -a arr_extra
+        arr_extra=( "arr_sip" "arr_sin" )
     fi
 
     print_parallel_info \
         "${slurm}" "${max_job:-UNSET}" "${par_job:-UNSET}" "${threads}" \
-        "arr_mip" "arr_min" "${extra[@]}" \
+        "arr_mip" "arr_min" "${arr_extra[@]}" \
         || return 1
 
-    if [[ "${mode}" == "spike" ]]; then unset extra; fi
+    if [[ "${mode}" == "spike" ]]; then unset arr_extra; fi
 }
 
 
 # Activate environment.
 function setup_env() {
     local msg_env out
-    local -a env_msg
+    local -a arr_env_msg
 
-    env_msg=(
+    arr_env_msg=(
         "'handle_env' failed for 'env_nam=${env_nam}'. Check that"
         "Conda/Mamba are available and that the environment exists."
     )
@@ -1322,12 +1322,12 @@ function setup_env() {
             echo
             echo
         else
-            echo_err "${env_msg[*]}"
+            echo_err "${arr_env_msg[*]}"
             return 1
         fi
     else
         if ! handle_env "${env_nam}" > /dev/null 2>&1; then
-            echo_err "${env_msg[*]}"
+            echo_err "${arr_env_msg[*]}"
             return 1
         fi
     fi
@@ -1449,8 +1449,8 @@ function run_jobs() {
         # Slurm execution.
         build_cmd "UNSET" || return 1
 
-        unset cmd_slurm && declare -a cmd_slurm
-        cmd_slurm=(
+        unset arr_cmd_slurm && declare -a arr_cmd_slurm
+        arr_cmd_slurm=(
             sbatch
                 --parsable
                 --job-name="${nam_job}"
@@ -1466,13 +1466,13 @@ function run_jobs() {
         if [[ "${dry_run}" == "true" || "${verbose}" == "true" ]]; then
             print_banner_pretty "Call to 'sbatch'"
             echo
-            printf '%q ' "${cmd_slurm[@]}"
+            printf '%q ' "${arr_cmd_slurm[@]}"
             echo
             echo
         fi
 
         if [[ "${dry_run}" == "false" ]]; then
-            if ! raw_job="$("${cmd_slurm[@]}")"; then
+            if ! raw_job="$("${arr_cmd_slurm[@]}")"; then
                 echo_err "failed to submit scaling-factor Slurm array."
                 return 1
             fi

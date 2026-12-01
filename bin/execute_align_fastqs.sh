@@ -842,23 +842,23 @@ function config_exec() {
 
 # Activate environment.
 function setup_env() {
-    local -a env_msg
+    local -a arr_env_msg
 
-    env_msg=(
+    arr_env_msg=(
         "'handle_env' failed for 'env_nam=${env_nam}'. Check that"
         "Conda/Mamba are available and that the environment exists."
     )
 
     if [[ "${verbose}" == "true" ]]; then
         if ! handle_env "${env_nam}"; then
-            echo_err "${env_msg[*]}"
+            echo_err "${arr_env_msg[*]}"
             return 1
         fi
 
         echo
     else
         if ! handle_env "${env_nam}" > /dev/null 2>&1; then
-            echo_err "${env_msg[*]}"
+            echo_err "${arr_env_msg[*]}"
             return 1
         fi
     fi
@@ -938,13 +938,13 @@ function print_state_debug() {
 # Dispatch Slurm, GNU Parallel, or serial jobs.
 function run_jobs() {
     local config idx log_err log_out
-    local -a cmd_slurm
+    local -a arr_cmd_slurm
 
     if [[ "${slurm}" == "true" ]]; then
         # Slurm execution.
         build_cmd "UNSET" || return 1
 
-        cmd_slurm=(
+        arr_cmd_slurm=(
             sbatch
                 --job-name="${nam_job}"
                 --nodes=1
@@ -959,13 +959,13 @@ function run_jobs() {
         if [[ "${dry_run}" == "true" || "${verbose}" == "true" ]]; then
             print_banner_pretty "Call to 'sbatch'"
             echo
-            printf '%q ' "${cmd_slurm[@]}"
+            printf '%q ' "${arr_cmd_slurm[@]}"
             echo
             echo
         fi
 
         if [[ "${dry_run}" == "false" ]]; then
-            "${cmd_slurm[@]}" || return 1
+            "${arr_cmd_slurm[@]}" || return 1
         fi
     else
         # Non-Slurm execution: GNU Parallel ('par_job > 1') or serial

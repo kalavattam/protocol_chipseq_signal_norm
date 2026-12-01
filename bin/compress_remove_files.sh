@@ -240,15 +240,15 @@ function validate_args() {
 
 
 function setup_env() {
-    local -a env_msg
+    local -a arr_env_msg
 
-    env_msg=(
+    arr_env_msg=(
         "'handle_env' failed for 'env_nam=${env_nam}'. Check that"
         "Conda/Mamba are available and that the environment exists."
     )
 
     if ! handle_env "${env_nam}" > /dev/null 2>&1; then
-        echo_err "${env_msg[*]}"
+        echo_err "${arr_env_msg[*]}"
         return 1
     fi
 }
