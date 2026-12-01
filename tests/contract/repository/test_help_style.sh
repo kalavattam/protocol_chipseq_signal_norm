@@ -1032,6 +1032,40 @@ done < <(
     } | sort
 )
 
+# Check each scan list against Git, so an empty or partial list cannot pass
+# every scan below.
+n_sh="$(
+    git -C "${ROOT_REPO}" ls-files --cached --others --exclude-standard -- \
+        ':(glob)bin/*.sh' \
+        ':(glob)lib/bash/**/*.sh' \
+        ':(glob)install/scripts/*.sh' \
+        ':(glob)tests/*.sh' \
+        | wc -l
+)"
+n_py="$(
+    git -C "${ROOT_REPO}" ls-files --cached --others --exclude-standard -- \
+        ':(glob)src/protocol_chipseq_signal_norm/cli/*.py' \
+        ':(exclude)src/protocol_chipseq_signal_norm/cli/__init__.py' \
+        | wc -l
+)"
+
+if [[ "${#arr_file[@]}" -eq "${n_sh}" && "${n_sh}" -gt 0 ]]; then
+    record_pass \
+        "help-style scan lists all ${#arr_file[@]} Shell files Git lists"
+else
+    record_fail \
+        "help-style scan lists ${#arr_file[@]} Shell files; Git lists" \
+        "$(( n_sh ))"
+fi
+
+if [[ "${#arr_file_py[@]}" -eq "${n_py}" && "${n_py}" -gt 0 ]]; then
+    record_pass "help-style scan lists all ${#arr_file_py[@]} CLI modules"
+else
+    record_fail \
+        "help-style scan lists ${#arr_file_py[@]} CLI modules; Git lists" \
+        "$(( n_py ))"
+fi
+
 # Run lightweight help-style scans.
 ptn_flg="<fl""g>"
 ptn_mlt="<ml""t>"

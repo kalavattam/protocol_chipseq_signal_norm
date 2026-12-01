@@ -1032,10 +1032,10 @@ def _diagnostic_context_findings(
     'function name() {' and closes with '}' at its indentation, names its
     function after '::', derives it with 'print_context_diag', or, in a helper
     reporting on behalf of its caller, names the caller with 'FUNCNAME[1]' or
-    'BASH_SOURCE[1]' expansions; one outside any function names no function. A '_func'
-    helper given '${FUNCNAME[0]}' names the caller the plain helper already
-    finds. Each command is found in masked code, so a string or a comment is
-    never judged.
+    'BASH_SOURCE[1]' expansions; one outside any function names no function. A
+    '_func' helper given '${FUNCNAME[0]}' names the caller the plain helper
+    already finds. Each command is found in masked code, so a string or a
+    comment is never judged.
     """
 
     findings: list[Finding] = []
