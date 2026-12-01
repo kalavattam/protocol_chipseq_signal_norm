@@ -76,6 +76,8 @@ fil_acc_shape="${dir_acc}/comment_shape.sh"
 fil_rej_shape="${dir_rej}/comment_shape.sh"
 fil_acc_array="${dir_acc}/array_name.sh"
 fil_rej_array="${dir_rej}/array_name.sh"
+fil_acc_ctx="${dir_acc}/diagnostic_context.sh"
+fil_rej_ctx="${dir_rej}/diagnostic_context.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -108,7 +110,9 @@ rm_files "${dir_fix}" \
     "${fil_acc_shape}" \
     "${fil_rej_shape}" \
     "${fil_acc_array}" \
-    "${fil_rej_array}"
+    "${fil_rej_array}" \
+    "${fil_acc_ctx}" \
+    "${fil_rej_ctx}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -1077,6 +1081,63 @@ IFS=',' read -ra parts <<< "${csv_parts}"
 out="$(inner=( z ); echo "${inner[0]}")"
 local -a vals=()
 local -A arr_seen=()
+EOM
+
+
+# Accepted: a top-level diagnostic naming its file; inside a function, one
+# naming the function after '::', one with the run script and '>', and one
+# derived by 'print_context_diag'; the plain helper; a '_func' helper given
+# another function; look-alikes in a string, a comment, and a heredoc body; and
+# top level again after a one-line function and a closed body.
+cat << 'EOM' > "${fil_acc_ctx}"
+#!/usr/bin/env bash
+
+echo "error($(basename "${BASH_SOURCE[0]}")):" \
+    "top-level code names its file." >&2
+
+# A comment may quote echo "error(check.sh::main):" at top level.
+
+function check_one() {
+    echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
+        "a function names itself." >&2
+    echo "error(${0##*/}>check.sh::check_one):" \
+        "a library names the run script first." >&2
+    echo "warning($(print_context_diag 2)):" \
+        "a derived context passes." >&2
+    echo_err "the plain helper finds its caller."
+    echo_err_func "${func}" "a helper reports for another function."
+    echo "echo_err_func ${FUNCNAME[0]} in a string"
+    # echo_err_func "${FUNCNAME[0]}" in a comment.
+}
+
+function one_line() { :; }
+
+echo "error(check.sh):" \
+    "top level again after the bodies close." >&2
+
+cat << 'EOS'
+echo "error(check.sh::main):" "in a heredoc body"
+EOS
+EOM
+
+
+# Rejected: a top-level context naming a function on line 3; inside a function,
+# contexts naming only the file on lines 7 and 9; and '_func' helpers given
+# '${FUNCNAME[0]}' quoted on line 11 and '${FUNCNAME}' bare on line 12.
+cat << 'EOM' > "${fil_rej_ctx}"
+#!/usr/bin/env bash
+
+echo "error(check.sh::main):" \
+    "top-level code names no function." >&2
+
+function check_one() {
+    echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        "a function's diagnostic names only its file." >&2
+    echo "warning(check.sh):" \
+        "a literal file alone." >&2
+    echo_err_func "${FUNCNAME[0]}" "the caller passed explicitly."
+    echo_note_func ${FUNCNAME} "unquoted, without an index."
+}
 EOM
 
 

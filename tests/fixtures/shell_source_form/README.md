@@ -33,6 +33,7 @@ Generated scripts the checker must accept:
 - `accepted/herestring.sh`: herestrings with one space, also inside command substitutions within double quotes, and `<<<` look-alikes in quotes, in a string after a closed `$(...)` or backtick substitution, a comment, a heredoc body, and an arithmetic shift
 - `accepted/comment_shape.sh`: a wrapped comment line that starts with a number, a continuation aligned under a list item’s text, commented-out code, a ShellCheck directive, a decorative rule line, a row of `|`-separated labels, a sentence closed inside parentheses, numbered, hanging, and unpunctuated lines that begin inside a double-quoted string, and numbered or hanging lines in a heredoc body
 - `accepted/array_name.sh`: arrays named `arr_` by assignment, with flags, by `mapfile`, `readarray`, and `read -a`, in either case; `mapfile` filling `MAPFILE`; `read` with no `-a`; an associative array assigned after its `-A` declaration; and look-alikes in arithmetic, a string, a comment, a command substitution, and a heredoc body
+- `accepted/diagnostic_context.sh`: a top-level diagnostic naming its file; inside a function, one naming the function after `::`, one with the run script and `>`, and one derived by `print_context_diag`; the plain helper; a `_func` helper given another function; look-alikes in a comment, a string, and a heredoc body; and top level again after a one-line function and a closed body
 - `accepted/conditional.sh`: each #46 form (a bare `if` over a negated command, a multi-line `[[ ]]` test with leading operators and a comparison split before its operator, a multi-line `(( ))` test, the block form, a group and a subshell under a bare `if`, a guard, multi-line and one-line `for` headers), chains that stay chains (a command, a negated, or an arithmetic member), `<` between strings, a shift, a redirection beside a test, and `&&` at the end of a plain string, of an AWK program line, and in a heredoc body
 
 Generated scripts on the exact edge of the fit test, which must also pass:
@@ -52,6 +53,7 @@ Generated scripts the checker must reject:
 - `rejected/conditional.sh`: one #46 departure each: `if \` on line 3, `if ! \` on line 9, a group opened on the `if` line on line 15, a test opened and continued on the `if` line on line 21 with its closer sharing line 22, a `\` after the opener on line 26 and inside the brackets on line 27, a trailing `&&` on line 34, `>` on a number on line 40, two mergeable chains on lines 44 and 48, items on a `for` line on line 52, `do` sharing a header’s last line on line 60, a trailing `&&` outside a test on line 64, and a trailing `&&` inside a quoted multi-line command substitution on line 68
 - `rejected/comment_shape.sh`: a numbered comment on line 3, a `5 and 6.` label on line 6, a hanging continuation on line 10, a lowercase start on line 13, prose with no terminal punctuation on line 16, and ` -- ` as a dash on line 19, each an advisory comment-shape finding
 - `rejected/array_name.sh`: one array on each of lines 3 to 13, each an advisory `array_name` finding: an assignment alone, with `declare -g` and `readonly`, and after `&&`; `mapfile`, `readarray`, and `read -a`, alone and clustered as `-ra`; an assignment inside a quoted command substitution; and the `local -a` and `local -A` declarations
+- `rejected/diagnostic_context.sh`: a top-level context naming a function on line 3, contexts inside a function naming only the file on lines 7 and 9, each a `diagnostic_context` finding, and `_func` helpers given `${FUNCNAME[0]}` quoted on line 11 and `${FUNCNAME}` bare on line 12, each a `func_argument` finding
 - `rejected/conditional_unparsed.txt`: a bare `||` line after a block whose last line has no `\`, on line 6; Bash cannot parse it, so it is not named `.sh`, since `tests/contract/repository/test_shell_syntax.sh` parses every `.sh` file under `tests/`
 
 Generated formatter pair:
@@ -75,7 +77,8 @@ Current coverage in `tests/unit/dev_audit/test_shell_source_form.py`:
 - each facet’s accepted script reports nothing and its rejected script reports that facet on the named lines; and
 - the conditional files report each #46 departure once, under its own facet; and
 - the comment-shape files report each numbered, hanging, and prose departure once, as advisory; and
-- the array-name files report each unprefixed array once, as advisory.
+- the array-name files report each unprefixed array once, as advisory; and
+- the diagnostic-context files report each misnamed context and each `_func` call given `${FUNCNAME[0]}` once, as advisory.
 
 Current coverage in `tests/unit/dev_audit/test_comment_wrap_format.py`:
 - the formatter turns the input into the expected file, is idempotent, and leaves for review exactly the lines the checker still reports.

@@ -168,6 +168,25 @@ SINGLE_QUOTED_DIAGNOSTIC = re.compile(
 DIAGNOSTIC_CONTINUATION = re.compile(
     r'^(?P<indent>[ \t]+)"(?P<message>.*)"(?P<tail>[ \t].*)?$',
 )
+DIAGNOSTIC_ECHO = re.compile(
+    rf'(?<![\w-])echo[ \t]+"(?P<type>{MESSAGE_TYPE})\((?P<context>.*?)\):"'
+    r"(?=[ \t]|$)",
+)
+FUNC_ARGUMENT = re.compile(
+    r"(?<![\w-])echo_(?:err|warn|note)_func[ \t]+"
+    r'"?\$\{FUNCNAME(?:\[0\])?\}"?(?=[ \t]|$)',
+)
+FUNCTION_OPEN = re.compile(r"^(?P<indent>[ ]*)function[ ]+\w+\(\)[ ]*\{$")
+CONTEXT_FACET = "diagnostic_context"
+FUNC_ARGUMENT_FACET = "func_argument"
+CONTEXT_FUNCTION_MESSAGE = (
+    "a diagnostic inside a function names it as '<file>::<function>'"
+)
+CONTEXT_TOP_MESSAGE = "a diagnostic outside any function names its file alone"
+FUNC_ARGUMENT_MESSAGE = (
+    "call echo_err, echo_warn, or echo_note, which find the calling function, "
+    "rather than a _func variant given ${FUNCNAME[0]}"
+)
 ECHO_CONTINUED = re.compile(r"^[ \t]*echo[ \t]+\\$")
 SNAKE_CASE = re.compile(r"^_?[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 MAINTAINED_ROOTS = ("bin/", "dev/", "lib/bash/", "install/scripts/", "tests/")
@@ -875,6 +894,76 @@ def _array_name_findings(
     return findings
 
 
+def _diagnostic_context_findings(
+    code_lines: list[tuple[int, str]],
+    path: str,
+) -> list[Finding]:
+    """
+    Report diagnostic contexts that misname their function, and _func calls.
+
+    A direct 'echo' diagnostic inside a function body, which opens with
+    'function name() {' and closes with '}' at its indentation, names its
+    function after '::' or derives it with 'print_context_diag'; one outside
+    any function names no function. A '_func' helper given '${FUNCNAME[0]}'
+    names the caller the plain helper already finds. Each command is found in
+    masked code, so a string or a comment is never judged.
+    """
+
+    findings: list[Finding] = []
+    indents: list[str] = []
+
+    for number, line, code in mask_code(code_lines):
+        opening = FUNCTION_OPEN.match(code)
+
+        if opening is not None:
+            indents.append(opening.group("indent"))
+
+            continue
+
+        if indents and code == indents[-1] + "}":
+            indents.pop()
+
+            continue
+
+        for echo in DIAGNOSTIC_ECHO.finditer(line):
+            if code[echo.start() : echo.start() + 4] != "echo":
+                continue
+
+            context = echo.group("context")
+            derived = "::" in context or "print_context_diag" in context
+
+            if indents and not derived:
+                message = CONTEXT_FUNCTION_MESSAGE
+            elif not indents and "::" in context:
+                message = CONTEXT_TOP_MESSAGE
+            else:
+                continue
+
+            findings.append(
+                Finding(
+                    DIAGNOSTIC_RULE_ID,
+                    path,
+                    number,
+                    message,
+                    CONTEXT_FACET,
+                ),
+            )
+
+        findings.extend(
+            Finding(
+                DIAGNOSTIC_RULE_ID,
+                path,
+                number,
+                FUNC_ARGUMENT_MESSAGE,
+                FUNC_ARGUMENT_FACET,
+            )
+            for call in FUNC_ARGUMENT.finditer(line)
+            if code[call.start() : call.start() + 4] == "echo"
+        )
+
+    return findings
+
+
 def _read_code_lines(lines: list[str]) -> list[tuple[int, str]]:
     """
     Return each line outside heredoc bodies with its one-based number.
@@ -1434,6 +1523,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
     findings.extend(_literal_tab_findings(lines, code_lines, path))
     findings.extend(_comment_shape_findings(code_lines, header_end, path))
     findings.extend(_array_name_findings(code_lines, path))
+    findings.extend(_diagnostic_context_findings(code_lines, path))
     findings.extend(
         Finding(RULE_ID, path, index, message, facet)
         for index, facet, message in find_conditional_findings(code_lines)

@@ -273,6 +273,34 @@ def test_read_array_name_skips_option_values() -> None:
     assert read_array_name("mapfile", "-t") is None
 
 
+def test_diagnostic_context_accepts_named_functions_and_lookalikes() -> None:
+    """
+    Contexts that name their function, or derive it, pass; so do look-alikes.
+    """
+
+    relative = "accepted/diagnostic_context.sh"
+
+    assert facet_lines(relative, "diagnostic_context") == []
+    assert facet_lines(relative, "func_argument") == []
+
+
+def test_diagnostic_context_rejects_misnamed_contexts_as_advisory() -> None:
+    """
+    Report each misnamed context and each _func call given its caller.
+    """
+
+    relative = "rejected/diagnostic_context.sh"
+
+    findings = check_text(
+        (FIXTURES / relative).read_text(encoding="utf-8"),
+        relative,
+    )
+
+    assert facet_lines(relative, "diagnostic_context") == [3, 7, 9]
+    assert facet_lines(relative, "func_argument") == [11, 12]
+    assert not any(item.blocking for item in findings)
+
+
 def test_excludes_posix_bootstrap_from_bash_only_forms() -> None:
     """
     The explicit POSIX bootstrap is not treated as maintained Bash.
