@@ -150,13 +150,15 @@ function source_helpers_submit() {
     fnc_src="${dir_fnc}/core/source_helpers.sh"
 
     if [[ ! -f "${fnc_src}" ]]; then
-        echo "error(${scr}): script not found: '${fnc_src}'." >&2
+        echo "error(${scr}::${FUNCNAME[0]}):" \
+            "script not found: '${fnc_src}'." >&2
         return 1
     fi
 
     # shellcheck disable=SC1090
     source "${fnc_src}" || {
-        echo "error(${scr}): failed to source '${fnc_src}'." >&2
+        echo "error(${scr}::${FUNCNAME[0]}):" \
+            "failed to source '${fnc_src}'." >&2
         return 1
     }
 
@@ -167,7 +169,8 @@ function source_helpers_submit() {
         format_outputs \
         workflows/download_fastqs \
         || {
-            echo "error(${scr}): failed to source required helper scripts." >&2
+            echo "error(${scr}::${FUNCNAME[0]}):" \
+                "failed to source required helper scripts." >&2
             return 1
         }
 }

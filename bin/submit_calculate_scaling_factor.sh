@@ -135,7 +135,8 @@ EOM
         echo "${show_help}" >&2
         return 0
     elif [[ -z "${fil_aln}" ]]; then
-        echo "error(derive_samp_sf): requires an alignment path." >&2
+        echo "error(${BASH_SOURCE[0]##*/}::${FUNCNAME[0]}):" \
+            "requires an alignment path." >&2
         return 1
     fi
 

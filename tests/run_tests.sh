@@ -83,7 +83,8 @@ function ensure_fixture() {
         die "unsupported fixture environment: ${environment}"
     fi
 
-    echo "note(run_tests.sh): generating ${feature} fixtures." >&2
+    echo "note(run_tests.sh::${FUNCNAME[0]}):" \
+        "generating ${feature} fixtures." >&2
 
     "${arr_command[@]}" || die "fixture generation failed: ${feature}"
 

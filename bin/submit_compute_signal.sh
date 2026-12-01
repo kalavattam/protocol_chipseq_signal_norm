@@ -715,7 +715,8 @@ EOM
 
     # Debug array of optional arguments.
     if [[ "${debug}" == "true" ]]; then
-        echo "set_args_opt(): arr_optional=( ${arr_optional[*]} )" >&2
+        echo "debug(${BASH_SOURCE[0]##*/}::${FUNCNAME[0]}):" \
+            "set_args_opt() set arr_optional=( ${arr_optional[*]} )" >&2
         echo >&2
     fi
 
@@ -1044,7 +1045,8 @@ EOM
 
     # Debug array of optional arguments.
     if [[ "${debug}" == "true" ]]; then
-        echo "set_args_opt(): arr_optional=( ${arr_optional[*]} )" >&2
+        echo "debug(${BASH_SOURCE[0]##*/}::${FUNCNAME[0]}):" \
+            "set_args_opt() set arr_optional=( ${arr_optional[*]} )" >&2
         echo >&2
     fi
 
