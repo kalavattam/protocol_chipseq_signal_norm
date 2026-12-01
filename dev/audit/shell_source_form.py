@@ -851,7 +851,8 @@ def read_declared_names(words: str) -> list[tuple[str, str | None]]:
     names : list[tuple[str, str | None]]
         Each declared name with the text after its '=', or None when it takes
         no value. A parenthesized value or substitution is read whole, so its
-        words are not taken for names.
+        words are not taken for names, and an unquoted ';', '|', or '&' ends
+        the declaration.
     """
 
     names: list[tuple[str, str | None]] = []
@@ -860,6 +861,9 @@ def read_declared_names(words: str) -> list[tuple[str, str | None]]:
     depth = 0
 
     for char in words:
+        if depth == 0 and char in ";|&":
+            break
+
         if char == "(":
             depth += 1
         elif char == ")":

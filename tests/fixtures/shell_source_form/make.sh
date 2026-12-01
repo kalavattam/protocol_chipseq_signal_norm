@@ -1073,12 +1073,13 @@ EOS
 EOM
 
 
-# Rejected, one name each on lines 3 to 18: an assignment alone, with
+# Rejected, one name each on lines 3 to 19: an assignment alone, with
 # 'declare -g' and 'readonly', and after '&&'; 'mapfile', 'readarray', and
 # 'read -a', alone and clustered as '-ra'; an assignment inside a quoted
 # command substitution; the 'local -a' and 'local -A' declarations; the second
-# name of a 'local -A' line; a nameref and two scalars named 'arr_'; and a list
-# after a scalar on a flagless 'local' line.
+# name of a 'local -A' line; a nameref and two scalars named 'arr_'; a list
+# after a scalar on a flagless 'local' line; and a list assigned after ';',
+# which ends the declaration, reported once.
 cat << 'EOM' > "${fil_rej_array}"
 #!/usr/bin/env bash
 
@@ -1098,6 +1099,7 @@ local -n arr_ref="${1}"
 local arr_nam="${1}"
 local -i arr_len=0
 local nam="x" other=( q )
+local x=1; ys=( b )
 EOM
 
 

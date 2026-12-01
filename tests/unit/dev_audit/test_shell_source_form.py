@@ -241,7 +241,7 @@ def test_array_name_rejects_each_unprefixed_array_as_advisory() -> None:
         relative,
     )
 
-    assert sorted(facet_lines(relative, "array_name")) == list(range(3, 19))
+    assert sorted(facet_lines(relative, "array_name")) == list(range(3, 20))
     assert not any(item.blocking for item in findings)
 
 
@@ -274,6 +274,8 @@ def test_read_declared_names_reads_values_whole() -> None:
         ("y", None),
     ]
     assert read_declared_names("x=1 -- y") == [("x", "1")]
+    assert read_declared_names("x=1; ys=( b )") == [("x", "1")]
+    assert read_declared_names("x=1 | y") == [("x", "1")]
 
 
 def test_read_array_name_skips_option_values() -> None:
