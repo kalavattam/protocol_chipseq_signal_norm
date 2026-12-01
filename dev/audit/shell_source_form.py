@@ -27,7 +27,11 @@ import re
 import subprocess
 from pathlib import Path
 
-from dev.audit.shell_conditionals import find_conditional_findings, mask_code
+from dev.audit.shell_conditionals import (
+    find_conditional_findings,
+    find_string_continuations,
+    mask_code,
+)
 from dev.tools.comment_wrap_format import (
     WRAP_COLUMN,
     find_header_end,
@@ -554,13 +558,15 @@ def _dry_run_findings(
 def _literal_tab_findings(
     lines: list[str],
     code_lines: list[tuple[int, str]],
+    continued: set[int],
     path: str,
 ) -> list[Finding]:
     """
     Report each line that holds a literal tab, heredoc bodies included.
 
     A tab in a code line's leading indentation is left to the indentation
-    facet, so one tab yields one finding.
+    facet, so one tab yields one finding. A line that continues a quoted string
+    is data, so a tab at its start is reported here.
 
     Parameters
     ----------
@@ -568,6 +574,8 @@ def _literal_tab_findings(
         Physical Shell source lines.
     code_lines : list[tuple[int, str]]
         One-based line numbers and lines outside heredoc bodies.
+    continued : set[int]
+        Line numbers that begin inside a quoted string.
     path : str
         Repository-relative path for findings.
 
@@ -577,7 +585,7 @@ def _literal_tab_findings(
         'literal_tab' findings, one per line.
     """
 
-    code = {index for index, _ in code_lines}
+    code = {index for index, _ in code_lines} - continued
     findings: list[Finding] = []
 
     for index, line in enumerate(lines, 1):
@@ -1138,6 +1146,7 @@ BLOCKING_FACETS = frozenset(
         "echo_empty",
         "function_form",
         "function_name",
+        "indentation",
         "case_pair",
         "dry_run_spelling",
         "inline_comment",
@@ -1495,6 +1504,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
 
     heredoc_delimiter: str | None = None
     header_end = find_header_end(lines)
+    continued = find_string_continuations(code_lines)
 
     for index, line in enumerate(lines, 1):
         if heredoc_delimiter is not None:
@@ -1525,7 +1535,12 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                 ),
             )
 
-        leading = line[: len(line) - len(line.lstrip(" \t"))]
+        # A line that continues a quoted string is data, with no indentation.
+        leading = (
+            ""
+            if index in continued
+            else line[: len(line) - len(line.lstrip(" \t"))]
+        )
 
         if "\t" in leading:
             findings.append(
@@ -1534,6 +1549,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                     path,
                     index,
                     "leading indentation contains a tab",
+                    "indentation",
                 ),
             )
         elif (
@@ -1547,6 +1563,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                     path,
                     index,
                     "recognized code indentation is not a four-space multiple",
+                    "indentation",
                 ),
             )
 
@@ -1640,7 +1657,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
 
     findings.extend(_case_pair_findings(code_lines, path))
     findings.extend(_dry_run_findings(code_lines, path))
-    findings.extend(_literal_tab_findings(lines, code_lines, path))
+    findings.extend(_literal_tab_findings(lines, code_lines, continued, path))
     findings.extend(_comment_shape_findings(code_lines, header_end, path))
     findings.extend(_array_name_findings(code_lines, path))
     findings.extend(_diagnostic_context_findings(code_lines, path))

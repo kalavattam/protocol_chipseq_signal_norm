@@ -30,7 +30,7 @@ Generated configuration:
 
 Generated trees:
 - `repo/blocking/tool.sh`: a Shell file that breaks the blocking herestring facet on line 3
-- `repo/advisory/tool.sh`: a Shell file with only an advisory finding, two-space indentation on line 4
+- `repo/advisory/notes.md`: a Markdown file with only an advisory finding, standalone emphasis on line 5, which a reader judges
 
 Generated working directory:
 - `decoy/dev/__init__.py`: an empty `dev` package, which a hook run from `decoy/` must not import in place of this checkout’s
@@ -38,7 +38,7 @@ Generated working directory:
 <br />
 
 ## Expected hook behavior
-The read gate allows an edit after `read.jsonl` and denies it after `unread.jsonl`. The post-edit hook reports the line-3 finding of `tool.sh` for a Write and nothing for an Edit of line 1. The commit gate denies a commit staging `repo/blocking/tool.sh` and one whose message breaks the commit rules, including a message given as a `$(cat <<EOF ...)` heredoc, and allows one staging `repo/advisory/tool.sh`. The semantic review’s helper reads the command of `toolu_2` from `commit.jsonl`, the command of `toolu_1` though a later record names that ID too, and an empty command for an ID the transcript lacks, for which the helper reports a review that did not run.
+The read gate allows an edit after `read.jsonl` and denies it after `unread.jsonl`. The post-edit hook reports the line-3 finding of `tool.sh` for a Write and nothing for an Edit of line 1. The commit gate denies a commit staging `repo/blocking/tool.sh` and one whose message breaks the commit rules, including a message given as a `$(cat <<EOF ...)` heredoc, and allows one staging `repo/advisory/notes.md`. The semantic review’s helper reads the command of `toolu_2` from `commit.jsonl`, the command of `toolu_1` though a later record names that ID too, and an empty command for an ID the transcript lacks, for which the helper reports a review that did not run.
 
 <br />
 

@@ -42,8 +42,8 @@ source "${dir_scr}/../../support/fixture_helpers.sh"
 # transcripts, 'config/' the hooks' local configuration and the file it names
 # as required reading, 'repo/' two plain trees standing in for repositories
 # whose staged files the tests name, one whose Shell file breaks a blocking
-# facet and one whose Shell file has only an advisory finding, and 'decoy/' a
-# working directory holding another 'dev' package.
+# facet and one whose Markdown file has only an advisory finding, and 'decoy/'
+# a working directory holding another 'dev' package.
 dir_tsc="${dir_fix}/transcript"
 dir_cfg="${dir_fix}/config"
 dir_bad="${dir_fix}/repo/blocking"
@@ -56,7 +56,7 @@ fil_commit="${dir_tsc}/commit.jsonl"
 fil_cfg="${dir_cfg}/local.toml"
 fil_std="${dir_cfg}/standards.md"
 fil_bad="${dir_bad}/tool.sh"
-fil_adv="${dir_adv}/tool.sh"
+fil_adv="${dir_adv}/notes.md"
 fil_dcy="${dir_dcy}/dev/__init__.py"
 
 
@@ -121,9 +121,10 @@ printf '%s\n' \
 # A Shell file that breaks the blocking herestring facet on line 3.
 printf '%s\n' '#!/usr/bin/env bash' '' 'read -r value <<<word' > "${fil_bad}"
 
-# A Shell file with only an advisory finding: two-space indentation on line 4.
-printf '%s\n' '#!/usr/bin/env bash' '' 'if true; then' '  :' 'fi' \
-    > "${fil_adv}"
+# A Markdown file with only an advisory finding: standalone emphasis on line 5,
+# which a reader judges, so it stays advisory as Shell facets come to block.
+printf '%s\n' '' '# Notes' 'One paragraph.' '' '**Aside**' '' \
+    'Another paragraph.' > "${fil_adv}"
 
 
 # An empty 'dev' package, which a hook run from 'decoy/' must not import in

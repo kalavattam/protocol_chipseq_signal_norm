@@ -176,12 +176,48 @@ def mask_code(lines: list[tuple[int, str]]) -> list[tuple[int, str, str]]:
         comment removed and trailing whitespace stripped.
     """
 
+    return _mask_lines(lines)[0]
+
+
+def find_string_continuations(lines: list[tuple[int, str]]) -> set[int]:
+    """
+    Return the numbers of lines that begin inside a quoted string.
+
+    Such a line continues a string that an earlier line opened, so its leading
+    whitespace is data, not code indentation. A line that begins inside a
+    command substitution is code, even within double quotes.
+
+    Parameters
+    ----------
+    lines : list[tuple[int, str]]
+        One-based line numbers and lines outside heredoc bodies.
+
+    Returns
+    -------
+    numbers : set[int]
+        The line numbers whose first character lies inside a string.
+    """
+
+    return _mask_lines(lines)[1]
+
+
+def _mask_lines(
+    lines: list[tuple[int, str]],
+) -> tuple[list[tuple[int, str, str]], set[int]]:
+    """
+    Return the masked lines and the numbers of lines that begin in a string.
+    """
+
     masked: list[tuple[int, str, str]] = []
+    continued: set[int] = set()
     stack: list[str] = []
 
     for number, line in lines:
         out: list[str] = []
         index = 0
+
+        if stack and stack[-1] not in CODE_STATES:
+            continued.add(number)
 
         while index < len(line):
             char = line[index]
@@ -264,7 +300,7 @@ def mask_code(lines: list[tuple[int, str]]) -> list[tuple[int, str, str]]:
 
         masked.append((number, line, "".join(out).rstrip()))
 
-    return masked
+    return masked, continued
 
 
 def _starts_word(line: str, index: int) -> bool:

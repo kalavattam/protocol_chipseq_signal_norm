@@ -167,6 +167,46 @@ function badName() {
     )
 
 
+def test_indentation_blocks_code_lines_and_skips_string_lines() -> None:
+    """
+    Block code indentation off a four-space multiple, but not a string's.
+
+    A line that continues a quoted string begins inside it, so its leading
+    whitespace is data; a tab there is a literal tab. A line inside a command
+    substitution is code, even within double quotes, and so is the line after a
+    closed string or a heredoc whose body holds an unpaired quote.
+    """
+
+    text = """
+arr_calls=(
+    "first --fq_1 x\\
+ --fq_2 y"
+)
+awk '
+   { print }
+' file
+  echo after
+value="$(
+  date
+)"
+  echo odd
+cat << EOM
+ it's data
+EOM
+  echo next
+text="a
+\tb"
+"""
+
+    findings = check_text(text, "tool.sh")
+    indentation = [item for item in findings if item.facet == "indentation"]
+    tabs = [item for item in findings if item.facet == "literal_tab"]
+
+    assert [item.line for item in indentation] == [9, 11, 13, 17]
+    assert all(item.blocking for item in indentation)
+    assert [item.line for item in tabs] == [19]
+
+
 def test_requires_exactly_one_space_before_a_heredoc_delimiter() -> None:
     """
     Reject a missing or repeated heredoc operator separator.

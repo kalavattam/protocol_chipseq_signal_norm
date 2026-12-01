@@ -211,9 +211,9 @@ def test_commit_gate_allows_a_file_with_advisory_findings_only(
     """
 
     repo = FIXTURES / "repo" / "advisory"
-    stand_in(monkeypatch, repo, ["tool.sh"])
+    stand_in(monkeypatch, repo, ["notes.md"])
 
-    findings, blocking = common.run_checkers(repo, "tool.sh")
+    findings, blocking = common.run_checkers(repo, "notes.md")
     reason = commit_gate.decide(
         {"tool_input": {"command": "git commit -m 'fix(x): a'"}},
         CONFIG,
