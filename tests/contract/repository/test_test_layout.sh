@@ -25,14 +25,20 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 function check_test_scripts() {
     local file=""
     local findings=0
-    local pat_src
-
-    # A test reaches the shared helper from its own directory, never through
-    # Git (TEST.HARNESS.REPORTING).
-    pat_src='^source "\$\(dirname "\$\{BASH_SOURCE\[0\]\}"\)/(\.\./)+'
-    pat_src+='support/test_helpers\.sh"$'
+    local ups=""
+    local expected=""
 
     while IFS= read -r file; do
+        # A test reaches the shared helper from its own directory, never
+        # through Git, with one '../' for each directory between it and
+        # 'tests/' (TEST.HARNESS.REPORTING).
+        ups="${file#"${ROOT_REPO}/tests/"}"
+        ups="${ups//[!\/]/}"
+        ups="${ups//\//../}"
+        # shellcheck disable=SC2016
+        expected='source "$(dirname "${BASH_SOURCE[0]}")/'
+        expected+="${ups}support/test_helpers.sh\""
+
         if
             ! grep -q '^set -euo pipefail$' "${file}"
         then
@@ -48,7 +54,7 @@ function check_test_scripts() {
         fi
 
         if
-            ! grep -q -E "${pat_src}" "${file}"
+            ! grep -q -x -F "${expected}" "${file}"
         then
             record_fail \
                 "test does not source the shared helper by its fixed path:" \
@@ -119,7 +125,9 @@ function check_boundaries() {
         findings=1
     }
 
-    (( findings == 0 )) && record_pass "test and artifact boundaries are clean"
+    if [[ "${findings}" -eq 0 ]]; then
+        record_pass "test and artifact boundaries are clean"
+    fi
 }
 
 
@@ -130,22 +138,33 @@ function check_boundaries() {
 # boundary below is a different claim about a different corpus and stays.
 function check_production_boundary() {
     local findings=0
+    local rc_sh=0
+    local rc_py=0
 
-    if
-        rg -n \
-            '^[[:space:]]*(source|\.)[[:space:]].*tests/(fixtures|support)/' \
-            "${ROOT_REPO}/bin" "${ROOT_REPO}/lib/bash" \
-            > /dev/null \
-    ||
-        rg -n '^(from|import)[[:space:]]+tests([.]|[[:space:]])' \
-            "${ROOT_REPO}/src" > /dev/null
-    then
+    # 'grep' exits 0 on a match, 1 on none, and 2 on an error, which must fail
+    # rather than read as a clean search.
+    grep \
+        -r -I -q -E \
+        '^[[:space:]]*(source|\.)[[:space:]].*tests/(fixtures|support)/' \
+        "${ROOT_REPO}/bin" "${ROOT_REPO}/lib/bash" \
+        || rc_sh=$?
+    grep \
+        -r -I -q -E \
+        '^(from|import)[[:space:]]+tests([.]|[[:space:]])' \
+        "${ROOT_REPO}/src" \
+        || rc_py=$?
+
+    if [[ "${rc_sh}" -gt 1 || "${rc_py}" -gt 1 ]]; then
+        record_fail "could not search production source for test dependencies"
+        findings=1
+    elif [[ "${rc_sh}" -eq 0 || "${rc_py}" -eq 0 ]]; then
         record_fail "production source depends on test fixtures or support"
         findings=1
     fi
 
-    (( findings == 0 )) \
-        && record_pass "production source is independent of tests"
+    if [[ "${findings}" -eq 0 ]]; then
+        record_pass "production source is independent of tests"
+    fi
 }
 
 
