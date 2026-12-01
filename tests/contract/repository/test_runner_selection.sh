@@ -98,8 +98,9 @@ do
     fi
 done
 
-if RUN_PARALLEL=invalid RUN_SLURM=invalid \
-    bash tests/run_tests.sh --list all-safe > /dev/null
+if
+    RUN_PARALLEL=invalid RUN_SLURM=invalid \
+        bash tests/run_tests.sh --list all-safe > /dev/null
 then
     record_pass "list mode does not evaluate optional gates"
 else
@@ -120,8 +121,9 @@ else
 fi
 
 invalid_log="${TEST_DIR_TMP}/runner_invalid_group.log"
-if bash tests/run_tests.sh --list contract invalid-group \
-    > "${invalid_log}" 2>&1
+if
+    bash tests/run_tests.sh --list contract invalid-group \
+        > "${invalid_log}" 2>&1
 then
     record_fail "runner accepted an invalid group"
 elif grep -Eq '^(unit|tests/)' "${invalid_log}"; then
@@ -140,7 +142,8 @@ else
     record_fail "list mode changed repository evidence"
 fi
 
-if TEST_ARTIFACT_ROOT="${ROOT_REPO}/invalid-test-root" \
+if
+    TEST_ARTIFACT_ROOT="${ROOT_REPO}/invalid-test-root" \
     bash tests/run_tests.sh unit > /dev/null 2>&1
 then
     record_fail "runner accepted an in-repository artifact override"
@@ -159,7 +162,8 @@ artifact_link_parent="$(
 )"
 artifact_link="${artifact_link_parent}/root"
 ln -s "${ROOT_REPO}" "${artifact_link}"
-if TEST_ARTIFACT_ROOT="${artifact_link}" \
+if
+    TEST_ARTIFACT_ROOT="${artifact_link}" \
     bash tests/run_tests.sh unit > /dev/null 2>&1
 then
     record_fail "runner accepted a symlink artifact override"

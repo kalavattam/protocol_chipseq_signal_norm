@@ -222,8 +222,9 @@ function scan_execute_submit_dir_scr_policy() {
         fi
 
         # shellcheck disable=SC2016
-        if ! grep -Fq 'BASH_SOURCE[0]' "${file}" \
-            || ! grep -Fq 'dir_scr="$(cd "$(dirname' "${file}"
+        if
+            ! grep -Fq 'BASH_SOURCE[0]' "${file}" \
+                || ! grep -Fq 'dir_scr="$(cd "$(dirname' "${file}"
         then
             found=1
             record_fail \
@@ -231,9 +232,10 @@ function scan_execute_submit_dir_scr_policy() {
                 "$(print_relpath "${file}")"
         fi
 
-        if ! grep -Eq \
-            'scr_sub="\$\{dir_scr\}/submit_[A-Za-z0-9_]+\.sh"' \
-            "${file}"
+        if
+            ! grep -Eq \
+                'scr_sub="\$\{dir_scr\}/submit_[A-Za-z0-9_]+\.sh"' \
+                "${file}"
         then
             found=1
             record_fail \

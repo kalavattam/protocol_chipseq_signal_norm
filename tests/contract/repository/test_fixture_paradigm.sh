@@ -457,7 +457,7 @@ function run_recipe() {
     local log="${2}"
 
     PATH="${TEST_ENV_PREFIX}/bin:${PATH}" \
-        "${TEST_BASH}" "${dir_fix}/${root}/make.sh" > "${log}" 2>&1
+    "${TEST_BASH}" "${dir_fix}/${root}/make.sh" > "${log}" 2>&1
 }
 
 

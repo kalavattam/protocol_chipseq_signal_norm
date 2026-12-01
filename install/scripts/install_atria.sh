@@ -427,9 +427,11 @@ function resolve_atria_tag() {
             patch=$((10#${BASH_REMATCH[3]}))
 
             if
-                   (( major > best_major )) \
-                || (( major == best_major && minor > best_minor )) \
-                || ((
+                (( major > best_major )) \
+            ||
+                (( major == best_major && minor > best_minor )) \
+            ||
+                ((
                     major == best_major
                         && minor == best_minor
                         && patch > best_patch
@@ -1094,8 +1096,8 @@ function build_atria() {
     fi
 
     if
-           [[ "${atria_co_chg}" != "true" ]] \
-        && find_matching_atria_build
+        [[ "${atria_co_chg}" != "true" ]] \
+            && find_matching_atria_build
     then
         pth_atr="${dir_bld}/bin/atria"
         pth_bin="$(dirname "${pth_atr}")"
@@ -1141,7 +1143,7 @@ function build_atria() {
     (
         cd "${dir_atr}"
         JULIA_DEPOT_PATH="${dir_tmp}/julia_depot" \
-            "${jul_bin}" build_atria.jl
+        "${jul_bin}" build_atria.jl
     )
 
     find_atria_dir
@@ -1300,8 +1302,9 @@ EOM
                 [[ "${in_block}" == "true" ]] && malformed=true
             fi
 
-            if [[ "${malformed}" == "true" ]] \
-                || (( n_beg != n_end || n_beg > 1 ))
+            if
+                [[ "${malformed}" == "true" ]] \
+                    || (( n_beg != n_end || n_beg > 1 ))
             then
                 echo_err \
                     "PATH snippet '${path_snippet}' has malformed managed" \

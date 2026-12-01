@@ -295,7 +295,7 @@ EOM
         # shellcheck disable=SC2119
         dir_rep_lcl="$(_resolve_dir_rep_run_py)" || return 1
         PYTHONPATH="${dir_rep_lcl}/src${PYTHONPATH:+:${PYTHONPATH}}" \
-            "${PROTOCOL_PYTHON}" -m "${mod}" "$@"
+        "${PROTOCOL_PYTHON}" -m "${mod}" "$@"
     fi
 }
 

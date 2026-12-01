@@ -504,7 +504,8 @@ for ent in "${arr_ins[@]}"; do
                 cmp -s \
                     <(print_recs "${stm}.remove.bam") \
                     <(print_recs "${stm}.separate.bam") \
-                && cmp -s \
+            &&
+                cmp -s \
                     <(gzip -cd "${stm}.remove.markdup.txt.gz" | sed 1d) \
                     <(gzip -cd "${stm}.separate.markdup.txt.gz" | sed 1d)
             then
@@ -775,7 +776,8 @@ for ent in "${arr_ins[@]}"; do
                     cmp -s \
                         <(print_recs "${fil_no}") \
                         <(print_recs "${fil_yes}") \
-                    && cmp -s \
+                &&
+                    cmp -s \
                         <(
                             for sfx in bam improp.bam mapq.bam; do
                                 print_recs_nodup "${stm}.no.separate.${sfx}"

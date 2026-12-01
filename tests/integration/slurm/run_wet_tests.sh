@@ -157,8 +157,9 @@ function main() {
         return 1
     fi
 
-    if ! "${SLURM_REMOTE_PYTHON}" -c \
-        'import sys; raise SystemExit(sys.version_info < (3, 11))'
+    if
+        ! "${SLURM_REMOTE_PYTHON}" -c \
+            'import sys; raise SystemExit(sys.version_info < (3, 11))'
     then
         echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "Python >= 3.11 required." >&2

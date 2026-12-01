@@ -93,9 +93,10 @@ arr_command=(
     sum_bdg
 )
 for command_name in "${arr_command[@]}"; do
-    if "${arr_env_cmd[@]}" sh -c \
-        'command -v "$1" >/dev/null && "$1" --help >/dev/null 2>&1' \
-        _ "${command_name}"
+    if
+        "${arr_env_cmd[@]}" sh -c \
+            'command -v "$1" >/dev/null && "$1" --help >/dev/null 2>&1' \
+            _ "${command_name}"
     then
         record_pass "console command resolves and supports --help: ${command_name}"
     else
@@ -103,22 +104,24 @@ for command_name in "${arr_command[@]}"; do
     fi
 done
 
-if "${arr_env_cmd[@]}" python -m pip wheel \
-    --no-deps \
-    --no-build-isolation \
-    --wheel-dir "${package_artifacts}/wheel" \
-    "${package_source}" >/dev/null
+if
+    "${arr_env_cmd[@]}" python -m pip wheel \
+        --no-deps \
+        --no-build-isolation \
+        --wheel-dir "${package_artifacts}/wheel" \
+        "${package_source}" >/dev/null
 then
     record_pass "package wheel builds under the selected artifact root"
 else
     record_fail "package wheel build failed"
 fi
 
-if rg -n \
-    '(^|[^A-Za-z0-9_])(from|import)[[:space:]]+scripts([./]|$)|python[[:space:]]+-m[[:space:]]+scripts\.' \
-    "${ROOT_REPO}" \
-    -g '!artifacts/**' \
-    -g '!tmp/**'
+if
+    rg -n \
+        '(^|[^A-Za-z0-9_])(from|import)[[:space:]]+scripts([./]|$)|python[[:space:]]+-m[[:space:]]+scripts\.' \
+        "${ROOT_REPO}" \
+        -g '!artifacts/**' \
+        -g '!tmp/**'
 then
     record_fail "retired scripts package invocation or import remains"
 else

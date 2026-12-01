@@ -825,11 +825,13 @@ function scan_user_facing_helper_inventories() {
 function scan_structural_help_style() {
     local output=""
 
-    if output="$(
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        output="$(
+            PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.help_style \
                 --root "${ROOT_REPO}" 2>&1
-    )"; then
+        )"
+    then
         record_pass "${output}"
         return 0
     fi
@@ -844,11 +846,13 @@ function scan_structural_help_style() {
 function scan_help_heredoc_source_reflow() {
     local output=""
 
-    if output="$(
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        output="$(
+            PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.help_heredoc_reflow \
                 --root "${ROOT_REPO}" 2>&1
-    )"; then
+        )"
+    then
         record_pass "${output}"
         return 0
     fi
@@ -863,11 +867,13 @@ function scan_help_heredoc_source_reflow() {
 function scan_help_examples() {
     local output=""
 
-    if output="$(
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        output="$(
+            PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.help_examples \
                 --root "${ROOT_REPO}" 2>&1
-    )"; then
+        )"
+    then
         record_pass "${output}"
         return 0
     fi
@@ -882,11 +888,13 @@ function scan_help_examples() {
 function scan_help_contracts() {
     local output=""
 
-    if output="$(
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        output="$(
+            PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.help_contracts \
                 --root "${ROOT_REPO}" 2>&1
-    )"; then
+        )"
+    then
         record_pass "shared help contracts and checker assignments"
         return 0
     fi
@@ -901,11 +909,13 @@ function scan_help_contracts() {
 function scan_help_option_order() {
     local output=""
 
-    if output="$(
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        output="$(
+            PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.help_option_order \
                 --root "${ROOT_REPO}" 2>&1
-    )"; then
+        )"
+    then
         record_pass "registered help option-order realizations"
         return 0
     fi
@@ -920,12 +930,14 @@ function scan_help_option_order() {
 function scan_runtime_requirements() {
     local output=""
 
-    if output="$(
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        output="$(
+            PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.help_runtime_requirements \
                 --root "${ROOT_REPO}" \
                 --strict 2>&1
-    )"; then
+        )"
+    then
         record_pass "${output}"
         return 0
     fi
@@ -940,11 +952,13 @@ function scan_runtime_requirements() {
 function scan_parameter_alias_sets() {
     local output=""
 
-    if output="$(
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        output="$(
+            PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.help_aliases \
                 --root "${ROOT_REPO}" "${arr_file[@]}" 2>&1
-    )"; then
+        )"
+    then
         record_pass "${output}"
         return 0
     fi
@@ -959,11 +973,13 @@ function scan_parameter_alias_sets() {
 function scan_shellcheck_source_policy() {
     local output=""
 
-    if output="$(
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        output="$(
+            PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.source_policy \
                 --root "${ROOT_REPO}" 2>&1
-    )"; then
+        )"
+    then
         record_pass "${output}"
         return 0
     fi
@@ -978,11 +994,13 @@ function scan_shellcheck_source_policy() {
 function scan_unknown_option_helpers() {
     local output=""
 
-    if output="$(
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        output="$(
+            PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.unknown_option_helpers \
                 --root "${ROOT_REPO}" 2>&1
-    )"; then
+        )"
+    then
         record_pass "${output}"
         return 0
     fi
@@ -999,8 +1017,8 @@ function warn_submit_help_source_spacing() {
 
     output="$(
         PYTHONDONTWRITEBYTECODE=1 \
-            python3 -m dev.audit.source_policy \
-                --root "${ROOT_REPO}" --help-source-spacing
+        python3 -m dev.audit.source_policy \
+            --root "${ROOT_REPO}" --help-source-spacing
     )"
     record_warn "${output}"
 }

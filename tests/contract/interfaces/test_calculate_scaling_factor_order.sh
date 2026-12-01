@@ -32,11 +32,13 @@ function assert_order_in_region() {
     local output=""
     shift 4
 
-    if output="$(
-        "${TEST_PYTHON}" \
-            "${ROOT_REPO}/tests/support/check_scaling_factor_order.py" \
-            region "${file}" "${begin}" "${end}" "$@"
-    )"; then
+    if
+        output="$(
+            "${TEST_PYTHON}" \
+                "${ROOT_REPO}/tests/support/check_scaling_factor_order.py" \
+                region "${file}" "${begin}" "${end}" "$@"
+        )"
+    then
         record_pass "${label}"
     else
         record_fail "${label}: ${output}"
@@ -47,11 +49,13 @@ function assert_order_in_region() {
 function assert_fixture_order() {
     local output=""
 
-    if output="$(
-        "${TEST_PYTHON}" \
-            "${ROOT_REPO}/tests/support/check_scaling_factor_order.py" \
-            fixtures "$@"
-    )"; then
+    if
+        output="$(
+            "${TEST_PYTHON}" \
+                "${ROOT_REPO}/tests/support/check_scaling_factor_order.py" \
+                fixtures "$@"
+        )"
+    then
         record_pass \
             "${output} fixture command(s) place --aln_typ before --csv_mip"
     else

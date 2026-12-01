@@ -740,8 +740,8 @@ bash "${ROOT_REPO}/bin/execute_compute_signal.sh" \
     --csv_usr_frg 20 > /dev/null 2>&1 || true
 
 if
-       grep -q $'^I\t10\t20\t40$' "${dir_bc}/tiny_se.bedGraph" 2>/dev/null \
-    && grep -q $'^I\t10\t20\t20$' "${dir_bc}/tiny_pe.bedGraph" 2>/dev/null
+    grep -q $'^I\t10\t20\t40$' "${dir_bc}/tiny_se.bedGraph" 2>/dev/null \
+        && grep -q $'^I\t10\t20\t20$' "${dir_bc}/tiny_pe.bedGraph" 2>/dev/null
 then
     record_pass "a single scale factor and fragment length reach both inputs"
 else

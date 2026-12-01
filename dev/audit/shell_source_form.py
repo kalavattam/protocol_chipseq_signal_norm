@@ -1153,6 +1153,7 @@ BLOCKING_FACETS = frozenset(
         "retired_marker",
         "test_indent",
         "test_operand",
+        "keyword_indent",
     },
 )
 

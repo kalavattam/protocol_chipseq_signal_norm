@@ -127,12 +127,14 @@ function assert_rendered_help_structure() {
     local output=""
     local line
 
-    if output="$(
-        PYTHONDONTWRITEBYTECODE=1 \
+    if
+        output="$(
+            PYTHONDONTWRITEBYTECODE=1 \
             python3 -m dev.audit.help_style \
                 --root "${ROOT_REPO}" \
                 --rendered "${file}" 2>&1
-    )"; then
+        )"
+    then
         record_pass "${lbl} has valid rendered help structure"
         return 0
     fi
@@ -152,8 +154,8 @@ function assert_combine_parts_examples_fixture() {
 
     if
         ! PYTHONDONTWRITEBYTECODE=1 \
-            python3 -m dev.audit.help_heredoc_reflow \
-                --extract-rendered-examples "${file}" > "${observed}"
+        python3 -m dev.audit.help_heredoc_reflow \
+            --extract-rendered-examples "${file}" > "${observed}"
     then
         record_fail "could not extract combine_parts_scaling_factor.sh Examples"
         return 0

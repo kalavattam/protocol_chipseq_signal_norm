@@ -2383,7 +2383,8 @@ EOM
     if [[ "${dry_run}" == "true" || -f "${fil_wrk}" ]]; then
         if
             [[ "${dry_run}" == "false" ]] \
-                && samtools view -H "${fil_wrk}" \
+        &&
+            samtools view -H "${fil_wrk}" \
                 | grep -q "@PG.*CL:samtools markdup"
         then
             echo_err_func "${func}" \
@@ -2868,8 +2869,9 @@ EOM
         return 1
     elif
         [[ "${dry_run}" == "false" ]] \
-            && samtools view -H --no-PG "${fil_wrk}" \
-                | grep -q $'^@CO\tpipeline: chain=align_fastqs$'
+    &&
+        samtools view -H --no-PG "${fil_wrk}" \
+            | grep -q $'^@CO\tpipeline: chain=align_fastqs$'
     then
         echo_err_func "${func}" \
             "Step #5: duplicate-marked BAM file already carries a pipeline" \

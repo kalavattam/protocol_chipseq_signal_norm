@@ -59,13 +59,14 @@ if
         "${in_bam}" \
         "${dir_log}/opt_applicability_prepare_bam.log" \
         "filter-alignments applicability BAM fixture" \
-|| ! \
-    build_filter_alignments_fixture_cram \
-        "${in_sam}" \
-        "${ref_fa}" \
-        "${in_cram}" \
-        "${dir_log}/opt_applicability_prepare_cram.log" \
-        "filter-alignments applicability CRAM fixture"
+||
+    ! \
+        build_filter_alignments_fixture_cram \
+            "${in_sam}" \
+            "${ref_fa}" \
+            "${in_cram}" \
+            "${dir_log}/opt_applicability_prepare_cram.log" \
+            "filter-alignments applicability CRAM fixture"
 then
     finish
     exit $?

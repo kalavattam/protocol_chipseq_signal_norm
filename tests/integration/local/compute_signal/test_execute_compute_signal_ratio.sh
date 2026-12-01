@@ -1101,8 +1101,9 @@ do
             want="--scl_fct 2:1 --dep_min 0.5 "
         fi
 
-        if [[ ! -s "${dir_edg}/${nam}.bedGraph" ]] \
-            || ! grep -qF -- "${want}" "${log_bc}" 2>/dev/null
+        if
+            [[ ! -s "${dir_edg}/${nam}.bedGraph" ]] \
+                || ! grep -qF -- "${want}" "${log_bc}" 2>/dev/null
         then
             n_bad=$(( n_bad + 1 ))
         fi

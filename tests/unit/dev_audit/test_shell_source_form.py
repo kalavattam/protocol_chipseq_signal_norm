@@ -388,7 +388,7 @@ def test_keyword_indent_accepts_each_keyword_form() -> None:
 
 def test_keyword_indent_reports_each_departure() -> None:
     """
-    Report each chain, block, command, closer, and keyword departure.
+    Block each chain, block, command, closer, and keyword departure.
     """
 
     relative = "rejected/keyword_indent.sh"
@@ -401,7 +401,7 @@ def test_keyword_indent_reports_each_departure() -> None:
 
     assert lines == [4, 5, 12, 20, 21, 22, 29, 38, 39, 44, 55, 61, 70]
     assert facet_lines(relative, "for_header") == [49, 51]
-    assert not any(
+    assert all(
         item.blocking for item in findings if item.facet == "keyword_indent"
     )
     assert all(

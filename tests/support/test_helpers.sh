@@ -1176,7 +1176,8 @@ EOM
         run_capture \
             "prepare ${lbl}" "${log_lcl}" \
             run_samtools view -bS -o "${out_bam}" "${in_sam}" \
-        && run_capture \
+    &&
+        run_capture \
             "index ${lbl}" "${log_lcl}.index" \
             run_samtools index "${out_bam}"
     then
@@ -1284,7 +1285,8 @@ EOM
         run_capture \
             "prepare ${lbl}" "${log_lcl}" \
             run_samtools view -C -T "${ref_fa}" -o "${out_cram}" "${in_sam}" \
-        && run_capture \
+    &&
+        run_capture \
             "index ${lbl}" "${log_lcl}.index" \
             run_samtools index "${out_cram}"
     then

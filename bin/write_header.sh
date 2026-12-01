@@ -40,9 +40,9 @@ for (( _idx = 0; _idx < ${#arr_arg[@]}; _idx++ )); do
     case "${arr_arg[_idx]}" in
         -ds|--dir[_-]scr)
             if
-                   (( _idx + 1 < ${#arr_arg[@]} )) \
-                && [[ -n "${arr_arg[_idx + 1]}" ]] \
-                && [[ "${arr_arg[_idx + 1]}" != -* ]]
+                (( _idx + 1 < ${#arr_arg[@]} )) \
+                    && [[ -n "${arr_arg[_idx + 1]}" ]] \
+                    && [[ "${arr_arg[_idx + 1]}" != -* ]]
             then
                 dir_scr="${arr_arg[_idx + 1]}"
             fi

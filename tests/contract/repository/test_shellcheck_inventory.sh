@@ -99,8 +99,8 @@ function run_fake_with_runner() {
     CONDA_DEFAULT_ENV=env_protocol \
     FAKE_SHELLCHECK_STATUS="${status}" \
     FAKE_SHELLCHECK_LOG="${invocation_log}" \
-        "${shell_path}" "${runner_path}" \
-            --output-dir "${output}" -- "$@"
+    "${shell_path}" "${runner_path}" \
+        --output-dir "${output}" -- "$@"
 }
 
 
@@ -121,7 +121,7 @@ function run_fake_system_bash() {
 function run_list() {
     CONDA_PREFIX="${fake_prefix}" \
     CONDA_DEFAULT_ENV=env_protocol \
-        /bin/bash "${runner}" --list -- "$@"
+    /bin/bash "${runner}" --list -- "$@"
 }
 
 

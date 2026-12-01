@@ -30,9 +30,10 @@ function run_alias_case() {
     local accepted="${3}"
     local log="${dir_log}/${label}.log"
 
-    if "${TEST_BASH}" "${script}" \
-        --dir_scr "${ROOT_REPO}/bin" \
-        "${alias}" NA > "${log}" 2>&1
+    if
+        "${TEST_BASH}" "${script}" \
+            --dir_scr "${ROOT_REPO}/bin" \
+            "${alias}" NA > "${log}" 2>&1
     then
         record_fail "${label} unexpectedly completed validation"
         return

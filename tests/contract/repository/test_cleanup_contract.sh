@@ -138,7 +138,7 @@ fi
 
 if
     CONFIRM_TEST_CLEANUP=true \
-        run_cleanup "${dir_cko}" "${log_tru}" --outputs
+    run_cleanup "${dir_cko}" "${log_tru}" --outputs
 then
     record_fail "true-like cleanup confirmation was accepted"
 elif [[ -f "${fil_log}" ]]; then
@@ -152,7 +152,7 @@ fi
 
 if
     CONFIRM_TEST_CLEANUP=1 \
-        run_cleanup "${dir_cko}" "${log_out}" --outputs
+    run_cleanup "${dir_cko}" "${log_out}" --outputs
 then
     if [[
         ! -e "${fil_log}"
@@ -173,7 +173,7 @@ fi
 
 if
     CONFIRM_TEST_CLEANUP=1 \
-        run_cleanup "${dir_cko}" "${log_fix}" --fixtures
+    run_cleanup "${dir_cko}" "${log_fix}" --fixtures
 then
     if [[
         ! -e "${fil_gen}"

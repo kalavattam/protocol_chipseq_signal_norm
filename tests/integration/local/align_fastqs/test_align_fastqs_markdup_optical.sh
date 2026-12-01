@@ -161,7 +161,7 @@ function check_no_optical() {
 
     if
         [[ -n "$(print_pg_markdup "${fil}")" ]] \
-        && ! print_pg_markdup "${fil}" | grep -q -- ' -d '
+            && ! print_pg_markdup "${fil}" | grep -q -- ' -d '
     then
         record_pass "${lbl}: markdup ran without '-d'"
     else
@@ -457,7 +457,8 @@ for nam in tile run; do
         if
             print_pg_markdup "${dir_out}/x.bam" \
                 | grep -q -- ' -d 2500' \
-                && [[ "${tag}" == "$(printf '%s\n' - LB)" ]]
+        &&
+            [[ "${tag}" == "$(printf '%s\n' - LB)" ]]
         then
             record_pass "${lbl}: '-d 2500', one library duplicate"
         else
@@ -558,7 +559,7 @@ then
 
     if
         [[ "${n_rec}" -eq 0 ]] \
-        && ! grep -q 'optical duplicates are not told apart' <<< "${out}"
+            && ! grep -q 'optical duplicates are not told apart' <<< "${out}"
     then
         record_pass "${lbl}: empty output, no optical warning"
     else
@@ -611,9 +612,9 @@ out="$(
 
 if
     [[ "${rc}" -eq 0 ]] \
-    && grep -q 'Skipping markdup operations' <<< "${out}" \
-    && [[ ! -e "${dir_out}/x.markdup.txt.gz" ]] \
-    && [[ ! -e "${dir_out}/x.markdup.txt" ]]
+        && grep -q 'Skipping markdup operations' <<< "${out}" \
+        && [[ ! -e "${dir_out}/x.markdup.txt.gz" ]] \
+        && [[ ! -e "${dir_out}/x.markdup.txt" ]]
 then
     record_pass "${lbl}: skipped, no statistics written"
 else

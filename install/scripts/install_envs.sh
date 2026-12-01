@@ -548,8 +548,8 @@ function check_pkg_mgr_v() {
     minor="${minor%%.*}"
 
     if
-           (( major < floor_major )) \
-        || { (( major == floor_major )) && (( minor < floor_minor )); }
+        (( major < floor_major )) \
+            || { (( major == floor_major )) && (( minor < floor_minor )); }
     then
         echo_err \
             "'${pkg_mgr}' ${version} is older than the supported minimum," \

@@ -58,9 +58,10 @@ for mode in fail reuse update; do
 done
 
 latest_log="${TEST_DIR_LOG}/install_atria_latest.log"
-if run_capture "Atria latest dry run" "${latest_log}" \
-    "${TEST_BASH}" "${script}" --dry_run --if_exists update \
-    --v_atria latest --dir_install "${TEST_DIR_TMP}/latest"
+if
+    run_capture "Atria latest dry run" "${latest_log}" \
+        "${TEST_BASH}" "${script}" --dry_run --if_exists update \
+        --v_atria latest --dir_install "${TEST_DIR_TMP}/latest"
 then
     assert_pattern_found \
         "${latest_log}" \
@@ -167,7 +168,8 @@ then
         grep -Fq \
             '# >>> protocol_chipseq_signal_norm install_atria.sh >>>' \
             "${snippet}" \
-        && grep -Fq \
+    &&
+        grep -Fq \
             "${install}/julia-1.8.5/bin" \
             "${snippet}"
     then
@@ -200,11 +202,12 @@ fi
 
 : > "${fake_log}"
 # shellcheck disable=SC2031
-if PATH="${tool}:${PATH}" ATRIA_FAKE_LOG="${fake_log}" \
-    CONDA_DEFAULT_ENV=env_protocol \
-    "${TEST_BASH}" "${script}" --if_exists update --v_atria latest \
-        --v_julia 1.9.4 --path_snippet "${snippet}" \
-        --dir_install "${install}" > "${log}" 2>&1
+if
+    PATH="${tool}:${PATH}" ATRIA_FAKE_LOG="${fake_log}" \
+        CONDA_DEFAULT_ENV=env_protocol \
+        "${TEST_BASH}" "${script}" --if_exists update --v_atria latest \
+            --v_julia 1.9.4 --path_snippet "${snippet}" \
+            --dir_install "${install}" > "${log}" 2>&1
 then
     assert_active_atria "${install}" "atria-4.1.5_julia-1.9.4" "v4.1.5"
 
@@ -218,11 +221,12 @@ fi
 
 : > "${fake_log}"
 # shellcheck disable=SC2031
-if PATH="${tool}:${PATH}" ATRIA_FAKE_LOG="${fake_log}" \
-    CONDA_DEFAULT_ENV=env_protocol \
-    "${TEST_BASH}" "${script}" --if_exists update --v_atria latest \
-        --v_julia 1.8.5 --path_snippet "${snippet}" \
-        --dir_install "${install}" > "${log}" 2>&1
+if
+    PATH="${tool}:${PATH}" ATRIA_FAKE_LOG="${fake_log}" \
+        CONDA_DEFAULT_ENV=env_protocol \
+        "${TEST_BASH}" "${script}" --if_exists update --v_atria latest \
+            --v_julia 1.8.5 --path_snippet "${snippet}" \
+            --dir_install "${install}" > "${log}" 2>&1
 then
     assert_pattern_absent \
         "${fake_log}" \
@@ -357,7 +361,8 @@ else
         [[
             "$("${install}/julia-1.8.5/bin/julia")" == "julia version 0.0.0"
         ]] \
-            && ! compgen -G "${install}/julia-1.8.5.invalid.*" > /dev/null
+    &&
+        ! compgen -G "${install}/julia-1.8.5.invalid.*" > /dev/null
     then
         record_pass "failed staged Julia update preserves the selected Julia"
     else
@@ -385,7 +390,8 @@ then
             "$("${install}/julia-1.8.5/bin/julia" --version)" \
                 == "julia version 1.8.5"
         ]] \
-            && compgen -G "${install}/julia-1.8.5.invalid.*" > /dev/null
+    &&
+        compgen -G "${install}/julia-1.8.5.invalid.*" > /dev/null
     then
         record_pass "Atria update quarantines and replaces invalid Julia"
     else
@@ -398,11 +404,12 @@ fi
 malformed_snippet="${TEST_DIR_TMP}/install_atria_malformed_path.sh"
 cp "${snp_bad}" "${malformed_snippet}"  # fixture-perturbation: kept
 # shellcheck disable=SC2031
-if PATH="${tool}:${PATH}" ATRIA_FAKE_LOG="${fake_log}" \
-    CONDA_DEFAULT_ENV=env_protocol \
-    "${TEST_BASH}" "${script}" --if_exists update --v_atria latest \
-        --v_julia 1.8.5 --path_snippet "${malformed_snippet}" \
-        --dir_install "${install}" > "${log}" 2>&1
+if
+    PATH="${tool}:${PATH}" ATRIA_FAKE_LOG="${fake_log}" \
+        CONDA_DEFAULT_ENV=env_protocol \
+        "${TEST_BASH}" "${script}" --if_exists update --v_atria latest \
+            --v_julia 1.8.5 --path_snippet "${malformed_snippet}" \
+            --dir_install "${install}" > "${log}" 2>&1
 then
     record_fail "malformed managed PATH block unexpectedly succeeded"
 else
@@ -450,10 +457,10 @@ fi
 prune_log="${TEST_DIR_LOG}/install_atria_prune.log"
 if
     run_capture "Atria rejects retired prune option" "${prune_log}" \
-    "${TEST_BASH}" "${script}" \
-        --dry_run \
-        --prune \
-        --dir_install "${TEST_DIR_TMP}/prune"
+        "${TEST_BASH}" "${script}" \
+            --dry_run \
+            --prune \
+            --dir_install "${TEST_DIR_TMP}/prune"
 then
     record_fail "retired Atria prune option unexpectedly succeeded"
 else

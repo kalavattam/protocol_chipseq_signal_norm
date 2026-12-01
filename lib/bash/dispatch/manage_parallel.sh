@@ -147,14 +147,14 @@ EOM
 
     if
         ! [[ "${cores}" =~ ^[1-9][0-9]*$ ]] \
-        && command -v sysctl > /dev/null 2>&1
+            && command -v sysctl > /dev/null 2>&1
     then
         cores="$(sysctl -n hw.ncpu 2> /dev/null || true)"
     fi
 
     if
         ! [[ "${cores}" =~ ^[1-9][0-9]*$ ]] \
-        && command -v getconf > /dev/null 2>&1
+            && command -v getconf > /dev/null 2>&1
     then
         cores="$(getconf _NPROCESSORS_ONLN 2> /dev/null || true)"
     fi

@@ -132,9 +132,10 @@ status=$?
 
 set -e
 
-if (( status != 0 )) \
-    && grep -Fq "requires Bash >= 4.4" "${log_direct}" \
-    && ! grep -Fq "syntax error" "${log_direct}"
+if
+    (( status != 0 )) \
+        && grep -Fq "requires Bash >= 4.4" "${log_direct}" \
+        && ! grep -Fq "syntax error" "${log_direct}"
 then
     record_pass "macOS Bash 3.2 reaches the submit guard before unsupported syntax"
 else
@@ -161,8 +162,9 @@ status_direct=$?
 
 set -e
 
-if [[ "${status_sourced}" -eq 0 ]] \
-    && grep -Fq "survived:1" "${log_sourced}"
+if
+    [[ "${status_sourced}" -eq 0 ]] \
+        && grep -Fq "survived:1" "${log_sourced}"
 then
     record_pass "source-only guard returns to its caller"
 else
@@ -186,11 +188,13 @@ if
             registry_after="$(declare -p map_sourced_helper)"
             (( status == 0 )) && [[ "${registry_before}" == "${registry_after}" ]]
         ' _ \
-    "${ROOT_REPO}/lib/bash/core/source_helpers.sh" \
-    "${out_resolve_help}" \
-    "${log_resolve_help}" \
-    && [[ ! -s "${out_resolve_help}" ]] \
-    && grep -Fxq "  _source_helper_resolve" "${log_resolve_help}"
+        "${ROOT_REPO}/lib/bash/core/source_helpers.sh" \
+        "${out_resolve_help}" \
+        "${log_resolve_help}" \
+&&
+    [[ ! -s "${out_resolve_help}" ]] \
+&&
+    grep -Fxq "  _source_helper_resolve" "${log_resolve_help}"
 then
     record_pass "source-helper resolver help channel and registry isolation"
 else
@@ -213,8 +217,9 @@ else
 fi
 
 # Direct submit help and sourced help-owner behavior remain available.
-if "${TEST_BASH}" "${ROOT_REPO}/bin/submit_compute_signal.sh" --help \
-    > /dev/null 2>&1
+if
+    "${TEST_BASH}" "${ROOT_REPO}/bin/submit_compute_signal.sh" --help \
+        > /dev/null 2>&1
 then
     record_pass "direct submit help"
 else

@@ -3051,7 +3051,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1210,
+    "line": 1211,
     "logical_option": "--help",
     "owner": "build_filter_alignments_fixture_cram",
     "path": "tests/support/test_helpers.sh",
@@ -3075,7 +3075,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1314,
+    "line": 1316,
     "logical_option": "--help",
     "owner": "find_python",
     "path": "tests/support/test_helpers.sh",
@@ -3099,7 +3099,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1384,
+    "line": 1386,
     "logical_option": "--help",
     "owner": "find_python_loopback",
     "path": "tests/support/test_helpers.sh",
@@ -3123,7 +3123,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1464,
+    "line": 1466,
     "logical_option": "--help",
     "owner": "find_port_free",
     "path": "tests/support/test_helpers.sh",
@@ -3147,7 +3147,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1530,
+    "line": 1532,
     "logical_option": "--help",
     "owner": "wait_http_local",
     "path": "tests/support/test_helpers.sh",
@@ -3171,7 +3171,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1638,
+    "line": 1640,
     "logical_option": "--help",
     "owner": "run_capture",
     "path": "tests/support/test_helpers.sh",
@@ -3195,7 +3195,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1728,
+    "line": 1730,
     "logical_option": "--help",
     "owner": "run_case_filter",
     "path": "tests/support/test_helpers.sh",
@@ -3219,7 +3219,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1868,
+    "line": 1870,
     "logical_option": "--help",
     "owner": "run_case_compute_signal",
     "path": "tests/support/test_helpers.sh",
@@ -3243,7 +3243,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2045,
+    "line": 2047,
     "logical_option": "--help",
     "owner": "run_case_compute_signal_ratio",
     "path": "tests/support/test_helpers.sh",
@@ -3267,7 +3267,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2208,
+    "line": 2210,
     "logical_option": "--help",
     "owner": "run_case_scaling_factor_execute",
     "path": "tests/support/test_helpers.sh",
@@ -3291,7 +3291,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2399,
+    "line": 2401,
     "logical_option": "--help",
     "owner": "run_case_scaling_factor_submit_part",
     "path": "tests/support/test_helpers.sh",
@@ -3315,7 +3315,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2550,
+    "line": 2552,
     "logical_option": "--help",
     "owner": "assert_pattern_found",
     "path": "tests/support/test_helpers.sh",
@@ -3339,7 +3339,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2631,
+    "line": 2633,
     "logical_option": "--help",
     "owner": "assert_pattern_absent",
     "path": "tests/support/test_helpers.sh",
@@ -3363,7 +3363,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2711,
+    "line": 2713,
     "logical_option": "--help",
     "owner": "assert_file_nonempty",
     "path": "tests/support/test_helpers.sh",
@@ -3387,7 +3387,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2786,
+    "line": 2788,
     "logical_option": "--help",
     "owner": "assert_file_exact_line",
     "path": "tests/support/test_helpers.sh",
@@ -3411,7 +3411,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2883,
+    "line": 2885,
     "logical_option": "--help",
     "owner": "assert_files_equal",
     "path": "tests/support/test_helpers.sh",
@@ -3435,7 +3435,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 2967,
+    "line": 2969,
     "logical_option": "--help",
     "owner": "assert_scaling_factor_header",
     "path": "tests/support/test_helpers.sh",
@@ -3459,7 +3459,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3058,
+    "line": 3060,
     "logical_option": "--help",
     "owner": "assert_cram_index",
     "path": "tests/support/test_helpers.sh",
@@ -3483,7 +3483,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3146,
+    "line": 3148,
     "logical_option": "--help",
     "owner": "assert_cram_count",
     "path": "tests/support/test_helpers.sh",
@@ -3507,7 +3507,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3259,
+    "line": 3261,
     "logical_option": "--help",
     "owner": "assert_filter_alignments_pg_header",
     "path": "tests/support/test_helpers.sh",
@@ -3531,7 +3531,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3392,
+    "line": 3394,
     "logical_option": "--help",
     "owner": "assert_alignment_record",
     "path": "tests/support/test_helpers.sh",
@@ -3555,7 +3555,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3594,
+    "line": 3596,
     "logical_option": "--help",
     "owner": "assert_fastq_gzip",
     "path": "tests/support/test_helpers.sh",
@@ -3579,7 +3579,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3726,
+    "line": 3728,
     "logical_option": "--help",
     "owner": "assert_custom_symlink",
     "path": "tests/support/test_helpers.sh",
@@ -3603,7 +3603,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3807,
+    "line": 3809,
     "logical_option": "--help",
     "owner": "warn_help_pattern_missing",
     "path": "tests/support/test_helpers.sh",
@@ -3627,7 +3627,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 3886,
+    "line": 3888,
     "logical_option": "--help",
     "owner": "finish",
     "path": "tests/support/test_helpers.sh",

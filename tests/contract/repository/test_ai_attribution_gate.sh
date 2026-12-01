@@ -35,13 +35,14 @@ print_section "${TEST_NAME}"
 inventory="${TEST_DIR_OUT}/tmp/ai_attribution_inventory.json"
 mkdir -p "$(dirname "${inventory}")"
 
-if run_capture \
-    "maintained source attribution" \
-    "${TEST_DIR_OUT}/logs/ai_attribution_gate.log" \
-    python3 -m dev.audit.ai_attribution \
-        --root "${ROOT_REPO}" \
-        --current-year 2026 \
-        --inventory-output "${inventory}"
+if
+    run_capture \
+        "maintained source attribution" \
+        "${TEST_DIR_OUT}/logs/ai_attribution_gate.log" \
+        python3 -m dev.audit.ai_attribution \
+            --root "${ROOT_REPO}" \
+            --current-year 2026 \
+            --inventory-output "${inventory}"
 then
     record_pass "maintained source headers carry declared attribution"
 else

@@ -59,8 +59,9 @@ function check_posix_bootstrap_syntax() {
     local file="${ROOT_REPO}/install/scripts/install_envs_entrypoint.sh"
     local log="${TEST_DIR_LOG}/shell_syntax/install__scripts__install_envs_entrypoint.sh.log"
 
-    if run_capture "sh -n install/scripts/install_envs_entrypoint.sh" "${log}" \
-        sh -n "${file}"
+    if
+        run_capture "sh -n install/scripts/install_envs_entrypoint.sh" "${log}" \
+            sh -n "${file}"
     then
         record_pass "POSIX sh -n install/scripts/install_envs_entrypoint.sh"
     else

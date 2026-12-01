@@ -432,9 +432,10 @@ if (( run_unit == 1 )); then
 
     echo "==== unit ===="
 
-    if "${arr_unit_python[@]}" -m pytest -q \
-        "${repo_root}/tests/unit" \
-        > "${log_root}/unit.log" 2>&1
+    if
+        "${arr_unit_python[@]}" -m pytest -q \
+            "${repo_root}/tests/unit" \
+            > "${log_root}/unit.log" 2>&1
     then
         cat "${log_root}/unit.log"
         passed=$(( passed + 1 ))
