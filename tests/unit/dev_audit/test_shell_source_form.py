@@ -241,7 +241,7 @@ def test_array_name_rejects_each_unprefixed_array_as_advisory() -> None:
         relative,
     )
 
-    assert sorted(facet_lines(relative, "array_name")) == list(range(3, 18))
+    assert sorted(facet_lines(relative, "array_name")) == list(range(3, 19))
     assert not any(item.blocking for item in findings)
 
 

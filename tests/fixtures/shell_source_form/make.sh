@@ -1038,9 +1038,9 @@ EOM
 # 'readarray', and 'read -a', in either case; 'mapfile' filling 'MAPFILE';
 # 'read' with no '-a'; an associative array assigned after its '-A'
 # declaration; two arrays declared on one line; a nameref assigned a list;
-# flagless 'arr_' locals given a list later and at once; 'declare -p'; and
-# look-alikes in arithmetic, a string, a comment, a command substitution, and a
-# heredoc body.
+# flagless 'arr_' locals given a list later, at once, and after a scalar on
+# their line; 'declare -p'; and look-alikes in arithmetic, a string, a comment,
+# a command substitution, and a heredoc body.
 cat << 'EOM' > "${fil_acc_array}"
 #!/usr/bin/env bash
 
@@ -1060,6 +1060,7 @@ local -n out_ref="${1}"
 out_ref=( a b )
 local arr_late
 local arr_list=( a b )
+local nam="x" arr_more=( q )
 arr_late=( a )
 declare -p arr_val > /dev/null
 (( n_mid=(n_lo + n_hi) / 2 ))
@@ -1072,11 +1073,12 @@ EOS
 EOM
 
 
-# Rejected, one name each on lines 3 to 17: an assignment alone, with
+# Rejected, one name each on lines 3 to 18: an assignment alone, with
 # 'declare -g' and 'readonly', and after '&&'; 'mapfile', 'readarray', and
 # 'read -a', alone and clustered as '-ra'; an assignment inside a quoted
 # command substitution; the 'local -a' and 'local -A' declarations; the second
-# name of a 'local -A' line; and a nameref and two scalars named 'arr_'.
+# name of a 'local -A' line; a nameref and two scalars named 'arr_'; and a list
+# after a scalar on a flagless 'local' line.
 cat << 'EOM' > "${fil_rej_array}"
 #!/usr/bin/env bash
 
@@ -1095,6 +1097,7 @@ local -A map_ok bad_seen=()
 local -n arr_ref="${1}"
 local arr_nam="${1}"
 local -i arr_len=0
+local nam="x" other=( q )
 EOM
 
 

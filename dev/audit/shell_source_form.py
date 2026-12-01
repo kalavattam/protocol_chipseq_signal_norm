@@ -101,9 +101,10 @@ NAMEREF_PREFIX_MESSAGE = (
     "a nameref is not an array; name it without arr_ or map_"
 )
 SCALAR_PREFIX_MESSAGE = "a scalar takes no arr_ or map_ prefix"
+ASSIGNMENT_MESSAGE = "recognized array assignment should use the arr_ prefix"
 ARRAY_ASSIGNMENT = re.compile(
     r"(?:^|[;&|{]|\$\(|\b(?:then|do|else)\b)\s*"
-    r"(?:(?:local|declare|readonly)(?P<flags>(?:\s+-[A-Za-z]+)*)\s+)?"
+    r"(?:(?P<command>local|declare|readonly)(?P<flags>(?:\s+-[A-Za-z]+)*)\s+)?"
     r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)=\(",
 )
 ARRAY_READER = re.compile(
@@ -948,6 +949,14 @@ def _array_name_findings(
                 elif "n" in flags and prefixed:
                     message = NAMEREF_PREFIX_MESSAGE
                 elif (
+                    value is not None
+                    and value.startswith("(")
+                    and "n" not in flags
+                    and name not in associative
+                    and not name.lower().startswith("arr_")
+                ):
+                    message = ASSIGNMENT_MESSAGE
+                elif (
                     prefixed
                     and value is not None
                     and not value.startswith("(")
@@ -966,7 +975,8 @@ def _array_name_findings(
             flags = assignment.group("flags") or ""
 
             if (
-                re.search(r"[aAn]", flags) is None
+                assignment.group("command") not in {"local", "declare"}
+                and re.search(r"[aAn]", flags) is None
                 and name not in associative
                 and name not in references
                 and not name.lower().startswith("arr_")
@@ -976,8 +986,7 @@ def _array_name_findings(
                         RULE_ID,
                         path,
                         number,
-                        "recognized array assignment should use the arr_ "
-                        "prefix",
+                        ASSIGNMENT_MESSAGE,
                         ARRAY_FACET,
                     ),
                 )
