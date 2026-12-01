@@ -55,8 +55,8 @@ for verdict in accepted rejected; do
         sh "${HOOK}" "${fil_msg}" > /dev/null 2>&1 || rc=$?
 
         if [[
-            "${verdict}" == "accepted" && "${rc}" -eq 0
-                || "${verdict}" == "rejected" && "${rc}" -eq 1
+            ( "${verdict}" == "accepted" && "${rc}" -eq 0 )
+                || ( "${verdict}" == "rejected" && "${rc}" -eq 1 )
         ]]; then
             record_pass "commit-msg ${verdict}: ${fil_msg##*/} (status ${rc})"
         else

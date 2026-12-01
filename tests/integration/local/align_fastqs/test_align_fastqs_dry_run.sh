@@ -786,8 +786,8 @@ for mod in remove separate; do
         fi
 
         if [[
-            "${fmt}" == "bam" && "${n_idx6}" == 0
-                || "${fmt}" == "cram" && "${n_idx6}" == "${n_fil}"
+            ( "${fmt}" == "bam" && "${n_idx6}" == 0 )
+                || ( "${fmt}" == "cram" && "${n_idx6}" == "${n_fil}" )
         ]]; then
             record_pass "${lbl}: Step 6 indexes ${n_idx6} file(s)"
         else
