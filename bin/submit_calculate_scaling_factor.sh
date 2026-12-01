@@ -154,7 +154,7 @@ function source_helpers_submit() {
     local fnc_src
 
     if (( $# < 2 )); then
-        echo "error(${scr:-unknown_script}):" \
+        echo "error(${scr:-unknown_script}::${FUNCNAME[0]}):" \
             "expected at least two arguments: 'script' and 'dir_scr_arg'." >&2
         return 1
     fi
@@ -166,15 +166,15 @@ function source_helpers_submit() {
     fi
 
     if [[ -z "${dir_scr_arg}" ]]; then
-        echo "error(${scr}):" \
+        echo "error(${scr}::${FUNCNAME[0]}):" \
             "positional argument 2, 'dir_scr_arg', is missing." >&2
         return 1
     elif [[ ! -d "${dir_scr_arg}" ]]; then
-        echo "error(${scr}):" \
+        echo "error(${scr}::${FUNCNAME[0]}):" \
             "script directory not found: '${dir_scr_arg}'." >&2
         return 1
     elif (( $# < 1 )); then
-        echo "error(${scr}):" \
+        echo "error(${scr}::${FUNCNAME[0]}):" \
             "at least one helper script name must be supplied." >&2
         return 1
     fi
@@ -183,20 +183,20 @@ function source_helpers_submit() {
     fnc_src="${dir_fnc}/core/source_helpers.sh"
 
     if [[ ! -f "${fnc_src}" ]]; then
-        echo "error(${scr}):" \
+        echo "error(${scr}::${FUNCNAME[0]}):" \
             "script not found: '${fnc_src}'." >&2
         return 1
     fi
 
     # shellcheck disable=SC1090
     source "${fnc_src}" || {
-        echo "error(${scr}):" \
+        echo "error(${scr}::${FUNCNAME[0]}):" \
             "failed to source '${fnc_src}'." >&2
         return 1
     }
 
     source_helpers "${dir_fnc}" "$@" || {
-        echo "error(${scr}):" \
+        echo "error(${scr}::${FUNCNAME[0]}):" \
             "failed to source required helper scripts." >&2
         return 1
     }

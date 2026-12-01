@@ -87,7 +87,7 @@ function require_wet_gate() {
     local value="${!name:-}"
 
     if [[ "${value}" != "1" ]]; then
-        echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "${name}=1 is required before any wet Slurm action." >&2
         return 1
     fi
@@ -106,7 +106,7 @@ function parse_args() {
 
             -cf|--config)
                 if [[ -z "${2:-}" || "${2}" == -* ]]; then
-                    echo "error($(basename "${BASH_SOURCE[0]}")):" \
+                    echo "error(${BASH_SOURCE[0]##*/}::${FUNCNAME[0]}):" \
                         "'${1}' requires a following file argument." >&2
                     return 1
                 fi
@@ -115,7 +115,7 @@ function parse_args() {
                 ;;
 
             *)
-                echo "error($(basename "${BASH_SOURCE[0]}")):" \
+                echo "error(${BASH_SOURCE[0]##*/}::${FUNCNAME[0]}):" \
                     "unknown option/parameter passed: '${1}'." >&2
                 return 1
                 ;;
@@ -123,7 +123,7 @@ function parse_args() {
     done
 
     if [[ -z "${config}" || ! -f "${config}" ]]; then
-        echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "'--config' must name a readable runtime configuration file." >&2
         return 1
     fi
@@ -151,7 +151,7 @@ function main() {
             || ! -x "${SLURM_REMOTE_PYTHON}"
     ]]
     then
-        echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "SLURM_REMOTE_PYTHON must name an executable absolute path." >&2
         return 1
     fi
@@ -159,7 +159,7 @@ function main() {
     if ! "${SLURM_REMOTE_PYTHON}" -c \
         'import sys; raise SystemExit(sys.version_info < (3, 11))'
     then
-        echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "Python >= 3.11 required." >&2
         return 1
     fi

@@ -45,14 +45,14 @@ function source_helpers_script() {
     fnc_src="${dir_fnc}/core/source_helpers.sh"
 
     if [[ ! -f "${fnc_src}" ]]; then
-        echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "script not found: '${fnc_src}'." >&2
         return 1
     fi
 
     # shellcheck disable=SC1090
     source "${fnc_src}" || {
-        echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "failed to source '${fnc_src}'." >&2
         return 1
     }
@@ -65,7 +65,7 @@ function source_helpers_script() {
         handle_env \
         help/help_install_atria \
         || {
-            echo "error($(basename "${BASH_SOURCE[0]}")):" \
+            echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
                 "failed to source required helper scripts." >&2
             return 1
         }
@@ -93,7 +93,8 @@ function init_arg_defs() {
 
 # Define utility functions.
 function echo_dry() {
-    echo "dryrun($(basename "${BASH_SOURCE[0]}")):" "$@"
+    echo "dryrun(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+        "$@"
 }
 
 
@@ -1640,7 +1641,7 @@ function run_install() {
     print_write_path_snippet
 
     echo
-    echo "success($(basename "${BASH_SOURCE[0]}")):" \
+    echo "success($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
         "installed/verified Julia ${v_julia} and Atria tag ${atria_tag}" \
         "(reported ${atria_rpt})."
 }

@@ -103,7 +103,7 @@ EOM
     nam_scr="$(basename "${pth_scr}")"
 
     if [[ "${pth_scr}" == "${0}" ]]; then
-        echo "error(${nam_scr}):" \
+        echo "error($(basename "${BASH_SOURCE[1]}")):" \
             "this script is intended to be sourced before use; do not run it" \
             "as, e.g., 'bash ${pth_scr}'." >&2
     fi

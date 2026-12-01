@@ -94,20 +94,23 @@ EOM
 
 # Print an error.
 function error() {
-    echo "error($(basename "${BASH_SOURCE[0]}")):" "$@" >&2
+    echo "error(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+        "$@" >&2
 }
 
 
 # Print an error and stop.
 function die() {
-    echo "error($(basename "${BASH_SOURCE[0]}")):" "$@" >&2
+    echo "error(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+        "$@" >&2
     exit 1
 }
 
 
 # Print a cleanup note.
 function note() {
-    echo "note($(basename "${BASH_SOURCE[0]}")):" "$@" >&2
+    echo "note(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+        "$@" >&2
 }
 
 

@@ -61,7 +61,7 @@ function create_environment() {
     local yml=""
 
     if [[ "${INSTALL_ENVS_FAKE_CREATE_FAIL:-false}" == "true" ]]; then
-        echo "error(fake_package_manager):" \
+        echo "error(fake_package_manager::${FUNCNAME[0]}):" \
             "forced environment-create failure." >&2
         return 1
     fi
@@ -79,7 +79,7 @@ function create_environment() {
 
     env_nam="$(sed -n 's/^name:[[:space:]]*//p' "${yml}" | head -n 1)"
     [[ -n "${env_nam}" ]] || {
-        echo "error(fake_package_manager):" \
+        echo "error(fake_package_manager::${FUNCNAME[0]}):" \
             "YAML environment name is missing." >&2
         return 1
     }
@@ -104,7 +104,7 @@ function main() {
         mamba:install:*)
             if [[ "${INSTALL_ENVS_FAKE_INSTALL_FAIL:-false}" == "true" ]]
             then
-                echo "error(fake_package_manager):" \
+                echo "error(fake_package_manager::${FUNCNAME[0]}):" \
                     "forced install failure." >&2
                 return 1
             fi
@@ -112,14 +112,14 @@ function main() {
 
         mamba:run:*)
             if [[ "${INSTALL_ENVS_FAKE_PIP_FAIL:-false}" == "true" ]]; then
-                echo "error(fake_package_manager):" \
+                echo "error(fake_package_manager::${FUNCNAME[0]}):" \
                     "forced pip failure." >&2
                 return 1
             fi
             ;;
 
         *)
-            echo "error(fake_package_manager):" \
+            echo "error(fake_package_manager::${FUNCNAME[0]}):" \
                 "unsupported call: ${cmd_nam} $*." >&2
             return 1
             ;;

@@ -44,14 +44,14 @@ function source_helpers_script() {
     fnc_src="${dir_fnc}/core/source_helpers.sh"
 
     if [[ ! -f "${fnc_src}" ]]; then
-        echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "script not found: '${fnc_src}'." >&2
         return 1
     fi
 
     # shellcheck disable=SC1090
     source "${fnc_src}" || {
-        echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "failed to source '${fnc_src}'." >&2
         return 1
     }
@@ -68,7 +68,7 @@ function source_helpers_script() {
         help/help_find_files \
         process_sequences \
         || {
-            echo "error($(basename "${BASH_SOURCE[0]}")):" \
+            echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
                 "failed to source required helper scripts." >&2
             return 1
         }

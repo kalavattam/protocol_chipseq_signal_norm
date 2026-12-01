@@ -31,7 +31,8 @@ set -u
 
 
 function die() {
-    echo "error(run_tests.sh):" "$@" >&2
+    echo "error(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+        "$@" >&2
     exit 1
 }
 

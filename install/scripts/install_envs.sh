@@ -46,14 +46,14 @@ function source_helpers_script() {
     fnc_src="${dir_fnc}/core/source_helpers.sh"
 
     if [[ ! -f "${fnc_src}" ]]; then
-        echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "script not found: '${fnc_src}'." >&2
         return 1
     fi
 
     # shellcheck disable=SC1090
     source "${fnc_src}" || {
-        echo "error($(basename "${BASH_SOURCE[0]}")):" \
+        echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "failed to source '${fnc_src}'." >&2
         return 1
     }
@@ -66,7 +66,7 @@ function source_helpers_script() {
         handle_env \
         help/help_install_envs \
         || {
-            echo "error($(basename "${BASH_SOURCE[0]}")):" \
+            echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
                 "failed to source required helper scripts." >&2
             return 1
         }
@@ -682,16 +682,16 @@ function build_pkg_cmd() {
 
 function print_dry_run() {
     if [[ "${env_action}" == "reuse" ]]; then
-        echo "dryrun($(basename "${BASH_SOURCE[0]}")):" \
+        echo "dryrun($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "would reuse environment '${env_nam}'."
     elif [[ "${env_action}" == "update" ]]; then
-        echo "dryrun($(basename "${BASH_SOURCE[0]}")):" \
+        echo "dryrun($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "would update environment '${env_nam}' from its YAML."
     elif [[ "${env_action}" == "stop" ]]; then
-        echo "dryrun($(basename "${BASH_SOURCE[0]}")):" \
+        echo "dryrun($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "would stop because environment '${env_nam}' exists."
     else
-        echo "dryrun($(basename "${BASH_SOURCE[0]}")):" \
+        echo "dryrun($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
             "would create environment '${env_nam}'."
     fi
 
@@ -769,7 +769,7 @@ function handle_existing_env() {
             if [[ "${dry_run}" == "true" ]]; then
                 print_dry_run
                 echo >&2
-                echo "dryrun($(basename "${BASH_SOURCE[0]}")):" \
+                echo "dryrun(${BASH_SOURCE[0]##*/}::${FUNCNAME[0]}):" \
                     "a non-dry run would stop here unless '--if_exists reuse'" \
                     "was specified." >&2
                 echo >&2

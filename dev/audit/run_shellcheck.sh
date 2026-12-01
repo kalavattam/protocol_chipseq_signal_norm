@@ -23,7 +23,8 @@ cd "${root}"
 
 
 function die_infrastructure() {
-    echo "error(run_shellcheck.sh):" "$@" >&2
+    echo "error(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+        "$@" >&2
     exit 2
 }
 

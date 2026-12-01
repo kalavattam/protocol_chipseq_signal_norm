@@ -2595,7 +2595,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 57,
+    "line": 54,
     "logical_option": "--help",
     "owner": "require_cmd",
     "path": "tests/support/fixture_helpers.sh",
@@ -2619,7 +2619,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 131,
+    "line": 128,
     "logical_option": "--help",
     "owner": "require_cmds",
     "path": "tests/support/fixture_helpers.sh",
@@ -2643,7 +2643,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 206,
+    "line": 203,
     "logical_option": "--help",
     "owner": "require_env",
     "path": "tests/support/fixture_helpers.sh",
@@ -2667,7 +2667,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 295,
+    "line": 292,
     "logical_option": "--help",
     "owner": "rm_file",
     "path": "tests/support/fixture_helpers.sh",
@@ -2691,7 +2691,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 376,
+    "line": 373,
     "logical_option": "--help",
     "owner": "rm_files",
     "path": "tests/support/fixture_helpers.sh",
@@ -2715,7 +2715,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 457,
+    "line": 454,
     "logical_option": "--help",
     "owner": "register_cleanup",
     "path": "tests/support/fixture_helpers.sh",
@@ -2739,7 +2739,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 527,
+    "line": 524,
     "logical_option": "--help",
     "owner": "write_line",
     "path": "tests/support/fixture_helpers.sh",
@@ -2763,7 +2763,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 606,
+    "line": 603,
     "logical_option": "--help",
     "owner": "gzip_n",
     "path": "tests/support/fixture_helpers.sh",

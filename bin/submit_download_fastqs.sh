@@ -125,7 +125,7 @@ function source_helpers_submit() {
     local fnc_src
 
     if (( $# < 2 )); then
-        echo "error(${scr:-unknown_script}):" \
+        echo "error(${scr:-unknown_script}::${FUNCNAME[0]}):" \
             "expected at least two arguments: 'scr' and 'dir_scr_arg'." >&2
         return 1
     fi
@@ -135,11 +135,11 @@ function source_helpers_submit() {
     fi
 
     if [[ -z "${dir_scr_arg}" ]]; then
-        echo "error(${scr}):" \
+        echo "error(${scr}::${FUNCNAME[0]}):" \
             "positional argument 2, 'dir_scr_arg', is missing." >&2
         return 1
     elif [[ ! -d "${dir_scr_arg}" ]]; then
-        echo "error(${scr}):" \
+        echo "error(${scr}::${FUNCNAME[0]}):" \
             "script directory not found: '${dir_scr_arg}'." >&2
         return 1
     fi

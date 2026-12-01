@@ -16,26 +16,23 @@
 
 # Print a fixture-generator error and stop.
 function die() {
-    local src="${BASH_SOURCE[1]:-${0}}"
-
-    echo "error($(basename "${src}")):" "$@" >&2
+    echo "error(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+        "$@" >&2
     exit 1
 }
 
 
 # Print a fixture-generator note.
 function note() {
-    local src="${BASH_SOURCE[1]:-${0}}"
-
-    echo "note($(basename "${src}")):" "$@" >&2
+    echo "note(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+        "$@" >&2
 }
 
 
 # Print a fixture-generator success message.
 function succeed() {
-    local src="${BASH_SOURCE[1]:-${0}}"
-
-    echo "success($(basename "${src}")):" "$@" >&2
+    echo "success(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+        "$@" >&2
 }
 
 

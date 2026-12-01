@@ -146,7 +146,7 @@ function handle_tar() {
     local julia_version=""
 
     if [[ "${ATRIA_FAKE_TAR_FAIL:-false}" == "true" ]]; then
-        echo "error(fake_tool):" \
+        echo "error(fake_tool::${FUNCNAME[0]}):" \
             "forced Julia extraction failure." >&2
         return 1
     fi
@@ -160,7 +160,7 @@ function handle_tar() {
     if [[ "${tarball}" =~ ^julia-([0-9]+\.[0-9]+\.[0-9]+)- ]]; then
         julia_version="${BASH_REMATCH[1]}"
     else
-        echo "error(fake_tool):" \
+        echo "error(fake_tool::${FUNCNAME[0]}):" \
             "could not derive Julia version." >&2
         return 1
     fi
