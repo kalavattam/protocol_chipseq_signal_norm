@@ -1037,8 +1037,10 @@ EOM
 # Accepted: arrays named 'arr_' by assignment, with flags, by 'mapfile',
 # 'readarray', and 'read -a', in either case; 'mapfile' filling 'MAPFILE';
 # 'read' with no '-a'; an associative array assigned after its '-A'
-# declaration; and look-alikes in arithmetic, a string, a comment, a command
-# substitution, and a heredoc body.
+# declaration; two arrays declared on one line; a nameref assigned a list;
+# flagless 'arr_' locals given a list later and at once; 'declare -p'; and
+# look-alikes in arithmetic, a string, a comment, a command substitution, and a
+# heredoc body.
 cat << 'EOM' > "${fil_acc_array}"
 #!/usr/bin/env bash
 
@@ -1053,6 +1055,13 @@ IFS=',' read -ra arr_parts <<< "${csv_parts}"
 read -r line < "${fil_in}"
 declare -A map_seen=()
 map_seen=( [a]=1 )
+local -a arr_one arr_two=( a b )
+local -n out_ref="${1}"
+out_ref=( a b )
+local arr_late
+local arr_list=( a b )
+arr_late=( a )
+declare -p arr_val > /dev/null
 (( n_mid=(n_lo + n_hi) / 2 ))
 echo "values=( a b )"
 # values=( a b )
@@ -1063,10 +1072,11 @@ EOS
 EOM
 
 
-# Rejected, one array each on lines 3 to 13: an assignment alone, with
+# Rejected, one name each on lines 3 to 17: an assignment alone, with
 # 'declare -g' and 'readonly', and after '&&'; 'mapfile', 'readarray', and
 # 'read -a', alone and clustered as '-ra'; an assignment inside a quoted
-# command substitution; and the 'local -a' and 'local -A' declarations.
+# command substitution; the 'local -a' and 'local -A' declarations; the second
+# name of a 'local -A' line; and a nameref and two scalars named 'arr_'.
 cat << 'EOM' > "${fil_rej_array}"
 #!/usr/bin/env bash
 
@@ -1081,6 +1091,10 @@ IFS=',' read -ra parts <<< "${csv_parts}"
 out="$(inner=( z ); echo "${inner[0]}")"
 local -a vals=()
 local -A arr_seen=()
+local -A map_ok bad_seen=()
+local -n arr_ref="${1}"
+local arr_nam="${1}"
+local -i arr_len=0
 EOM
 
 

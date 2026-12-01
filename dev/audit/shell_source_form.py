@@ -91,10 +91,16 @@ DIAGNOSTIC_RULE_ID = "SHELL.DIAGNOSTIC.FORM"
 FUNCTION = re.compile(
     r"^\s*function\s+(?P<name>[A-Za-z_][A-Za-z0-9_]*)\(\)\s*\{",
 )
-ARRAY = re.compile(
-    r"^\s*(?:local|declare)\s+-(?P<flags>[A-Za-z]*[aA][A-Za-z]*)\s+"
-    r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)",
+DECLARATION = re.compile(
+    r"^\s*(?:local|declare)(?:\s+-(?P<flags>[A-Za-z]+))?\s+(?P<words>.+)$",
 )
+DECLARED_NAME = re.compile(
+    r"^(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?:=(?P<value>.*))?$",
+)
+NAMEREF_PREFIX_MESSAGE = (
+    "a nameref is not an array; name it without arr_ or map_"
+)
+SCALAR_PREFIX_MESSAGE = "a scalar takes no arr_ or map_ prefix"
 ARRAY_ASSIGNMENT = re.compile(
     r"(?:^|[;&|{]|\$\(|\b(?:then|do|else)\b)\s*"
     r"(?:(?:local|declare|readonly)(?P<flags>(?:\s+-[A-Za-z]+)*)\s+)?"
@@ -830,37 +836,139 @@ def read_array_name(command: str, arguments: str) -> str | None:
     return None
 
 
+def read_declared_names(words: str) -> list[tuple[str, str | None]]:
+    """
+    Return each name a 'local' or 'declare' line declares, with its value.
+
+    Parameters
+    ----------
+    words : str
+        The masked text after the command and its flags.
+
+    Returns
+    -------
+    names : list[tuple[str, str | None]]
+        Each declared name with the text after its '=', or None when it takes
+        no value. A parenthesized value or substitution is read whole, so its
+        words are not taken for names.
+    """
+
+    names: list[tuple[str, str | None]] = []
+    words_split: list[str] = []
+    word = ""
+    depth = 0
+
+    for char in words:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(depth - 1, 0)
+
+        if char.isspace() and depth == 0:
+            if word:
+                words_split.append(word)
+
+            word = ""
+        else:
+            word += char
+
+    if word:
+        words_split.append(word)
+
+    for item in words_split:
+        declared = DECLARED_NAME.match(item)
+
+        if declared is None:
+            break
+
+        names.append((declared.group("name"), declared.group("value")))
+
+    return names
+
+
 def _array_name_findings(
     code_lines: list[tuple[int, str]],
     path: str,
 ) -> list[Finding]:
     """
-    Report an indexed array assigned or read whose name lacks 'arr_'.
+    Report array names that lack 'arr_' or 'map_', and others that carry one.
 
-    An assignment 'name=(', with or without 'local', 'declare', or 'readonly',
-    and the array that 'mapfile', 'readarray', or 'read -a' fills, each want
-    'arr_' in either letter case. An assignment whose flags include '-a' or
-    '-A' is left to the declaration check, and so is one to a name the file
-    declares with '-A', since that array is associative. Code is read masked,
-    so a string, a comment, or an arithmetic test is never judged.
+    Every name on a 'local' or 'declare' line with '-a' or '-A' wants 'arr_' or
+    'map_'. An assignment 'name=(', with or without 'local', 'declare', or
+    'readonly', and the array that 'mapfile', 'readarray', or 'read -a' fills,
+    each want 'arr_'; an assignment whose flags include '-a' or '-A' is left to
+    the declaration, and so is one to a name the file declares with '-A' or
+    '-n', which is associative or a reference. A nameref, and a declared scalar
+    given a value, take neither prefix. Prefixes match in either letter case.
+    Code is read masked, so a string, a comment, or an arithmetic test is never
+    judged.
     """
 
-    associative = {
-        array.group("name")
-        for _, line in code_lines
-        if (array := ARRAY.match(line)) is not None
-        and "A" in array.group("flags")
-    }
+    masked = mask_code(code_lines)
+    associative: set[str] = set()
+    references: set[str] = set()
     findings: list[Finding] = []
 
-    for number, _, code in mask_code(code_lines):
+    for _, _, code in masked:
+        declaration = DECLARATION.match(code)
+
+        if declaration is None:
+            continue
+
+        flags = declaration.group("flags") or ""
+
+        for name, _ in read_declared_names(declaration.group("words")):
+            if "A" in flags:
+                associative.add(name)
+
+            if "n" in flags:
+                references.add(name)
+
+    for number, _, code in masked:
+        declaration = DECLARATION.match(code)
+
+        if declaration is not None:
+            flags = declaration.group("flags") or ""
+            names = read_declared_names(declaration.group("words"))
+
+            for name, value in names:
+                prefixed = name.lower().startswith(("arr_", "map_"))
+
+                if re.search(r"[aA]", flags) is not None:
+                    want = "map_" if "A" in flags else "arr_"
+
+                    if not name.lower().startswith(want):
+                        kind = "associative array" if "A" in flags else "array"
+                        message = (
+                            f"recognized {kind} declaration should use the "
+                            f"{want} prefix"
+                        )
+                    else:
+                        continue
+                elif "n" in flags and prefixed:
+                    message = NAMEREF_PREFIX_MESSAGE
+                elif (
+                    prefixed
+                    and value is not None
+                    and not value.startswith("(")
+                    and re.search(r"[^gilrtux]", flags) is None
+                ):
+                    message = SCALAR_PREFIX_MESSAGE
+                else:
+                    continue
+
+                findings.append(
+                    Finding(RULE_ID, path, number, message, ARRAY_FACET),
+                )
+
         for assignment in ARRAY_ASSIGNMENT.finditer(code):
             name = assignment.group("name")
             flags = assignment.group("flags") or ""
 
             if (
-                re.search(r"[aA]", flags) is None
+                re.search(r"[aAn]", flags) is None
                 and name not in associative
+                and name not in references
                 and not name.lower().startswith("arr_")
             ):
                 findings.append(
@@ -1434,25 +1542,6 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                     index,
                     FUNCTION_FORM_MESSAGE,
                     "function_form",
-                ),
-            )
-
-        array = ARRAY.match(line)
-        associative = array is not None and "A" in array.group("flags")
-        prefix = "map_" if associative else "arr_"
-
-        if array is not None and not (
-            array.group("name").lower().startswith(prefix)
-        ):
-            kind = "associative array" if associative else "array"
-            findings.append(
-                Finding(
-                    RULE_ID,
-                    path,
-                    index,
-                    f"recognized {kind} declaration should use the {prefix} "
-                    "prefix",
-                    ARRAY_FACET,
                 ),
             )
 

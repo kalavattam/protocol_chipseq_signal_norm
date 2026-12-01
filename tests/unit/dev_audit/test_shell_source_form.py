@@ -41,6 +41,7 @@ from dev.audit.shell_source_form import (
     SUPERSEDED_MESSAGE,
     check_text,
     read_array_name,
+    read_declared_names,
 )
 from dev.tools.comment_wrap_format import LICENSE_ROW, find_header_end
 
@@ -240,7 +241,7 @@ def test_array_name_rejects_each_unprefixed_array_as_advisory() -> None:
         relative,
     )
 
-    assert sorted(facet_lines(relative, "array_name")) == list(range(3, 14))
+    assert sorted(facet_lines(relative, "array_name")) == list(range(3, 18))
     assert not any(item.blocking for item in findings)
 
 
@@ -256,6 +257,23 @@ def test_array_name_reads_assignments_after_then_do_and_else() -> None:
     )
 
     assert [item.line for item in check_text(text, "tool.sh")] == [1, 2, 3]
+
+
+def test_read_declared_names_reads_values_whole() -> None:
+    """
+    Read each declared name, keeping a list or substitution as one value.
+    """
+
+    assert read_declared_names("arr_a arr_b=( a b ) c") == [
+        ("arr_a", None),
+        ("arr_b", "( a b )"),
+        ("c", None),
+    ]
+    assert read_declared_names("x=$(cmd a b) y") == [
+        ("x", "$(cmd a b)"),
+        ("y", None),
+    ]
+    assert read_declared_names("x=1 -- y") == [("x", "1")]
 
 
 def test_read_array_name_skips_option_values() -> None:
