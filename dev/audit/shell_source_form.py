@@ -1150,6 +1150,7 @@ BLOCKING_FACETS = frozenset(
         "array_name",
         "diagnostic_context",
         "func_argument",
+        "retired_marker",
     },
 )
 
@@ -1505,6 +1506,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                     path,
                     index,
                     SUPERSEDED_MESSAGE,
+                    "retired_marker",
                 ),
             )
 

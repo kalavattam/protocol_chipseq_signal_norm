@@ -519,6 +519,11 @@ def test_rejects_superseded_ordinary_comment_markers() -> None:
     assert expected not in messages(accepted)
     assert expected in messages(wide)
     assert expected in messages(continued)
+    assert all(
+        item.blocking
+        for item in check_text(continued, "tool.sh")
+        if item.message == expected
+    )
 
 
 def test_superseded_marker_check_spares_owned_syntax() -> None:
@@ -552,9 +557,14 @@ def test_comment_facets_end_the_header_at_its_license_row() -> None:
     """
 
     relative = "rejected/short_header.sh"
-    short = facet_lines(relative, "")
+    short = sorted(
+        facet_lines(relative, "") + facet_lines(relative, "retired_marker"),
+    )
     text = (FIXTURES / relative).read_text(encoding="utf-8")
-    long = facet_lines("accepted/long_header.sh", "")
+    long = facet_lines("accepted/long_header.sh", "") + facet_lines(
+        "accepted/long_header.sh",
+        "retired_marker",
+    )
 
     assert [line for line in short if line < 16] == [12, 13]
     assert wrap_lines(text, relative) == [13]
