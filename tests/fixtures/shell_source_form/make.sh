@@ -986,6 +986,11 @@ y=6
 # A sentence may close inside parentheses (as this one does.)
 y=7
 
+exp="# Step 1: a quoted string's own lines
+# 1. are text, not comments
+#     even when they hang"
+echo "${exp}"
+
 cat << 'EOS'
 # 1. A numbered line in a heredoc body
 #     hangs past the marker

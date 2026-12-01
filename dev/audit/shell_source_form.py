@@ -27,7 +27,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from dev.audit.shell_conditionals import find_conditional_findings
+from dev.audit.shell_conditionals import find_conditional_findings, mask_code
 from dev.tools.comment_wrap_format import (
     WRAP_COLUMN,
     find_header_end,
@@ -587,11 +587,13 @@ def _comment_blocks(
     Return runs of adjacent full-line comments at one indentation.
 
     A run holds each line's number and its text from the '#' on. The header, a
-    shebang, and ShellCheck directives are left out.
+    shebang, and ShellCheck directives are left out, and so is a line that
+    begins inside a quoted string, which masked code shows as text.
     """
 
     blocks: list[list[tuple[int, str]]] = []
     previous = (-1, "")
+    quoted = {index for index, _, code in mask_code(code_lines) if code}
 
     for index, line in code_lines:
         text = line.lstrip(" ")
@@ -599,6 +601,7 @@ def _comment_blocks(
 
         if (
             not text.startswith("#")
+            or index in quoted
             or index <= header_end
             or text.startswith(("#!", "# shellcheck"))
         ):
