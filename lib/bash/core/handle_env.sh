@@ -85,7 +85,7 @@ fi
 
 # Legacy public wrapper; prefer 'handle_env'.
 function activate_env() { handle_env "$@"; }
-# TODO: remove once all call sites have been updated to use 'handle_env'
+# TODO: remove once all call sites have been updated to use 'handle_env'.
 
 
 # Report current 'set -e' and 'set -u' states as, respectively, 'had_e' and

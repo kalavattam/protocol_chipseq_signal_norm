@@ -740,14 +740,16 @@ def test_comment_facets_end_the_header_at_its_license_row() -> None:
     """
 
     relative = "rejected/short_header.sh"
+    facets = ("", "comment_wrap", "retired_marker")
     short = sorted(
-        facet_lines(relative, "") + facet_lines(relative, "retired_marker"),
+        line for facet in facets for line in facet_lines(relative, facet)
     )
     text = (FIXTURES / relative).read_text(encoding="utf-8")
-    long = facet_lines("accepted/long_header.sh", "") + facet_lines(
-        "accepted/long_header.sh",
-        "retired_marker",
-    )
+    long = [
+        line
+        for facet in facets
+        for line in facet_lines("accepted/long_header.sh", facet)
+    ]
 
     assert [line for line in short if line < 16] == [12, 13]
     assert wrap_lines(text, relative) == [13]
@@ -774,9 +776,9 @@ def test_comment_wrap_fixtures_accept_and_bound_greedy_prose() -> None:
 
     The accepted script holds every structural boundary the facet recognizes,
     and the boundary script holds breaks that are one column or one unit too
-    long to move, so neither may produce any finding. The advisory comment-
-    shape facets read the same scripts on their own terms: the boundary
-    script's indented command display is a hanging-indent candidate.
+    long to move, so neither may produce any finding. The comment-shape facets
+    read the same scripts on their own terms: the boundary script's indented
+    command display is a hanging-indent finding.
     """
 
     for name in ("accepted/comment_wrap.sh", "boundary/comment_wrap.sh"):
@@ -815,6 +817,11 @@ def test_comment_wrap_fixture_rejects_one_break_per_block() -> None:
     ]
 
     assert per_block == [1, 1, 1, 1, 1]
+    assert all(
+        item.facet == "comment_wrap" and item.blocking
+        for item in check_text(text, f"tests/{name}")
+        if item.message.startswith("comment breaks before")
+    )
 
 
 def facet_lines(relative: str, facet: str) -> list[int]:
@@ -1166,9 +1173,9 @@ def test_comment_shape_accepts_wrapped_numbers_lists_and_code() -> None:
     assert shape_findings("accepted/comment_shape.sh") == []
 
 
-def test_comment_shape_reports_each_departure_as_advisory() -> None:
+def test_comment_shape_reports_each_departure_as_blocking() -> None:
     """
-    Report numbered, hanging, and prose departures once each, as advisory.
+    Report numbered, hanging, and prose departures once each, as blocking.
     """
 
     relative = "rejected/comment_shape.sh"
@@ -1182,7 +1189,7 @@ def test_comment_shape_reports_each_departure_as_advisory() -> None:
         (16, "comment_prose"),
         (19, "comment_prose"),
     ]
-    assert not any(
+    assert all(
         item.blocking
         for item in check_text(text, relative)
         if item.facet in SHAPE_FACETS

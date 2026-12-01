@@ -846,7 +846,7 @@ function canonicalize_args() {
             case "${method}" in
                 fractional|bioprotocol|bio_protocol|s)
                     # TODO: phase out hidden test alias 's' unless it remains
-                    # useful for manuscript/blog drafting
+                    # useful for manuscript/blog drafting.
                     method="fractional"
                     ;;
                 main_per_spike|main_spike_ratio|mps|m)

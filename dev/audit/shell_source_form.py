@@ -694,7 +694,7 @@ def _comment_shape_findings(
     one-word rows, each optionally tagged '#TAG', or one such row naming a
     function the file declares. A first word holding a capital or a digit is a
     proper name, such as 'siQ' or 'bwa-mem2', and keeps its case. All of these
-    are advisory.
+    block.
 
     Parameters
     ----------
@@ -708,7 +708,7 @@ def _comment_shape_findings(
     Returns
     -------
     findings : list[Finding]
-        Advisory 'SHELL.COMMENT.FORM' findings.
+        'SHELL.COMMENT.FORM' findings, each blocking.
     """
 
     findings: list[Finding] = []
@@ -1178,6 +1178,10 @@ BLOCKING_FACETS = frozenset(
         "diagnostic_form",
         "func_argument",
         "retired_marker",
+        "comment_wrap",
+        "numbered_comment",
+        "hanging_indent",
+        "comment_prose",
         "test_indent",
         "test_operand",
         "keyword_indent",
@@ -1677,6 +1681,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                 index,
                 f"comment breaks before '{word}', which fits through column "
                 f"{WRAP_COLUMN}; fill ordinary comment prose greedily",
+                "comment_wrap",
             ),
         )
 

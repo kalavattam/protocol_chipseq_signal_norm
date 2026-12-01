@@ -537,8 +537,7 @@ EOM
         fi
     done
 
-    # Compute full banner width:
-    #   2 (side) + pad + len_max + pad + 2 (side)
+    # Compute full banner width: 2 (side) + pad + len_max + pad + 2 (side).
     local width=$(( len_max + 2 * pad + 4 ))
 
     # Build border line.
@@ -564,7 +563,7 @@ EOM
         for (( i = 0; i < extra; i++ )); do
             spc_r+=" "
         done
-        # side + pad + text + (extra) + pad + side
+        # Print side + pad + text + (extra) + pad + side.
         printf '%s%s%s%s%s%s\n' \
             "${side}" \
             "${pad_spc}" \
@@ -824,7 +823,7 @@ EOM
             # Pair "flag and value" if requested and possible:
             #   - current token starts with '-' or '--'
             #   - there is a next token
-            #   - the next token does not start with '-'
+            #   - the next token does not start with '-'.
             if
                 (
                     [[ ${pair_flg} == "true" ]] \

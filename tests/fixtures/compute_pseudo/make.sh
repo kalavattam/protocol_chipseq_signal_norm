@@ -66,11 +66,11 @@ mkdirs \
 # edgeR estimator derives from them is a round number a reader can check by
 # hand, which is what makes a failure legible rather than merely red:
 #
-#     L_A = 1 + 2 + 3 =  6
-#     L_B = 4 + 6 + 8 = 18
-#     L_bar = (6 + 18) / 2 = 12
-#     prior_scaled_A = 2 * 6 / 12 = 1.0
-#     prior_scaled_B = 2 * 18 / 12 = 3.0
+# - L_A = 1 + 2 + 3 = 6
+# - L_B = 4 + 6 + 8 = 18
+# - L_bar = (6 + 18) / 2 = 12
+# - prior_scaled_A = 2 * 6 / 12 = 1.0
+# - prior_scaled_B = 2 * 18 / 12 = 3.0
 #
 # The pair is deliberately imbalanced 1:3 rather than near-equal, so a test
 # that asserts the depth correction cannot pass by returning the nominal

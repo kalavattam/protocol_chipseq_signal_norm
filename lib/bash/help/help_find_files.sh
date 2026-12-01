@@ -15,12 +15,13 @@
 # Distributed under the MIT license.
 
 
-# TODO: under Usage, break options in "semantic paragraphs".
-# Maybe like this? (Entails reordering options.)
-#   [--help]
-#    --dir_fnd <dir> --pattern <str> [--include <csv>] [--exclude <csv>]
-#    [--depth <int>] [--follow] [--fastqs]
-#    [--chk_con] [--chk_exc]
+# TODO: under Usage, break options in "semantic paragraphs", maybe like this:
+# - [--help]
+# - --dir_fnd <dir> --pattern <str> [--include <csv>] [--exclude <csv>]
+# - [--depth <int>] [--follow] [--fastqs]
+# - [--chk_con] [--chk_exc]
+#
+# This entails reordering options.
 # shellcheck disable=SC1111
 function help_find_files() {
     cat >&2 << EOM
