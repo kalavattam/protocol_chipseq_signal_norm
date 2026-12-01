@@ -20,9 +20,7 @@ TEST_NAME="parameter description consistency"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 
 log_style="${TEST_DIR_LOG}/parameter_docs_consistency/style.log"

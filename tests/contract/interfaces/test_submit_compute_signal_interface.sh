@@ -19,9 +19,7 @@ set -euo pipefail
 TEST_NAME="submit_compute_signal interface"
 
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 
 function run_alias_case() {

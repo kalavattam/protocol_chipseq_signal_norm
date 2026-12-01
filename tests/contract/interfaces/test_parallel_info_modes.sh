@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5) was used in design, development, and
+# Anthropic Claude Code (Opus 5, Opus 5.5) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -18,9 +18,7 @@ TEST_NAME="print_parallel_info validates only the active mode's job count"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 
 # Run 'print_parallel_info' in a subshell, sourced per invocation so a failing

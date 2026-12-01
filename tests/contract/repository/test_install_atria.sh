@@ -20,9 +20,7 @@ TEST_NAME="Atria installer"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 script="${ROOT_REPO}/install/scripts/install_atria.sh"
 tool="${ROOT_REPO}/tests/fixtures/install_atria/tool"

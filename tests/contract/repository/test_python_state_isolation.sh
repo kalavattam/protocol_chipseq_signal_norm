@@ -18,9 +18,7 @@ set -euo pipefail
 
 TEST_NAME="Python test-state isolation"
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 
 function maintained_python_state() {

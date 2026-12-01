@@ -73,8 +73,8 @@ class SourcePolicyTest(unittest.TestCase):
         record = classify_source(
             "tests/contract/repository/test_shell_syntax.sh",
             (
-                'source "$(git rev-parse '
-                '--show-toplevel)/tests/support/test_helpers.sh"'
+                'source "$(dirname "${BASH_SOURCE[0]}")/../../support/'
+                'test_helpers.sh"'
             ),
         )
 

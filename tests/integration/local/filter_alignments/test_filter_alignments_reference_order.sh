@@ -18,9 +18,7 @@ TEST_NAME="filter-alignments reference order"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../../support/test_helpers.sh"
 
 
 # Define fixture and output paths. The input header lists 'SP_I' before the S.

@@ -18,9 +18,7 @@ set -euo pipefail
 
 TEST_NAME="safe runner selection"
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 cd "${ROOT_REPO}"
 print_section "${TEST_NAME}"
 

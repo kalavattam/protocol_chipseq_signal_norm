@@ -19,14 +19,18 @@ set -euo pipefail
 TEST_NAME="test organization"
 
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 
 function check_test_scripts() {
     local file=""
     local findings=0
+    local pat_src
+
+    # A test reaches the shared helper from its own directory, never through
+    # Git (TEST.HARNESS.REPORTING).
+    pat_src='^source "\$\(dirname "\$\{BASH_SOURCE\[0\]\}"\)/(\.\./)+'
+    pat_src+='support/test_helpers\.sh"$'
 
     while IFS= read -r file; do
         if
@@ -44,10 +48,11 @@ function check_test_scripts() {
         fi
 
         if
-            ! grep -q 'tests/support/test_helpers\.sh' "${file}"
+            ! grep -q -E "${pat_src}" "${file}"
         then
             record_fail \
-                "test does not source the shared helper: $(print_relpath "${file}")"
+                "test does not source the shared helper by its fixed path:" \
+                "$(print_relpath "${file}")"
             findings=1
         fi
 
@@ -70,7 +75,9 @@ function check_test_scripts() {
             | LC_ALL=C sort
     )
 
-    (( findings == 0 )) && record_pass "Shell tests follow the shared contract"
+    if [[ "${findings}" -eq 0 ]]; then
+        record_pass "Shell tests follow the shared contract"
+    fi
 }
 
 
@@ -142,8 +149,44 @@ function check_production_boundary() {
 }
 
 
+# Report a Shell file below 'tests/' that asks Git for the repository root.
+# 'clean_artifacts.sh' confirms the checkout it cleans, as TEST.CLEANUP.SCOPED
+# requires, which is a registered exception.
+function check_git_orientation() {
+    local file=""
+    local findings=0
+    local n_file=0
+    local fil_exc="${ROOT_REPO}/tests/support/clean_artifacts.sh"
+
+    while IFS= read -r file; do
+        n_file=$(( n_file + 1 ))
+        [[ "${file}" == "${fil_exc}" ]] && continue
+
+        if
+            grep -q -E 'git( -C .*)? rev-parse --show-toplevel' "${file}"
+        then
+            record_fail \
+                "Shell under tests/ finds the repository through Git:" \
+                "$(print_relpath "${file}")"
+            findings=1
+        fi
+    done < <(
+        find "${ROOT_REPO}/tests" -type f -name '*.sh' -print | LC_ALL=C sort
+    )
+
+    if [[ "${n_file}" -eq 0 ]]; then
+        record_fail "no Shell file found below tests/"
+    elif [[ "${findings}" -eq 0 ]]; then
+        record_pass \
+            "${n_file} Shell files below tests/ find the repository" \
+            "without Git"
+    fi
+}
+
+
 print_section "${TEST_NAME}"
 check_test_scripts
+check_git_orientation
 check_boundaries
 check_production_boundary
 finish

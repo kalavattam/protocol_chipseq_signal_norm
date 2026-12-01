@@ -16,12 +16,8 @@ set -euo pipefail
 
 TEST_NAME="AI attribution gate"
 
-# Source shared test helpers. The repository root is derived from BASH_SOURCE
-# rather than from Git, because Git is not a test-runtime dependency.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    cd "$(dirname "${BASH_SOURCE[0]}")/../../.." > /dev/null 2>&1 && pwd
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 
 # The header rules were applied across the maintained tree, but nothing ran the

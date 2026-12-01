@@ -19,9 +19,7 @@ TEST_NAME="AWK source-form gate"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 
 readonly OUT_DIR="${TEST_DIR_OUT}/current_inventory"

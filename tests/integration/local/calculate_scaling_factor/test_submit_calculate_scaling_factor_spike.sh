@@ -20,9 +20,7 @@ TEST_NAME="submit calculate-scaling-factor spike"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../../support/test_helpers.sh"
 
 
 # Run one direct submit-worker spike case and assert its part row.

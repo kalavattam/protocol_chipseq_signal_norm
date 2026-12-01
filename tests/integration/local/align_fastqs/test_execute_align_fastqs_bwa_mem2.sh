@@ -20,9 +20,7 @@ TEST_NAME="execute align-fastqs bwa-mem2"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../../support/test_helpers.sh"
 
 
 # Define fixture and output paths for execute-to-submit bwa-mem2 alignment.

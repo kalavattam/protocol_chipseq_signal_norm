@@ -20,9 +20,7 @@ TEST_NAME="install envs wet"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../../support/test_helpers.sh"
 
 script="${ROOT_REPO}/install/scripts/install_envs.sh"
 env_nam="env_siqchip"

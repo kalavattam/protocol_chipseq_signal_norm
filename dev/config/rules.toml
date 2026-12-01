@@ -1734,7 +1734,7 @@ source_checker = "tests/contract/repository/test_test_layout.sh"
 execution_kind = "original"
 execution_role = "checker"
 coverage_relation = "subset"
-covered_scope = "Across contract, local, Parallel, and ordinary Slurm Shell tests, require shared-helper sourcing, record_* reporting, one finish path, and recognized wet-coordinator exclusion."
+covered_scope = "Across contract, local, Parallel, and ordinary Slurm Shell tests, require the shared helper sourced by its fixed path from the test's own directory, record_* reporting, one finish path, and recognized wet-coordinator exclusion; across every Shell file below tests/, fail a git rev-parse --show-toplevel call, with or without -C (both blocking)."
 remaining_scope = "`None` for reporting mechanics."
 parity_test = "tests/contract/repository/test_test_layout.sh"
 scope = "repository"
@@ -1749,7 +1749,7 @@ known_side_effects = ["creates artifacts/tests logs"]
 output_paths = ["artifacts/tests/**"]
 output_parser = "smoke_summary"
 strict_availability = "unavailable"
-current_exclusions_or_allowlists = ["owner=TEST.HARNESS.REPORTING; the wet Slurm coordinator has workflow-specific reporting"]
+current_exclusions_or_allowlists = ["owner=TEST.HARNESS.REPORTING; the wet Slurm coordinator has workflow-specific reporting", "owner=TEST.HARNESS.REPORTING; exception owner Kris Alavattam, approved by Kris Alavattam 2026-12-01; tests/support/clean_artifacts.sh keeps git rev-parse --show-toplevel because its cleanup must confirm the exact checkout it cleans (TEST.CLEANUP.SCOPED); review when protocol #91 decides which uses of Git stay; suppression: an exact-path skip in tests/contract/repository/test_test_layout.sh"]
 migrates_from = []
 
 [[rule]]

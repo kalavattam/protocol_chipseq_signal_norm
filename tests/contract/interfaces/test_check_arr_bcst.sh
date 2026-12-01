@@ -18,9 +18,7 @@ TEST_NAME="array broadcast length checks"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 # Source the helpers under test.
 # shellcheck source=lib/bash/core/check_inputs.sh

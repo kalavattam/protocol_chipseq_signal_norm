@@ -19,9 +19,7 @@ set -euo pipefail
 TEST_NAME="calculate scaling-factor siQ Python"
 
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../../support/test_helpers.sh"
 
 
 function run_siq_success() {

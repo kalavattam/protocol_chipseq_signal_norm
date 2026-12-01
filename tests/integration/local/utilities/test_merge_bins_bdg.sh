@@ -20,9 +20,7 @@ TEST_NAME="merge_bins_bdg.py smoke"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../../support/test_helpers.sh"
 
 
 dir_tmp="${TEST_DIR_TMP}/merge_bins_bdg"

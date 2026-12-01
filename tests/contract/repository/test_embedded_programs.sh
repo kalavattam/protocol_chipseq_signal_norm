@@ -18,9 +18,7 @@ TEST_NAME="embedded programs and recorded inputs"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 
 log_ep="${TEST_DIR_LOG}/embedded_programs/findings.tsv"

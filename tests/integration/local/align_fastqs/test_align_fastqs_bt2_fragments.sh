@@ -18,9 +18,7 @@ TEST_NAME="align-fastqs Bowtie 2 fragments"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../../support/test_helpers.sh"
 
 
 # Define fixture and output paths. The fragment-length pairs on the repeat

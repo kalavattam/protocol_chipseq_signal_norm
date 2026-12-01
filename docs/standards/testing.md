@@ -158,11 +158,13 @@ Set `TEST_NAME`, source the shared helper, and use `print_section`, `record_pass
 
 Tests must not replace shared counters or emit a second competing final summary. A test may exit early only through a shared skip or fatal-precondition path that records the disposition.
 
-**Automation:** The harness unit and source-form contract exercise counter transitions, output, exit status, required calls, and applicable exclusions with `subset` coverage for recognized Shell tests.
+A Shell test finds the repository from its own file, as the drivers do, and never asks Git where it is. It sources the shared helper by a fixed path from its own directory, `source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"`, with one `../` for each directory between the test and `tests/`, and the helper sets `ROOT_REPO` from its own location. A test then runs the same from a checkout, a `git archive` copy, or a tree copied to another host. A fixture recipe finds its root from its own path the same way. A test may still call Git to judge a Git fact, such as whether a path is tracked, but not to orient (ruled 2026-12-01, [`protocol` #91](https://github.com/kalavattam/protocol_chipseq_signal_norm/issues/91)).
 
-**Semantic remainder:** `None` for reporting mechanics.
+**Automation:** The harness unit and source-form contract exercise counter transitions, output, exit status, required calls, and applicable exclusions with `subset` coverage for recognized Shell tests. `tests/contract/repository/test_test_layout.sh` also fails a Shell test whose `source` line for the helper is not the fixed form above, and any Shell file below `tests/` that runs `git rev-parse --show-toplevel`, with or without `-C`; both checks block.
 
-**Exceptions:** Pure Python unit tests use pytest reporting. The canonical aggregate runner owns its own group summary and is not an individual harness test.
+**Semantic remainder:** `None` for reporting mechanics. Whether a Git call in a test orients or judges a Git fact is review-owned beyond the `rev-parse --show-toplevel` form.
+
+**Exceptions:** Pure Python unit tests use pytest reporting. The canonical aggregate runner owns its own group summary and is not an individual harness test. `tests/support/clean_artifacts.sh` keeps `git rev-parse --show-toplevel`, since its cleanup must confirm the exact checkout it cleans, as [`TEST.CLEANUP.SCOPED`](#scoped-cleanup-testcleanupscoped) requires; the exception is registered in `dev/config/rules.toml` under [`GOV.EXCEPTION.OWNED`](governance.md#exceptions-govexceptionowned) and is reviewed when #91’s later boxes decide which uses of Git stay.
 
 <br />
 

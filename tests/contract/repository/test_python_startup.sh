@@ -20,9 +20,7 @@ TEST_NAME="python startup"
 
 # Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
-source "$(
-    git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
-)/tests/support/test_helpers.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 
 log_env_rslv="${TEST_DIR_LOG}/python_startup/resolve_env_python.log"
