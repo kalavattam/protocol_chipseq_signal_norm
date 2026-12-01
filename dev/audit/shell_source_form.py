@@ -621,6 +621,10 @@ HANGING_MESSAGE = (
     "indent a comment continuation no further than '# ', except under a list "
     "item's text"
 )
+# An inventory row is one word, optionally tagged with an uppercase '#TAG'. A
+# first word holding a capital or a digit is a proper name that keeps its case.
+INVENTORY_ROW = re.compile(r"# \S+(?: +#[A-Z]+)?")
+PROPER_NAME = re.compile(r"[A-Z0-9]")
 # A sentence may close inside parentheses or quotes, a decorative rule line or
 # a row of '|'-separated labels is structure rather than prose.
 TERMINAL = (".", "!", "?", ":", ".)", ".'", '."', "?)", "!)")
@@ -687,7 +691,10 @@ def _comment_shape_findings(
     capital on its first line, terminal punctuation on its last, and no ' -- '.
     A block in which any line reads as code, such as commented-out Shell, takes
     none of the hanging or prose checks, and neither does an inventory of
-    one-word rows. All of these are advisory.
+    one-word rows, each optionally tagged '#TAG', or one such row naming a
+    function the file declares. A first word holding a capital or a digit is a
+    proper name, such as 'siQ' or 'bwa-mem2', and keeps its case. All of these
+    are advisory.
 
     Parameters
     ----------
@@ -705,6 +712,11 @@ def _comment_shape_findings(
     """
 
     findings: list[Finding] = []
+    declared = {
+        function.group("name")
+        for _, line in code_lines
+        if (function := FUNCTION.match(line)) is not None
+    }
 
     for block in _comment_blocks(code_lines, header_end):
         first_index, first = block[0]
@@ -712,7 +724,9 @@ def _comment_shape_findings(
         columns: set[int] = set()
 
         code_like = any(CODE_LIKE.search(text) for _, text in block)
-        inventory = all(re.fullmatch(r"# \S+", text) for _, text in block)
+        inventory = all(
+            INVENTORY_ROW.fullmatch(text) for _, text in block
+        ) and (len(block) > 1 or first[2:] in declared)
 
         if NUMBERED.match(first):
             findings.append(
@@ -725,7 +739,7 @@ def _comment_shape_findings(
                 ),
             )
 
-        if code_like or (inventory and len(block) > 1):
+        if code_like or inventory:
             continue
 
         for index, text in block:
@@ -769,6 +783,7 @@ def _comment_shape_findings(
             and opening.isalpha()
             and opening.islower()
             and "|" not in first
+            and PROPER_NAME.search(first[2:].split(" ", 1)[0]) is None
         ):
             findings.append(
                 Finding(

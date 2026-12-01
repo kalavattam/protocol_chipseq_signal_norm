@@ -1187,3 +1187,48 @@ def test_comment_shape_reports_each_departure_as_advisory() -> None:
         for item in check_text(text, relative)
         if item.facet in SHAPE_FACETS
     )
+
+
+def test_comment_shape_skips_inventories_and_proper_names() -> None:
+    """
+    Skip tagged and one-row function inventories, and lowercase proper names.
+
+    A one-row inventory names a function the file declares; any other lone word
+    stays prose, and so does a lowercase start with no capital or digit, and a
+    tagged row of more than one word.
+    """
+
+    text = """
+# check_unity
+
+# _calculate_dep_fct   #LEGACY
+# _get_fil_out_part
+
+# siQ mode reads no CRAM.
+
+# bwa-mem2 writes the BAM.
+
+# todo
+
+# lowercase start.
+
+# _first_step   #LEGACY
+# fix it later   #TODO
+
+function check_unity() {
+    :
+}
+"""
+
+    findings = [
+        (item.line, item.message)
+        for item in check_text(text, "tool.sh")
+        if item.facet in SHAPE_FACETS
+    ]
+
+    assert findings == [
+        (11, "begin ordinary comment prose with a capital letter"),
+        (11, "end ordinary comment prose with terminal punctuation"),
+        (13, "begin ordinary comment prose with a capital letter"),
+        (16, "end ordinary comment prose with terminal punctuation"),
+    ]
