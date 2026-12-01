@@ -93,7 +93,9 @@ function init_arg_defs() {
 
 # Define utility functions.
 function echo_dry() {
-    echo "dryrun(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+    local src="${BASH_SOURCE[1]:-${0#-}}"
+
+    echo "dryrun(${src##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
         "$@"
 }
 

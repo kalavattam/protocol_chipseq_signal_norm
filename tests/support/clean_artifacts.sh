@@ -94,14 +94,18 @@ EOM
 
 # Print an error.
 function error() {
-    echo "error(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+    local src="${BASH_SOURCE[1]:-${0#-}}"
+
+    echo "error(${src##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
         "$@" >&2
 }
 
 
 # Print an error and stop.
 function die() {
-    echo "error(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+    local src="${BASH_SOURCE[1]:-${0#-}}"
+
+    echo "error(${src##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
         "$@" >&2
     exit 1
 }
@@ -109,7 +113,9 @@ function die() {
 
 # Print a cleanup note.
 function note() {
-    echo "note(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+    local src="${BASH_SOURCE[1]:-${0#-}}"
+
+    echo "note(${src##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
         "$@" >&2
 }
 

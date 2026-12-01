@@ -31,7 +31,9 @@ set -u
 
 
 function die() {
-    echo "error(${BASH_SOURCE[1]##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
+    local src="${BASH_SOURCE[1]:-${0#-}}"
+
+    echo "error(${src##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
         "$@" >&2
     exit 1
 }

@@ -44,10 +44,11 @@ dir_spt="${dir_fix}/script"
 
 fil_run="${dir_spt}/run.sh"
 fil_lib="${dir_spt}/lib.sh"
+fil_fh="${dir_spt}/fh.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
-rm_files "${dir_fix}" "${fil_run}" "${fil_lib}"
+rm_files "${dir_fix}" "${fil_run}" "${fil_lib}" "${fil_fh}"
 
 mkdirs "${dir_spt}"
 
@@ -79,6 +80,12 @@ function fn_scr_for() {
 
 function main() {
     echo_err "user main"
+}
+
+
+function fn_echo() {
+    echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
+        "direct echo" >&2
 }
 
 
@@ -128,6 +135,26 @@ function fn_lib_note() {
 
 if [[ "${case_diag:-}" == "lib_top" ]]; then
     echo_note "lib top level"
+fi
+EOM
+
+
+# A script that reports through the fixture helpers, which name their caller:
+# argument 1 is the repository root, and argument 2 is 'top' for a top-level
+# call or anything else for a call from a function.
+cat << 'EOM' > "${fil_fh}"
+#!/usr/bin/env bash
+
+source "${1}/tests/support/fixture_helpers.sh"
+
+function fn_fh() {
+    note "helper from a function"
+}
+
+if [[ "${2}" == "top" ]]; then
+    note "helper from the top level"
+else
+    fn_fh
 fi
 EOM
 

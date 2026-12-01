@@ -27,6 +27,7 @@ source "$(
 dir_fix="${ROOT_REPO}/tests/fixtures/diagnostics"
 fil_run="${dir_fix}/script/run.sh"
 fil_lib="${dir_fix}/script/lib.sh"
+fil_fh="${dir_fix}/script/fh.sh"
 
 tmp="${TEST_DIR_TMP}/diagnostic_context"
 
@@ -36,7 +37,7 @@ print_section "${TEST_NAME}"
 rm -rf "${tmp}"
 mkdir -p "${tmp}"
 
-require_files_nonempty "${fil_run}" "${fil_lib}" || {
+require_files_nonempty "${fil_run}" "${fil_lib}" "${fil_fh}" || {
     finish
     exit $?
 }
@@ -73,6 +74,7 @@ declare -A map_exp=(
     [top_func]="error(run.sh): script top level, empty name"
     [fn_scr]="error(run.sh::fn_scr): script function"
     [main]="error(run.sh::main): user main"
+    [fn_echo]="error(run.sh::fn_echo): direct echo"
     [fn_lib]="error(run.sh>lib.sh::fn_lib): lib function"
     [fn_lib_func]="error(run.sh>lib.sh::fn_lib_func): lib function, named"
     [fn_scr_for]="error(run.sh::fn_scr_for): lib helper for its caller"
@@ -88,8 +90,8 @@ map_exp[fn_lib_note]+="note(run.sh>lib.sh::fn_lib_note): lib note, empty name"$'
 map_exp[fn_lib_note]+="warning(run.sh>lib.sh::fn_lib_note): lib warning"
 
 for arg in \
-    top top_func fn_scr main fn_lib fn_lib_func fn_scr_for fn_lib_off \
-    fn_lib_note lib_top
+    top top_func fn_scr main fn_echo fn_lib fn_lib_func fn_scr_for \
+    fn_lib_off fn_lib_note lib_top
 do
     check_case \
         "${arg}" \
@@ -119,6 +121,32 @@ check_case \
     "shell_top" \
     "error(bash): shell top" \
     "${TEST_BASH}" -c "${src_top}" bash "${ROOT_REPO}"
+
+
+# A fixture helper names its caller's file, adds the caller's function when
+# called from one, and names the shell when no script was run.
+check_case \
+    "fh_top" \
+    "note(fh.sh): helper from the top level" \
+    "${TEST_BASH}" "${fil_fh}" "${ROOT_REPO}" top
+
+check_case \
+    "fh_fn" \
+    "note(fh.sh::fn_fh): helper from a function" \
+    "${TEST_BASH}" "${fil_fh}" "${ROOT_REPO}" fn
+
+# shellcheck disable=SC2016  # Expand in the child shell, not this one.
+src_fh='source "${1}/tests/support/fixture_helpers.sh"; note "no script"'
+
+check_case \
+    "shell_fh" \
+    "note(bash): no script" \
+    "${TEST_BASH}" -c "${src_fh}" bash "${ROOT_REPO}"
+
+check_case \
+    "login_fh" \
+    "note(bash): no script" \
+    "${TEST_BASH}" -c "${src_fh}" -bash "${ROOT_REPO}"
 
 
 # A real driver names the run script and the library that refuses.

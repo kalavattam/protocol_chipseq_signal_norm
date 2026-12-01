@@ -44,7 +44,6 @@ fi
 
 function err_source_only() {
     local pth_scr="${1:-}"
-    local nam_scr
     local show_help
 
     show_help=$(cat << EOM
@@ -100,10 +99,10 @@ EOM
         return 1
     fi
 
-    nam_scr="$(basename "${pth_scr}")"
-
     if [[ "${pth_scr}" == "${0}" ]]; then
-        echo "error($(basename "${BASH_SOURCE[1]}")):" \
+        local src="${BASH_SOURCE[1]:-${0#-}}"
+
+        echo "error(${src##*/}${FUNCNAME[2]+::${FUNCNAME[1]}}):" \
             "this script is intended to be sourced before use; do not run it" \
             "as, e.g., 'bash ${pth_scr}'." >&2
     fi
