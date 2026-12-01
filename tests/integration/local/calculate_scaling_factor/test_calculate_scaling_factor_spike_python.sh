@@ -18,14 +18,14 @@ set -euo pipefail
 
 TEST_NAME="calculate scaling-factor spike Python"
 
-#  Source shared test helpers.
+# Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
 source "$(
     git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
 )/tests/support/test_helpers.sh"
 
 
-#  Run a successful Python calculator case.
+# Run a successful Python calculator case.
 function run_spike_success() {
     local label="${1:-success}"
     local fil_log="${2:-}"
@@ -55,7 +55,7 @@ function run_spike_success() {
 }
 
 
-#  Run an expected Python calculator failure.
+# Run an expected Python calculator failure.
 function run_spike_failure() {
     local label="${1:-expected failure}"
     local fil_log="${2:-}"
@@ -179,7 +179,7 @@ else
 fi
 
 
-#  Plain output should compute each canonical coefficient.
+# Plain output should compute each canonical coefficient.
 run_spike_success \
     "defaults to chiprx_alpha_ratio" \
     "${log_default}" \
@@ -216,7 +216,7 @@ run_spike_success \
     --coef rxinput_alpha
 
 
-#  Structured output should report canonical names and rounded values.
+# Structured output should report canonical names and rounded values.
 run_spike_success \
     "canonicalizes chiprx_ratio alias in TSV" \
     "${log_alias_tsv}" \
@@ -291,7 +291,7 @@ run_spike_success \
     --dp 24
 
 
-#  Invalid CLI combinations and invalid counts should fail clearly.
+# Invalid CLI combinations and invalid counts should fail clearly.
 run_spike_failure \
     "rejects invalid coefficient" \
     "${log_invalid_coef}" \

@@ -18,7 +18,7 @@ set -euo pipefail
 
 TEST_NAME="execute calculate-scaling-factor GNU Parallel"
 
-#  Source shared test helpers.
+# Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
 source "$(
     git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
@@ -36,7 +36,7 @@ then
 fi
 
 
-#  Define fixture, output, and worker-input paths.
+# Define fixture, output, and worker-input paths.
 scr_exe="${ROOT_REPO}/bin/execute_calculate_scaling_factor.sh"
 cfg_met="${ROOT_REPO}/data/raw/docs/parse_metadata_siqchip.yml"
 
@@ -149,7 +149,7 @@ then
 fi
 
 
-#  GNU Parallel spike execution should write config, worker parts, and table.
+# GNU Parallel spike execution should write config, worker parts, and table.
 if
     run_capture \
         "execute calculate-scaling-factor spike GNU Parallel" \
@@ -213,7 +213,7 @@ assert_pattern_found \
     "execute scaling-factor spike GNU Parallel final TSV has second row"
 
 
-#  GNU Parallel siQ execution should write config, worker parts, and table.
+# GNU Parallel siQ execution should write config, worker parts, and table.
 if
     run_capture \
         "execute calculate-scaling-factor siQ GNU Parallel" \

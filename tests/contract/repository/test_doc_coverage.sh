@@ -18,14 +18,14 @@ set -euo pipefail
 
 TEST_NAME="documentation coverage"
 
-#  Source shared test helpers.
+# Source shared test helpers.
 # shellcheck source=tests/support/test_helpers.sh
 source "$(
     git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel
 )/tests/support/test_helpers.sh"
 
 
-#  Run the repository documentation-coverage scanner.
+# Run the repository documentation-coverage scanner.
 function scan_doc_coverage() {
     local found=0
     local line sev file lineno msg log
