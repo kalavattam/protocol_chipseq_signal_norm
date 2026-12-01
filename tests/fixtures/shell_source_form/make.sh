@@ -74,6 +74,8 @@ fil_rej_cond="${dir_rej}/conditional.sh"
 fil_rej_unparsed="${dir_rej}/conditional_unparsed.txt"
 fil_acc_shape="${dir_acc}/comment_shape.sh"
 fil_rej_shape="${dir_rej}/comment_shape.sh"
+fil_acc_array="${dir_acc}/array_name.sh"
+fil_rej_array="${dir_rej}/array_name.sh"
 
 
 # Remove stale outputs so regeneration is idempotent.
@@ -104,7 +106,9 @@ rm_files "${dir_fix}" \
     "${fil_rej_cond}" \
     "${fil_rej_unparsed}" \
     "${fil_acc_shape}" \
-    "${fil_rej_shape}"
+    "${fil_rej_shape}" \
+    "${fil_acc_array}" \
+    "${fil_rej_array}"
 
 mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
 
@@ -1023,6 +1027,56 @@ x=5
 
 # A dash -- written as two hyphens.
 x=6
+EOM
+
+
+# Accepted: arrays named 'arr_' by assignment, with flags, by 'mapfile',
+# 'readarray', and 'read -a', in either case; 'mapfile' filling 'MAPFILE';
+# 'read' with no '-a'; an associative array assigned after its '-A'
+# declaration; and look-alikes in arithmetic, a string, a comment, a command
+# substitution, and a heredoc body.
+cat << 'EOM' > "${fil_acc_array}"
+#!/usr/bin/env bash
+
+arr_val=( a b )
+declare -g arr_all=()
+readonly ARR_SEEN=( x )
+mapfile -t arr_lines < "${fil_in}"
+mapfile -t < "${fil_in}"
+readarray -d '' -t arr_items < "${fil_in}"
+IFS=',' read -r -a arr_fields <<< "${csv_fields}"
+IFS=',' read -ra arr_parts <<< "${csv_parts}"
+read -r line < "${fil_in}"
+declare -A map_seen=()
+map_seen=( [a]=1 )
+(( n_mid=(n_lo + n_hi) / 2 ))
+echo "values=( a b )"
+# values=( a b )
+out="$(cmd)"
+cat << 'EOS'
+values=( a b )
+EOS
+EOM
+
+
+# Rejected, one array each on lines 3 to 13: an assignment alone, with
+# 'declare -g' and 'readonly', and after '&&'; 'mapfile', 'readarray', and
+# 'read -a', alone and clustered as '-ra'; an assignment inside a quoted
+# command substitution; and the 'local -a' and 'local -A' declarations.
+cat << 'EOM' > "${fil_rej_array}"
+#!/usr/bin/env bash
+
+values=( a b )
+declare -g all=()
+readonly SEEN=( x )
+[[ -n "${x}" ]] && extra=( y )
+mapfile -t lines < "${fil_in}"
+readarray -d '' -t items < "${fil_in}"
+IFS=',' read -r -a fields <<< "${csv_fields}"
+IFS=',' read -ra parts <<< "${csv_parts}"
+out="$(inner=( z ); echo "${inner[0]}")"
+local -a vals=()
+local -A arr_seen=()
 EOM
 
 

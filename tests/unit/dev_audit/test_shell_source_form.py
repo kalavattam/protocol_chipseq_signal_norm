@@ -40,6 +40,7 @@ from dev.audit.shell_source_form import (
     RULE_COMMENT,
     SUPERSEDED_MESSAGE,
     check_text,
+    read_array_name,
 )
 from dev.tools.comment_wrap_format import LICENSE_ROW, find_header_end
 
@@ -217,6 +218,59 @@ def test_associative_array_takes_the_map_prefix() -> None:
     assert messages("local -a map_val=()\n") == [
         "recognized array declaration should use the arr_ prefix",
     ]
+
+
+def test_array_name_accepts_arr_arrays_and_lookalikes() -> None:
+    """
+    Arrays named 'arr_' pass, as do look-alikes outside array code.
+    """
+
+    assert facet_lines("accepted/array_name.sh", "array_name") == []
+
+
+def test_array_name_rejects_each_unprefixed_array_as_advisory() -> None:
+    """
+    Report each assigned, read, or declared array once, as advisory.
+    """
+
+    relative = "rejected/array_name.sh"
+
+    findings = check_text(
+        (FIXTURES / relative).read_text(encoding="utf-8"),
+        relative,
+    )
+
+    assert sorted(facet_lines(relative, "array_name")) == list(range(3, 14))
+    assert not any(item.blocking for item in findings)
+
+
+def test_array_name_reads_assignments_after_then_do_and_else() -> None:
+    """
+    An assignment after 'then', 'do', or 'else' starts a command too.
+    """
+
+    text = (
+        "if true; then values=( a ); fi\n"
+        "while true; do items=( b ); done\n"
+        "if true; then :; else parts=( c ); fi\n"
+    )
+
+    assert [item.line for item in check_text(text, "tool.sh")] == [1, 2, 3]
+
+
+def test_read_array_name_skips_option_values() -> None:
+    """
+    Find the array after its options, skipping each option's value.
+    """
+
+    assert read_array_name("read", "-r -a arr_x") == "arr_x"
+    assert read_array_name("read", "-ra arr_x") == "arr_x"
+    assert read_array_name("read", "-aarr_x") == "arr_x"
+    assert read_array_name("read", "-d , -a arr_x") == "arr_x"
+    assert read_array_name("read", "-r line") is None
+    assert read_array_name("mapfile", "-d , -t arr_x") == "arr_x"
+    assert read_array_name("mapfile", "-n5 -t arr_x") == "arr_x"
+    assert read_array_name("mapfile", "-t") is None
 
 
 def test_excludes_posix_bootstrap_from_bash_only_forms() -> None:

@@ -95,6 +95,18 @@ ARRAY = re.compile(
     r"^\s*(?:local|declare)\s+-(?P<flags>[A-Za-z]*[aA][A-Za-z]*)\s+"
     r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)",
 )
+ARRAY_ASSIGNMENT = re.compile(
+    r"(?:^|[;&|{]|\$\(|\b(?:then|do|else)\b)\s*"
+    r"(?:(?:local|declare|readonly)(?P<flags>(?:\s+-[A-Za-z]+)*)\s+)?"
+    r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)=\(",
+)
+ARRAY_READER = re.compile(
+    r"(?<![\w./$-])(?P<command>read|mapfile|readarray)(?=\s)"
+    r"(?P<arguments>[^<|;&)]*)",
+)
+READ_VALUE_OPTIONS = frozenset("adinNptu")
+MAPFILE_VALUE_OPTIONS = frozenset("CcdnOsu")
+ARRAY_FACET = "array_name"
 HEREDOC = re.compile(
     r"(?<!<)(?P<operator><<-?)(?!<)(?P<separator>[ \t]*)"
     r"(?:'(?P<single>[A-Za-z_][A-Za-z0-9_]*)'|"
@@ -746,6 +758,123 @@ def _comment_shape_findings(
     return findings
 
 
+def read_array_name(command: str, arguments: str) -> str | None:
+    """
+    Return the array that one 'read' or 'mapfile' call fills, if it names one.
+
+    Parameters
+    ----------
+    command : str
+        'read', 'mapfile', or 'readarray'.
+    arguments : str
+        The masked words after the command, up to a redirection, pipe, list
+        operator, or closing parenthesis.
+
+    Returns
+    -------
+    name : str | None
+        The array name, or None when 'read' takes no '-a' or 'mapfile' fills
+        Bash's default 'MAPFILE'.
+    """
+
+    words = arguments.split()
+    value_options = (
+        READ_VALUE_OPTIONS if command == "read" else MAPFILE_VALUE_OPTIONS
+    )
+    index = 0
+
+    while index < len(words):
+        word = words[index]
+
+        if not word.startswith("-") or word == "-":
+            return None if command == "read" else word
+
+        for position, option in enumerate(word[1:], 2):
+            if option not in value_options:
+                continue
+
+            value = word[position:]
+
+            if option == "a" and command == "read":
+                if value:
+                    return value
+
+                return words[index + 1] if index + 1 < len(words) else None
+
+            if not value:
+                index += 1
+
+            break
+
+        index += 1
+
+    return None
+
+
+def _array_name_findings(
+    code_lines: list[tuple[int, str]],
+    path: str,
+) -> list[Finding]:
+    """
+    Report an indexed array assigned or read whose name lacks 'arr_'.
+
+    An assignment 'name=(', with or without 'local', 'declare', or 'readonly',
+    and the array that 'mapfile', 'readarray', or 'read -a' fills, each want
+    'arr_' in either letter case. An assignment whose flags include '-a' or
+    '-A' is left to the declaration check, and so is one to a name the file
+    declares with '-A', since that array is associative. Code is read masked,
+    so a string, a comment, or an arithmetic test is never judged.
+    """
+
+    associative = {
+        array.group("name")
+        for _, line in code_lines
+        if (array := ARRAY.match(line)) is not None
+        and "A" in array.group("flags")
+    }
+    findings: list[Finding] = []
+
+    for number, _, code in mask_code(code_lines):
+        for assignment in ARRAY_ASSIGNMENT.finditer(code):
+            name = assignment.group("name")
+            flags = assignment.group("flags") or ""
+
+            if (
+                re.search(r"[aA]", flags) is None
+                and name not in associative
+                and not name.lower().startswith("arr_")
+            ):
+                findings.append(
+                    Finding(
+                        RULE_ID,
+                        path,
+                        number,
+                        "recognized array assignment should use the arr_ "
+                        "prefix",
+                        ARRAY_FACET,
+                    ),
+                )
+
+        for reader in ARRAY_READER.finditer(code):
+            command = reader.group("command")
+            name = read_array_name(command, reader.group("arguments"))
+
+            if name is not None and not name.lower().startswith("arr_"):
+                source = "read -a" if command == "read" else command
+                findings.append(
+                    Finding(
+                        RULE_ID,
+                        path,
+                        number,
+                        f"recognized {source} array should use the arr_ "
+                        "prefix",
+                        ARRAY_FACET,
+                    ),
+                )
+
+    return findings
+
+
 def _read_code_lines(lines: list[str]) -> list[tuple[int, str]]:
     """
     Return each line outside heredoc bodies with its one-based number.
@@ -1234,6 +1363,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                     index,
                     f"recognized {kind} declaration should use the {prefix} "
                     "prefix",
+                    ARRAY_FACET,
                 ),
             )
 
@@ -1303,6 +1433,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
     findings.extend(_dry_run_findings(code_lines, path))
     findings.extend(_literal_tab_findings(lines, code_lines, path))
     findings.extend(_comment_shape_findings(code_lines, header_end, path))
+    findings.extend(_array_name_findings(code_lines, path))
     findings.extend(
         Finding(RULE_ID, path, index, message, facet)
         for index, facet, message in find_conditional_findings(code_lines)
