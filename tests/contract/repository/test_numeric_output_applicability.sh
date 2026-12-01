@@ -24,7 +24,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../support/test_helpers.sh"
 
 print_section "${TEST_NAME}"
 
-inventory="$(mktemp "${TMPDIR:-/tmp}/numeric_inventory.XXXXXX.json")"
+# The template ends in its X's, which BSD and GNU mktemp both replace, and
+# lives in this test's own directory, so concurrent runs never share a name.
+inventory="$(mktemp "${TEST_DIR_TMP}/numeric_inventory.XXXXXX")"
 trap 'rm -f "${inventory}"' EXIT
 
 env PYTHONDONTWRITEBYTECODE=1 conda run -n env_protocol python \
