@@ -1137,6 +1137,7 @@ BLOCKING_FACETS = frozenset(
         "herestring_separator",
         "echo_empty",
         "function_form",
+        "function_name",
         "case_pair",
         "dry_run_spelling",
         "inline_comment",
@@ -1560,6 +1561,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
                     path,
                     index,
                     "recognized function name is not snake_case",
+                    "function_name",
                 ),
             )
 

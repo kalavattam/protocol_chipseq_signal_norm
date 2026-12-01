@@ -129,7 +129,7 @@ EOF
 
 def test_function_names_allow_one_leading_underscore() -> None:
     """
-    Accept one leading underscore and reject two or a capital after it.
+    Accept one leading underscore and block two, a capital, or camel case.
 
     One leading underscore marks a private helper.
     """
@@ -147,13 +147,24 @@ function __helper() {
 function _Helper() {
     :
 }
+
+function badName() {
+    :
+}
 """
 
+    findings = check_text(rejected, "tool.sh")
+
     assert messages(accepted) == []
-    assert messages(rejected) == [
+    assert [item.message for item in findings] == [
+        "recognized function name is not snake_case",
         "recognized function name is not snake_case",
         "recognized function name is not snake_case",
     ]
+    assert [item.line for item in findings] == [2, 6, 10]
+    assert all(
+        item.facet == "function_name" and item.blocking for item in findings
+    )
 
 
 def test_requires_exactly_one_space_before_a_heredoc_delimiter() -> None:
