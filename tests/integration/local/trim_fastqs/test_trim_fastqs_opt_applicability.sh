@@ -260,14 +260,16 @@ for idx in "${!arr_row_sfx[@]}"; do
 
     rc=0
     out="$(
-        "${TEST_BASH}" "${ROOT_REPO}/bin/submit_trim_fastqs.sh" \
-            --env_nam "${env_nam}" \
-            --dir_scr "${ROOT_REPO}/bin" \
-            --threads 1 \
-            --csv_fil_in "${csv}" \
-            --dir_out "${dir_out}" \
-            --dir_eo "${dir_out}/logs" \
-            "${arr_arg[@]}" 2>&1
+        TEST_DEADLINE=300 \
+        run_with_deadline \
+            "${TEST_BASH}" "${ROOT_REPO}/bin/submit_trim_fastqs.sh" \
+                --env_nam "${env_nam}" \
+                --dir_scr "${ROOT_REPO}/bin" \
+                --threads 1 \
+                --csv_fil_in "${csv}" \
+                --dir_out "${dir_out}" \
+                --dir_eo "${dir_out}/logs" \
+                "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     n_fq="$(

@@ -89,6 +89,7 @@ fi
 
 # Run 'execute_trim_fastqs.sh' serially on one PE FASTQ pair.
 if
+    TEST_DEADLINE=300 \
     run_capture \
         "execute trim-fastqs PE Atria wet run" \
         "${log_run}" \

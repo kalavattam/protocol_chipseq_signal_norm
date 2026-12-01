@@ -1621,6 +1621,80 @@ function check_python_ge_311() {
 }
 
 
+# Run a command, ended with its descendants once 'TEST_DEADLINE' passes.
+function run_with_deadline() {
+    local show_help
+
+    show_help=$(cat << 'EOM'
+Usage
+-----
+  run_with_deadline
+    [--help] cmd [arg...]
+
+  Run a command, and when 'TEST_DEADLINE' is set, end it and every descendant once that many seconds pass.
+
+Parameters
+----------
+  -h, --help : flag
+    Display this help message and exit.
+
+  1+ cmd : str
+    Command and arguments to execute.
+
+Expected globals
+----------------
+  TEST_DEADLINE : int
+    Optional seconds the command may run. When it is unset or empty, the command runs directly.
+
+Returns
+-------
+  Returns the command exit status, or 124 when 'TEST_DEADLINE' ended the command.
+
+Notes
+-----
+  Runtime requirements:
+    - bash >= 4.4
+    - Caller-supplied command executable
+    - python >= 3.11
+
+Examples
+--------
+  1. Run a quick command under a deadline.
+    '''bash
+    # shellcheck source=tests/support/test_helpers.sh
+    source tests/support/test_helpers.sh
+    TEST_DEADLINE=5 run_with_deadline printf '%s\n' hello
+    '''
+
+  2. End a command that outlives its deadline.
+    '''bash
+    # shellcheck source=tests/support/test_helpers.sh
+    source tests/support/test_helpers.sh
+    rc=0
+    TEST_DEADLINE=1 run_with_deadline sleep 5 || rc=$?
+    [[ "${rc}" -eq 124 ]]
+    '''
+EOM
+    )
+
+    if [[ "${1:-}" =~ ^(-h|--h[e]?lp)$ ]]; then
+        echo "${show_help}" >&2
+        return 0
+    fi
+
+    if [[ -z "${TEST_DEADLINE:-}" ]]; then
+        "$@"
+
+        return
+    fi
+
+    "${TEST_PYTHON}" "${TEST_DIR_LIB}/run_with_deadline.py" \
+        --seconds "${TEST_DEADLINE}" \
+        -- \
+        "$@"
+}
+
+
 # Run a command and capture stdout/stderr in a log file.
 function run_capture() {
     local nam="${1:-command}"
@@ -1649,9 +1723,14 @@ Parameters
   3+ cmd : str
     Command and arguments to execute.
 
+Expected globals
+----------------
+  TEST_DEADLINE : int
+    Optional seconds the command may run, as 'run_with_deadline' reads it.
+
 Returns
 -------
-  Returns the command exit status after writing stdout and stderr to the log.
+  Returns the command exit status after writing stdout and stderr to the log, or 124 when 'TEST_DEADLINE' ended the command.
 
 Notes
 -----
@@ -1703,7 +1782,7 @@ EOM
     fi
 
     mkdir -p "$(dirname "${out}")"
-    "$@" > "${out}" 2>&1
+    run_with_deadline "$@" > "${out}" 2>&1
 }
 
 

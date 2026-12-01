@@ -82,6 +82,7 @@ fi
 
 # Run 'execute_trim_fastqs.sh' serially on one SE FASTQ fixture.
 if
+    TEST_DEADLINE=300 \
     run_capture \
         "execute trim-fastqs SE Atria wet run" \
         "${log_run}" \

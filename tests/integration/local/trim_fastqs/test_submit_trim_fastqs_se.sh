@@ -82,6 +82,7 @@ fi
 
 # Run 'submit_trim_fastqs.sh' on one SE FASTQ fixture through real Atria.
 if
+    TEST_DEADLINE=300 \
     run_capture \
         "submit trim-fastqs SE Atria wet run" \
         "${log_run}" \
