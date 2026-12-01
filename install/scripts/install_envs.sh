@@ -772,8 +772,8 @@ function handle_existing_env() {
                 print_dry_run
                 echo >&2
                 echo "dryrun(${BASH_SOURCE[0]##*/}::${FUNCNAME[0]}):" \
-                    "a non-dry run would stop here unless '--if_exists reuse'" \
-                    "was specified." >&2
+                    "a non-dry run would stop here unless" \
+                    "'--if_exists reuse' was specified." >&2
                 echo >&2
                 return 2
             fi

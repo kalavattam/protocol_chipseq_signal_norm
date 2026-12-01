@@ -16,7 +16,8 @@
 
 # Require Bash >= 4.4 before doing any work.
 if [[ -z "${BASH_VERSION:-}" ]] || (( BASH_VERSINFO[0] < 4 )); then
-    echo "error(make.sh): Bash >= 4.4 is required." >&2
+    echo "error(make.sh):" \
+        "Bash >= 4.4 is required." >&2
     exit 1
 fi
 

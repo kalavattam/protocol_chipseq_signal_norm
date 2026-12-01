@@ -15,15 +15,15 @@
 
 
 if [[ -z "${BASH_VERSION:-}" ]]; then
-    echo "error(run_tests.sh): Bash >= 4.4 is required." >&2
+    echo "error(run_tests.sh):" \
+        "Bash >= 4.4 is required." >&2
     exit 1
 elif ((
     BASH_VERSINFO[0] < 4
         || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4)
 )); then
-    echo \
-        "error(run_tests.sh): Bash >= 4.4 is required; found" \
-        "'${BASH_VERSION}'." >&2
+    echo "error(run_tests.sh):" \
+        "Bash >= 4.4 is required; found '${BASH_VERSION}'." >&2
     exit 1
 fi
 

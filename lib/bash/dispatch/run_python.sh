@@ -107,9 +107,8 @@ EOM
     fi
 
     if [[ -z "${dir_rep_lcl}" ]]; then
-        echo \
-            "error(run_python.sh::_resolve_dir_rep_run_py): failed to" \
-            "resolve repository root." >&2
+        echo "error(run_python.sh::_resolve_dir_rep_run_py):" \
+            "failed to resolve repository root." >&2
         return 1
     fi
 
@@ -175,9 +174,8 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${p}" ]]; then
-        echo \
-            "error(run_python.sh::to_module): positional argument 1, 'p', is" \
-            "missing." >&2
+        echo "error(run_python.sh::to_module):" \
+            "positional argument 1, 'p', is missing." >&2
         echo >&2
         echo "${show_help}" >&2
         return 1
@@ -267,9 +265,8 @@ EOM
         echo >&2
         return 0
     elif [[ -z "${entry}" ]]; then
-        echo \
-            "error(run_python.sh::run_py): positional argument 1, 'entry', is" \
-            "missing." >&2
+        echo "error(run_python.sh::run_py):" \
+            "positional argument 1, 'entry', is missing." >&2
         echo >&2
         echo "${show_help}" >&2
         return 1
@@ -280,9 +277,9 @@ EOM
     case "${PY_INVOKE}" in
         console|module) : ;;
         *)
-            echo \
-                "error(run_python.sh::run_py): global variable 'PY_INVOKE'" \
-                "must be 'console' or 'module': '${PY_INVOKE}'." >&2
+            echo "error(run_python.sh::run_py):" \
+                "global variable 'PY_INVOKE' must be 'console' or 'module':" \
+                "'${PY_INVOKE}'." >&2
             return 1
             ;;
     esac

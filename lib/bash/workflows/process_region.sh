@@ -29,7 +29,8 @@
     # shellcheck source=lib/bash/core/source_helpers.sh
     source "${_dir_src_region}/../core/source_helpers.sh" || {
         echo "error($(basename "${BASH_SOURCE[0]}")):" \
-            "failed to source '${_dir_src_region}/../core/source_helpers.sh'." >&2
+            "failed to source" \
+            "'${_dir_src_region}/../core/source_helpers.sh'." >&2
 
         if [[ "${BASH_SOURCE[0]}" != "${0}" ]]; then
             return 1

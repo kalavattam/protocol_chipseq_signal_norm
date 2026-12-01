@@ -61,7 +61,8 @@ __DIR_SOURCE_HELPERS="$(
 
 
 function _source_helper_err() {
-    echo "error($(basename "${0}")::${FUNCNAME[1]}): $*" >&2
+    echo "error($(basename "${0}")::${FUNCNAME[1]}):" \
+        "$*" >&2
 }
 
 
