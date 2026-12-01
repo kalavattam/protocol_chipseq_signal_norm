@@ -1106,8 +1106,9 @@ EOM
 # Accepted: a top-level diagnostic naming its file; inside a function, one
 # naming the function after '::', one with the run script and '>', and one
 # derived by 'print_context_diag'; the plain helper; a '_func' helper given
-# another function; look-alikes in a string, a comment, and a heredoc body; and
-# top level again after a one-line function and a closed body.
+# another function; helpers naming their caller with 'BASH_SOURCE[1]' or
+# 'FUNCNAME[1]'; look-alikes in a string, a comment, and a heredoc body; and top
+# level again after a one-line function and closed bodies.
 cat << 'EOM' > "${fil_acc_ctx}"
 #!/usr/bin/env bash
 
@@ -1130,6 +1131,14 @@ function check_one() {
 }
 
 function one_line() { :; }
+
+function die_for() {
+    echo "error($(basename "${BASH_SOURCE[1]}")):" "on behalf of a file." >&2
+}
+
+function note_for() {
+    echo "note(${FUNCNAME[1]}):" "on behalf of a function." >&2
+}
 
 echo "error(check.sh):" \
     "top level again after the bodies close." >&2

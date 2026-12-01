@@ -185,6 +185,12 @@ FUNC_ARGUMENT = re.compile(
 )
 FUNCTION_OPEN = re.compile(r"^(?P<indent>[ ]*)function[ ]+\w+\(\)[ ]*\{$")
 CONTEXT_FACET = "diagnostic_context"
+ON_BEHALF_TOKENS = (
+    "::",
+    "print_context_diag",
+    "FUNCNAME[1]",
+    "BASH_SOURCE[1]",
+)
 FUNC_ARGUMENT_FACET = "func_argument"
 CONTEXT_FUNCTION_MESSAGE = (
     "a diagnostic inside a function names it as '<file>::<function>'"
@@ -1024,10 +1030,12 @@ def _diagnostic_context_findings(
 
     A direct 'echo' diagnostic inside a function body, which opens with
     'function name() {' and closes with '}' at its indentation, names its
-    function after '::' or derives it with 'print_context_diag'; one outside
-    any function names no function. A '_func' helper given '${FUNCNAME[0]}'
-    names the caller the plain helper already finds. Each command is found in
-    masked code, so a string or a comment is never judged.
+    function after '::', derives it with 'print_context_diag', or, in a helper
+    reporting on behalf of its caller, names the caller with 'FUNCNAME[1]' or
+    'BASH_SOURCE[1]'; one outside any function names no function. A '_func'
+    helper given '${FUNCNAME[0]}' names the caller the plain helper already
+    finds. Each command is found in masked code, so a string or a comment is
+    never judged.
     """
 
     findings: list[Finding] = []
@@ -1051,7 +1059,7 @@ def _diagnostic_context_findings(
                 continue
 
             context = echo.group("context")
-            derived = "::" in context or "print_context_diag" in context
+            derived = any(token in context for token in ON_BEHALF_TOKENS)
 
             if indents and not derived:
                 message = CONTEXT_FUNCTION_MESSAGE
