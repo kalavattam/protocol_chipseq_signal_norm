@@ -38,7 +38,7 @@ function run_parse_success() {
         run_capture \
             "calculate scaling-factor siQ YAML ${label}" \
             "${log}" \
-            "${py_cmd[@]}" -m protocol_chipseq_signal_norm.cli.parse_metadata_siqchip \
+            "${arr_py_cmd[@]}" -m protocol_chipseq_signal_norm.cli.parse_metadata_siqchip \
                 --alignment "${bam}" \
                 --tbl_met "${tbl}" \
                 --cfg "${cfg}" \
@@ -68,7 +68,7 @@ function run_parse_failure() {
         run_capture \
             "calculate scaling-factor siQ YAML ${label}" \
             "${log}" \
-            "${py_cmd[@]}" -m protocol_chipseq_signal_norm.cli.parse_metadata_siqchip \
+            "${arr_py_cmd[@]}" -m protocol_chipseq_signal_norm.cli.parse_metadata_siqchip \
                 --alignment "${bam}" \
                 --tbl_met "${tbl}" \
                 --cfg "${cfg}" \
@@ -156,7 +156,7 @@ require_env_project env_nam || {
 
 # shellcheck disable=SC2154
 if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
-    py_cmd=( "$(find_python)" )
+    arr_py_cmd=( "$(find_python)" )
 else
     if
         run_capture \
@@ -166,7 +166,7 @@ else
                 'import sys; print(sys.executable)'
     then
         IFS= read -r py < "${log_env_py}"
-        py_cmd=( "${py}" )
+        arr_py_cmd=( "${py}" )
     else
         record_fail "failed to resolve python from '${env_nam}'"
         finish

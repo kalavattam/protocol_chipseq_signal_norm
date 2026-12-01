@@ -75,7 +75,7 @@ fi
 # 'execute' rows run as dry runs: label|input list|arguments|act. A refused row
 # names the option; a warned row warns and does not pass '--ref_fa' on; a
 # control row neither refuses nor warns, and passes on what it was given.
-rows_exe=(
+arr_row_exe=(
     "--tg with sc|${in_bam}|--retain sc --tg|refuse --tg"
     "--mtr with sc|${in_bam}|--retain sc --mtr|refuse --mtr"
     "--tg --mtr with sp|${in_bam}|--retain sp --tg --mtr|pass --tg --mtr"
@@ -84,10 +84,10 @@ rows_exe=(
     "--ref_fa with a CRAM entry|${in_bam},${in_cram}|--ref_fa ${ref_fa}|pass"
 )
 
-for idx in "${!rows_exe[@]}"; do
-    IFS='|' read -r lbl csv arg act <<< "${rows_exe[idx]}"
-    read -r -a args <<< "${arg}"
-    read -r -a acts <<< "${act}"
+for idx in "${!arr_row_exe[@]}"; do
+    IFS='|' read -r lbl csv arg act <<< "${arr_row_exe[idx]}"
+    read -r -a arr_arg <<< "${arg}"
+    read -r -a arr_act <<< "${act}"
     dir_out="${tmp}/exe_${idx}"
     mkdir -p "${dir_out}/logs"
 
@@ -99,17 +99,18 @@ for idx in "${!rows_exe[@]}"; do
             --csv_fil_in "${csv}" \
             --dir_out "${dir_out}" \
             --max_job 1 \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     cmd="$(grep -m1 'submit_filter_alignments.sh --env' <<< "${out}" || true)"
     lbl="execute ${lbl}"
 
-    case "${acts[0]}" in
+    case "${arr_act[0]}" in
         refuse)
             if [[
                 "${rc}" -ne 0
-                && "${out}" == *"error("*"'${acts[1]}' is for '--retain sp'"*
+                && "${out}" \
+                    == *"error("*"'${arr_act[1]}' is for '--retain sp'"*
             ]]; then
                 record_pass "${lbl} is refused by name"
             else
@@ -134,7 +135,7 @@ for idx in "${!rows_exe[@]}"; do
         pass)
             # Every option the row gives is passed on.
             ok=true
-            for opt in "${args[@]}"; do
+            for opt in "${arr_arg[@]}"; do
                 if [[ "${opt}" == --* && "${cmd}" != *" ${opt} "* ]]; then
                     ok=false
                 fi

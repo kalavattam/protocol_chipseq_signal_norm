@@ -105,7 +105,7 @@ dep_3="--csv_dep_mip 10 --csv_dep_min 20 --csv_dep_sip 2"
 # 'execute' rows are dry runs: label|mode|input|arguments|act option. Refused
 # rows name the option; warned rows warn and drop it; control rows do neither
 # and pass on the option they name.
-rows_exe=(
+arr_row_exe=(
     "--tbl_met in spike|spike|bam|--tbl_met ${tbl_met}|refuse --tbl_met"
     "--cfg_met in spike|spike|bam|--cfg_met ${cfg_met}|refuse --cfg_met"
     "default --eqn in spike|spike|bam|--eqn 6nd|refuse --eqn"
@@ -137,11 +137,11 @@ rows_exe=(
     "--aln_typ, three counts|spike|bam|${dep_3} --aln_typ pe|pass --aln_typ"
 )
 
-for idx in "${!rows_exe[@]}"; do
-    IFS='|' read -r lbl mode typ arg act <<< "${rows_exe[idx]}"
-    mapfile -t args_in < <(args_mode "${mode}" "${typ}")
-    read -r -a args <<< "${arg}"
-    read -r -a acts <<< "${act}"
+for idx in "${!arr_row_exe[@]}"; do
+    IFS='|' read -r lbl mode typ arg act <<< "${arr_row_exe[idx]}"
+    mapfile -t arr_arg_in < <(args_mode "${mode}" "${typ}")
+    read -r -a arr_arg <<< "${arg}"
+    read -r -a arr_act <<< "${act}"
     dir_out="${tmp}/exe_${idx}"
 
     mkdir -p "${dir_out}/logs"
@@ -152,19 +152,19 @@ for idx in "${!rows_exe[@]}"; do
             --dry_run \
             --env_nam "${env_nam}" \
             --threads 1 \
-            "${args_in[@]}" \
+            "${arr_arg_in[@]}" \
             --fil_out "${dir_out}/sf.tsv" \
             --max_job 1 \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     cmds="$(
         grep 'submit_calculate_scaling_factor.sh --env' <<< "${out}" || true
     )"
     lbl="execute ${lbl}"
-    opt="${acts[1]}"
+    opt="${arr_act[1]}"
 
-    case "${acts[0]}" in
+    case "${arr_act[0]}" in
         refuse)
             if [[
                 "${rc}" -ne 0
@@ -215,18 +215,18 @@ done
 # With every count supplied, a CRAM run needs no reference.
 dir_out="${tmp}/exe_cram_no_ref"
 mkdir -p "${dir_out}/logs"
-mapfile -t args_in < <(args_mode spike mix)
-read -r -a args <<< "${dep_spk}"
+mapfile -t arr_arg_in < <(args_mode spike mix)
+read -r -a arr_arg <<< "${dep_spk}"
 
 rc=0
 out="$(
     "${TEST_BASH}" "${ROOT_REPO}/bin/execute_calculate_scaling_factor.sh" \
         --dry_run \
         --env_nam "${env_nam}" \
-        "${args_in[@]}" \
+        "${arr_arg_in[@]}" \
         --fil_out "${dir_out}/sf.tsv" \
         --max_job 1 \
-        "${args[@]}" 2>&1
+        "${arr_arg[@]}" 2>&1
 )" || rc=$?
 
 if [[ "${rc}" -eq 0 && "${out}" != *"'--ref_fa' is required"* ]]; then
@@ -255,14 +255,14 @@ function run_submit() {
         "$@" 2>&1
 }
 
-spk=(
+arr_spk=(
     --csv_sip "${dir_pe}/IP_${smp_0}.sp.bam"
     --csv_sin "${dir_pe}/in_${smp_0}.sp.bam"
 )
-siq=( --tbl_met "${tbl_met}" --cfg_met "${cfg_met}" )
+arr_siq=( --tbl_met "${tbl_met}" --cfg_met "${cfg_met}" )
 
 # A refusal in 'submit' stops before any work: label|mode|arguments|option.
-rows_sub=(
+arr_row_sub=(
     "default --eqn in spike|spike|--eqn 6nd|--eqn"
     "--len_def in spike|spike|--len_def 200|--len_def"
     "--csv_len_mip in spike|spike|--csv_len_mip 200|--csv_len_mip"
@@ -276,20 +276,20 @@ rows_sub=(
     "--csv_sin in siq|siq|--csv_sin x.bam|--csv_sin"
 )
 
-for idx in "${!rows_sub[@]}"; do
-    IFS='|' read -r lbl mode arg opt <<< "${rows_sub[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_row_sub[@]}"; do
+    IFS='|' read -r lbl mode arg opt <<< "${arr_row_sub[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     dir_out="${tmp}/sub_${idx}"
     lbl="submit ${lbl}"
 
     if [[ "${mode}" == "spike" ]]; then
-        args=( "${spk[@]}" "${args[@]}" )
+        arr_arg=( "${arr_spk[@]}" "${arr_arg[@]}" )
     else
-        args=( "${siq[@]}" "${args[@]}" )
+        arr_arg=( "${arr_siq[@]}" "${arr_arg[@]}" )
     fi
 
     rc=0
-    out="$(run_submit "${dir_out}" "${mode}" "${args[@]}")" || rc=$?
+    out="$(run_submit "${dir_out}" "${mode}" "${arr_arg[@]}")" || rc=$?
 
     if [[
         "${rc}" -ne 0
@@ -305,19 +305,19 @@ done
 
 # A reference with BAM input alone warns and is not checked, so a missing path
 # is not refused, and the row is still written: label|reference.
-rows_ref=(
+arr_row_ref=(
     "--ref_fa|${ref_fa}"
     "missing --ref_fa|${tmp}/no.fa"
 )
 
-for idx in "${!rows_ref[@]}"; do
-    IFS='|' read -r lbl fil_ref <<< "${rows_ref[idx]}"
+for idx in "${!arr_row_ref[@]}"; do
+    IFS='|' read -r lbl fil_ref <<< "${arr_row_ref[idx]}"
     dir_out="${tmp}/sub_ref_fa_${idx}"
     lbl="submit ${lbl} with BAM only"
 
     rc=0
     out="$(
-        run_submit "${dir_out}" spike "${spk[@]}" --ref_fa "${fil_ref}"
+        run_submit "${dir_out}" spike "${arr_spk[@]}" --ref_fa "${fil_ref}"
     )" || rc=$?
 
     # The helper passes the calculator only the counts the coefficient uses,
@@ -338,8 +338,8 @@ done
 # With every count supplied, 'submit' reads no file: CRAM needs no reference,
 # and the layout and threads warn without being checked. Past its four paths,
 # the row matches a BAM run of the same counts.
-read -r -a args <<< "${dep_spk}"
-fil_cram=(
+read -r -a arr_arg <<< "${dep_spk}"
+arr_fil_cram=(
     --csv_mip "${dir_cram}/IP_${smp_0}.sc.cram"
     --csv_min "${dir_cram}/in_${smp_0}.sc.cram"
     --csv_sip "${dir_cram}/IP_${smp_0}.sp.cram"
@@ -356,11 +356,11 @@ rc_bam=0
     --mode spike \
     --csv_mip "${dir_pe}/IP_${smp_0}.sc.bam" \
     --csv_min "${dir_pe}/in_${smp_0}.sc.bam" \
-    "${spk[@]}" \
+    "${arr_spk[@]}" \
     --fil_out "${dir_bam}/sf.tsv" \
     --idx_out 0 \
     --dir_eo "${dir_bam}/logs" \
-    "${args[@]}" > /dev/null 2>&1 || rc_bam=$?
+    "${arr_arg[@]}" > /dev/null 2>&1 || rc_bam=$?
 
 rc=0
 out="$(
@@ -370,11 +370,11 @@ out="$(
         --threads x \
         --mode spike \
         --aln_typ x \
-        "${fil_cram[@]}" \
+        "${arr_fil_cram[@]}" \
         --fil_out "${dir_cnt}/sf.tsv" \
         --idx_out 0 \
         --dir_eo "${dir_cnt}/logs" \
-        "${args[@]}" 2>&1
+        "${arr_arg[@]}" 2>&1
 )" || rc=$?
 
 if [[
@@ -398,12 +398,12 @@ out="$(
         --env_nam "${env_nam}" \
         --dir_scr "${ROOT_REPO}/bin" \
         --mode spike \
-        "${fil_cram[@]}" \
+        "${arr_fil_cram[@]}" \
         --ref_fa "${tmp}/no.fa" \
         --fil_out "${dir_cnt}/sf_ref.tsv" \
         --idx_out 0 \
         --dir_eo "${dir_cnt}/logs" \
-        "${args[@]}" 2>&1
+        "${arr_arg[@]}" 2>&1
 )" || rc=$?
 
 if [[
@@ -419,7 +419,7 @@ fi
 
 
 # siQ mode reads no CRAM either once both depths and both lengths are given.
-read -r -a args <<< "${dep_siq}"
+read -r -a arr_arg <<< "${dep_siq}"
 dir_siq="${tmp}/sub_cnt_siq_cram"
 mkdir -p "${dir_siq}/logs"
 
@@ -431,11 +431,11 @@ out="$(
         --mode siq \
         --csv_mip "${dir_cram}/IP_${smp_0}.sc.cram" \
         --csv_min "${dir_cram}/in_${smp_0}.sc.cram" \
-        "${siq[@]}" \
+        "${arr_siq[@]}" \
         --fil_out "${dir_siq}/sf.tsv" \
         --idx_out 0 \
         --dir_eo "${dir_siq}/logs" \
-        "${args[@]}" 2>&1
+        "${arr_arg[@]}" 2>&1
 )" || rc=$?
 
 if [[ "${rc}" -eq 0 && -s "${dir_siq}/sf.tsv.part.000000" ]]; then
@@ -447,20 +447,22 @@ fi
 
 # A default fragment length that no file can use warns and is not checked, so
 # the run still writes its row: label|arguments.
-rows_len=(
+arr_row_len=(
     "--len_def with PE|--aln_typ pe --len_def 0"
     "--len_def with paired|--aln_typ paired --len_def 0"
     "--len_def with lengths|${len_both} --len_def 0"
 )
 
-for idx in "${!rows_len[@]}"; do
-    IFS='|' read -r lbl arg <<< "${rows_len[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_row_len[@]}"; do
+    IFS='|' read -r lbl arg <<< "${arr_row_len[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     dir_out="${tmp}/sub_len_${idx}"
     lbl="submit ${lbl}"
 
     rc=0
-    out="$(run_submit "${dir_out}" siq "${siq[@]}" "${args[@]}")" || rc=$?
+    out="$(
+        run_submit "${dir_out}" siq "${arr_siq[@]}" "${arr_arg[@]}"
+    )" || rc=$?
 
     if [[
         "${rc}" -eq 0
@@ -489,7 +491,7 @@ do
 
     rc=0
     out="$(
-        run_submit "${dir_out}" spike "${spk[@]}" --method "${method}"
+        run_submit "${dir_out}" spike "${arr_spk[@]}" --method "${method}"
     )" || rc=$?
 
     if [[

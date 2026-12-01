@@ -111,14 +111,14 @@ fi
 
 # shellcheck disable=SC2034
 {
-    mapfile -t trimmed_outputs_r1 < <(
+    mapfile -t arr_trimmed_output_r1 < <(
         find "${dir_out}" \
             -maxdepth 1 \
             -type f \
             \( -name 'tiny_pe*R1*.fastq.gz' -o -name 'tiny_pe*R1*.fq.gz' \) \
             | sort
     )
-    mapfile -t trimmed_outputs_r2 < <(
+    mapfile -t arr_trimmed_output_r2 < <(
         find "${dir_out}" \
             -maxdepth 1 \
             -type f \
@@ -128,13 +128,13 @@ fi
 }
 
 assert_path_found \
-    trimmed_outputs_r1 \
+    arr_trimmed_output_r1 \
     "compressed PE R1 trimmed FASTQ output" \
     "${dir_out}" \
     out_r1
 
 assert_path_found \
-    trimmed_outputs_r2 \
+    arr_trimmed_output_r2 \
     "compressed PE R2 trimmed FASTQ output" \
     "${dir_out}" \
     out_r2

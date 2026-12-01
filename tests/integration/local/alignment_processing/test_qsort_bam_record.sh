@@ -88,13 +88,13 @@ function print_pth_exp() {
 
 
 # label|input|output|threads
-rows=(
+arr_row=(
     "BAM|${in_bam}|${tmp}/out_bam/x.qnam.bam|1"
     "BAM, two threads|${in_bam}|${tmp}/out_bam_2/x.qnam.bam|2"
     "CRAM|${in_cram}|${tmp}/out_cram/x.qnam.cram|1"
 )
 
-for row in "${rows[@]}"; do
+for row in "${arr_row[@]}"; do
     IFS='|' read -r lbl fil_in fil_out thr <<< "${row}"
     dir_out="$(dirname "${fil_out}")"
     mkdir -p "${dir_out}"
@@ -102,13 +102,13 @@ for row in "${rows[@]}"; do
     ref=""
     exp_cnt=$'@CO\tpipeline: chain=qsort_bam\n@CO\tpipeline: --fil_in='
     exp_cnt+="${fil_in##*/}"
-    pth=( fil_in "${fil_in}" )
+    arr_pth=( fil_in "${fil_in}" )
     if [[ "${fil_in}" == *.cram ]]; then
         ref="${ref_fa}"
         exp_cnt+=$'\n@CO\tpipeline: --ref_fa=tiny.fa'
-        pth+=( ref_fa "${ref_fa}" )
+        arr_pth+=( ref_fa "${ref_fa}" )
     fi
-    pth+=( fil_out "${fil_out}" )
+    arr_pth+=( fil_out "${fil_out}" )
 
     rc=0
     run_qsort \
@@ -122,7 +122,7 @@ for row in "${rows[@]}"; do
 
     assert_alignment_record \
         "${fil_out}" "${ref_fa}" qsort_bam "${thr}" \
-        "${exp_cnt}" "$(print_pth_exp "${pth[@]}")" "" "${lbl}" \
+        "${exp_cnt}" "$(print_pth_exp "${arr_pth[@]}")" "" "${lbl}" \
         || true
 
     # The earlier record is kept, ahead of the sort's.

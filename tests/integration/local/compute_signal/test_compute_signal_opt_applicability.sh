@@ -73,7 +73,7 @@ function args_mode() {
 
 
 # 'execute' rows run as dry runs: mode|option|value|refuse or warn.
-rows_exe=(
+arr_row_exe=(
     "ratio|--csv_fil_in|${in_se}|refuse"
     "signal|--csv_fil_A|${fil_A}|refuse"
     "coord|--csv_fil_B|${fil_B}|refuse"
@@ -104,17 +104,17 @@ rows_exe=(
     "coord|--dp|abc|warn"
 )
 
-for row in "${rows_exe[@]}"; do
+for row in "${arr_row_exe[@]}"; do
     IFS='|' read -r mode opt val act <<< "${row}"
-    mapfile -t args < <(args_mode "${mode}")
-    args+=( "${opt}" )
-    if [[ -n "${val}" ]]; then args+=( "${val}" ); fi
+    mapfile -t arr_arg < <(args_mode "${mode}")
+    arr_arg+=( "${opt}" )
+    if [[ -n "${val}" ]]; then arr_arg+=( "${val}" ); fi
 
     rc=0
     out="$(
         "${TEST_BASH}" "${ROOT_REPO}/bin/execute_compute_signal.sh" \
             --dry_run \
-            "${args[@]}" \
+            "${arr_arg[@]}" \
             --dir_out "${dir_out}" \
             --dir_eo "${dir_err}" \
             --max_job 1 \
@@ -178,7 +178,7 @@ function args_submit() {
     esac
 }
 
-rows_sub=(
+arr_row_sub=(
     "ratio|--csv_fil_in|${in_se}|refuse"
     "signal|--csv_fil_A|${fil_A}|refuse"
     "coord|--csv_fil_B|${fil_B}|refuse"
@@ -211,17 +211,17 @@ rows_sub=(
     "coord|--dp|abc|warn"
 )
 
-for row in "${rows_sub[@]}"; do
+for row in "${arr_row_sub[@]}"; do
     IFS='|' read -r mode opt val act <<< "${row}"
     nam="sub_${mode}_${opt#--}"
-    mapfile -t args < <(args_submit "${mode}" "${nam}")
-    args+=( "${opt}" )
-    if [[ -n "${val}" ]]; then args+=( "${val}" ); fi
+    mapfile -t arr_arg < <(args_submit "${mode}" "${nam}")
+    arr_arg+=( "${opt}" )
+    if [[ -n "${val}" ]]; then arr_arg+=( "${val}" ); fi
 
     rc=0
     out="$(
         "${TEST_BASH}" "${ROOT_REPO}/bin/submit_compute_signal.sh" \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     cmd="$(grep -m1 'run_py compute_signal' <<< "${out}" || true)"
@@ -279,7 +279,7 @@ fi
 # A report-only run builds no track, so the track's settings are refused or
 # warned about and never passed on, and a warned one's value is not checked;
 # the empty row is the control.
-rows_rpt=(
+arr_row_rpt=(
     "--method|frag|refuse"
     "--csv_scl_fct|2|refuse"
     "--engine|window|warn"
@@ -291,10 +291,10 @@ rows_rpt=(
     "||none"
 )
 
-for row in "${rows_rpt[@]}"; do
+for row in "${arr_row_rpt[@]}"; do
     IFS='|' read -r opt val act <<< "${row}"
-    args=()
-    if [[ -n "${opt}" ]]; then args+=( "${opt}" "${val}" ); fi
+    arr_arg=()
+    if [[ -n "${opt}" ]]; then arr_arg+=( "${opt}" "${val}" ); fi
 
     rc=0
     out="$(
@@ -303,7 +303,7 @@ for row in "${rows_rpt[@]}"; do
             --mode signal \
             --csv_fil_in "${in_se}" \
             --report_only \
-            "${args[@]}" \
+            "${arr_arg[@]}" \
             --dir_out "${dir_out}" \
             --dir_eo "${dir_err}" \
             --max_job 1 \
@@ -359,7 +359,7 @@ for row in "${rows_rpt[@]}"; do
             --csv_fil_in "${in_se}" \
             --csv_report_n_frg "${dir_out}/rpt_${opt#--}.n_frg.txt" \
             --csv_report_n_ovlp "${dir_out}/rpt_${opt#--}.n_ovlp.txt" \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     cmd="$(grep -m1 'run_py compute_signal' <<< "${out}" || true)"
@@ -407,8 +407,8 @@ dir_one="${dir_out}/one_list"
 mkdir -p "${dir_one}"
 
 for siz in "" 20; do
-    args=()
-    if [[ -n "${siz}" ]]; then args+=( --siz_bin "${siz}" ); fi
+    arr_arg=()
+    if [[ -n "${siz}" ]]; then arr_arg+=( --siz_bin "${siz}" ); fi
 
     rc=0
     out="$(
@@ -421,7 +421,7 @@ for siz in "" 20; do
             --mode signal \
             --csv_fil_in "${in_se}" \
             --csv_report_n_frg "${dir_one}/se.n_frg.txt" \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     cmd="$(grep -m1 'run_py compute_signal' <<< "${out}" || true)"
@@ -531,8 +531,8 @@ fi
 # Each mode has its own default '--typ_out', so a coord run without one writes
 # BED with no message; a supplied bedGraph value is coerced with a warning.
 for typ in "" bedGraph.gz; do
-    args=()
-    if [[ -n "${typ}" ]]; then args=( --typ_out "${typ}" ); fi
+    arr_arg=()
+    if [[ -n "${typ}" ]]; then arr_arg=( --typ_out "${typ}" ); fi
 
     rc=0
     out="$(
@@ -540,7 +540,7 @@ for typ in "" bedGraph.gz; do
             --dry_run \
             --mode coord \
             --csv_fil_in "${in_se}" \
-            "${args[@]}" \
+            "${arr_arg[@]}" \
             --dir_out "${dir_out}" \
             --dir_eo "${dir_err}" \
             --max_job 1 \
@@ -594,8 +594,8 @@ fi
 # '--typ_sig' says what wrote the tracks for 'edger' pseudocounts only, so a
 # ratio call without an 'edger' element refuses it.
 for pse in "" 1:1; do
-    args=( --typ_sig count )
-    if [[ -n "${pse}" ]]; then args+=( --csv_pseudo "${pse}" ); fi
+    arr_arg=( --typ_sig count )
+    if [[ -n "${pse}" ]]; then arr_arg+=( --csv_pseudo "${pse}" ); fi
     lbl="'--typ_sig' with '--csv_pseudo ${pse:-unset}'"
     msg="'--typ_sig' applies only to '--csv_pseudo edger' elements"
 
@@ -606,7 +606,7 @@ for pse in "" 1:1; do
             --mode ratio \
             --csv_fil_A "${fil_A}" \
             --csv_fil_B "${fil_B}" \
-            "${args[@]}" \
+            "${arr_arg[@]}" \
             --dir_out "${dir_out}" \
             --dir_eo "${dir_err}" \
             --max_job 1 \
@@ -631,7 +631,7 @@ for pse in "" 1:1; do
             --csv_fil_A "${fil_A}" \
             --csv_fil_B "${fil_B}" \
             --csv_fil_out "${dir_out}/typ_sig.bedGraph.gz" \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     cmd="$(grep -m1 'run_py compute_signal' <<< "${out}" || true)"
@@ -650,16 +650,16 @@ done
 # Each denominator is clamped to at least '--csv_dep_min', so with every
 # minimum above '--eps' and no '--skip_00', '--eps' warns and is not passed on;
 # a minimum at '--eps' or a '--skip_00' lets it act: dep_min|skip_00|act.
-rows_eps=(
+arr_row_eps=(
     "5||warn"
     "0.5||none"
     "5|pre_scale|none"
 )
 
-for row in "${rows_eps[@]}"; do
+for row in "${arr_row_eps[@]}"; do
     IFS='|' read -r dep skp act <<< "${row}"
-    args=( --csv_dep_min "${dep}" --eps 0.5 )
-    if [[ -n "${skp}" ]]; then args+=( --skip_00 "${skp}" ); fi
+    arr_arg=( --csv_dep_min "${dep}" --eps 0.5 )
+    if [[ -n "${skp}" ]]; then arr_arg+=( --skip_00 "${skp}" ); fi
     lbl="'--eps 0.5' with '--csv_dep_min ${dep}' and '--skip_00 ${skp:-unset}'"
     msg="'--eps' has no effect with every '--csv_dep_min' above it"
 
@@ -670,7 +670,7 @@ for row in "${rows_eps[@]}"; do
             --mode ratio \
             --csv_fil_A "${fil_A}" \
             --csv_fil_B "${fil_B}" \
-            "${args[@]}" \
+            "${arr_arg[@]}" \
             --dir_out "${dir_out}" \
             --dir_eo "${dir_err}" \
             --max_job 1 \
@@ -708,7 +708,7 @@ for row in "${rows_eps[@]}"; do
             --csv_fil_A "${fil_A}" \
             --csv_fil_B "${fil_B}" \
             --csv_fil_out "${dir_out}/eps.bedGraph.gz" \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     cmd="$(grep -m1 'run_py compute_signal' <<< "${out}" || true)"
@@ -732,6 +732,7 @@ for row in "${rows_eps[@]}"; do
 done
 
 
-unset row mode opt val act args rc out cmd lbl msg nam dir_edg typ n_wrn n_exp
+unset row mode opt val act arr_arg rc out cmd lbl msg nam dir_edg typ n_wrn \
+    n_exp
 unset pse dep skp
 finish

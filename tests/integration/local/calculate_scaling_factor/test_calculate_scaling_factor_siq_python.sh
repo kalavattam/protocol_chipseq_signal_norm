@@ -37,7 +37,7 @@ function run_siq_success() {
         run_capture \
             "calculate scaling-factor siQ ${label}" \
             "${log}" \
-            "${py_cmd[@]}" "$@"
+            "${arr_py_cmd[@]}" "$@"
     then
         assert_pattern_found "${log}" "${patn}" "siQ Python ${label}"
     else
@@ -59,7 +59,7 @@ function run_siq_failure() {
         run_capture \
             "calculate scaling-factor siQ ${label}" \
             "${log}" \
-            "${py_cmd[@]}" "$@"
+            "${arr_py_cmd[@]}" "$@"
     then
         record_fail "siQ Python ${label} unexpectedly passed"
     else
@@ -85,7 +85,7 @@ log_lib_volume_one_sided_input="${dir_log}/calc_lib_volume_one_sided_input.log"
 log_lib_volume_zero="${dir_log}/calc_lib_volume_zero.log"
 log_bad_eqn="${dir_log}/calc_bad_eqn.log"
 
-calc_arg=(
+arr_calc_arg=(
     --mass_ip 2.7
     --mass_in 72.5
     --vol_all 300
@@ -111,7 +111,7 @@ require_env_project env_nam || {
 }
 
 if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
-    py_cmd=( "$(find_python)" )
+    arr_py_cmd=( "$(find_python)" )
 else
     # shellcheck disable=SC2154
     if
@@ -122,7 +122,7 @@ else
                 'import sys; print(sys.executable)'
     then
         IFS= read -r py < "${log_env_py}"
-        py_cmd=( "${py}" )
+        arr_py_cmd=( "${py}" )
     else
         record_fail "failed to resolve python from '${env_nam}'"
         finish
@@ -136,7 +136,7 @@ run_siq_success \
     '^0.002974551063126584012769$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 5 \
-        "${calc_arg[@]}" \
+        "${arr_calc_arg[@]}" \
         --dep_ip 3 \
         --dep_in 5
 
@@ -146,7 +146,7 @@ run_siq_success \
     '^0.001784730637875950407661$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 5nd \
-        "${calc_arg[@]}"
+        "${arr_calc_arg[@]}"
 
 run_siq_success \
     "computes equation 6" \
@@ -154,7 +154,7 @@ run_siq_success \
     '^0.003187018996207053710829$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6 \
-        "${calc_arg[@]}" \
+        "${arr_calc_arg[@]}" \
         --dep_ip 3 \
         --dep_in 5
 
@@ -164,7 +164,7 @@ run_siq_success \
     '^0.001912211397724232486706$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6nd \
-        "${calc_arg[@]}"
+        "${arr_calc_arg[@]}"
 
 run_siq_success \
     "computes equation 6nd with library-volume correction" \
@@ -172,7 +172,7 @@ run_siq_success \
     '^0.003824422795448464973411$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6nd \
-        "${calc_arg[@]}" \
+        "${arr_calc_arg[@]}" \
         --lib_vol_in 4 \
         --lib_vol_ip 2
 
@@ -198,7 +198,7 @@ run_siq_success \
     '^0.002$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6nd \
-        "${calc_arg[@]}" \
+        "${arr_calc_arg[@]}" \
         --dp 3
 
 run_siq_failure \
@@ -207,7 +207,7 @@ run_siq_failure \
     "require both '--dep_ip' and '--dep_in'" \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 5 \
-        "${calc_arg[@]}"
+        "${arr_calc_arg[@]}"
 
 run_siq_failure \
     "rejects invalid volume relation" \
@@ -228,7 +228,7 @@ run_siq_failure \
     "requires both '--lib_vol_ip' and '--lib_vol_in'" \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6nd \
-        "${calc_arg[@]}" \
+        "${arr_calc_arg[@]}" \
         --lib_vol_in 4
 
 run_siq_failure \
@@ -237,7 +237,7 @@ run_siq_failure \
     "lib_vol_in.*> 0" \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6nd \
-        "${calc_arg[@]}" \
+        "${arr_calc_arg[@]}" \
         --lib_vol_in 0 \
         --lib_vol_ip 2
 
@@ -247,6 +247,6 @@ run_siq_failure \
     "invalid choice" \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn bogus \
-        "${calc_arg[@]}"
+        "${arr_calc_arg[@]}"
 
 finish

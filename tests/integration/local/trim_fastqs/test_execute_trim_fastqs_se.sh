@@ -104,14 +104,14 @@ else
 fi
 
 # shellcheck disable=2034
-mapfile -t trimmed_outputs < <(
+mapfile -t arr_trimmed_output < <(
     find "${dir_out}" -maxdepth 1 -type f \
         \( -name 'tiny_se*.fastq.gz' -o -name 'tiny_se*.fq.gz' \) \
         | sort
 )
 
 assert_path_found \
-    trimmed_outputs \
+    arr_trimmed_output \
     "compressed SE trimmed FASTQ output" \
     "${dir_out}" \
     fil_out

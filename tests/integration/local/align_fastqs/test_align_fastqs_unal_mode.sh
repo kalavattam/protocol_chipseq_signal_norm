@@ -341,7 +341,7 @@ function print_recs_nomd() {
 i_bt2="--index ${dir_fix}/bowtie2/@SET@"
 i_bwa="--index ${dir_fix}/bwa/@SET@.fa"
 i_bm2="--index ${dir_fix}/bwa-mem2/@SET@.fa"
-cals=(
+arr_cal=(
     "bt2|--aligner bowtie2 ${i_bt2}|pe se"
     "bt2_local|--aligner bowtie2 --bt2_mode local ${i_bt2}|pe se"
     "bt2_relaxed|--aligner bowtie2 --bt2_relaxed ${i_bt2}|pe"
@@ -351,7 +351,7 @@ cals=(
 )
 
 # Inputs: label|fixture set (index)|layout|FASTQ stem.
-ins=(
+arr_ins=(
     "pairs|pairs|pe|pairs"
     "pairs_fill|pairs|pe|pairs_fill"
     "bridge|bridge|pe|bridge"
@@ -363,7 +363,7 @@ ins=(
 # with the default Bowtie 2 call, '--no-mixed' writes every pair that is not
 # concordant with both mates unaligned; the relaxed call and BWA keep pairs
 # with both mates aligned. BWA-backtrack's 'bridge' partner joins its mate.
-declare -A side_exp=(
+declare -A map_side_exp=(
     ["pairs bt2"]="pair_chrs pair_dove pair_far pair_ff pair_none pair_one\
  pair_rf "
     ["pairs bt2_relaxed"]="pair_none pair_one "
@@ -391,7 +391,7 @@ rows_se+="mapq:duplicate_all:"
 
 # Run every call on every input, in both modes, with and without '--req_flg',
 # and check the invariants of '--unal_mode'.
-for ent in "${ins[@]}"; do
+for ent in "${arr_ins[@]}"; do
     IFS='|' read -r inp set typ stm_fq <<< "${ent}"
     if [[ "${typ}" == "pe" ]]; then
         fq_1="${dir_fix}/fastq/pe/${stm_fq}_pe_R1.atria.fastq.gz"
@@ -401,18 +401,18 @@ for ent in "${ins[@]}"; do
         fq_2=""
     fi
 
-    for cal_ent in "${cals[@]}"; do
+    for cal_ent in "${arr_cal[@]}"; do
         IFS='|' read -r cal arg typs <<< "${cal_ent}"
         if [[ " ${typs} " != *" ${typ} "* ]]; then continue; fi
 
         arg="${arg//@SET@/${set}}"
-        read -r -a args <<< "${arg}"
+        read -r -a arr_arg <<< "${arg}"
         if [[ "${typ}" == "pe" ]]; then
-            inputs=( --fq_1 "${fq_1}" --fq_2 "${fq_2}" )
-            reqs=( no yes )
+            arr_input=( --fq_1 "${fq_1}" --fq_2 "${fq_2}" )
+            arr_req=( no yes )
         else
-            inputs=( --fq_1 "${fq_1}" )
-            reqs=( no )
+            arr_input=( --fq_1 "${fq_1}" )
+            arr_req=( no )
         fi
 
         sam_raw="${tmp}/${inp}.${cal}.raw.sam"
@@ -423,12 +423,12 @@ for ent in "${ins[@]}"; do
             continue
         fi
 
-        for req in "${reqs[@]}"; do
+        for req in "${arr_req[@]}"; do
             lbl="${inp} ${cal}"
-            args_req=()
+            arr_arg_req=()
             if [[ "${req}" == "yes" ]]; then
                 lbl+=" with '--req_flg'"
-                args_req=( --req_flg )
+                arr_arg_req=( --req_flg )
             fi
 
             ok=true
@@ -438,10 +438,10 @@ for ent in "${ins[@]}"; do
                 out="$(
                     run_helper \
                         --threads 1 \
-                        "${args[@]}" \
-                        "${args_req[@]}" \
+                        "${arr_arg[@]}" \
+                        "${arr_arg_req[@]}" \
                         --unal_mode "${mod}" \
-                        "${inputs[@]}" \
+                        "${arr_input[@]}" \
                         --fil_out "${stm}.bam"
                 )" || rc=$?
                 printf '%s\n' "${out}" > "${stm}.log"
@@ -715,15 +715,15 @@ for ent in "${ins[@]}"; do
 
             # The side file's read names, where pinned above.
             if [[
-                "${req}" == "no" && -n "${side_exp[${inp} ${cal}]:-}"
+                "${req}" == "no" && -n "${map_side_exp[${inp} ${cal}]:-}"
             ]]; then
                 got="$(print_names "${fil_side}")"
-                if [[ "${got}" == "${side_exp[${inp} ${cal}]}" ]]; then
+                if [[ "${got}" == "${map_side_exp[${inp} ${cal}]}" ]]; then
                     record_pass "${lbl}: the side file holds '${got% }'"
                 else
                     record_fail \
                         "${lbl}: the side file holds '${got}', expected" \
-                        "'${side_exp[${inp} ${cal}]}'"
+                        "'${map_side_exp[${inp} ${cal}]}'"
                 fi
             fi
 
@@ -972,7 +972,7 @@ fi
 # Markdup 1's. BWA-MEM flags no 'pairs' pair proper, so with '--req_flg' every
 # aligned pair is improper.
 stm="${tmp}/pairs.mem.yes.separate"
-declare -A arr_cnt_exp=(
+declare -A map_cnt_exp=(
     [unal]="unaligned reads and their mates, aligned or not"
     [improp]="pairs with both mates aligned that --req_flg rejects"
     [mapq]="templates that --mapq rejects and --req_flg does not"
@@ -981,7 +981,7 @@ re_opt=$'^@CO\tpipeline: (optical_distance=|skipped=optical duplicates)'
 lin_main="$(print_rec_lines "${stm}.bam" | sed '$d')"
 for kind in unal improp mapq; do
     exp="${lin_main}"
-    exp+=$'\n@CO\tpipeline: content='"${arr_cnt_exp[${kind}]}"
+    exp+=$'\n@CO\tpipeline: content='"${map_cnt_exp[${kind}]}"
     exp+=$'\n@CO\tpipeline: warning=not for signal or scaling'
     exp+=$'\n@CO\tpipeline: markdup=all files (Markdup 2)'
     got="$(print_rec_lines "${stm}.${kind}.bam")"
@@ -1067,7 +1067,7 @@ for kind in unal improp mapq; do
                 <(print_recs_nomd "${stm_bam}.${kind}.bam") \
             && run_samtools view -H "${stm}.${kind}.qnam.cram" \
                 | grep -q -F -x \
-                    $'@CO\tpipeline: content='"${arr_cnt_exp[${kind}]}"
+                    $'@CO\tpipeline: content='"${map_cnt_exp[${kind}]}"
         }
     then
         ok=false
@@ -1095,15 +1095,15 @@ fi
 # alignment file is not merged, and its IDs match as well.
 for cal in bt2 mem; do
     if [[ "${cal}" == "bt2" ]]; then
-        args=( --aligner bowtie2 --index "${dir_fix}/bowtie2/pairs" )
+        arr_arg=( --aligner bowtie2 --index "${dir_fix}/bowtie2/pairs" )
     else
-        args=( --aligner bwa --index "${dir_fix}/bwa/pairs.fa" )
+        arr_arg=( --aligner bwa --index "${dir_fix}/bwa/pairs.fa" )
     fi
 
     for thr in 1 3; do
         run_helper \
             --threads "${thr}" \
-            "${args[@]}" \
+            "${arr_arg[@]}" \
             --unal_mode separate \
             --fq_1 "${dir_fix}/fastq/pe/pairs_pe_R1.atria.fastq.gz" \
             --fq_2 "${dir_fix}/fastq/pe/pairs_pe_R2.atria.fastq.gz" \
@@ -1480,13 +1480,13 @@ fi
 # 'separate', both split templates move whole into Set U, and every rejected
 # template is kept. 'lone', 'disc', and the unflagged pairs are improper. That
 # includes 'ffmq', though it also fails MAPQ 30. 'lowq' is low-MAPQ at MAPQ 30.
-declare -A arr_s2_exp=(
+declare -A map_s2_exp=(
     ["remove 0"]="lowq:2 pair:2 "
     ["remove 30"]="pair:2 "
     ["separate 0"]="lowq:2 pair:2 "
     ["separate 30"]="pair:2 "
 )
-declare -A arr_s2_set=(
+declare -A map_s2_set=(
     ["U"]="supp:3 t75:2 "
     ["I"]="disc:2 ffmq:2 ffpp:2 lone:1 xchr:2 "
     ["Q 0"]=""
@@ -1512,7 +1512,7 @@ for mod in remove separate; do
         )" || rc=$?
 
         got="$(print_counts "${stm}.qnam.bam")"
-        exp="${arr_s2_exp[${mod} ${mpq}]}"
+        exp="${map_s2_exp[${mod} ${mpq}]}"
         ok=true
         if [[ "${rc}" -ne 0 || "${got}" != "${exp}" ]]; then ok=false; fi
 
@@ -1523,9 +1523,9 @@ for mod in remove separate; do
             nam="$(tr '\n' ' ' < "${stm}.unal.names.txt" 2> /dev/null)" \
                 || true
             if [[
-                "${got_u}" != "${arr_s2_set[U]}"
-                    || "${got_i}" != "${arr_s2_set[I]}"
-                    || "${got_q}" != "${arr_s2_set[Q ${mpq}]}"
+                "${got_u}" != "${map_s2_set[U]}"
+                    || "${got_i}" != "${map_s2_set[I]}"
+                    || "${got_q}" != "${map_s2_set[Q ${mpq}]}"
                     || "${nam}" != "supp t75 "
             ]]; then
                 ok=false

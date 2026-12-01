@@ -500,7 +500,7 @@ idx=$(( ${#arr_rows[@]} - 1 ))
 IFS='|' read -r lbl nam arg lin <<< "${arr_rows[idx]}"
 IFS=';' read -r -a arr_lin <<< "${lin}"
 fil_out="${tmp}/out_${idx}/${nam}"
-declare -A arr_cnt_dia=(
+declare -A map_cnt_dia=(
     [unal]="unaligned reads and their mates, aligned or not"
     [improp]="pairs with both mates aligned that --req_flg rejects"
     [mapq]="templates that --mapq rejects and --req_flg does not"
@@ -514,7 +514,7 @@ for kind in unal improp mapq; do
             "$(
                 print_cnt_exp \
                     "${arr_lin[@]}" \
-                    "content=${arr_cnt_dia[${kind}]}" \
+                    "content=${map_cnt_dia[${kind}]}" \
                     "warning=not for signal or scaling" \
                     "markdup=all files (Markdup 2)"
             )" \

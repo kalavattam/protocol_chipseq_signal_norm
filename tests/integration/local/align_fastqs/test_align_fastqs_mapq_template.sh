@@ -113,17 +113,17 @@ function print_mapqs() {
 function align_case() {
     local idx="${1}" typ="${2}" arg="${3}"
     local fil_out="${tmp}/out_${idx}.bam" rc=0 out
-    local -a args inputs
+    local -a arr_arg arr_input
 
-    read -r -a args <<< "${arg}"
+    read -r -a arr_arg <<< "${arg}"
     if [[ "${typ}" == "pe" ]]; then
-        inputs=( --fq_1 "${fq_1}" --fq_2 "${fq_2}" )
+        arr_input=( --fq_1 "${fq_1}" --fq_2 "${fq_2}" )
     else
-        inputs=( --fq_1 "${fq_se}" )
+        arr_input=( --fq_1 "${fq_se}" )
     fi
 
     out="$(
-        run_helper "${args[@]}" "${inputs[@]}" --fil_out "${fil_out}"
+        run_helper "${arr_arg[@]}" "${arr_input[@]}" --fil_out "${fil_out}"
     )" || rc=$?
 
     if [[ "${rc}" -ne 0 || ! -s "${fil_out}" ]]; then
@@ -147,7 +147,7 @@ mq_mem_pe="chim:p0,p60,s0 ctrl:p60,p60 half:p0,p60 rchm:p60,p60,s0"
 mq_mem_se="chim:p0,s0 ctrl:p60 rchm:p60,s0"
 
 # label|input|arguments|expected MAPQs
-pre=(
+arr_pre=(
     "BWA-MEM|pe|${bwa_mem}|${mq_mem_pe}"
     "bwa-mem2|pe|${bm2}|${mq_mem_pe}"
     "BWA-backtrack|pe|${bwa_aln}|ctrl:p60,p60 half:p29,p37"
@@ -155,8 +155,8 @@ pre=(
     "bwa-mem2|se|${bm2}|${mq_mem_se}"
 )
 
-for idx in "${!pre[@]}"; do
-    IFS='|' read -r lbl typ arg exp <<< "${pre[idx]}"
+for idx in "${!arr_pre[@]}"; do
+    IFS='|' read -r lbl typ arg exp <<< "${arr_pre[idx]}"
     lbl="${lbl} ${typ^^} unfiltered"
 
     if ! fil_out="$(align_case "pre_${idx}" "${typ}" "${arg} --mapq 0")"; then
@@ -177,14 +177,14 @@ done
 # or secondary records, so the template filter cannot change its output. Assert
 # both, including on the chimeric reads aligned in local mode, so that a change
 # in what Bowtie 2 writes shows here.
-guard=(
+arr_guard=(
     "Bowtie 2 end-to-end|pe|${bt2}"
     "Bowtie 2 local|pe|${bt2_loc}"
     "Bowtie 2 local|se|${bt2_loc}"
 )
 
-for idx in "${!guard[@]}"; do
-    IFS='|' read -r lbl typ arg <<< "${guard[idx]}"
+for idx in "${!arr_guard[@]}"; do
+    IFS='|' read -r lbl typ arg <<< "${arr_guard[idx]}"
     lbl="${lbl} ${typ^^}"
 
     if
@@ -215,7 +215,7 @@ done
 
 
 # label|input|arguments|expected 'name:records'
-rows=(
+arr_row=(
     "BWA-MEM|pe|${bwa_mem} --mapq 0|chim:3 ctrl:2 half:2 rchm:3"
     "BWA-MEM|pe|${bwa_mem} --mapq 1|ctrl:2 rchm:3"
     "BWA-MEM|pe|${bwa_mem} --mapq 30|ctrl:2 rchm:3"
@@ -228,8 +228,8 @@ rows=(
     "Bowtie 2|se|${bt2_loc} --mapq 20|ctrl:1"
 )
 
-for idx in "${!rows[@]}"; do
-    IFS='|' read -r lbl typ arg exp <<< "${rows[idx]}"
+for idx in "${!arr_row[@]}"; do
+    IFS='|' read -r lbl typ arg exp <<< "${arr_row[idx]}"
     mapq="${arg##*--mapq }"
     lbl="${lbl} ${typ^^} with '--mapq ${mapq}'"
 
@@ -270,13 +270,13 @@ function run_filter() {
 
 
 # label|SAM file|primary records per template|expected 'name:records'
-sec=(
+arr_sec=(
     "paired-end|${sam_sec_pe}|2|sec_keep:3"
     "single-end|${sam_sec_se}|1|sec_keep:2"
 )
 
-for idx in "${!sec[@]}"; do
-    IFS='|' read -r lbl sam n_pri exp <<< "${sec[idx]}"
+for idx in "${!arr_sec[@]}"; do
+    IFS='|' read -r lbl sam n_pri exp <<< "${arr_sec[idx]}"
     lbl="template filter, ${lbl} with secondary records, MAPQ 30"
     fil_out="${tmp}/sec_${idx}.bam"
 

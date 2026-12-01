@@ -90,28 +90,28 @@ function print_recs() {
 
 # label|arguments|output format
 a_bt2="--aligner bowtie2 --index ${idx_bt2} --fq_2 ${fq_2}"
-rows=(
+arr_row=(
     "Bowtie 2 PE|${a_bt2}|bam"
     "Bowtie 2 PE, CRAM|${a_bt2}|cram"
     "BWA-MEM SE|--aligner bwa --index ${idx_bwa}|bam"
 )
 
-for idx in "${!rows[@]}"; do
-    IFS='|' read -r lbl arg ext <<< "${rows[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_row[@]}"; do
+    IFS='|' read -r lbl arg ext <<< "${arr_row[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     dir_out="${tmp}/out_${idx}"
     fil_out="${dir_out}/x.${ext}"
     fil_qnm="${dir_out}/x.qnam.${ext}"
-    ref=()
-    if [[ "${ext}" == "cram" ]]; then ref=( --ref_fa "${ref_fa}" ); fi
+    arr_ref=()
+    if [[ "${ext}" == "cram" ]]; then arr_ref=( --ref_fa "${ref_fa}" ); fi
 
     mkdir -p "${dir_out}"
     rc=0
     out="$(
         run_helper \
-            "${args[@]}" \
+            "${arr_arg[@]}" \
             --fq_1 "${fq_1}" \
-            "${ref[@]}" \
+            "${arr_ref[@]}" \
             --qname \
             --fil_out "${fil_out}"
     )" || rc=$?

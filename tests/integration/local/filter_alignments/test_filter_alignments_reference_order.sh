@@ -87,16 +87,16 @@ function print_qname_rname() {
 pairs_in="$(print_qname_rname "${in_bam}")"
 
 sp_all="r_sp_i r_sp_mito r_sp_mtr r_sp_tg"
-rows=(
+arr_row=(
     "filter_alignment_sc|bam|--mito|r_sc_I r_sc_mito"
     "filter_alignment_sc|cram|--mito|r_sc_I r_sc_mito"
     "filter_alignment_sc|bam||r_sc_I"
     "filter_alignment_sp|bam|--mito --tg --mtr|${sp_all}"
 )
 
-for idx in "${!rows[@]}"; do
-    IFS='|' read -r fnc ext arg exp <<< "${rows[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_row[@]}"; do
+    IFS='|' read -r fnc ext arg exp <<< "${arr_row[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     read -r -a arr_exp <<< "${exp}"
     fil_out="${tmp}/out_${idx}.${ext}"
     lbl="${fnc} to ${ext^^} ${arg:-without options}"
@@ -108,7 +108,7 @@ for idx in "${!rows[@]}"; do
             --fil_in "${in_bam}" \
             --fil_out "${fil_out}" \
             --ref_fa "${ref_fa}" \
-            "${args[@]}"
+            "${arr_arg[@]}"
     )" || rc=$?
 
     if [[ "${rc}" -ne 0 || ! -s "${fil_out}" ]]; then

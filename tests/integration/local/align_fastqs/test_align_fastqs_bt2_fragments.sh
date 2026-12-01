@@ -71,15 +71,15 @@ function run_helper() {
 
 
 # label|arguments|pairs kept, in name order
-rows=(
+arr_row=(
     "default||long_a long_b mid_a mid_b shrt_a shrt_b"
     "'--bt2_X 500'|--bt2_X 500|mid_a mid_b shrt_a shrt_b"
     "'--bt2_inherited'|--bt2_inherited|mid_a mid_b"
 )
 
-for idx in "${!rows[@]}"; do
-    IFS='|' read -r lbl arg exp <<< "${rows[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_row[@]}"; do
+    IFS='|' read -r lbl arg exp <<< "${arr_row[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     fil_out="${tmp}/out_${idx}.bam"
 
     rc=0
@@ -89,7 +89,7 @@ for idx in "${!rows[@]}"; do
             --index "${idx_rpt}" \
             --fq_1 "${fq_1}" \
             --fq_2 "${fq_2}" \
-            "${args[@]}" \
+            "${arr_arg[@]}" \
             --fil_out "${fil_out}"
     )" || rc=$?
 

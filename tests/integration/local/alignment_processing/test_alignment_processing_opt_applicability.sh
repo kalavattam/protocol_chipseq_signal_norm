@@ -78,7 +78,7 @@ mix="${in_bam},${in_cram}"
 ref="--ref_fa ${ref_fa}"
 no_ref="--ref_fa ${tmp}/no.fa"
 
-rows=(
+arr_row=(
     "--ref_fa with BAM only|qsort_bam|${in_bam}|${ref}|1"
     "missing --ref_fa, BAM only|qsort_bam|${in_bam}|${no_ref}|1"
     "--ref_fa with a CRAM entry|qsort_bam|${mix}|${ref}|2"
@@ -88,16 +88,16 @@ rows=(
     "--ref_fa with BAM only, AWK|convert_bam_bed|${q_bam}|${ref} --use_awk|1"
 )
 
-for idx in "${!rows[@]}"; do
-    IFS='|' read -r lbl drv csv arg n_exp <<< "${rows[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_row[@]}"; do
+    IFS='|' read -r lbl drv csv arg n_exp <<< "${arr_row[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     dir_out="${tmp}/${drv%%_*}_${idx}"
     lbl="submit_${drv} ${lbl}"
 
     rc=0
     out="$(
         run_submit "${drv}" "${dir_out}" \
-            --threads 1 --csv_fil_in "${csv}" "${args[@]}"
+            --threads 1 --csv_fil_in "${csv}" "${arr_arg[@]}"
     )" || rc=$?
 
     n_out="$(find "${dir_out}" -maxdepth 1 -type f | wc -l | tr -d ' ')"
@@ -171,22 +171,22 @@ function run_helper() {
 dir_hlp="${tmp}/helper"
 mkdir -p "${dir_hlp}"
 
-rows_hlp=(
+arr_row_hlp=(
     "qsort_file_alignments 1|${dir_hlp}/q.bam"
     "convert_alignments_bed_awk 1|${dir_hlp}/a.bed.gz"
     "convert_alignments_bed_python 1 ${fil_py}|${dir_hlp}/p.bed.gz"
 )
 
-for row in "${rows_hlp[@]}"; do
+for row in "${arr_row_hlp[@]}"; do
     IFS='|' read -r arg fil_out <<< "${row}"
-    read -r -a args <<< "${arg}"
-    lbl="${args[0]}"
+    read -r -a arr_arg <<< "${arg}"
+    lbl="${arr_arg[0]}"
     fil_in="${in_bam}"
     if [[ "${lbl}" == *awk ]]; then fil_in="${q_bam}"; fi
 
     rc=0
     out="$(
-        run_helper "${args[@]}" "${fil_in}" "${fil_out}" "${tmp}/no.fa" \
+        run_helper "${arr_arg[@]}" "${fil_in}" "${fil_out}" "${tmp}/no.fa" \
             "${dir_hlp}/out.txt" "${dir_hlp}/err.txt"
     )" || rc=$?
 

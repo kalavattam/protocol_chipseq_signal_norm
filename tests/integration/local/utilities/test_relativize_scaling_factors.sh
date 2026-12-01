@@ -36,7 +36,7 @@ function run_relativize_success() {
         run_capture \
             "relativize scaling factors ${label}" \
             "${log}" \
-            "${py_cmd[@]}" "${scr_rel}" --fil_in "${tbl}" "$@"
+            "${arr_py_cmd[@]}" "${scr_rel}" --fil_in "${tbl}" "$@"
     then
         record_pass "relativize scaling factors ${label} exits 0"
     else
@@ -59,7 +59,7 @@ function run_relativize_failure() {
         run_capture \
             "relativize scaling factors ${label}" \
             "${log}" \
-            "${py_cmd[@]}" "${scr_rel}" --fil_in "${tbl}" "$@"
+            "${arr_py_cmd[@]}" "${scr_rel}" --fil_in "${tbl}" "$@"
     then
         assert_pattern_found \
             "${log}" \
@@ -110,9 +110,9 @@ require_files_nonempty \
 }
 
 if [[ -n "${PYTHON:-}" ]]; then
-    py_cmd=( "${PYTHON}" )
+    arr_py_cmd=( "${PYTHON}" )
 elif py="$(find_python)"; then
-    py_cmd=( "${py}" )
+    arr_py_cmd=( "${py}" )
 else
     record_fail "python is available for relativize_scaling_factors.py"
     finish

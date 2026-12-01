@@ -124,11 +124,11 @@ function add_row() {
     local IFS=';'
 
     shift 5
-    rows+=( "${lbl}|${fnc}|${fil}|${out}|${opt}|$*" )
+    arr_row+=( "${lbl}|${fnc}|${fil}|${out}|${opt}|$*" )
 }
 
 
-rows=()
+arr_row=()
 
 add_row \
     "S. cerevisiae, BAM to BAM" \
@@ -167,18 +167,18 @@ add_row \
     --fil_in=prior_record.cram \
     --ref_fa=filter_sc_sp.fa
 
-for idx in "${!rows[@]}"; do
-    IFS='|' read -r lbl fnc fil_in nam opt lin <<< "${rows[idx]}"
-    read -r -a args <<< "${opt}"
+for idx in "${!arr_row[@]}"; do
+    IFS='|' read -r lbl fnc fil_in nam opt lin <<< "${arr_row[idx]}"
+    read -r -a arr_arg <<< "${opt}"
     IFS=';' read -r -a arr_lin <<< "chain=filter_alignments;${lin}"
     fil_out="${tmp}/out_${idx}/${nam}"
-    ref=()
-    pth=( fil_in "${fil_in}" )
+    arr_ref=()
+    arr_pth=( fil_in "${fil_in}" )
     if [[ "${fil_in}" == *.cram || "${nam}" == *.cram ]]; then
-        ref=( --ref_fa "${ref_fa}" )
-        pth+=( ref_fa "${ref_fa}" )
+        arr_ref=( --ref_fa "${ref_fa}" )
+        arr_pth+=( ref_fa "${ref_fa}" )
     fi
-    pth+=( fil_out "${fil_out}" )
+    arr_pth+=( fil_out "${fil_out}" )
     mkdir -p "${tmp}/out_${idx}"
 
     rc=0
@@ -186,8 +186,8 @@ for idx in "${!rows[@]}"; do
         --threads 1 \
         --fil_in "${fil_in}" \
         --fil_out "${fil_out}" \
-        "${ref[@]}" \
-        "${args[@]}" \
+        "${arr_ref[@]}" \
+        "${arr_arg[@]}" \
         > "${tmp}/out_${idx}/run.log" 2>&1 || rc=$?
     if [[ "${rc}" -ne 0 || ! -s "${fil_out}" ]]; then
         record_fail "${lbl}: run failed (exit ${rc})"
@@ -197,7 +197,7 @@ for idx in "${!rows[@]}"; do
     assert_alignment_record \
         "${fil_out}" "${ref_fa}" filter_alignments 1 \
         "$(print_lines pipeline "${arr_lin[@]}")" \
-        "$(print_pth_exp "${pth[@]}")" \
+        "$(print_pth_exp "${arr_pth[@]}")" \
         "" "${lbl}" \
         || true
 

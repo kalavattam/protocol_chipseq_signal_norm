@@ -39,8 +39,8 @@ function run_spike_success() {
         run_capture \
             "calculate scaling-factor spike ${label}" \
             "${fil_log}" \
-            "${py_cmd[@]}" -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_spike \
-                "${cnt_arg[@]}" \
+            "${arr_py_cmd[@]}" -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_spike \
+                "${arr_cnt_arg[@]}" \
                 "$@"
     then
         assert_pattern_found \
@@ -69,7 +69,7 @@ function run_spike_failure() {
         run_capture \
             "calculate scaling-factor spike ${label}" \
             "${fil_log}" \
-            "${py_cmd[@]}" -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_spike \
+            "${arr_py_cmd[@]}" -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_spike \
                 "$@"
     then
         record_fail \
@@ -103,7 +103,7 @@ log_plain_all="${dir_log}/plain_all.log"
 log_zero_spike_ip="${dir_log}/zero_spike_ip.log"
 log_negative_count="${dir_log}/negative_count.log"
 
-cnt_arg=(
+arr_cnt_arg=(
     --main_ip 90
     --spike_ip 10
     --main_in 80
@@ -129,7 +129,7 @@ if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
         exit $?
     fi
 
-    py_cmd=( "${py}" )
+    arr_py_cmd=( "${py}" )
 else
     # shellcheck disable=SC2154
     if
@@ -156,14 +156,14 @@ else
         exit $?
     fi
 
-    py_cmd=( "${py}" )
+    arr_py_cmd=( "${py}" )
 fi
 
 if
-    ! check_python_ge_311 "${py_cmd[0]}"
+    ! check_python_ge_311 "${arr_py_cmd[0]}"
 then
     record_fail \
-        "$("${py_cmd[@]}" --version 2>&1) is older than Python 3.11"
+        "$("${arr_py_cmd[@]}" --version 2>&1) is older than Python 3.11"
     finish
     exit $?
 fi
@@ -296,21 +296,21 @@ run_spike_failure \
     "rejects invalid coefficient" \
     "${log_invalid_coef}" \
     "Invalid --coef 'bogus'" \
-    "${cnt_arg[@]}" \
+    "${arr_cnt_arg[@]}" \
     --coef bogus
 
 run_spike_failure \
     "rejects invalid format" \
     "${log_invalid_format}" \
     "invalid choice" \
-    "${cnt_arg[@]}" \
+    "${arr_cnt_arg[@]}" \
     --format bogus
 
 run_spike_failure \
     "rejects plain all coefficients" \
     "${log_plain_all}" \
     "Format 'plain' requires a single coefficient" \
-    "${cnt_arg[@]}" \
+    "${arr_cnt_arg[@]}" \
     --coef all \
     --format plain
 

@@ -269,7 +269,7 @@ fi
 
 # Each entry's side file holds its unaligned reads; the paired-end entry's
 # relaxed call keeps 'pair_one' with its R1 aligned.
-declare -A unal_exp=(
+declare -A map_unal_exp=(
     [pairs_se]="se_none "
     [pairs]="pair_none pair_one "
 )
@@ -280,12 +280,15 @@ for samp in pairs_se pairs; do
             | cut -f 1 | sort -u | tr '\n' ' '
     )" || true
 
-    if [[ -s "${fil_unal}.bai" && "${got}" == "${unal_exp[${samp}]}" ]]; then
+    if [[
+        -s "${fil_unal}.bai"
+            && "${got}" == "${map_unal_exp[${samp}]}"
+    ]]; then
         record_pass "GNU Parallel '${samp}' side file holds '${got% }'"
     else
         record_fail \
             "GNU Parallel '${samp}' side file holds '${got}', expected" \
-            "'${unal_exp[${samp}]}'"
+            "'${map_unal_exp[${samp}]}'"
     fi
 done
 

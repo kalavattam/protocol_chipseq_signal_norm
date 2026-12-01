@@ -103,7 +103,7 @@ function run_helper() {
 
 
 # label|input ('se' or 'pe')|arguments|expected primary records
-rows=(
+arr_row=(
     "BWA-MEM|pe|--aligner bwa --index ${idx_bwa} --mapq 0|2"
     "BWA-MEM|pe|--aligner bwa --index ${idx_bwa} --mapq 1|2"
     "BWA-backtrack|pe|--aligner bwa --bwa_alg aln --index ${idx_bwa} --mapq 0|2"
@@ -113,22 +113,22 @@ rows=(
     "bwa-mem2|se|--aligner bwa-mem2 --index ${idx_bm2} --mapq 0|1"
 )
 
-for idx in "${!rows[@]}"; do
-    IFS='|' read -r lbl typ arg n_exp <<< "${rows[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_row[@]}"; do
+    IFS='|' read -r lbl typ arg n_exp <<< "${arr_row[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     fil_out="${tmp}/out_${idx}.bam"
     mapq="${arg##*--mapq }"
     lbl="${lbl} ${typ^^} with '--mapq ${mapq}'"
 
     if [[ "${typ}" == "pe" ]]; then
-        inputs=( --fq_1 "${fq_1}" --fq_2 "${fq_2}" )
+        arr_input=( --fq_1 "${fq_1}" --fq_2 "${fq_2}" )
     else
-        inputs=( --fq_1 "${fq_se}" )
+        arr_input=( --fq_1 "${fq_se}" )
     fi
 
     rc=0
     out="$(
-        run_helper "${args[@]}" "${inputs[@]}" --fil_out "${fil_out}"
+        run_helper "${arr_arg[@]}" "${arr_input[@]}" --fil_out "${fil_out}"
     )" || rc=$?
 
     if [[ "${rc}" -ne 0 || ! -s "${fil_out}" ]]; then
@@ -202,7 +202,7 @@ bm2="--aligner bwa-mem2 --index ${idx_brg_bm2}"
 bt2="--aligner bowtie2 --index ${idx_brg_bt2}"
 
 # label|arguments|expected primary records, as 'name:count'
-brg=(
+arr_brg=(
     "BWA-backtrack|${bwa_aln} --mapq 0|ctrl:2"
     "BWA-backtrack|${bwa_aln} --req_flg --mapq 0|ctrl:2"
     "BWA-backtrack|${bwa_aln} --mapq 1|ctrl:2"
@@ -213,9 +213,9 @@ brg=(
     "Bowtie 2 local|${bt2} --bt2_mode local --mapq 0|brdg:2 ctrl:2"
 )
 
-for idx in "${!brg[@]}"; do
-    IFS='|' read -r lbl arg exp <<< "${brg[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_brg[@]}"; do
+    IFS='|' read -r lbl arg exp <<< "${arr_brg[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     fil_out="${tmp}/out_brg_${idx}.bam"
     mapq="${arg##*--mapq }"
     lbl="${lbl} PE bridge pair with '--mapq ${mapq}'"
@@ -223,7 +223,7 @@ for idx in "${!brg[@]}"; do
 
     rc=0
     out="$(
-        run_helper "${args[@]}" \
+        run_helper "${arr_arg[@]}" \
             --fq_1 "${brg_1}" \
             --fq_2 "${brg_2}" \
             --fil_out "${fil_out}"

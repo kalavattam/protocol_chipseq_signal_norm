@@ -102,7 +102,7 @@ fi
 # 'execute' rows are dry runs: label|input ('se', 'pe', or 'mix')|arguments|
 # act. Warned rows warn and drop the option; control rows do neither and pass
 # it on; dropped rows do not warn but pass on no default for the option.
-rows_exe=(
+arr_row_exe=(
     "--sfx_pe with SE only|se|--sfx_pe ${sfx_pe}|warn --sfx_pe"
     "--sfx_se with PE only|pe|--sfx_se ${sfx_se}|warn --sfx_se"
     "--sfx_pe with a PE entry|mix|--sfx_pe ${sfx_pe}|pass --sfx_pe"
@@ -111,13 +111,13 @@ rows_exe=(
     "default --sfx_se with PE only|pe||drop --sfx_se"
 )
 
-for idx in "${!rows_exe[@]}"; do
-    IFS='|' read -r lbl inp arg act <<< "${rows_exe[idx]}"
+for idx in "${!arr_row_exe[@]}"; do
+    IFS='|' read -r lbl inp arg act <<< "${arr_row_exe[idx]}"
     csv="${in_se}"
     if [[ "${inp}" == "pe" ]]; then csv="${in_pe}"; fi
     if [[ "${inp}" == "mix" ]]; then csv="${in_se};${in_pe}"; fi
-    read -r -a args <<< "${arg}"
-    read -r -a acts <<< "${act}"
+    read -r -a arr_arg <<< "${arg}"
+    read -r -a arr_act <<< "${act}"
     dir_out="${tmp}/exe_sfx_${idx}"
 
     mkdir -p "${dir_out}/logs"
@@ -132,14 +132,14 @@ for idx in "${!rows_exe[@]}"; do
             --dir_out "${dir_out}" \
             --dir_eo "${dir_out}/logs" \
             --max_job 1 \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     cmd="$(grep -m1 'submit_trim_fastqs.sh --env' <<< "${out}" || true)"
     lbl="execute ${lbl}"
-    opt="${acts[1]}"
+    opt="${arr_act[1]}"
 
-    case "${acts[0]}" in
+    case "${arr_act[0]}" in
         warn)
             if [[
                 "${rc}" -eq 0
@@ -228,13 +228,13 @@ fi
 # Row format: label|input ('se' or 'pe')|arguments|act|message
 o_se="--sfx_se ${sfx_se}"
 o_pe="--sfx_pe ${sfx_pe}"
-rows_sfx=(
+arr_row_sfx=(
     "no --sfx_se with an SE entry|se|${o_pe}|refuse|'sfx_se' is empty"
     "no --sfx_pe with a PE entry|pe|${o_se}|refuse|'sfx_pe' is empty"
 )
 
 if is_atria_enabled; then
-    rows_sfx+=(
+    arr_row_sfx+=(
         "--sfx_pe with SE only|se|${o_se} ${o_pe}|warn|${msg_spe}"
         "--sfx_se with PE only|pe|${o_se} ${o_pe}|warn|${msg_sse}"
         "only --sfx_se with SE only|se|${o_se}|pass|"
@@ -245,12 +245,12 @@ else
         "Atria submit suffix checks disabled; set RUN_ATRIA=1 to enable"
 fi
 
-for idx in "${!rows_sfx[@]}"; do
-    IFS='|' read -r lbl inp arg act msg <<< "${rows_sfx[idx]}"
+for idx in "${!arr_row_sfx[@]}"; do
+    IFS='|' read -r lbl inp arg act msg <<< "${arr_row_sfx[idx]}"
     csv="${in_se}"
     stm="tiny_se"
     if [[ "${inp}" == "pe" ]]; then csv="${in_pe}"; stm="tiny_pe"; fi
-    read -r -a args <<< "${arg}"
+    read -r -a arr_arg <<< "${arg}"
     dir_out="${tmp}/sub_sfx_${idx}"
     lbl="submit ${lbl}"
 
@@ -265,7 +265,7 @@ for idx in "${!rows_sfx[@]}"; do
             --csv_fil_in "${csv}" \
             --dir_out "${dir_out}" \
             --dir_eo "${dir_out}/logs" \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     n_fq="$(

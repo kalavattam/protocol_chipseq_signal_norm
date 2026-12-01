@@ -148,16 +148,16 @@ fq_se_s="${dir_in}/tiny_se.atria.fastq.gz"
 fq_1_s="${dir_in}/tiny_pe_R1.atria.fastq.gz"
 fq_2_s="${dir_in}/tiny_pe_R2.atria.fastq.gz"
 
-arms=(
+arr_arm=(
     "Bowtie 2 PE, '--req_flg', '--qname'|bt2|pe|--aligner bowtie2 --req_flg --qname|bam"
     "BWA-backtrack PE, '--mapq 20'|bwa|pe|--aligner bwa --bwa_alg aln --mapq 20|bam"
     "bwa-mem2 SE|bm2|se|--aligner bwa-mem2|bam"
     "BWA-MEM PE, CRAM, '--qname'|bwa|pe|--aligner bwa --qname|cram"
 )
 
-for idx in "${!arms[@]}"; do
-    IFS='|' read -r lbl ind typ arg ext <<< "${arms[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_arm[@]}"; do
+    IFS='|' read -r lbl ind typ arg ext <<< "${arr_arm[idx]}"
+    read -r -a arr_arg <<< "${arg}"
 
     case "${ind}" in
         bt2)
@@ -177,28 +177,36 @@ for idx in "${!arms[@]}"; do
     esac
 
     if [[ "${typ}" == "pe" ]]; then
-        fq_p=( --fq_1 "${fq_1_p}" --fq_2 "${fq_2_p}" )
-        fq_s=( --fq_1 "${fq_1_s}" --fq_2 "${fq_2_s}" )
+        arr_fq_p=( --fq_1 "${fq_1_p}" --fq_2 "${fq_2_p}" )
+        arr_fq_s=( --fq_1 "${fq_1_s}" --fq_2 "${fq_2_s}" )
     else
-        fq_p=( --fq_1 "${fq_se_p}" )
-        fq_s=( --fq_1 "${fq_se_s}" )
+        arr_fq_p=( --fq_1 "${fq_se_p}" )
+        arr_fq_s=( --fq_1 "${fq_se_s}" )
     fi
 
-    ref_p=()
-    ref_s=()
+    arr_ref_p=()
+    arr_ref_s=()
     if [[ "${ext}" == "cram" ]]; then
-        ref_p=( --ref_fa "${dir_fix}/reference/tiny.fa" )
-        ref_s=( --ref_fa "${dir_in}/tiny.fa" )
+        arr_ref_p=( --ref_fa "${dir_fix}/reference/tiny.fa" )
+        arr_ref_s=( --ref_fa "${dir_in}/tiny.fa" )
     fi
 
     mkdir -p "${dir_pln}/arm_${idx}" "${dir_spc}/arm ${idx}"
     rc_p=0
     rc_s=0
 
-    run_helper "${args[@]}" --index "${ind_p}" "${ref_p[@]}" "${fq_p[@]}" \
+    run_helper \
+        "${arr_arg[@]}" \
+        --index "${ind_p}" \
+        "${arr_ref_p[@]}" \
+        "${arr_fq_p[@]}" \
         --fil_out "${dir_pln}/arm_${idx}/tiny.${ext}" > /dev/null 2>&1 \
         || rc_p=$?
-    run_helper "${args[@]}" --index "${ind_s}" "${ref_s[@]}" "${fq_s[@]}" \
+    run_helper \
+        "${arr_arg[@]}" \
+        --index "${ind_s}" \
+        "${arr_ref_s[@]}" \
+        "${arr_fq_s[@]}" \
         --fil_out "${dir_spc}/arm ${idx}/tiny.${ext}" > /dev/null 2>&1 \
         || rc_s=$?
 

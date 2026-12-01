@@ -555,9 +555,9 @@ fi
 # 'coord' tasks used to fail later for want of an output path.
 for mode_ro in coord ratio; do
     if [[ "${mode_ro}" == "coord" ]]; then
-        args_ro=( --csv_fil_in "${in_se}" --typ_out bed.gz )
+        arr_arg_ro=( --csv_fil_in "${in_se}" --typ_out bed.gz )
     else
-        args_ro=(
+        arr_arg_ro=(
             --csv_fil_A "${dir_fix}/bedgraph/ratio_A.bedGraph.gz"
             --csv_fil_B "${dir_fix}/bedgraph/ratio_B.bedGraph.gz"
         )
@@ -568,7 +568,7 @@ for mode_ro in coord ratio; do
         bash "${ROOT_REPO}/bin/execute_compute_signal.sh" \
             --dry_run \
             --mode "${mode_ro}" \
-            "${args_ro[@]}" \
+            "${arr_arg_ro[@]}" \
             --dir_out "${dir_only}" \
             --dir_eo "${dir_err}" \
             --report_only 2>&1
@@ -585,7 +585,7 @@ for mode_ro in coord ratio; do
             "${mode_ro}' (exit ${rc_ro})"
     fi
 done
-unset mode_ro args_ro rc_ro out_ro
+unset mode_ro arr_arg_ro rc_ro out_ro
 
 # The retired driver booleans are gone; the Python CLI keeps its own.
 for retired_rep in --report_n_frg --report_n_ovlp -rnf -rno; do

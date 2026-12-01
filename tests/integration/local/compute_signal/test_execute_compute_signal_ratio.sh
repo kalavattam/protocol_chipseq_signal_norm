@@ -972,9 +972,9 @@ fi
 # beside its tracks, with an optional prior count.
 function exp_edger() {
     local fil_A="${1}" fil_B="${2}" pc="${3:-}"
-    local -a opt=()
+    local -a arr_opt=()
 
-    if [[ -n "${pc}" ]]; then opt=( --prior_count "${pc}" ); fi
+    if [[ -n "${pc}" ]]; then arr_opt=( --prior_count "${pc}" ); fi
 
     "${TEST_MANAGED_PYTHON}" \
         -m protocol_chipseq_signal_norm.cli.compute_pseudo \
@@ -986,7 +986,7 @@ function exp_edger() {
         --n_frg_B "$(< "$(derive_report_path "${fil_B}" n_frg)")" \
         --n_ovlp_A "$(< "$(derive_report_path "${fil_A}" n_ovlp)")" \
         --n_ovlp_B "$(< "$(derive_report_path "${fil_B}" n_ovlp)")" \
-        "${opt[@]}" \
+        "${arr_opt[@]}" \
         2>/dev/null
 }
 

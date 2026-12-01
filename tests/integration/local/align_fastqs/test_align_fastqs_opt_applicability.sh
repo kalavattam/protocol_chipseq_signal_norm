@@ -90,7 +90,7 @@ require_files_nonempty \
 # pass on no default for the option they name. A dry run calls 'submit', which
 # refuses the same options, so a refusal must come from 'execute' itself.
 ref_cram="--ref_fa ${ref_fa} --out_ext cram"
-rows_exe=(
+arr_row_exe=(
     "--bt2_mode with bwa|se|${a_bwa} --bt2_mode local|refuse --bt2_mode"
     "--bt2_mode with bwa-mem2|se|${a_bm2} --bt2_mode local|refuse --bt2_mode"
     "--bwa_alg with bowtie2|se|${a_bt2} --bwa_alg aln|refuse --bwa_alg"
@@ -122,13 +122,13 @@ rows_exe=(
     "default --sfx_se with PE only|pe|${a_bt2}|drop --sfx_se"
 )
 
-for idx in "${!rows_exe[@]}"; do
-    IFS='|' read -r lbl inp arg act <<< "${rows_exe[idx]}"
+for idx in "${!arr_row_exe[@]}"; do
+    IFS='|' read -r lbl inp arg act <<< "${arr_row_exe[idx]}"
     csv="${in_se}"
     if [[ "${inp}" == "pe" ]]; then csv="${in_pe}"; fi
     if [[ "${inp}" == "mix" ]]; then csv="${in_se};${in_pe}"; fi
-    read -r -a args <<< "${arg}"
-    read -r -a acts <<< "${act}"
+    read -r -a arr_arg <<< "${arg}"
+    read -r -a arr_act <<< "${act}"
     dir_out="${tmp}/exe_${idx}"
 
     mkdir -p "${dir_out}/logs"
@@ -141,14 +141,14 @@ for idx in "${!rows_exe[@]}"; do
             --csv_fil_in "${csv}" \
             --dir_out "${dir_out}" \
             --max_job 1 \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     cmd="$(grep -m1 'submit_align_fastqs.sh --env' <<< "${out}" || true)"
     lbl="execute ${lbl}"
-    opt="${acts[1]:-}"
+    opt="${arr_act[1]:-}"
 
-    case "${acts[0]}" in
+    case "${arr_act[0]}" in
         refuse)
             msg="$(
                 grep -m1 -F "'${opt}' is for '--aligner " <<< "${out}" || true
@@ -246,7 +246,7 @@ fi
 # paired-end entry gets '--req_flg', so the single-end entry's log stays free
 # of a warning.
 dir_out="${tmp}/exe_mix_parallel"
-read -r -a args <<< "${a_bt2}"
+read -r -a arr_arg <<< "${a_bt2}"
 mkdir -p "${dir_out}/logs"
 
 rc=0
@@ -257,7 +257,7 @@ out="$(
         --csv_fil_in "${in_se};${in_pe}" \
         --dir_out "${dir_out}" \
         --max_job 2 \
-        "${args[@]}" \
+        "${arr_arg[@]}" \
         --req_flg 2>&1
 )" || rc=$?
 
@@ -304,7 +304,7 @@ function run_submit() {
 
 
 # A refusal in 'submit' stops before any alignment: option|arguments|message.
-rows_ref=(
+arr_row_ref=(
     "--bt2_mode|${a_bwa} --bt2_mode local|'--bt2_mode' is for '--aligner "
     "--bwa_alg|${a_bt2} --bwa_alg mem|'--bwa_alg' is for '--aligner "
     "--bwa_alg aln|${a_bm2} --bwa_alg aln|'--bwa_alg' is for '--aligner bwa';"
@@ -314,13 +314,13 @@ rows_ref=(
     "--unal_mode keep|${a_bt2} -um keep|'--unal_mode' must be 'remove' or "
 )
 
-for idx in "${!rows_ref[@]}"; do
-    IFS='|' read -r opt arg msg <<< "${rows_ref[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_row_ref[@]}"; do
+    IFS='|' read -r opt arg msg <<< "${arr_row_ref[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     dir_out="${tmp}/sub_refuse_${idx}"
     rc=0
     out="$(
-        run_submit "${dir_out}" --csv_fil_in "${in_se}" "${args[@]}"
+        run_submit "${dir_out}" --csv_fil_in "${in_se}" "${arr_arg[@]}"
     )" || rc=$?
 
     if [[
@@ -336,7 +336,7 @@ done
 
 # With BAM output, only single-end entries, or '--bwa_alg mem' for 'bwa-mem2',
 # 'submit' warns and aligns.
-rows_wrn=(
+arr_row_wrn=(
     "--ref_fa|${msg_ref}|${a_bt2} --ref_fa ${ref_fa}"
     "--req_flg|${msg_req}|${a_bt2} --req_flg"
     "--bwa_alg mem|${msg_bm2}|${a_bm2} --bwa_alg mem"
@@ -344,13 +344,13 @@ rows_wrn=(
     "--bt2_inherited|${msg_bi}|${a_bt2} -2i"
 )
 
-for idx in "${!rows_wrn[@]}"; do
-    IFS='|' read -r opt msg arg <<< "${rows_wrn[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_row_wrn[@]}"; do
+    IFS='|' read -r opt msg arg <<< "${arr_row_wrn[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     dir_out="${tmp}/sub_warn_${idx}"
     rc=0
     out="$(
-        run_submit "${dir_out}" --csv_fil_in "${in_se}" "${args[@]}"
+        run_submit "${dir_out}" --csv_fil_in "${in_se}" "${arr_arg[@]}"
     )" || rc=$?
 
     if [[
@@ -408,7 +408,7 @@ fi
 # Likewise for the Bowtie 2 fragment settings: in a dry run of a mixed list,
 # only the paired-end entry's call carries them.
 for arg in "--bt2_X 800" "-2i" "-2r"; do
-    read -r -a args <<< "${arg}"
+    read -r -a arr_arg <<< "${arg}"
     opt="--bt2_X"
     if [[ "${arg}" == "-2i" ]]; then opt="--bt2_inherited"; fi
     if [[ "${arg}" == "-2r" ]]; then opt="--bt2_relaxed"; fi
@@ -419,7 +419,7 @@ for arg in "--bt2_X 800" "-2i" "-2r"; do
             --csv_fil_in "${in_se};${in_pe}" \
             --aligner bowtie2 \
             --index "${idx_bt2}" \
-            "${args[@]}"
+            "${arr_arg[@]}"
     )" || true
     blk_se="$(
         awk '/^# Sample /{ on = /tiny_se/ } on' <<< "${out_bt2}"
@@ -481,7 +481,7 @@ fi
 # label|input ('se' or 'pe')|arguments|act|message
 o_se="--sfx_se ${sfx_se}"
 o_pe="--sfx_pe ${sfx_pe}"
-rows_sfx=(
+arr_row_sfx=(
     "--sfx_pe with SE only|se|${o_se} ${o_pe}|warn|${msg_spe}"
     "--sfx_se with PE only|pe|${o_se} ${o_pe}|warn|${msg_sse}"
     "no --sfx_se with an SE entry|se|${o_pe}|refuse|'sfx_se' is empty"
@@ -490,12 +490,12 @@ rows_sfx=(
     "only --sfx_pe with PE only|pe|${o_pe}|pass|"
 )
 
-for idx in "${!rows_sfx[@]}"; do
-    IFS='|' read -r lbl inp arg act msg <<< "${rows_sfx[idx]}"
+for idx in "${!arr_row_sfx[@]}"; do
+    IFS='|' read -r lbl inp arg act msg <<< "${arr_row_sfx[idx]}"
     csv="${in_se}"
     stm="tiny_se"
     if [[ "${inp}" == "pe" ]]; then csv="${in_pe}"; stm="tiny_pe"; fi
-    read -r -a args <<< "${arg}"
+    read -r -a arr_arg <<< "${arg}"
     dir_out="${tmp}/sub_sfx_${idx}"
     lbl="submit ${lbl}"
     mkdir -p "${dir_out}/logs"
@@ -511,7 +511,7 @@ for idx in "${!rows_sfx[@]}"; do
             --csv_fil_in "${csv}" \
             --dir_out "${dir_out}" \
             --dir_eo "${dir_out}/logs" \
-            "${args[@]}" 2>&1
+            "${arr_arg[@]}" 2>&1
     )" || rc=$?
 
     case "${act}" in
@@ -578,7 +578,7 @@ function run_helper() {
 ref_bt2="'--bt2_mode' is for '--aligner bowtie2'"
 ref_bwa="'--bwa_alg' is for '--aligner bwa'"
 ref_rlx="'--bt2_relaxed' is for '--aligner bowtie2'"
-rows_hlp=(
+arr_row_hlp=(
     "--bt2_mode with bwa|${a_bwa} --bt2_mode local|refuse|${ref_bt2}"
     "default --bwa_alg with bowtie2|${a_bt2} --bwa_alg mem|refuse|${ref_bwa}"
     "--bwa_alg aln with bwa-mem2|${a_bm2} --bwa_alg aln|refuse|${ref_bwa}"
@@ -597,14 +597,14 @@ rows_hlp=(
     "--unal_mode in capitals|${a_bwa} --unal_mode SEPARATE|pass|"
 )
 
-for idx in "${!rows_hlp[@]}"; do
-    IFS='|' read -r lbl arg act msg <<< "${rows_hlp[idx]}"
-    read -r -a args <<< "${arg}"
+for idx in "${!arr_row_hlp[@]}"; do
+    IFS='|' read -r lbl arg act msg <<< "${arr_row_hlp[idx]}"
+    read -r -a arr_arg <<< "${arg}"
     fil_out="${tmp}/helper_${idx}.bam"
     lbl="helper ${lbl}"
 
     rc=0
-    out="$(run_helper "${args[@]}" --fil_out "${fil_out}")" || rc=$?
+    out="$(run_helper "${arr_arg[@]}" --fil_out "${fil_out}")" || rc=$?
 
     case "${act}" in
         refuse)
@@ -661,30 +661,30 @@ fi
 
 # '--bt2_X' with '--bt2_inherited' is refused at every layer, before any file
 # is written.
-arg_bth=( --aligner bowtie2 --index "${idx_bt2}" --bt2_X 800 -2i )
+arr_arg_bth=( --aligner bowtie2 --index "${idx_bt2}" --bt2_X 800 -2i )
 
-declare -A out_bth
-out_bth[execute]="$(
+declare -A map_out_bth
+map_out_bth[execute]="$(
     "${TEST_BASH}" "${ROOT_REPO}/bin/execute_align_fastqs.sh" \
         --dry_run \
         --threads 1 \
         --csv_fil_in "${in_pe}" \
         --dir_out "${tmp}/exe_0" \
         --max_job 1 \
-        "${arg_bth[@]}" 2>&1
+        "${arr_arg_bth[@]}" 2>&1
 )" || true
-out_bth[submit]="$(
-    run_submit "${tmp}/sub_bth" --csv_fil_in "${in_pe}" "${arg_bth[@]}"
+map_out_bth[submit]="$(
+    run_submit "${tmp}/sub_bth" --csv_fil_in "${in_pe}" "${arr_arg_bth[@]}"
 )" || true
-out_bth[helper]="$(
-    run_helper "${arg_bth[@]}" \
+map_out_bth[helper]="$(
+    run_helper "${arr_arg_bth[@]}" \
         --fq_2 "${in_pe_2}" \
         --fil_out "${tmp}/helper_bth.bam"
 )" || true
 
 # Each layer refuses in its own name, so a layer that forwards the pair on to
 # the next one's refusal fails here.
-declare -A who_bth=(
+declare -A map_who_bth=(
     [execute]="error(execute_align_fastqs.sh::check_opts_mode): "
     [submit]="error(submit_align_fastqs.sh::check_opts_mode): "
     [helper]="::align_fastqs): "
@@ -692,7 +692,7 @@ declare -A who_bth=(
 
 for lyr in execute submit helper; do
     if [[
-        "${out_bth[${lyr}]}" == *"${who_bth[${lyr}]}${msg_both}"*
+        "${map_out_bth[${lyr}]}" == *"${map_who_bth[${lyr}]}${msg_both}"*
             && ! -e "${tmp}/sub_bth/tiny_pe.bam"
             && ! -e "${tmp}/helper_bth.bam"
     ]]; then
@@ -706,50 +706,53 @@ done
 # '--bt2_relaxed' with only SE input, are refused at every layer, in its own
 # name, before any file is written; '--unal_mode remove' with '--bt2_inherited'
 # is accepted. label|input|arguments|message, or empty for acceptance.
-rows_cmb=(
+arr_row_cmb=(
     "'--bt2_relaxed' with '--bt2_inherited'|pe|-2r -2i|${msg_rlx_inh}"
     "'-um separate' with '--bt2_inherited'|pe|-um separate -2i|${msg_sep_inh}"
     "'--bt2_relaxed' with SE input|se|-2r|${msg_rlx_se}"
     "'--unal_mode remove' with '--bt2_inherited'|pe|-um remove -2i|"
 )
 
-for idx in "${!rows_cmb[@]}"; do
-    IFS='|' read -r lbl inp arg msg <<< "${rows_cmb[idx]}"
-    read -r -a args <<< "${arg}"
-    args=( --aligner bowtie2 --index "${idx_bt2}" "${args[@]}" )
+for idx in "${!arr_row_cmb[@]}"; do
+    IFS='|' read -r lbl inp arg msg <<< "${arr_row_cmb[idx]}"
+    read -r -a arr_arg <<< "${arg}"
+    arr_arg=( --aligner bowtie2 --index "${idx_bt2}" "${arr_arg[@]}" )
     csv="${in_se}"
-    args_hlp=( "${args[@]}" )
+    arr_arg_hlp=( "${arr_arg[@]}" )
     nam="tiny_se"
     if [[ "${inp}" == "pe" ]]; then
         csv="${in_pe}"
-        args_hlp+=( --fq_2 "${in_pe_2}" )
+        arr_arg_hlp+=( --fq_2 "${in_pe_2}" )
         nam="tiny_pe"
     fi
 
-    declare -A out_cmb rc_cmb
+    declare -A map_out_cmb map_rc_cmb
     mkdir -p "${tmp}/exe_cmb_${idx}/logs"
-    rc_cmb[execute]=0
-    out_cmb[execute]="$(
+    map_rc_cmb[execute]=0
+    map_out_cmb[execute]="$(
         "${TEST_BASH}" "${ROOT_REPO}/bin/execute_align_fastqs.sh" \
             --dry_run \
             --threads 1 \
             --csv_fil_in "${csv}" \
             --dir_out "${tmp}/exe_cmb_${idx}" \
             --max_job 1 \
-            "${args[@]}" 2>&1
-    )" || rc_cmb[execute]=$?
-    rc_cmb[submit]=0
-    out_cmb[submit]="$(
-        run_submit "${tmp}/sub_cmb_${idx}" --csv_fil_in "${csv}" "${args[@]}"
-    )" || rc_cmb[submit]=$?
-    rc_cmb[helper]=0
-    out_cmb[helper]="$(
-        run_helper "${args_hlp[@]}" --fil_out "${tmp}/helper_cmb_${idx}.bam"
-    )" || rc_cmb[helper]=$?
+            "${arr_arg[@]}" 2>&1
+    )" || map_rc_cmb[execute]=$?
+    map_rc_cmb[submit]=0
+    map_out_cmb[submit]="$(
+        run_submit \
+            "${tmp}/sub_cmb_${idx}" \
+            --csv_fil_in "${csv}" \
+            "${arr_arg[@]}"
+    )" || map_rc_cmb[submit]=$?
+    map_rc_cmb[helper]=0
+    map_out_cmb[helper]="$(
+        run_helper "${arr_arg_hlp[@]}" --fil_out "${tmp}/helper_cmb_${idx}.bam"
+    )" || map_rc_cmb[helper]=$?
 
     # Each layer is judged by its own output alone, so a refusal missing in one
     # layer fails that layer's row and no other.
-    declare -A fil_cmb=(
+    declare -A map_fil_cmb=(
         [execute]=""
         [submit]="${tmp}/sub_cmb_${idx}/${nam}.bam"
         [helper]="${tmp}/helper_cmb_${idx}.bam"
@@ -758,47 +761,52 @@ for idx in "${!rows_cmb[@]}"; do
     for lyr in execute submit helper; do
         if [[ -n "${msg}" ]]; then
             if [[
-                "${rc_cmb[${lyr}]}" -ne 0
-                    && "${out_cmb[${lyr}]}" == *"${who_bth[${lyr}]}${msg}"*
-                    && ( -z "${fil_cmb[${lyr}]}" || ! -e "${fil_cmb[${lyr}]}" )
+                "${map_rc_cmb[${lyr}]}" -ne 0
+                    && "${map_out_cmb[${lyr}]}" \
+                        == *"${map_who_bth[${lyr}]}${msg}"*
+                    && (
+                        -z "${map_fil_cmb[${lyr}]}"
+                            || ! -e "${map_fil_cmb[${lyr}]}"
+                    )
             ]]; then
                 record_pass "${lyr} refuses ${lbl}"
             else
                 record_fail \
-                    "${lyr} did not refuse ${lbl} (exit ${rc_cmb[${lyr}]})"
+                    "${lyr} did not refuse ${lbl} (exit ${map_rc_cmb[${lyr}]})"
             fi
-        elif [[ "${rc_cmb[${lyr}]}" -eq 0 ]]; then
+        elif [[ "${map_rc_cmb[${lyr}]}" -eq 0 ]]; then
             record_pass "${lyr} accepts ${lbl}"
         else
-            record_fail "${lyr} did not accept ${lbl} (exit ${rc_cmb[${lyr}]})"
+            record_fail \
+                "${lyr} did not accept ${lbl} (exit ${map_rc_cmb[${lyr}]})"
         fi
     done
-    unset out_cmb rc_cmb fil_cmb
+    unset map_out_cmb map_rc_cmb map_fil_cmb
 done
 
 # The 'bt2' alias is gone, and every layer words an invalid aligner alike.
 msg_aln="'--aligner' must be 'bowtie2', 'bwa', or 'bwa-mem2': 'bt2'."
-arg_bt2=( --aligner bt2 --index "${idx_bt2}" )
+arr_arg_bt2=( --aligner bt2 --index "${idx_bt2}" )
 
-declare -A out_lyr
-out_lyr[execute]="$(
+declare -A map_out_lyr
+map_out_lyr[execute]="$(
     "${TEST_BASH}" "${ROOT_REPO}/bin/execute_align_fastqs.sh" \
         --dry_run \
         --threads 1 \
         --csv_fil_in "${in_se}" \
         --dir_out "${tmp}/exe_0" \
         --max_job 1 \
-        "${arg_bt2[@]}" 2>&1
+        "${arr_arg_bt2[@]}" 2>&1
 )" || true
-out_lyr[submit]="$(
-    run_submit "${tmp}/sub_bt2" --csv_fil_in "${in_se}" "${arg_bt2[@]}"
+map_out_lyr[submit]="$(
+    run_submit "${tmp}/sub_bt2" --csv_fil_in "${in_se}" "${arr_arg_bt2[@]}"
 )" || true
-out_lyr[helper]="$(
-    run_helper "${arg_bt2[@]}" --fil_out "${tmp}/helper_bt2.bam"
+map_out_lyr[helper]="$(
+    run_helper "${arr_arg_bt2[@]}" --fil_out "${tmp}/helper_bt2.bam"
 )" || true
 
 for lyr in execute submit helper; do
-    if [[ "${out_lyr[${lyr}]}" == *"error("*"${msg_aln}"* ]]; then
+    if [[ "${map_out_lyr[${lyr}]}" == *"error("*"${msg_aln}"* ]]; then
         record_pass "${lyr} refuses '--aligner bt2' with the shared message"
     else
         record_fail "${lyr} did not refuse '--aligner bt2' as expected"
@@ -883,7 +891,7 @@ chk_spe="'sfx_pe' has no effect with single-end input"
 chk_sse="'sfx_se' has no effect with paired-end input"
 chk_nse="positional argument 2, 'sfx_se', is missing;"
 chk_npe="positional argument 3, 'sfx_pe', is missing;"
-rows_chk=(
+arr_row_chk=(
     "sfx_pe with SE only|se|${sfx_se}|${sfx_pe}|warn|${chk_spe}"
     "sfx_se with PE only|pe|${sfx_se}|${sfx_pe}|warn|${chk_sse}"
     "no sfx_se with an SE entry|mix||${sfx_pe}|refuse|${chk_nse}"
@@ -893,8 +901,8 @@ rows_chk=(
     "only sfx_pe with PE only|pe||${sfx_pe}|pass|"
 )
 
-for idx in "${!rows_chk[@]}"; do
-    IFS='|' read -r lbl inp s_se s_pe act msg <<< "${rows_chk[idx]}"
+for idx in "${!arr_row_chk[@]}"; do
+    IFS='|' read -r lbl inp s_se s_pe act msg <<< "${arr_row_chk[idx]}"
     csv="${in_se}"
     if [[ "${inp}" == "pe" ]]; then csv="${in_pe}"; fi
     if [[ "${inp}" == "mix" ]]; then csv="${in_se};${in_pe}"; fi

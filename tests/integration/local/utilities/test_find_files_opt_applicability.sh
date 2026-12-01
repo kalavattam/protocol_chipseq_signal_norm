@@ -55,7 +55,7 @@ function run_find() {
 
 
 # Each row is label|arguments|option warned about, or empty when none is.
-rows=(
+arr_row=(
     "--shw_str alone|--shw_str|--shw_str"
     "--shw_str with --chk_con|--chk_con --shw_str|--shw_str"
     "--fastqs with --chk_con|--chk_con --fastqs|--fastqs"
@@ -65,12 +65,12 @@ rows=(
     "both with --chk_exc|--chk_exc --shw_str --fastqs|"
 )
 
-for row in "${rows[@]}"; do
+for row in "${arr_row[@]}"; do
     IFS='|' read -r lbl arg opt <<< "${row}"
-    read -r -a args <<< "${arg}"
+    read -r -a arr_arg <<< "${arg}"
 
     rc=0
-    out="$(run_find "${args[@]}")" || rc=$?
+    out="$(run_find "${arr_arg[@]}")" || rc=$?
 
     if [[ -n "${opt}" ]]; then
         if [[

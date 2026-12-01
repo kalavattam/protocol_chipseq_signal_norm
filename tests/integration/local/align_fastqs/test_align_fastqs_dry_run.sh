@@ -300,9 +300,9 @@ fi
 t="${tmp}/bt2"
 for arm in "--bt2_X 800|-X 800" "-2i|--no-overlap;--no-dovetail"; do
     IFS='|' read -r arg tok <<< "${arm}"
-    read -r -a args <<< "${arg}"
-    IFS=';' read -r -a toks <<< "${tok}"
-    printf -v lin '    %s \\\n' "${toks[@]}"
+    read -r -a arr_arg <<< "${arg}"
+    IFS=';' read -r -a arr_tok <<< "${tok}"
+    printf -v lin '    %s \\\n' "${arr_tok[@]}"
 
     out="$(
         run_helper \
@@ -312,7 +312,7 @@ for arm in "--bt2_X 800|-X 800" "-2i|--no-overlap;--no-dovetail"; do
             --index "${idx_bt2}" \
             --fq_1 "${in_pe_1}" \
             --fq_2 "${in_pe_2}" \
-            "${args[@]}" \
+            "${arr_arg[@]}" \
             --fil_out "${t}.bam" 2> /dev/null
     )" || true
 
@@ -354,7 +354,7 @@ for arm in \
     "-2r -um separate|--very-sensitive||1000|-U"
 do
     IFS='|' read -r arg pst unl x_len set_a <<< "${arm}"
-    read -r -a args <<< "${arg}"
+    read -r -a arr_arg <<< "${arg}"
     lin_unl=""
     if [[ -n "${unl}" ]]; then lin_unl="    ${unl} \\"$'\n'; fi
     lin_u=""
@@ -370,7 +370,7 @@ do
             --index "${idx_bt2}" \
             --fq_1 "${in_pe_1}" \
             --fq_2 "${in_pe_2}" \
-            "${args[@]}" \
+            "${arr_arg[@]}" \
             --fil_out "${t}.bam" 2> /dev/null
     )" || true
 
@@ -1133,18 +1133,18 @@ fi
 
 # Every layer accepts '--dry-run' and refuses the retired '--dry'.
 for spl in --dry-run --dry; do
-    declare -A out_lyr=()
-    declare -A rc_lyr=( [helper]=0 [submit]=0 [execute]=0 )
+    declare -A map_out_lyr=()
+    declare -A map_rc_lyr=( [helper]=0 [submit]=0 [execute]=0 )
 
-    out_lyr[helper]="$(
+    map_out_lyr[helper]="$(
         run_helper \
             "${spl}" \
             --aligner bowtie2 \
             --index "${idx_bt2}" \
             --fq_1 "${in_se}" \
             --fil_out "${tmp}/spell.bam" 2>&1
-    )" || rc_lyr[helper]=$?
-    out_lyr[submit]="$(
+    )" || map_rc_lyr[helper]=$?
+    map_out_lyr[submit]="$(
         "${TEST_BASH}" "${ROOT_REPO}/bin/submit_align_fastqs.sh" \
             "${spl}" \
             --env_nam "${env_nam}" \
@@ -1156,8 +1156,8 @@ for spl in --dry-run --dry; do
             --dir_eo "${dir_sub}/logs" \
             --sfx_se ".atria.fastq.gz" \
             --sfx_pe "_R1.atria.fastq.gz" 2>&1
-    )" || rc_lyr[submit]=$?
-    out_lyr[execute]="$(
+    )" || map_rc_lyr[submit]=$?
+    map_out_lyr[execute]="$(
         "${TEST_BASH}" "${ROOT_REPO}/bin/execute_align_fastqs.sh" \
             "${spl}" \
             --threads 1 \
@@ -1166,22 +1166,22 @@ for spl in --dry-run --dry; do
             --dir_eo "${dir_exe}/logs" \
             --max_job 1 \
             --index "${idx_bt2}" 2>&1
-    )" || rc_lyr[execute]=$?
+    )" || map_rc_lyr[execute]=$?
 
     for lyr in helper submit execute; do
         if [[ "${spl}" == "--dry-run" ]]; then
             if [[
-                "${rc_lyr[${lyr}]}" -eq 0
-                    && "${out_lyr[${lyr}]}" == *"# Step 1: "*
+                "${map_rc_lyr[${lyr}]}" -eq 0
+                    && "${map_out_lyr[${lyr}]}" == *"# Step 1: "*
             ]]; then
                 record_pass "${lyr} accepts '--dry-run'"
             else
                 record_fail "${lyr} did not accept '--dry-run'"
             fi
         elif [[
-            "${rc_lyr[${lyr}]}" -ne 0
-                && "${out_lyr[${lyr}]}" == *"'--dry'"*
-                && "${out_lyr[${lyr}]}" != *"# Step 1: "*
+            "${map_rc_lyr[${lyr}]}" -ne 0
+                && "${map_out_lyr[${lyr}]}" == *"'--dry'"*
+                && "${map_out_lyr[${lyr}]}" != *"# Step 1: "*
         ]]; then
             record_pass "${lyr} refuses '--dry'"
         else

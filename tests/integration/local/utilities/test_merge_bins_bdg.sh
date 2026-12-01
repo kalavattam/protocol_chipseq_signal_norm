@@ -73,7 +73,7 @@ if [[ -n "${CONDA_DEFAULT_ENV:-}" && "${CONDA_DEFAULT_ENV}" != "base" ]]; then
         exit $?
     fi
 
-    py_cmd=( "${py}" )
+    arr_py_cmd=( "${py}" )
 else
     if
         run_capture \
@@ -99,7 +99,7 @@ else
         exit $?
     fi
 
-    py_cmd=( "${py}" )
+    arr_py_cmd=( "${py}" )
 fi
 
 if
@@ -109,7 +109,7 @@ if
     run_capture \
         "merge_bins_bdg help" \
         "${log_help}" \
-        "${py_cmd[@]}" "${scr}" --help
+        "${arr_py_cmd[@]}" "${scr}" --help
 then
     record_pass "merge_bins_bdg.py --help exits successfully"
     assert_pattern_found \
@@ -127,7 +127,7 @@ if
     run_capture \
         "merge_bins_bdg exact stdin stdout" \
         "${log_exact}" \
-        "${py_cmd[@]}" "${scr}" -fi - -fo - < "${in_exact}"
+        "${arr_py_cmd[@]}" "${scr}" -fi - -fo - < "${in_exact}"
 then
     cp "${log_exact}" "${obs_exact}"
     assert_files_equal \
@@ -147,7 +147,7 @@ if
     run_capture \
         "merge_bins_bdg rounded file output" \
         "${log_round}" \
-        "${py_cmd[@]}" "${scr}" \
+        "${arr_py_cmd[@]}" "${scr}" \
             -fi "${in_round}" \
             -fo "${obs_round}" \
             --dp 2
@@ -169,7 +169,7 @@ if
     run_capture \
         "merge_bins_bdg malformed input" \
         "${log_bad}" \
-        "${py_cmd[@]}" "${scr}" -fi "${bad_input}" -fo -
+        "${arr_py_cmd[@]}" "${scr}" -fi "${bad_input}" -fo -
 then
     record_fail "merge_bins_bdg.py malformed input unexpectedly succeeded"
 else
