@@ -918,7 +918,10 @@ EOM
 # multi-line command substitution on line 68, two mergeable chains with a
 # negated member on lines 72 and 76, an unquoted capture tested on line 80, a
 # backtick capture under a bare 'while' on line 85, and chain members whose
-# test brackets span lines on lines 90, 99, and 108.
+# test brackets span lines on lines 90, 99, 108, and 121, the last a block's
+# last member with nothing after its closer, and a multi-line arithmetic
+# expansion in a chain member on line 131, which keyword_indent reports as a
+# member that spans lines.
 cat << 'EOM' > "${fil_rej_cond}"
 #!/usr/bin/env bash
 
@@ -1033,6 +1036,26 @@ if
     ]] \
 &&
     grep -q x "${fil}"
+then
+    :
+fi
+
+if
+    grep -q x "${fil}" \
+&&
+    [[
+        -n "${a}"
+            && -n "${b}"
+    ]]
+then
+    :
+fi
+
+if
+    grep -q x "${fil}" \
+        && step_a $((
+            n + 1
+        ))
 then
     :
 fi

@@ -596,13 +596,14 @@ def test_keyword_indent_leaves_a_long_test_member_to_test_layout() -> None:
     Report a chain member whose test brackets span lines as test_layout only.
 
     The block-form message would keep the member's brackets spanning lines,
-    where the owner text hoists the member.
+    where the owner text hoists the member. A member holding a multi-line
+    arithmetic expansion is no test, so it keeps the block-form message.
     """
 
     relative = "rejected/conditional.sh"
 
     assert 99 in facet_lines(relative, "test_layout")
-    assert facet_lines(relative, "keyword_indent") == [3, 9, 15]
+    assert facet_lines(relative, "keyword_indent") == [3, 9, 15, 131]
 
 
 def test_excludes_posix_bootstrap_from_bash_only_forms() -> None:
@@ -1210,6 +1211,7 @@ def test_conditional_facets_report_each_departure_once() -> None:
         (90, "test_layout"),
         (99, "test_layout"),
         (108, "test_layout"),
+        (121, "test_layout"),
     ]
     assert {
         item.facet: item.blocking

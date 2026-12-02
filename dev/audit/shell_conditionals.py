@@ -1214,6 +1214,9 @@ def _chain_indent_findings(
 ) -> list[tuple[int, str, str]]:
     """
     Report a chain's member indentation and a member that spans lines.
+
+    A member whose test brackets span lines is left to test_layout, which tells
+    the writer to hoist it; an arithmetic expansion is no such test.
     """
 
     findings: list[tuple[int, str, str]] = []
@@ -1239,7 +1242,7 @@ def _chain_indent_findings(
         if (
             (after > 0 or number in quoted)
             and key != "chain_spans"
-            and not stripped.endswith(("[[", "(("))
+            and _unclosed_opener(code) is None
         ):
             findings.append(
                 (number, FACET_KEYWORD_INDENT, MESSAGES["chain_spans"]),
