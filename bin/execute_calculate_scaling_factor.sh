@@ -1312,7 +1312,6 @@ function config_exec() {
 
 # Activate environment.
 function setup_env() {
-    local msg_env out
     local -a arr_env_msg
 
     arr_env_msg=(
@@ -1321,15 +1320,12 @@ function setup_env() {
     )
 
     if [[ "${verbose}" == "true" ]]; then
-        if out="$(handle_env "${env_nam}")"; then
-            msg_env="${out:-"${env_nam} already active."}"
-            print_banner_pretty -tx "${msg_env}" -w "%"
-            echo
-            echo
-        else
+        if ! handle_env "${env_nam}"; then
             echo_err "${arr_env_msg[*]}"
             return 1
         fi
+
+        echo
     else
         if ! handle_env "${env_nam}" > /dev/null 2>&1; then
             echo_err "${arr_env_msg[*]}"

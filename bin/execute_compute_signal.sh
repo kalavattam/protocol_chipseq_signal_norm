@@ -1707,7 +1707,6 @@ function config_exec() {
 
 # Activate environment.
 function setup_env() {
-    local out
     local -a arr_env_msg
 
     # TODO: this environment activation block is repeated verbatim many times
@@ -1718,22 +1717,14 @@ function setup_env() {
     )
 
     if [[ "${verbose}" == "true" ]]; then
-        if
-            out="$(handle_env "${env_nam}")"
-        then
-            print_banner_pretty \
-                -tx "${out:-"${env_nam} already active."}" \
-                -w "%"
-            echo
-            echo
-        else
+        if ! handle_env "${env_nam}"; then
             echo_err "${arr_env_msg[*]}"
             return 1
         fi
+
+        echo
     else
-        if
-            ! handle_env "${env_nam}" > /dev/null 2>&1
-        then
+        if ! handle_env "${env_nam}" > /dev/null 2>&1; then
             echo_err "${arr_env_msg[*]}"
             return 1
         fi

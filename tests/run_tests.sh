@@ -150,6 +150,9 @@ function ensure_checker_fixtures() {
     ensure_fixture embedded_programs \
         "${repo_root}/tests/fixtures/embedded_programs/nonapplicable/tests/integration/helper.py"
 
+    ensure_fixture env_activation \
+        "${repo_root}/tests/fixtures/env_activation/bam/in_placeholder.sc.bam"
+
     ensure_fixture slurm_dry_run \
         "${repo_root}/tests/fixtures/slurm_dry_run/tool/sbatch"
 

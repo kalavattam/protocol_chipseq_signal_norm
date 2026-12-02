@@ -125,6 +125,12 @@ tests/fixtures/embedded_programs/**
 !tests/fixtures/embedded_programs/README.md
 !tests/fixtures/embedded_programs/make.sh
 
+tests/fixtures/env_activation/**
+!tests/fixtures/env_activation/
+!tests/fixtures/env_activation/README.md
+!tests/fixtures/env_activation/make.sh
+!tests/fixtures/env_activation/stub_*.sh
+
 tests/fixtures/download_fastqs/**
 !tests/fixtures/download_fastqs/
 !tests/fixtures/download_fastqs/README.md
