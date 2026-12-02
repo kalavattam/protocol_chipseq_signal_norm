@@ -550,6 +550,7 @@ function debug_var() { printf "%s\n\n" "$@" >&2; }
 function check_arr_files() {
     local desc="${1:-}"  # Description of the file group being checked
     local file           # File path to validate
+    local status=0       # Exit status: 1 once any file fails
     local show_help      # Help message
 
     show_help=$(cat << EOM
@@ -558,7 +559,7 @@ Usage
   check_arr_files
     [--help] desc file1 [file2 ...]
 
-  Check that all supplied file paths exist as regular files.
+  Check that all supplied file paths exist as nonempty regular files.
 
 Parameters
 ----------
@@ -576,7 +577,7 @@ Parameters
 
 Returns
 -------
-  0 if all supplied files exist; otherwise 1.
+  0 if all supplied files exist and are nonempty; otherwise 1, after naming each missing or empty file.
 
 Notes
 -----
@@ -621,16 +622,20 @@ EOM
         return 1
     fi
 
-    # Check each supplied file path.
+    # Check each supplied file path, naming every one that fails.
     for file in "$@"; do
         if [[ ! -f "${file}" ]]; then
             echo_err \
                 "'${desc}' file does not exist as a regular file: '${file}'."
-            return 1
+            status=1
+        elif [[ ! -s "${file}" ]]; then
+            echo_err \
+                "'${desc}' file is empty: '${file}'."
+            status=1
         fi
     done
 
-    return 0
+    return "${status}"
 }
 
 
