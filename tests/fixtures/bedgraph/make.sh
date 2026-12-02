@@ -68,7 +68,9 @@ rm_files \
     "${dir_fix}/bdg/shared_factor.bedGraph" \
     "${dir_fix}/bdg/sizes_duplicate.tsv" \
     "${dir_fix}/bdg/sizes_mixed_delimiters.tsv" \
+    "${dir_fix}/bdg/three_fields.bedGraph" \
     "${dir_fix}/bdg/two_chromosomes.bedGraph" \
+    "${dir_fix}/input_floor/bad_value.bedGraph" \
     "${dir_fix}/input_floor/five_bins.bedGraph" \
     "${dir_fix}/input_floor/headers_and_blanks.bed" \
     "${dir_fix}/input_floor/one_bin_2.bedGraph" \
@@ -84,9 +86,9 @@ rm_files \
     "${dir_fix}/merge_bins/rounding.bedGraph" \
     "${dir_fix}/merge_bins/rounding_epsilon.bedGraph" \
     "${dir_fix}/merge_bins/zero_width.bedGraph" \
-    "${dir_fix}/pseudo/all_malformed_rows.bedGraph" \
     "${dir_fix}/pseudo/grid_A.bedGraph" \
     "${dir_fix}/pseudo/grid_B.bedGraph" \
+    "${dir_fix}/pseudo/nan_only.bedGraph" \
     "${dir_fix}/pseudo/one_bin_2.bedGraph" \
     "${dir_fix}/pseudo/one_bin_3.bedGraph" \
     "${dir_fix}/pseudo/one_malformed_row.bedGraph" \
@@ -102,6 +104,7 @@ rm_files \
     "${dir_fix}/ratio/small_A.bedGraph" \
     "${dir_fix}/ratio/small_B.bedGraph" \
     "${dir_fix}/signal/sizes.tsv" \
+    "${dir_fix}/sum/blank_line.bedGraph" \
     "${dir_fix}/sum/header_and_nan.bedGraph" \
     "${dir_fix}/sum/two_widths.bedGraph"
 
@@ -193,6 +196,11 @@ write_fixture \
     'chrII 120'
 
 write_fixture \
+    "${dir_fix}/bdg/three_fields.bedGraph" \
+    $'chrI\t0\t10\t1' \
+    $'chrI\t10\t20'
+
+write_fixture \
     "${dir_fix}/bdg/two_chromosomes.bedGraph" \
     $'chrI\t0\t10\t1' \
     $'chrI\t10\t15\t1' \
@@ -202,6 +210,11 @@ write_fixture \
 
 # Inputs for 'compute_input_floor', in 'test_input_floor.py' and
 # 'test_input_floor_opt_applicability.py' (tests/unit/compute_signal/).
+write_fixture \
+    "${dir_fix}/input_floor/bad_value.bedGraph" \
+    $'chrI\t0\t10\t2' \
+    $'chrI\t10\t20\tabc'
+
 write_fixture \
     "${dir_fix}/input_floor/five_bins.bedGraph" \
     'chrI 0 10 0' \
@@ -294,10 +307,6 @@ write_fixture \
 
 # Inputs for 'compute_pseudo' (tests/unit/compute_signal/test_pseudo.py).
 write_fixture \
-    "${dir_fix}/pseudo/all_malformed_rows.bedGraph" \
-    $'chrI\t0\t10\tnot-a-number'
-
-write_fixture \
     "${dir_fix}/pseudo/grid_A.bedGraph" \
     $'chrI\t0\t10\t2' \
     $'chrI\t10\t20\t4'
@@ -306,6 +315,10 @@ write_fixture \
     "${dir_fix}/pseudo/grid_B.bedGraph" \
     $'chrI\t0\t10\t3' \
     $'chrI\t10\t20\t5'
+
+write_fixture \
+    "${dir_fix}/pseudo/nan_only.bedGraph" \
+    $'chrI\t0\t10\tnan'
 
 write_fixture \
     "${dir_fix}/pseudo/one_bin_2.bedGraph" \
@@ -382,6 +395,12 @@ write_fixture \
 
 
 # Inputs for 'sum_bdg' (tests/unit/bedgraph/test_sum.py), space-delimited.
+write_fixture \
+    "${dir_fix}/sum/blank_line.bedGraph" \
+    'chrI 0 10 1' \
+    '' \
+    'chrI 10 20 2'
+
 write_fixture \
     "${dir_fix}/sum/header_and_nan.bedGraph" \
     'track name=x' \

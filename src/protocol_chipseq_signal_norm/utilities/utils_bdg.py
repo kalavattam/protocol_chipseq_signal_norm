@@ -94,12 +94,37 @@ def try_float(token: str) -> float | None:
         return None
 
 
+def _build_error_line_bdg(path: str, number: int, reason: str) -> ValueError:
+    """
+    Build the error for one malformed bedGraph data line.
+
+    Parameters
+    ----------
+    path : str
+        Path of the file holding the line.
+    number : int
+        One-based line number.
+    reason : str
+        What is wrong with the line.
+
+    Returns
+    -------
+    error : ValueError
+        An error naming the path, the line number, and the reason.
+    """
+
+    return ValueError(
+        f"Malformed bedGraph line {number} in '{path}': {reason}.",
+    )
+
+
 def iter_rows_bdg(
     stream: TextIO,
     skip_predicate: Callable[[str], bool],
+    path: str,
 ) -> Iterator[tuple[str, int, int, str, float | None]]:
     """
-    Stream bedGraph-like rows.
+    Stream bedGraph-like rows, refusing a malformed data line.
 
     Parameters
     ----------
@@ -107,6 +132,8 @@ def iter_rows_bdg(
         Text stream containing bedGraph records.
     skip_predicate : Callable[[str], bool]
         Predicate returning whether an input row should be skipped.
+    path : str
+        Path the stream reads, named in an error.
 
     Yields
     ------
@@ -114,23 +141,41 @@ def iter_rows_bdg(
         str, int, int, str, float | None
     ]
         Chromosome, start, end, original value token, and parsed value. The
-        parsed value is None for non-finite or invalid tokens.
+        parsed value is None for a non-finite token.
+
+    Raises
+    ------
+    ValueError
+        If a line is blank or holds only whitespace, or if a line that
+        'skip_predicate' keeps has fewer than four fields, non-integer
+        coordinates, an end at or before its start, or a value token that is
+        not a number. The message names 'path' and the line's one-based number.
 
     Notes
     -----
-    - Skips lines where 'skip_predicate(line)' is True.
-    - Skips lines with < 4 fields, non-integer coords, or non-positive width.
+    - Refuses a blank or whitespace-only line before 'skip_predicate' sees it.
+    - Skips other lines where 'skip_predicate(line)' is True.
+    - Refuses every other malformed line rather than skipping it, so a damaged
+      or truncated track fails instead of yielding a smaller sum.
+    - Reads a non-finite value token ('nan', 'inf', '-inf') as no value.
     - Coordinates are not clamped; caller may clamp to chrom bounds.
     """
 
-    for raw_line in stream:
+    for number, raw_line in enumerate(stream, start=1):
+        if not raw_line.strip():
+            raise _build_error_line_bdg(path, number, "blank line")
+
         if skip_predicate(raw_line):
             continue
 
         fields = raw_line.rstrip("\n").split()
 
         if len(fields) < 4:
-            continue
+            raise _build_error_line_bdg(
+                path,
+                number,
+                f"expected at least 4 fields, found {len(fields)}",
+            )
 
         chromosome, start_text, end_text, value_text = fields[:4]
 
@@ -138,15 +183,30 @@ def iter_rows_bdg(
             start = int(start_text)
             end = int(end_text)
         except ValueError:
-            continue
+            raise _build_error_line_bdg(
+                path,
+                number,
+                f"start '{start_text}' and end '{end_text}' must be integers",
+            ) from None
 
         if end <= start:
-            continue
+            raise _build_error_line_bdg(
+                path,
+                number,
+                f"end {end} is not after start {start}",
+            )
 
         nonfinite_name = canon_nonfinite(value_text)
         numeric_value = (
             None if nonfinite_name is not None else try_float(value_text)
         )
+
+        if nonfinite_name is None and numeric_value is None:
+            raise _build_error_line_bdg(
+                path,
+                number,
+                f"value '{value_text}' is not a number",
+            )
 
         yield chromosome, start, end, value_text, numeric_value
 
@@ -193,9 +253,10 @@ def sum_counts_bdg(
     Raises
     ------
     ValueError
-        If 'siz_bin' is supplied and is not a positive integer, if the track
-        holds no usable interval, or if a supplied 'siz_bin' disagrees with the
-        width the track implies.
+        If 'siz_bin' is supplied and is not a positive integer, if a data line
+        is malformed (see 'iter_rows_bdg'), if the track holds no usable
+        interval, or if a supplied 'siz_bin' disagrees with the width the track
+        implies.
 
     Notes
     -----
@@ -244,6 +305,7 @@ def sum_counts_bdg(
         for chrom, start, end, _text, value in iter_rows_bdg(
             stream,
             skip_predicate,
+            path,
         ):
             if value is None or not math.isfinite(value):
                 continue

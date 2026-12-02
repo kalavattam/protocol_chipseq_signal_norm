@@ -1319,12 +1319,12 @@ def main(argv: list[str] | None = None) -> int:
     The four distribution-based methods filter inputs through '--eps' and
     '--mode_nz' before computing, and can symmetrize the pair with '--sym';
     '--method edger' consults none of those, deriving the pseudocount from
-    fragment-bin overlap counts instead. Malformed or nonnumeric bedGraph rows
-    are skipped by the row iterator. With '--prt_jsn', the command prints a
-    strict one-line JSON summary only when all serialized values are finite;
-    otherwise it warns on stderr, omits the JSON line, and returns zero.
-    Warnings about empty inputs, zero pseudocounts, or symmetrization are
-    written to stderr.
+    fragment-bin overlap counts instead. A malformed bedGraph data line, such
+    as one with a nonnumeric value, ends the run with an error naming the file
+    and line number. With '--prt_jsn', the command prints a strict one-line
+    JSON summary only when all serialized values are finite; otherwise it warns
+    on stderr, omits the JSON line, and returns zero. Warnings about empty
+    inputs, zero pseudocounts, or symmetrization are written to stderr.
     """
 
     args = parse_args(argv)
@@ -1451,14 +1451,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.verbose:
         _print_pseudo_arguments(args, coef_eff, skp_pfx)
 
-    vals_a = list(
-        iter_vals_bdg(
-            args.fil_A,
-            eps=eps,
-            mode_nz=mode_nz,
-            skp_pfx=skp_pfx,
-        ),
-    )
+    # A malformed data line ends the run with its path and line number.
+    try:
+        vals_a = list(
+            iter_vals_bdg(
+                args.fil_A,
+                eps=eps,
+                mode_nz=mode_nz,
+                skp_pfx=skp_pfx,
+            ),
+        )
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
 
     if not vals_a:
         print(
@@ -1480,14 +1484,17 @@ def main(argv: list[str] | None = None) -> int:
     vals_b = []
 
     if getattr(args, "fil_B", None):
-        vals_b = list(
-            iter_vals_bdg(
-                args.fil_B,
-                eps=eps,
-                mode_nz=mode_nz,
-                skp_pfx=skp_pfx,
-            ),
-        )
+        try:
+            vals_b = list(
+                iter_vals_bdg(
+                    args.fil_B,
+                    eps=eps,
+                    mode_nz=mode_nz,
+                    skp_pfx=skp_pfx,
+                ),
+            )
+        except ValueError as e:
+            raise SystemExit(str(e)) from None
 
         if not vals_b:
             print(
