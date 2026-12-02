@@ -6,8 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.6) were used in design, development, and
-# documentation, with all output reviewed, edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -54,6 +56,22 @@ def test_open_in_and_open_out_handle_gzip(tmp_path: Path) -> None:
 
     with open_in(str(path)) as handle:
         assert handle.read() == "hello\n"
+
+
+def test_open_out_gzip_writes_same_bytes_for_same_text(tmp_path: Path) -> None:
+    arr_path = [tmp_path / "first.txt.gz", tmp_path / "second_name.txt.gz"]
+
+    for path in arr_path:
+        with open_out(str(path)) as handle:
+            handle.write("chrI\t0\t10\t1\n")
+
+    arr_byte = [path.read_bytes() for path in arr_path]
+
+    # A gzip header holds the flags at byte 3, whose bit 0x08 marks a stored
+    # file name, and the modification time at bytes 4 to 7.
+    assert arr_byte[0][3] & 0x08 == 0
+    assert arr_byte[0][4:8] == b"\x00\x00\x00\x00"
+    assert arr_byte[0] == arr_byte[1]
 
 
 def test_ensure_single_stdin_rejects_multiple_stdin_paths() -> None:

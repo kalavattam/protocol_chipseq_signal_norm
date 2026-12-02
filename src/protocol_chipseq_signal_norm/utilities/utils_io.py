@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -26,8 +26,10 @@ prefix parsing, and single-stdin validation.
 from __future__ import annotations
 
 import gzip
+import io
 import sys
-from contextlib import AbstractContextManager, nullcontext
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from typing import TextIO
 
 assert sys.version_info >= (3, 11), "Python >= 3.11 required."
@@ -61,6 +63,34 @@ def open_in(path: str) -> AbstractContextManager[TextIO]:
     return open(path, encoding="utf-8")
 
 
+@contextmanager
+def _open_gzip_out(path: str) -> Iterator[TextIO]:
+    """
+    Open a gzip text output stream whose bytes depend only on its text.
+
+    The gzip header records a modification time of zero and no file name, so
+    writing the same text to any path at any time gives the same bytes.
+
+    Parameters
+    ----------
+    path : str
+        Output file path.
+
+    Yields
+    ------
+    handle : TextIO
+        Writable UTF-8 text stream with '\\n' line endings. The stream, the
+        gzip member, and the file close on exit.
+    """
+
+    with (
+        open(path, "wb") as raw,
+        gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as member,
+        io.TextIOWrapper(member, encoding="utf-8", newline="\n") as handle,
+    ):
+        yield handle
+
+
 def open_out(path: str) -> AbstractContextManager[TextIO]:
     """
     Open a text output stream.
@@ -69,7 +99,8 @@ def open_out(path: str) -> AbstractContextManager[TextIO]:
     ----------
     path : str
         File path or '-' for standard output. A '.gz' suffix is detected
-        automatically.
+        automatically, and a gzip output records no time or file name, so the
+        same text always gives the same bytes.
 
     Returns
     -------
@@ -87,7 +118,7 @@ def open_out(path: str) -> AbstractContextManager[TextIO]:
         return nullcontext(sys.stdout)
 
     if path.lower().endswith(".gz"):
-        return gzip.open(path, "wt", encoding="utf-8", newline="\n")
+        return _open_gzip_out(path)
 
     return open(path, "w", encoding="utf-8", newline="\n")
 
