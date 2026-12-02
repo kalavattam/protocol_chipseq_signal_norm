@@ -28,8 +28,12 @@ import unittest
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from dev.audit.run import load_target_selection
+
+ROOT = Path(__file__).resolve().parents[3]
+FIXTURES = ROOT / "tests" / "fixtures" / "changed_blocks"
 
 
 class DependencyClosurePackageTest(unittest.TestCase):
@@ -509,6 +513,131 @@ function demo() {
         self.assertEqual(origin, "legacy/sample.sh")
         self.assertIn("-echo legacy", blocks[0]["diff_evidence"])
         self.assertIn("+echo current", blocks[0]["diff_evidence"])
+
+    def test_relocated_blocks_name_only_changed_lines(self) -> None:
+        from dev.audit.generate_prompts import _changed_blocks
+
+        baseline = FIXTURES / "diff_pair/baseline.sh"
+        current = FIXTURES / "diff_pair/current.sh"
+        temporary, root = self.make_tracked_shell(
+            baseline.read_text(encoding="utf-8"),
+        )
+        self.addCleanup(temporary.cleanup)
+
+        blocks = _changed_blocks(root, str(current), 291, "sample.sh")
+        coordinates = [
+            (
+                block["old_start"],
+                block["old_count"],
+                block["new_start"],
+                block["new_count"],
+            )
+            for block in blocks
+        ]
+
+        # The old difflib diff treated the unchanged 'fi' and blank line
+        # between the last two edits as junk in a file this long, so it
+        # reported them as one block, (152, 4, 153, 4).
+        self.assertEqual(
+            coordinates,
+            [(147, 0, 148, 1), (152, 1, 153, 1), (155, 1, 156, 1)],
+        )
+
+    def test_untracked_blocks_cover_the_whole_file(self) -> None:
+        from dev.audit.generate_prompts import _changed_blocks
+
+        temporary, root = self.make_tracked_shell("echo old\n")
+        self.addCleanup(temporary.cleanup)
+        (root / "new.sh").write_text("echo one\necho two\n", encoding="utf-8")
+
+        blocks = _changed_blocks(root, "new.sh", 2)
+
+        self.assertEqual(
+            [
+                (
+                    block["old_start"],
+                    block["old_count"],
+                    block["new_start"],
+                    block["new_count"],
+                )
+                for block in blocks
+            ],
+            [(0, 0, 1, 2)],
+        )
+
+    def test_changed_blocks_reject_missing_current_file(self) -> None:
+        from dev.audit.generate_prompts import _changed_blocks
+
+        temporary, root = self.make_tracked_shell("echo old\n")
+        self.addCleanup(temporary.cleanup)
+
+        # Git exits 1 when it cannot read a file, the status it gives for a
+        # difference, so a diff against the missing file alone reports none.
+        for branch, baseline_path in (
+            ("relocated", "sample.sh"),
+            ("untracked", None),
+        ):
+            with (
+                self.subTest(branch=branch),
+                self.assertRaises(FileNotFoundError),
+            ):
+                _changed_blocks(root, "no_such_file.sh", 1, baseline_path)
+
+    def test_changed_blocks_reject_failed_diff(self) -> None:
+        from dev.audit import generate_prompts
+
+        temporary, root = self.make_tracked_shell("echo old\n")
+        self.addCleanup(temporary.cleanup)
+        (root / "moved.sh").write_text("echo new\n", encoding="utf-8")
+        failed = subprocess.CompletedProcess(
+            args=["git", "diff"],
+            returncode=128,
+            stdout="",
+            stderr="fatal: diff failed\n",
+        )
+        listed = subprocess.CompletedProcess(
+            args=["git", "ls-files"],
+            returncode=0,
+            stdout="moved.sh\n",
+            stderr="",
+        )
+        unlisted = subprocess.CompletedProcess(
+            args=["git", "ls-files"],
+            returncode=1,
+            stdout="",
+            stderr="error: pathspec did not match\n",
+        )
+
+        # Each branch gets its own sequence of Git results: the tracked and
+        # untracked branches first ask 'git ls-files', and only then diff.
+        for branch, baseline_path, results in (
+            ("relocated", "sample.sh", [failed]),
+            ("untracked", None, [unlisted, failed]),
+            ("tracked", None, [listed, failed]),
+        ):
+            with (
+                self.subTest(branch=branch),
+                mock.patch.object(
+                    generate_prompts,
+                    "_historical_source",
+                    return_value="echo old\n",
+                ),
+                mock.patch.object(
+                    generate_prompts.subprocess,
+                    "run",
+                    side_effect=results,
+                ),
+                self.assertRaisesRegex(
+                    ValueError,
+                    "cannot read diff for semantic-unit selection",
+                ),
+            ):
+                generate_prompts._changed_blocks(
+                    root,
+                    "moved.sh",
+                    1,
+                    baseline_path,
+                )
 
     def test_representative_real_nested_group_function_is_complete(
         self,
@@ -1360,7 +1489,7 @@ function demo() {
                 len(historical_units),
                 historical_coverage["changed_block_count"],
             ),
-            (140, 657),
+            (144, 849),
         )
 
     def test_tests_linked_semantic_units_report_derived_counts(self) -> None:

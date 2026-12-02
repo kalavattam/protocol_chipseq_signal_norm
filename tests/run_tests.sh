@@ -132,6 +132,9 @@ function ensure_checker_fixtures() {
     ensure_fixture bedgraph \
         "${repo_root}/tests/fixtures/bedgraph/sum/two_widths.bedGraph"
 
+    ensure_fixture changed_blocks \
+        "${repo_root}/tests/fixtures/changed_blocks/diff_pair/current.sh"
+
     ensure_fixture clean_artifacts \
         "${repo_root}/tests/fixtures/clean_artifacts/repo/artifacts/tests/logs/tracked.txt"
 

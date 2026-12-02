@@ -95,6 +95,11 @@ tests/fixtures/calculate_scaling_factor/**
 !tests/fixtures/calculate_scaling_factor/make.sh
 !tests/fixtures/calculate_scaling_factor/stub_*.py
 
+tests/fixtures/changed_blocks/**
+!tests/fixtures/changed_blocks/
+!tests/fixtures/changed_blocks/README.md
+!tests/fixtures/changed_blocks/make.sh
+
 tests/fixtures/clean_artifacts/**
 !tests/fixtures/clean_artifacts/
 !tests/fixtures/clean_artifacts/README.md

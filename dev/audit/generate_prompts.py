@@ -20,11 +20,12 @@ Build bounded, review-only Codex prompts from normalized findings.
 
 from __future__ import annotations
 
-import difflib
 import hashlib
 import json
 import re
+import shutil
 import subprocess
+import tempfile
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from itertools import pairwise
@@ -269,6 +270,46 @@ def _historical_source(root: Path, path: str) -> str:
     raise ValueError(f"cannot read relocation origin: {path}")
 
 
+def _diff_sources(root: Path, baseline: str, path: str) -> str:
+    """
+    Return the zero-context Git diff of 'baseline' against 'path' as it is.
+    """
+
+    # Git, unlike difflib, keeps blank lines and closers as anchors in a long
+    # file, so a small edit marks only the lines it changed. Both sides are
+    # diffed as scratch copies, because Git exits 1 when it cannot read a file,
+    # the same status it gives for a difference. Copying the current file
+    # raises instead.
+    with tempfile.TemporaryDirectory() as scratch:
+        baseline_file = Path(scratch) / "baseline"
+        current_file = Path(scratch) / "current"
+        baseline_file.write_text(baseline, encoding="utf-8")
+        shutil.copyfile(root / path, current_file)
+        diff = subprocess.run(
+            [
+                "git",
+                "diff",
+                "--no-index",
+                "--no-ext-diff",
+                "--unified=0",
+                "--",
+                str(baseline_file),
+                str(current_file),
+            ],
+            cwd=root,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    if diff.returncode not in {0, 1}:
+        raise ValueError(
+            f"cannot read diff for semantic-unit selection: {path}",
+        )
+
+    return diff.stdout
+
+
 def _changed_blocks(
     root: Path,
     path: str,
@@ -282,16 +323,10 @@ def _changed_blocks(
     baseline_path = baseline_path or path
 
     if baseline_path != path:
-        baseline = _historical_source(root, baseline_path)
-        current = (root / path).read_text(encoding="utf-8")
-        diff_text = "".join(
-            difflib.unified_diff(
-                baseline.splitlines(keepends=True),
-                current.splitlines(keepends=True),
-                fromfile=f"a/{baseline_path}",
-                tofile=f"b/{path}",
-                n=0,
-            ),
+        diff_text = _diff_sources(
+            root,
+            _historical_source(root, baseline_path),
+            path,
         )
     else:
         tracked_result = subprocess.run(
@@ -302,35 +337,24 @@ def _changed_blocks(
             check=False,
         )
         tracked = tracked_result.returncode == 0
-        argv = ["git", "diff", "--no-ext-diff", "--unified=0", "--", path]
-        normal_statuses = {0}
 
-        if not tracked:
-            argv = [
-                "git",
-                "diff",
-                "--no-index",
-                "--no-ext-diff",
-                "--unified=0",
-                "--",
-                "/dev/null",
-                str(root / path),
-            ]
-            normal_statuses.add(1)
-
-        diff = subprocess.run(
-            argv,
-            cwd=root,
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-        if diff.returncode not in normal_statuses:
-            raise ValueError(
-                f"cannot read diff for semantic-unit selection: {path}",
+        if tracked:
+            diff = subprocess.run(
+                ["git", "diff", "--no-ext-diff", "--unified=0", "--", path],
+                cwd=root,
+                text=True,
+                capture_output=True,
+                check=False,
             )
+            if diff.returncode != 0:
+                raise ValueError(
+                    f"cannot read diff for semantic-unit selection: {path}",
+                )
 
-        diff_text = diff.stdout
+            diff_text = diff.stdout
+        else:
+            # An untracked file is new in full, so its baseline is empty.
+            diff_text = _diff_sources(root, "", path)
 
     pattern = re.compile(
         r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@.*$",
