@@ -61,6 +61,8 @@ fil_acc_func="${dir_acc}/function_form.sh"
 fil_rej_func="${dir_rej}/function_form.sh"
 fil_acc_pair="${dir_acc}/case_pair.sh"
 fil_rej_pair="${dir_rej}/case_pair.sh"
+fil_acc_case="${dir_acc}/case_indent.sh"
+fil_rej_case="${dir_rej}/case_indent.sh"
 fil_acc_dry="${dir_acc}/dry_run_spelling.sh"
 fil_rej_dry="${dir_rej}/dry_run_spelling.sh"
 fil_rej_posix="${dir_rej}/posix_bootstrap.sh"
@@ -103,6 +105,8 @@ rm_files "${dir_fix}" \
     "${fil_rej_func}" \
     "${fil_acc_pair}" \
     "${fil_rej_pair}" \
+    "${fil_acc_case}" \
+    "${fil_rej_case}" \
     "${fil_acc_dry}" \
     "${fil_rej_dry}" \
     "${fil_rej_posix}" \
@@ -595,6 +599,78 @@ case "${1}" in
     -k|--ke?p)
         :
         ;;
+esac
+EOM
+
+
+# Accepted: one-line arms, a pattern continued with '\' at its first line's
+# level, a command ending in its terminator, a comment, a nested statement, a
+# terminator inside a quoted string that spans lines, a last arm without a
+# terminator, and a case statement inside a heredoc body.
+cat << 'EOM' > "${fil_acc_case}"
+#!/usr/bin/env bash
+
+case "${1}" in
+    -a|--all) : ;;
+    -b|\
+    --both)
+        step_a
+        ;;
+
+    # A comment is not judged.
+    -c)
+        step_b \
+            --flag
+        step_c ;;
+
+    -d)
+        case "${2}" in
+            x)
+                :
+                ;;
+        esac
+        ;;
+
+    -e)
+        printf '%s\n' "a
+b;;"
+        ;;
+
+    *)
+        :
+esac
+
+cat << 'EOS'
+case "${1}" in
+a)
+;;
+esac
+EOS
+EOM
+
+
+# Rejected, one finding each: a pattern two levels inside 'case' on line 4, a
+# terminator at its pattern's level on line 10, a command at its pattern's
+# level on line 13, and a terminator two levels inside its pattern on line 18.
+cat << 'EOM' > "${fil_rej_case}"
+#!/usr/bin/env bash
+
+case "${1}" in
+        -a)
+            :
+            ;;
+
+    -b)
+        :
+    ;;
+
+    -c)
+    step_a
+        ;;
+
+    -d)
+            :
+            ;;
 esac
 EOM
 

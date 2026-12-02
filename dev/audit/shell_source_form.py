@@ -28,6 +28,7 @@ import subprocess
 from pathlib import Path
 
 from dev.audit.shell_conditionals import (
+    INDENT_STEP,
     find_conditional_findings,
     find_string_continuations,
     mask_code,
@@ -151,6 +152,15 @@ OPTION_GLOB = re.compile(r"[?*]")
 # A bare catch-all arm reports an unknown option; it matches no near miss.
 OPTION_CATCH_ALL = frozenset({"-*", "--*"})
 CASE_GLOB_MESSAGE = "spell each option alternative in full, without '?' or '*'"
+CASE_TERMINATOR = re.compile(r"(?:;;&?|;&)")
+CASE_ARM_END = re.compile(r"(?:^|[^;]);(?:;&?|&)$")
+CASE_INDENT_MESSAGES = {
+    "pattern": "indent a case pattern one level inside its 'case'",
+    "command": "indent a case arm's commands one level inside its pattern",
+    "terminator": (
+        "put a terminator alone on its line level with its arm's commands"
+    ),
+}
 DRY_RUN_NAMES = frozenset({"dr", "dry", "dryrun"})
 DRY_RUN_ARM = frozenset({"-dr", "--dry[_-]run"})
 DRY_RUN_MESSAGE = "spell a dry-run option arm exactly '-dr|--dry[_-]run'"
@@ -510,6 +520,133 @@ def _case_pair_findings(
             findings.append(
                 Finding(RULE_ID, path, index, CASE_GLOB_MESSAGE, "case_pair"),
             )
+
+    return findings
+
+
+@dataclasses.dataclass
+class _CaseFrame:
+    """
+    Hold one open 'case' statement's indentation and the state of its arm.
+
+    The state is 'pattern' before an arm, 'continued' inside a pattern that
+    ends in '\\', and 'body' inside an arm that spans lines.
+    """
+
+    indent: int
+    state: str = "pattern"
+    pattern: int = 0
+
+
+def _judge_case_line(
+    frame: _CaseFrame,
+    stripped: str,
+    indent: int,
+) -> str | None:
+    """
+    Return the message key for one line of a 'case' statement, or None.
+
+    The line also moves the statement's state on.
+    """
+
+    key: str | None = None
+
+    if frame.state == "body":
+        if CASE_TERMINATOR.fullmatch(stripped):
+            frame.state = "pattern"
+
+            return (
+                None if indent == frame.pattern + INDENT_STEP else "terminator"
+            )
+
+        if indent < frame.pattern + INDENT_STEP:
+            key = "command"
+
+        if CASE_ARM_END.search(stripped):
+            frame.state = "pattern"
+
+        return key
+
+    if frame.state == "pattern":
+        if indent != frame.indent + INDENT_STEP:
+            key = "pattern"
+
+        frame.pattern = indent
+
+    if stripped.endswith("\\"):
+        frame.state = "continued"
+    elif CASE_ARM_END.search(stripped):
+        frame.state = "pattern"
+    else:
+        frame.state = "body"
+
+    return key
+
+
+def _case_indent_findings(
+    lines: list[tuple[int, str]],
+    continued: set[int],
+    path: str,
+) -> list[Finding]:
+    """
+    Report a case pattern, arm line, or terminator off its level.
+
+    'SHELL.SOURCE.FORM' indents a pattern one level inside its 'case' and an
+    arm's commands one level inside the pattern, with a terminator alone on its
+    line level with them (ruled 2026-12-01). Only a statement whose 'in' ends
+    its line is read, and each nested statement is read apart. A pattern
+    continued with '\\', a comment, and a line that begins inside a quoted
+    string are not judged.
+
+    Parameters
+    ----------
+    lines : list[tuple[int, str]]
+        One-based line numbers and lines outside heredoc bodies.
+    continued : set[int]
+        Numbers of lines that begin inside a quoted string.
+    path : str
+        Repository-relative path for findings.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Blocking 'case_indent' findings, at most one per line.
+    """
+
+    findings: list[Finding] = []
+    frames: list[_CaseFrame] = []
+
+    for index, line in lines:
+        comment = find_comment_start(line)
+        code = (line if comment is None else line[:comment]).rstrip()
+        stripped = code.strip()
+
+        if index in continued or not stripped:
+            continue
+
+        if frames and CASE_CLOSE.match(code):
+            frames.pop()
+
+            continue
+
+        indent = len(code) - len(code.lstrip(" "))
+
+        if frames:
+            key = _judge_case_line(frames[-1], stripped, indent)
+
+            if key is not None:
+                findings.append(
+                    Finding(
+                        RULE_ID,
+                        path,
+                        index,
+                        CASE_INDENT_MESSAGES[key],
+                        "case_indent",
+                    ),
+                )
+
+        if CASE_OPEN.match(line):
+            frames.append(_CaseFrame(indent))
 
     return findings
 
@@ -1209,6 +1346,7 @@ BLOCKING_FACETS = frozenset(
         "function_name",
         "indentation",
         "case_pair",
+        "case_indent",
         "dry_run_spelling",
         "inline_comment",
         "literal_tab",
@@ -1761,6 +1899,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
 
     findings.extend(_case_pair_findings(code_lines, path))
     findings.extend(_dry_run_findings(code_lines, path))
+    findings.extend(_case_indent_findings(code_lines, continued, path))
     findings.extend(_literal_tab_findings(lines, code_lines, continued, path))
     findings.extend(_comment_shape_findings(code_lines, header_end, path))
     findings.extend(_array_name_findings(code_lines, path))

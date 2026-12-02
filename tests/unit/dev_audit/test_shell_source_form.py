@@ -1026,6 +1026,34 @@ def test_case_pair_rejects_split_spellings_as_blocking() -> None:
     assert all(item.blocking for item in findings)
 
 
+def test_case_indent_accepts_the_arm_levels_and_lookalikes() -> None:
+    """
+    One-line arms, a continued pattern, nesting, and quoted data pass.
+    """
+
+    assert facet_lines("accepted/case_indent.sh", "case_indent") == []
+
+
+def test_case_indent_rejects_each_level_departure_as_blocking() -> None:
+    """
+    Report a pattern, a command, and a terminator off its level.
+    """
+
+    relative = "rejected/case_indent.sh"
+
+    findings = [
+        item
+        for item in check_text(
+            (FIXTURES / relative).read_text(encoding="utf-8"),
+            relative,
+        )
+        if item.facet == "case_indent"
+    ]
+
+    assert [item.line for item in findings] == [4, 10, 13, 18]
+    assert all(item.blocking for item in findings)
+
+
 def test_dry_run_spelling_accepts_the_exact_arm_and_lookalikes() -> None:
     """
     The exact '-dr|--dry[_-]run' arm and names that only start alike pass.
