@@ -346,6 +346,82 @@ def test_read_array_name_skips_option_values() -> None:
     assert read_array_name("mapfile", "-t") is None
 
 
+def test_variable_name_accepts_snake_case_constants_and_lookalikes() -> None:
+    """
+    Snake-case variables, constants, exports, and quoted look-alikes pass.
+    """
+
+    assert facet_lines("accepted/variable_name.sh", "variable_name") == []
+
+
+def test_variable_name_rejects_each_departure_as_blocking() -> None:
+    """
+    Report a camelCase name, a lowercase constant, and a mixed-case export.
+    """
+
+    relative = "rejected/variable_name.sh"
+    camel = "spell a variable name in snake_case, not camelCase"
+    constant = "spell a readonly name in SCREAMING_SNAKE_CASE"
+    exported = "spell an exported project name in SCREAMING_SNAKE_CASE"
+
+    findings = [
+        item
+        for item in check_text(
+            (FIXTURES / relative).read_text(encoding="utf-8"),
+            relative,
+        )
+        if item.facet == "variable_name"
+    ]
+
+    assert [(item.line, item.message) for item in findings] == [
+        (3, camel),
+        (4, camel),
+        (5, camel),
+        (6, camel),
+        (7, camel),
+        (8, constant),
+        (9, constant),
+        (10, constant),
+        (11, exported),
+        (12, exported),
+        (13, camel),
+        (14, camel),
+        (15, camel),
+        (16, camel),
+    ]
+    assert all(item.blocking for item in findings)
+
+
+def test_file_name_reports_a_shell_file_name_off_snake_case() -> None:
+    """
+    Report a '.sh' file name that is not lowercase snake_case, once.
+    """
+
+    def read_file_lines(path: str) -> list[int]:
+        return [
+            item.line
+            for item in check_text("", path)
+            if item.facet == "file_name" and item.blocking
+        ]
+
+    for path in (
+        "lib/bash/align_fastqs.sh",
+        "tests/unit/test_x2.sh",
+        "install/scripts/install_envs_entrypoint.sh",
+        "<memory>",
+    ):
+        assert read_file_lines(path) == []
+
+    for path in (
+        "lib/bash/alignFastqs.sh",
+        "bin/Align.sh",
+        "bin/align-fastqs.sh",
+        "bin/align__fastqs.sh",
+        "install/scripts/Install.sh",
+    ):
+        assert read_file_lines(path) == [1]
+
+
 def test_diagnostic_context_accepts_named_functions_and_lookalikes() -> None:
     """
     Contexts that name their function, or derive it, pass; so do look-alikes.

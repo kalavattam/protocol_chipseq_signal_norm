@@ -119,6 +119,26 @@ ARRAY_READER = re.compile(
 READ_VALUE_OPTIONS = frozenset("adinNptu")
 MAPFILE_VALUE_OPTIONS = frozenset("CcdnOsu")
 ARRAY_FACET = "array_name"
+VARIABLE_FACET = "variable_name"
+FILE_FACET = "file_name"
+VARIABLE_ASSIGNMENT = re.compile(
+    r"(?:^|[;&|]|\{\s|\$\(|\b(?:then|do|else)\b)\s*"
+    r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?:\[[^\]]*\])?\+?=",
+)
+KEYWORD_DECLARATION = re.compile(
+    r"(?:^|[;&|]|\{\s|\$\(|\b(?:then|do|else)\b)\s*"
+    r"(?P<command>readonly|export)(?P<flags>(?:\s+-[A-Za-z]+)*)\s+"
+    r"(?P<words>.+)$",
+)
+CAMEL_CASE = re.compile(r"[a-z][A-Z]|[A-Z][a-z]")
+SCREAMING_CASE = re.compile(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*")
+FILE_NAME = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.sh")
+VARIABLE_MESSAGES = {
+    "camel": "spell a variable name in snake_case, not camelCase",
+    "readonly": "spell a readonly name in SCREAMING_SNAKE_CASE",
+    "export": "spell an exported project name in SCREAMING_SNAKE_CASE",
+}
+FILE_MESSAGE = "name a Shell source file in lowercase snake_case"
 HEREDOC = re.compile(
     r"(?<!<)(?P<operator><<-?)(?!<)(?P<separator>[ \t]*)"
     r"(?:'(?P<single>[A-Za-z_][A-Za-z0-9_]*)'|"
@@ -1216,6 +1236,118 @@ def _array_name_findings(
     return findings
 
 
+def _read_named_names(code: str) -> list[tuple[str, str]]:
+    """
+    Return each name one masked code line declares or assigns, with flags.
+
+    A 'readonly' name carries 'r' and an 'export' name 'x', beside the flags
+    written; '-r' on a 'local' or 'declare' line is dropped, since a readonly
+    local need not be a semantic constant. A function named after '-f' is left
+    out, and each name is listed once, with the flags of its first appearance.
+    """
+
+    named: list[tuple[str, str]] = []
+    declaration = DECLARATION.match(code)
+
+    if declaration is not None:
+        flags = (declaration.group("flags") or "").replace("r", "")
+        named.extend(
+            (name, flags)
+            for name, _ in read_declared_names(declaration.group("words"))
+        )
+
+    keyword = KEYWORD_DECLARATION.search(code)
+
+    if keyword is not None:
+        letters = re.sub(r"[\s-]", "", keyword.group("flags") or "")
+
+        if "f" not in letters:
+            implied = "r" if keyword.group("command") == "readonly" else "x"
+            named.extend(
+                (name, implied + letters)
+                for name, _ in read_declared_names(keyword.group("words"))
+            )
+
+    named.extend(
+        (match.group("name"), "")
+        for match in VARIABLE_ASSIGNMENT.finditer(code)
+    )
+
+    seen: set[str] = set()
+    unique: list[tuple[str, str]] = []
+
+    for name, flags in named:
+        if name not in seen:
+            seen.add(name)
+            unique.append((name, flags))
+
+    return unique
+
+
+def _judge_variable_name(name: str, flags: str) -> str | None:
+    """
+    Return the message key for one declared or assigned name, or None.
+    """
+
+    if "r" in flags:
+        return None if SCREAMING_CASE.fullmatch(name) else "readonly"
+
+    if "x" in flags and name.lower() != name and name.upper() != name:
+        return "export"
+
+    return "camel" if CAMEL_CASE.search(name) else None
+
+
+def _variable_name_findings(
+    code_lines: list[tuple[int, str]],
+    path: str,
+) -> list[Finding]:
+    """
+    Report a camelCase name, or a readonly or exported name off its case.
+
+    'SHELL.SOURCE.FORM' spells local and ordinary variables in 'snake_case',
+    never camelCase, and readonly constants and exported contracts in
+    'SCREAMING_SNAKE_CASE' (ruled 2026-12-02). Names on a 'local' or 'declare'
+    line, after 'readonly' or 'export', and assigned at the start of a command
+    are judged; '-r' on a 'local' or 'declare' line stays review-owned. An
+    all-lowercase export may be an inherited variable, so only an exported name
+    holding both letter cases is reported.
+
+    Parameters
+    ----------
+    code_lines : list[tuple[int, str]]
+        One-based line numbers and lines outside heredoc bodies.
+    path : str
+        Repository-relative path for findings.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Blocking 'variable_name' findings, at most one per line.
+    """
+
+    findings: list[Finding] = []
+
+    for number, _, code in mask_code(code_lines):
+        for name, flags in _read_named_names(code):
+            key = _judge_variable_name(name, flags)
+
+            if key is not None:
+                findings.append(
+                    Finding(
+                        RULE_ID,
+                        path,
+                        number,
+                        VARIABLE_MESSAGES[key],
+                        VARIABLE_FACET,
+                    ),
+                )
+
+                break
+
+    return findings
+
+
 def _diagnostic_context_findings(
     code_lines: list[tuple[int, str]],
     path: str,
@@ -1357,6 +1489,8 @@ BLOCKING_FACETS = frozenset(
         "number_comparison",
         "test_chain",
         "array_name",
+        "variable_name",
+        "file_name",
         "diagnostic_context",
         "diagnostic_form",
         "diagnostic_stream",
@@ -1735,6 +1869,9 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
     findings = check_diagnostic_forms(lines, path)
     code_lines = _read_code_lines(lines)
 
+    if path.endswith(".sh") and not FILE_NAME.fullmatch(Path(path).name):
+        findings.append(Finding(RULE_ID, path, 1, FILE_MESSAGE, FILE_FACET))
+
     # The POSIX bootstrap is sh, not Bash; only the case-arm rules bind it.
     if path == POSIX_BOOTSTRAP:
         return (
@@ -1903,6 +2040,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
     findings.extend(_literal_tab_findings(lines, code_lines, continued, path))
     findings.extend(_comment_shape_findings(code_lines, header_end, path))
     findings.extend(_array_name_findings(code_lines, path))
+    findings.extend(_variable_name_findings(code_lines, path))
     findings.extend(_diagnostic_context_findings(code_lines, path))
     findings.extend(
         Finding(RULE_ID, path, index, message, facet)

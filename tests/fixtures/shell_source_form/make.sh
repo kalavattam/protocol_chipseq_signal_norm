@@ -79,6 +79,8 @@ fil_acc_shape="${dir_acc}/comment_shape.sh"
 fil_rej_shape="${dir_rej}/comment_shape.sh"
 fil_acc_array="${dir_acc}/array_name.sh"
 fil_rej_array="${dir_rej}/array_name.sh"
+fil_acc_var="${dir_acc}/variable_name.sh"
+fil_rej_var="${dir_rej}/variable_name.sh"
 fil_acc_ctx="${dir_acc}/diagnostic_context.sh"
 fil_rej_ctx="${dir_rej}/diagnostic_context.sh"
 fil_acc_ind="${dir_acc}/test_indent.sh"
@@ -123,6 +125,8 @@ rm_files "${dir_fix}" \
     "${fil_rej_shape}" \
     "${fil_acc_array}" \
     "${fil_rej_array}" \
+    "${fil_acc_var}" \
+    "${fil_rej_var}" \
     "${fil_acc_ctx}" \
     "${fil_rej_ctx}" \
     "${fil_acc_ind}" \
@@ -1332,6 +1336,63 @@ local arr_nam="${1}"
 local -i arr_len=0
 local nam="x" other=( q )
 local x=1; ys=( b )
+EOM
+
+
+# Accepted: snake_case names assigned alone, after '&&', and on 'local' and
+# 'declare' lines; readonly names in SCREAMING_SNAKE_CASE, with 'readonly' and
+# 'readonly -a'; a lowercase 'local -r' name, left to review; exported names in
+# SCREAMING_SNAKE_CASE or all lowercase, with 'export' and 'declare -x'; a
+# camelCase function named after 'export -f'; names with one uppercase segment,
+# left to review; and look-alikes in a string, a comment, and a heredoc body.
+cat << 'EOM' > "${fil_acc_var}"
+#!/usr/bin/env bash
+
+fil_in="${1}"
+local nam_smp="x" n_lines=0
+declare -i n_reads=0
+readonly DIR_BASE="/tmp"
+readonly -a ARR_KEYS=( a b )
+local -r fil_ref="${2}"
+export PATH="${PATH}:/opt"
+export http_proxy="${3}"
+declare -x LC_ALL=C
+export -f runStep
+fil_A="${4}"
+bt2_X_set=true
+[[ -n "${x}" ]] && n_done=1
+echo "a; myVar=1"
+# a; myVar=1
+out="$(printf '%s' "${fil_in}")"
+cat << 'EOS'
+a; myVar=1
+readonly lower=1
+EOS
+EOM
+
+
+# Rejected, one finding each on lines 3 to 16: camelCase names assigned alone,
+# on 'local' and 'declare' lines, and after '&&' and 'then'; readonly names not
+# in SCREAMING_SNAKE_CASE, alone, mixed-case, and after ';'; exported names
+# holding both letter cases, with 'export' and 'declare -x'; and camelCase
+# names assigned after ';', 'do', a brace, and inside a command substitution.
+cat << 'EOM' > "${fil_rej_var}"
+#!/usr/bin/env bash
+
+myVar="${1}"
+local nSamples=0
+declare -i NumReads=0
+[[ -n "${x}" ]] && fooBar=1
+if true; then lastRun=1; fi
+readonly dir_base="/tmp"
+readonly Dir_Base="/tmp"
+x=1; readonly bad_const=2
+export Fil_Out="${3}"
+declare -x fil_Out=x
+local ok=1; badName=2
+for x in a; do lastSeen=1; done
+{ inBrace=1; }
+out="$(inSub=1; echo x)"
 EOM
 
 
