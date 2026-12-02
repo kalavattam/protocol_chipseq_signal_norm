@@ -69,6 +69,7 @@ rm_files \
     "${dir_fix}/bdg/sizes_mixed_delimiters.tsv" \
     "${dir_fix}/bdg/three_fields.bedGraph" \
     "${dir_fix}/bdg/two_chromosomes.bedGraph" \
+    "${dir_fix}/input_floor/bad_value.bedGraph" \
     "${dir_fix}/input_floor/five_bins.bedGraph" \
     "${dir_fix}/input_floor/headers_and_blanks.bed" \
     "${dir_fix}/input_floor/one_bin_2.bedGraph" \
@@ -208,6 +209,11 @@ write_fixture \
 
 # Inputs for 'compute_input_floor', in 'test_input_floor.py' and
 # 'test_input_floor_opt_applicability.py' (tests/unit/compute_signal/).
+write_fixture \
+    "${dir_fix}/input_floor/bad_value.bedGraph" \
+    $'chrI\t0\t10\t2' \
+    $'chrI\t10\t20\tabc'
+
 write_fixture \
     "${dir_fix}/input_floor/five_bins.bedGraph" \
     'chrI 0 10 0' \

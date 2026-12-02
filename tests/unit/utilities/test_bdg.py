@@ -76,6 +76,7 @@ def test_iter_rows_bdg_skips_headers_and_reads_nonfinite_as_none() -> None:
         ("chrI 10 20\n", "expected at least 4 fields, found 3"),
         ("chrI a 20 2\n", "start 'a' and end '20' must be integers"),
         ("chrI 10 10 2\n", "end 10 is not after start 10"),
+        ("chrI 20 10 2\n", "end 10 is not after start 20"),
         ("chrI 10 20 abc\n", "value 'abc' is not a number"),
     ],
 )

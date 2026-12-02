@@ -676,8 +676,8 @@ def compute_input_floor(
     Raises
     ------
     InputFloorValidationError
-        If the mode, 'frag'/'norm' dimensions, input format, filtered values,
-        or computed floor are invalid.
+        If the mode, 'frag'/'norm' dimensions, input format, a bedGraph data
+        line, filtered values, or computed floor are invalid.
     AlignmentReadError
         If an alignment input cannot be read.
     """
@@ -710,16 +710,20 @@ def compute_input_floor(
 
         # Keep only positive values, since ratio denominators are positive. The
         # helpers refuse settings that cannot act: 'eps' needs zero filtering,
-        # and only 'qntl_nz' takes quantile settings, but no coefficient.
-        vals = list(
-            iter_vals_bdg(
-                fil_in,
-                eps=None if mode_nz == "off" else eps,
-                mode_nz=mode_nz,
-                skp_pfx=skp_pfx,
-                nz_policy="pos",
-            ),
-        )
+        # and only 'qntl_nz' takes quantile settings, but no coefficient. A
+        # malformed data line ends the run with its path and line number.
+        try:
+            vals = list(
+                iter_vals_bdg(
+                    fil_in,
+                    eps=None if mode_nz == "off" else eps,
+                    mode_nz=mode_nz,
+                    skp_pfx=skp_pfx,
+                    nz_policy="pos",
+                ),
+            )
+        except ValueError as error:
+            raise InputFloorValidationError(f"Error: {error}") from error
 
         vals = [v for v in vals if v > 0.0]
 

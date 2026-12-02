@@ -586,17 +586,17 @@ def test_callable_docstring_summary_matches_signature() -> None:
         "        'dist' and 'frag', '-' reads standard input and requires "
         "'fmt_in'."
     ) in source_docstring
-    assert len(docstring.encode()) == 3508
+    assert len(docstring.encode()) == 3530
     assert hashlib.sha256(docstring.encode()).hexdigest() == (
-        "43e700fcd2bba053e12e26e41281e2968d57a344c69d19910c095a6e1216c061"
+        "3b10dbd07aaceccd8a20500a6bea570656a74f6b8fc94b27e0e3bfed431d3859"
     )
     assert hashlib.sha256(
         " ".join(docstring.split()).encode(),
     ).hexdigest() == (
-        "5683ee3603a0b2556c54dfddf7d444a8e15f57dc0409956858f027aa0a149c47"
+        "23e836f070469d07ffe33d744aa63b3c55ad0a03f3f6038c4b6e0adbbf7b1786"
     )
     assert hashlib.sha256((source_docstring + "\n").encode()).hexdigest() == (
-        "15b58ee2e667c4fcbb87aead5f712c74226e6a66b3e803cb9ca7110271dd2912"
+        "dc0217d6e4dc2278398b19116dda8467e2c14ae98b4ad86210c404e47c5bfbfa"
     )
 
 
@@ -909,6 +909,20 @@ def test_main_preserves_flag_error_diagnostic_and_status(
     assert capsys.readouterr().err == (
         "Error: Invalid FLAG 'bad' in 'flags_pe'. Use decimal (e.g., 99) or "
         "hex (e.g., 0x63).\n"
+    )
+
+
+def test_main_refuses_a_malformed_bedgraph_line_with_its_diagnostic(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    bedgraph = BEDGRAPH_UNIT / "input_floor" / "bad_value.bedGraph"
+
+    status = main(["--mode", "dist", "--fil_in", str(bedgraph)])
+
+    assert status == 1
+    assert capsys.readouterr().err == (
+        f"Error: Malformed bedGraph line 2 in '{bedgraph}': value 'abc' is "
+        "not a number.\n"
     )
 
 
