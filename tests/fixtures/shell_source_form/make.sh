@@ -775,9 +775,10 @@ value=1
 EOM
 
 # Accepted: each #46 form, chains that stay chains, '<' between strings, a
-# shift, a redirection beside a test, quoted captures tested on the keyword's
-# line and under a bare keyword, and look-alikes in a string, an AWK program,
-# and a heredoc body, none of which the conditional facets report.
+# shift, a redirection beside a test, a long chain member hoisted into a flag,
+# quoted captures tested on the keyword's line and under a bare keyword, and
+# look-alikes in a string, an AWK program, and a heredoc body, none of which
+# the conditional facets report.
 cat << 'EOM' > "${fil_acc_cond}"
 #!/usr/bin/env bash
 
@@ -891,6 +892,19 @@ while
 do
     :
 done
+
+ok_ab=false
+
+if [[
+    -n "${a}"
+        && -n "${b}"
+]]; then
+    ok_ab=true
+fi
+
+if [[ "${ok_ab}" == true ]] && grep -q x "${fil}"; then
+    :
+fi
 EOM
 
 
@@ -902,8 +916,9 @@ EOM
 # 'for' line on line 52, 'do' sharing a header's last line on line 60, a
 # trailing '&&' outside a test on line 64, a trailing '&&' inside a quoted
 # multi-line command substitution on line 68, two mergeable chains with a
-# negated member on lines 72 and 76, an unquoted capture tested on line 80, and
-# a backtick capture under a bare 'while' on line 85.
+# negated member on lines 72 and 76, an unquoted capture tested on line 80, a
+# backtick capture under a bare 'while' on line 85, and chain members whose
+# test brackets span lines on lines 90, 99, and 108.
 cat << 'EOM' > "${fil_rej_cond}"
 #!/usr/bin/env bash
 
@@ -993,6 +1008,34 @@ while
 do
     :
 done
+
+if [[
+    -n "${a}"
+        && -n "${b}"
+]] && grep -q x "${fil}"; then
+    :
+fi
+
+if
+    grep -q x "${fil}" \
+        || ((
+            n > 0
+                && m > 0
+        ))
+then
+    :
+fi
+
+if
+    [[
+        -n "${a}"
+            && -n "${b}"
+    ]] \
+&&
+    grep -q x "${fil}"
+then
+    :
+fi
 EOM
 
 

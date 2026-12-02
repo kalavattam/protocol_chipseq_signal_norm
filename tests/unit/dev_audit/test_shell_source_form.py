@@ -591,6 +591,20 @@ def test_keyword_indent_reports_a_misplaced_member_backslash() -> None:
     assert facet_lines(relative, "keyword_indent") == [4, 11]
 
 
+def test_keyword_indent_leaves_a_long_test_member_to_test_layout() -> None:
+    """
+    Report a chain member whose test brackets span lines as test_layout only.
+
+    The block-form message would keep the member's brackets spanning lines,
+    where the owner text hoists the member.
+    """
+
+    relative = "rejected/conditional.sh"
+
+    assert 99 in facet_lines(relative, "test_layout")
+    assert facet_lines(relative, "keyword_indent") == [3, 9, 15]
+
+
 def test_excludes_posix_bootstrap_from_bash_only_forms() -> None:
     """
     The explicit POSIX bootstrap is not treated as maintained Bash.
@@ -1193,6 +1207,9 @@ def test_conditional_facets_report_each_departure_once() -> None:
         (76, "test_chain"),
         (80, "conditional_keyword"),
         (85, "conditional_keyword"),
+        (90, "test_layout"),
+        (99, "test_layout"),
+        (108, "test_layout"),
     ]
     assert {
         item.facet: item.blocking

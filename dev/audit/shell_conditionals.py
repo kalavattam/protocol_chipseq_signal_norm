@@ -72,6 +72,9 @@ PREFIX_ASSIGNMENT = re.compile(r"^(?:!\s+)?[A-Za-z_]\w*=\S*\s*\\$")
 KEYWORD_END = {"if": "then", "elif": "then", "while": "do", "until": "do"}
 WORD_END = " \t;&|<>"
 CLOSER_REST = re.compile(r'^[)}\]]+"?(?:\s*$|\s+(?:\d*[<>]|\\$|\|))')
+# Match what may stand before a multi-line test's opener when the test is
+# the whole condition: its keyword, '!', or both.
+TEST_HEAD = re.compile(r"(?:(?:if|elif|while|until)(?:\s+!)?|!)?")
 MESSAGES = {
     "keyword": (
         "put a conditional keyword alone on its line, with no '\\' after it"
@@ -86,6 +89,10 @@ MESSAGES = {
         "the 'if' line"
     ),
     "opener": "end a multi-line test's opening line with its opener",
+    "member": (
+        "hoist a chain member too long for one line into a variable before "
+        "the test"
+    ),
     "backslash": (
         "write no '\\' inside a multi-line test except before a comparison "
         "operator"
@@ -393,11 +400,15 @@ def _test_findings(
     A test opens at '[[' or a command-position '((' and closes at its own
     closer. Inside one that spans lines, the opening line ends with the opener,
     a line ends in '\\' only before a line that begins with a comparison
-    operator, and the closer stands alone.
+    operator, and the closer stands alone. Such a test is never a chain member:
+    '&&' or '||' neither leads to its opener nor follows its closer.
     """
 
     findings: list[tuple[int, str, str]] = []
     open_token = ""
+    open_number = 0
+    is_member = False
+    previous = ""
 
     for position, (number, line, code) in enumerate(masked):
         spans = _test_spans(code, open_token)
@@ -416,6 +427,13 @@ def _test_findings(
                         (number, FACET_LAYOUT, MESSAGES["closer"]),
                     )
 
+                after = code[closer + 2 :].strip()
+
+                if is_member or after.startswith(("&&", "||", "\\")):
+                    findings.append(
+                        (open_number, FACET_LAYOUT, MESSAGES["member"]),
+                    )
+
                 open_token = ""
             elif code.endswith("\\") and not _splits_comparison(
                 masked,
@@ -429,10 +447,18 @@ def _test_findings(
         unclosed = _unclosed_opener(code)
 
         if unclosed is None:
+            if code.strip():
+                previous = code.strip()
+
             continue
 
         column, token = unclosed
         rest = code[column + 2 :].strip()
+        before = code[:column].strip()
+        open_number = number
+        is_member = not TEST_HEAD.fullmatch(before) or (
+            not before and previous.endswith(("&&", "||"))
+        )
 
         if rest == "\\":
             findings.append((number, FACET_LAYOUT, MESSAGES["backslash"]))
@@ -1210,7 +1236,11 @@ def _chain_indent_findings(
         if _indent(code) != want:
             findings.append((number, FACET_KEYWORD_INDENT, MESSAGES[key]))
 
-        if (after > 0 or number in quoted) and key != "chain_spans":
+        if (
+            (after > 0 or number in quoted)
+            and key != "chain_spans"
+            and not stripped.endswith(("[[", "(("))
+        ):
             findings.append(
                 (number, FACET_KEYWORD_INDENT, MESSAGES["chain_spans"]),
             )
