@@ -1041,7 +1041,9 @@ for case_mix in "${arr_case_mix[@]}"; do
 
         if
             [[ ! -s "${dir_edg}/${nam}.bedGraph" || -z "${exp_mix}" ]] \
-                || ! grep -qF -- "--pseudo ${exp_mix} " "${log_mix}" 2>/dev/null
+        ||
+            ! grep -qF -- "--pseudo ${exp_mix} " "${log_mix}" \
+                2>/dev/null
         then
             n_bad=$(( n_bad + 1 ))
         fi
