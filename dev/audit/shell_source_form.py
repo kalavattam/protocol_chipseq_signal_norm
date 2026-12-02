@@ -139,6 +139,12 @@ VARIABLE_MESSAGES = {
     "export": "spell an exported project name in SCREAMING_SNAKE_CASE",
 }
 FILE_MESSAGE = "name a Shell source file in lowercase snake_case"
+FUNCTION_ORDER_FACET = "function_order"
+FUNCTION_ORDER_MESSAGE = "define a function before its first top-level call"
+CALL_START = (
+    r"(?:^|[;&|{]|(?<!=)\(|!|"
+    r"\b(?:then|do|else|if|elif|while|until)\b)\s*"
+)
 HEREDOC = re.compile(
     r"(?<!<)(?P<operator><<-?)(?!<)(?P<separator>[ \t]*)"
     r"(?:'(?P<single>[A-Za-z_][A-Za-z0-9_]*)'|"
@@ -1348,6 +1354,85 @@ def _variable_name_findings(
     return findings
 
 
+def _function_order_findings(
+    code_lines: list[tuple[int, str]],
+    path: str,
+) -> list[Finding]:
+    """
+    Report a top-level call to a function the file declares on a later line.
+
+    'SHELL.SOURCE.FORM' puts lifecycle and public functions before their
+    invocation. A line outside every function body, which opens with 'function
+    name() {' and closes with '}' at its indentation, is top level; a call
+    there counts at the start of a command, after a keyword or '!', and inside
+    '$(...)'. A call inside a function body is left to review, since Bash
+    resolves it only when the call runs.
+
+    Parameters
+    ----------
+    code_lines : list[tuple[int, str]]
+        One-based line numbers and lines outside heredoc bodies.
+    path : str
+        Repository-relative path for findings.
+
+    Returns
+    -------
+    findings : list[Finding]
+        Blocking 'function_order' findings, at most one per line.
+    """
+
+    masked = mask_code(code_lines)
+    declared: dict[str, int] = {}
+
+    for number, _, code in masked:
+        function = FUNCTION.match(code)
+
+        if function is not None:
+            declared.setdefault(function.group("name"), number)
+
+    if not declared:
+        return []
+
+    names = "|".join(
+        re.escape(name) for name in sorted(declared, key=len, reverse=True)
+    )
+    call = re.compile(CALL_START + rf"(?P<name>{names})(?=$|[\s;&|)])")
+    findings: list[Finding] = []
+    indents: list[str] = []
+
+    for number, _, code in masked:
+        opening = FUNCTION_OPEN.match(code)
+
+        if opening is not None:
+            indents.append(opening.group("indent"))
+
+            continue
+
+        if indents and code == indents[-1] + "}":
+            indents.pop()
+
+            continue
+
+        if indents or FUNCTION.match(code):
+            continue
+
+        if any(
+            declared[match.group("name")] > number
+            for match in call.finditer(code)
+        ):
+            findings.append(
+                Finding(
+                    RULE_ID,
+                    path,
+                    number,
+                    FUNCTION_ORDER_MESSAGE,
+                    FUNCTION_ORDER_FACET,
+                ),
+            )
+
+    return findings
+
+
 def _diagnostic_context_findings(
     code_lines: list[tuple[int, str]],
     path: str,
@@ -1491,6 +1576,7 @@ BLOCKING_FACETS = frozenset(
         "array_name",
         "variable_name",
         "file_name",
+        "function_order",
         "diagnostic_context",
         "diagnostic_form",
         "diagnostic_stream",
@@ -2041,6 +2127,7 @@ def check_text(text: str, path: str = "<memory>") -> list[Finding]:
     findings.extend(_comment_shape_findings(code_lines, header_end, path))
     findings.extend(_array_name_findings(code_lines, path))
     findings.extend(_variable_name_findings(code_lines, path))
+    findings.extend(_function_order_findings(code_lines, path))
     findings.extend(_diagnostic_context_findings(code_lines, path))
     findings.extend(
         Finding(RULE_ID, path, index, message, facet)

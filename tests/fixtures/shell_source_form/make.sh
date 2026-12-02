@@ -81,6 +81,8 @@ fil_acc_array="${dir_acc}/array_name.sh"
 fil_rej_array="${dir_rej}/array_name.sh"
 fil_acc_var="${dir_acc}/variable_name.sh"
 fil_rej_var="${dir_rej}/variable_name.sh"
+fil_acc_order="${dir_acc}/function_order.sh"
+fil_rej_order="${dir_rej}/function_order.sh"
 fil_acc_ctx="${dir_acc}/diagnostic_context.sh"
 fil_rej_ctx="${dir_rej}/diagnostic_context.sh"
 fil_acc_ind="${dir_acc}/test_indent.sh"
@@ -127,6 +129,8 @@ rm_files "${dir_fix}" \
     "${fil_rej_array}" \
     "${fil_acc_var}" \
     "${fil_rej_var}" \
+    "${fil_acc_order}" \
+    "${fil_rej_order}" \
     "${fil_acc_ctx}" \
     "${fil_rej_ctx}" \
     "${fil_acc_ind}" \
@@ -1408,6 +1412,93 @@ myVar=1; otherVar=2
 { readonly lower_a=1; }
 x="$(export Mixed_b=1)"
 if x; then readonly lower_c=1; fi
+EOM
+
+
+# Accepted: top-level calls after each function's declaration, in an 'if' test
+# and body, after '&&', and in '$(...)'; a function body and a one-line
+# function calling one declared later; and look-alikes before a declaration: an
+# array list, 'trap', a longer name, a string, a comment, and a heredoc body.
+cat << 'EOM' > "${fil_acc_order}"
+#!/usr/bin/env bash
+
+function quick_step() { run_step; }
+arr_steps=( run_step finish_step )
+trap clean_up EXIT
+run_step_all
+echo "a; run_step"
+# a; run_step
+cat << 'EOS'
+a; run_step
+EOS
+
+function show_help() {
+    echo "usage"
+}
+
+function main() {
+    run_step
+    finish_step
+}
+
+function run_step() {
+    :
+}
+
+function finish_step() { :; }
+
+function clean_up() {
+    :
+}
+
+if show_help; then
+    run_step
+fi
+
+[[ -n "${1:-}" ]] && finish_step
+out="$(run_step)"
+main "${@}"
+EOM
+
+
+# Rejected, one finding each: top-level calls before the declaration, alone on
+# line 3; after 'if', in '$(...)', and after '&&', 'do', and '!' on lines 4 to
+# 10; after ';', '|', a brace, a subshell's '(', 'then', 'else', 'elif',
+# 'while', and 'until' on lines 11 to 19; two on line 20, reported once; and on
+# line 26, after another function's body closes.
+cat << 'EOM' > "${fil_rej_order}"
+#!/usr/bin/env bash
+
+set_up
+if check_env; then
+    :
+fi
+out="$(get_value)"
+[[ -n "${out}" ]] && set_up
+for x in a; do check_env; done
+( ! check_env )
+true; set_up
+echo x | check_env
+{ set_up; }
+( set_up )
+if true; then set_up; fi
+if false; then :; else set_up; fi
+if false; then :; elif check_env; then :; fi
+while check_env; do break; done
+until set_up; do :; done
+set_up; check_env
+
+function set_up() {
+    :
+}
+
+check_env
+
+function check_env() {
+    :
+}
+
+function get_value() { echo x; }
 EOM
 
 

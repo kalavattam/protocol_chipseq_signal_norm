@@ -431,6 +431,39 @@ def test_file_name_reports_a_shell_file_name_off_snake_case() -> None:
         assert read_file_lines(path) == [1]
 
 
+def test_function_order_accepts_calls_after_declaration() -> None:
+    """
+    Calls after a declaration, calls inside bodies, and look-alikes pass.
+    """
+
+    assert facet_lines("accepted/function_order.sh", "function_order") == []
+
+
+def test_function_order_rejects_each_early_call_as_blocking() -> None:
+    """
+    Report each top-level call before its function's declaration once.
+    """
+
+    relative = "rejected/function_order.sh"
+
+    findings = [
+        item
+        for item in check_text(
+            (FIXTURES / relative).read_text(encoding="utf-8"),
+            relative,
+        )
+        if item.facet == "function_order"
+    ]
+
+    assert [item.line for item in findings] == [
+        3,
+        4,
+        *range(7, 21),
+        26,
+    ]
+    assert all(item.blocking for item in findings)
+
+
 def test_diagnostic_context_accepts_named_functions_and_lookalikes() -> None:
     """
     Contexts that name their function, or derive it, pass; so do look-alikes.
