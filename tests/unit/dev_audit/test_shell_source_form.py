@@ -1050,7 +1050,7 @@ def test_case_indent_rejects_each_level_departure_as_blocking() -> None:
         if item.facet == "case_indent"
     ]
 
-    assert [item.line for item in findings] == [4, 10, 13, 18]
+    assert [item.line for item in findings] == [4, 10, 13, 18, 22]
     assert all(item.blocking for item in findings)
 
 

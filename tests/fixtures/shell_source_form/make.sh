@@ -605,8 +605,9 @@ EOM
 
 # Accepted: one-line arms, a pattern continued with '\' at its first line's
 # level, a command ending in its terminator, a comment, a nested statement, a
-# terminator inside a quoted string that spans lines, a last arm without a
-# terminator, and a case statement inside a heredoc body.
+# terminator inside a quoted string that spans lines, a command ending in ';&'
+# before the next pattern, a ';&' and a ';;&' alone at the commands' level, a
+# last arm without a terminator, and a case statement inside a heredoc body.
 cat << 'EOM' > "${fil_acc_case}"
 #!/usr/bin/env bash
 
@@ -636,6 +637,15 @@ case "${1}" in
 b;;"
         ;;
 
+    -f)
+        step_a ;&
+    -g)
+        step_b
+        ;&
+    -h)
+        step_c
+        ;;&
+
     *)
         :
 esac
@@ -651,7 +661,8 @@ EOM
 
 # Rejected, one finding each: a pattern two levels inside 'case' on line 4, a
 # terminator at its pattern's level on line 10, a command at its pattern's
-# level on line 13, and a terminator two levels inside its pattern on line 18.
+# level on line 13, and terminators two levels inside their pattern on lines 18
+# and 22, the second ';;&'.
 cat << 'EOM' > "${fil_rej_case}"
 #!/usr/bin/env bash
 
@@ -671,6 +682,10 @@ case "${1}" in
     -d)
             :
             ;;
+
+    -e)
+        :
+            ;;&
 esac
 EOM
 
