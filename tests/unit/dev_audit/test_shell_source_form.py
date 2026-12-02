@@ -388,6 +388,15 @@ def test_variable_name_rejects_each_departure_as_blocking() -> None:
         (14, camel),
         (15, camel),
         (16, camel),
+        (17, camel),
+        (18, camel),
+        (19, camel),
+        (20, camel),
+        (21, camel),
+        (22, camel),
+        (23, constant),
+        (24, exported),
+        (25, constant),
     ]
     assert all(item.blocking for item in findings)
 

@@ -1341,10 +1341,11 @@ EOM
 
 # Accepted: snake_case names assigned alone, after '&&', and on 'local' and
 # 'declare' lines; readonly names in SCREAMING_SNAKE_CASE, with 'readonly' and
-# 'readonly -a'; a lowercase 'local -r' name, left to review; exported names in
-# SCREAMING_SNAKE_CASE or all lowercase, with 'export' and 'declare -x'; a
-# camelCase function named after 'export -f'; names with one uppercase segment,
-# left to review; and look-alikes in a string, a comment, and a heredoc body.
+# 'readonly -a', one holding digits; a lowercase 'local -r' name, left to
+# review; exported names in SCREAMING_SNAKE_CASE or all lowercase, with
+# 'export' and 'declare -x'; a camelCase function named after 'export -f';
+# names with one uppercase segment, left to review; and look-alikes in a
+# string, a comment, and a heredoc body.
 cat << 'EOM' > "${fil_acc_var}"
 #!/usr/bin/env bash
 
@@ -1353,6 +1354,7 @@ local nam_smp="x" n_lines=0
 declare -i n_reads=0
 readonly DIR_BASE="/tmp"
 readonly -a ARR_KEYS=( a b )
+readonly N_MAX2=1
 local -r fil_ref="${2}"
 export PATH="${PATH}:/opt"
 export http_proxy="${3}"
@@ -1371,11 +1373,15 @@ EOS
 EOM
 
 
-# Rejected, one finding each on lines 3 to 16: camelCase names assigned alone,
+# Rejected, one finding each on lines 3 to 25: camelCase names assigned alone,
 # on 'local' and 'declare' lines, and after '&&' and 'then'; readonly names not
 # in SCREAMING_SNAKE_CASE, alone, mixed-case, and after ';'; exported names
-# holding both letter cases, with 'export' and 'declare -x'; and camelCase
-# names assigned after ';', 'do', a brace, and inside a command substitution.
+# holding both letter cases, with 'export' and 'declare -x'; camelCase names
+# assigned after ';', 'do', a brace, and inside a command substitution; on
+# lines 17 to 22, camelCase names assigned after '||', with '+=', with a
+# subscript, and after 'else', an UpperCamelCase segment, and two on one line,
+# reported once; and on lines 23 to 25, readonly and exported names after a
+# brace, inside a command substitution, and after 'then'.
 cat << 'EOM' > "${fil_rej_var}"
 #!/usr/bin/env bash
 
@@ -1393,6 +1399,15 @@ local ok=1; badName=2
 for x in a; do lastSeen=1; done
 { inBrace=1; }
 out="$(inSub=1; echo x)"
+[[ -n "${x}" ]] || orVar=1
+nCount+=1
+arrVals[0]=x
+if x; then :; else elseVar=1; fi
+Abc_def=1
+myVar=1; otherVar=2
+{ readonly lower_a=1; }
+x="$(export Mixed_b=1)"
+if x; then readonly lower_c=1; fi
 EOM
 
 
