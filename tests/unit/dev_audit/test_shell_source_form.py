@@ -448,7 +448,7 @@ function report() {
 
 def test_context_basename_reports_basename_of_the_run_script() -> None:
     """
-    Report a context naming the run script through basename, quoted or not.
+    Report a context naming the run script through basename, in any spelling.
 
     The parameter expansion passes, and so does the defining file's basename,
     which a login shell's '-bash' cannot reach.
@@ -460,6 +460,12 @@ function report() {
         "quoted." >&2
     echo "error($(basename $0)::report):" \\
         "unquoted." >&2
+    echo "error($(basename -- "${0}")::report):" \\
+        "after an option." >&2
+    echo "error(`basename $0`::report):" \\
+        "in backticks." >&2
+    echo "error($(basename "${0}" .sh)::report):" \\
+        "with a suffix." >&2
     echo "error(${0##*/}::report):" \\
         "expanded." >&2
     echo "error($(basename "${BASH_SOURCE[0]}")::report):" \\
@@ -473,8 +479,8 @@ function report() {
         if item.facet == "context_basename"
     ]
 
-    assert [item.line for item in findings] == [3, 5]
-    assert not any(item.blocking for item in findings)
+    assert [item.line for item in findings] == [3, 5, 7, 9, 11]
+    assert all(item.blocking for item in findings)
 
 
 def test_test_indent_accepts_the_46_levels() -> None:

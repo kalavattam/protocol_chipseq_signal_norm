@@ -198,7 +198,11 @@ BASENAME_MESSAGE = (
     "name the run script ${0##*/} with any leading '-' removed, not "
     '$(basename "${0}")'
 )
-RUN_BASENAME = re.compile(r'\$\(basename[ \t]+"?\$(?:0|\{0\})"?[ \t]*\)')
+# Match 'basename' on $0, in '$(...)' or backticks, after any options, with or
+# without a suffix after it.
+RUN_BASENAME = re.compile(
+    r'(?:\$\(|`)[ \t]*basename(?:[ \t]+-\S*)*[ \t]+"?\$(?:0|\{0\})(?!\w)',
+)
 TYPE_MESSAGE = "write a diagnostic's message type in lowercase snake_case"
 # Any word before '(...):' in an echo's first argument reads as a message type.
 ANY_TYPE = re.compile(
@@ -1203,6 +1207,7 @@ BLOCKING_FACETS = frozenset(
         "diagnostic_form",
         "diagnostic_stream",
         "diagnostic_type",
+        "context_basename",
         "func_argument",
         "retired_marker",
         "comment_wrap",

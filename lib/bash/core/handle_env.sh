@@ -234,8 +234,10 @@ function _handle_env_activate_success() {
     local env_nam="${1:-}"
     local had_e="${2:-0}"
     local had_u="${3:-0}"
+    local run="${0##*/}"
 
-    echo "success($(basename "${0}")::_handle_env_activate):" \
+    run="${run#-}"
+    echo "success(${run}::_handle_env_activate):" \
         "environment '${env_nam}' activated successfully." >&2
     _restore_errexit_nounset "${had_e}" "${had_u}"
 }
