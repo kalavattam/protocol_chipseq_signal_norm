@@ -877,7 +877,7 @@ function warn_install_duration() {
                 "number of packages to install. Do not worry if little or no" \
                 "apparent progress is shown after 10, 20, or even 30" \
                 "minutes. The installation should eventually complete."
-        ;;
+            ;;
     esac
 }
 

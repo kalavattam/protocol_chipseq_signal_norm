@@ -180,7 +180,7 @@ EOM
             echo >&2
             echo "${show_help}" >&2
             return 1
-        ;;
+            ;;
     esac
 
     if [[ "${val}" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
@@ -282,7 +282,7 @@ EOM
             echo >&2
             echo "${show_help}" >&2
             return 1
-        ;;
+            ;;
     esac
 
     if [[ "${val}" =~ ^[1-9][0-9]*$ ]]; then
@@ -566,15 +566,15 @@ EOM
                         "alignment file" \
                         "'${fil_aln}'."
                     return 1
-                ;;
+                    ;;
             esac
-        ;;
+            ;;
         *)
             echo_err \
                 "positional argument 2, 'pref', must be 'pe', 'paired'," \
                 "'se', 'single', 'auto', or empty: '${pref}'."
             return 1
-        ;;
+            ;;
     esac
 }
 
@@ -636,20 +636,20 @@ EOM
             echo \
                 "(flag == 99) || (flag == 1123) || (flag == 163) ||" \
                 "(flag == 1187)"
-        ;;
+            ;;
 
         single|se) \
             echo \
                 "(flag == 0) || (flag == 1024) || (flag == 16) ||" \
                 "(flag == 1040)"
-        ;;
+            ;;
 
         *)
             echo_err \
                 "positional argument 1, 'aln_typ', must be 'paired', 'pe'," \
                 "'single', or 'se': '${aln_typ}'."
             return 1
-        ;;
+            ;;
     esac
 }
 
@@ -750,7 +750,7 @@ EOM
                 "positional argument 3, 'aln_typ', must be 'paired', 'pe'," \
                 "'single', or 'se': '${aln_typ}'."
             return 1
-        ;;
+            ;;
     esac
 
     # Determine filtering flags based on alignment type.
@@ -879,7 +879,7 @@ EOM
                 "positional argument 3, 'aln_typ', must be 'paired', 'pe'," \
                 "'single', or 'se': '${aln_typ}'."
             return 1
-        ;;
+            ;;
     esac
 
     # If single-end, TLEN is not meaningful, so use provided default (per SAM
@@ -1501,7 +1501,7 @@ EOM
                 "positional argument 4, 'mode', must be 'frag' or 'norm':" \
                 "'${mode}'."
             return 1
-        ;;
+            ;;
     esac
 
     # Compute depth factor via 'bc' operation based on 'mode'.
