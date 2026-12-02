@@ -466,6 +466,10 @@ function report() {
         "in backticks." >&2
     echo "error($(basename "${0}" .sh)::report):" \\
         "with a suffix." >&2
+    echo "error($(basename -s .sh "$0")::report):" \\
+        "after an option and its argument." >&2
+    echo "error($(basename "${0%.sh}")::report):" \\
+        "on an expansion." >&2
     echo "error(${0##*/}::report):" \\
         "expanded." >&2
     echo "error($(basename "${BASH_SOURCE[0]}")::report):" \\
@@ -479,7 +483,7 @@ function report() {
         if item.facet == "context_basename"
     ]
 
-    assert [item.line for item in findings] == [3, 5, 7, 9, 11]
+    assert [item.line for item in findings] == [3, 5, 7, 9, 11, 13, 15]
     assert all(item.blocking for item in findings)
 
 

@@ -198,10 +198,12 @@ BASENAME_MESSAGE = (
     "name the run script ${0##*/} with any leading '-' removed, not "
     '$(basename "${0}")'
 )
-# Match 'basename' on $0, in '$(...)' or backticks, after any options, with or
-# without a suffix after it.
+# Match a word that is $0 or an expansion of it, such as '${0%.sh}'.
+RUN_ZERO = r'"?\$(?:0(?!\w)|\{0(?=[^\w\[]))'
+# Match 'basename' on $0, in '$(...)' or backticks, whatever options, option
+# arguments, or suffix it takes.
 RUN_BASENAME = re.compile(
-    r'(?:\$\(|`)[ \t]*basename(?:[ \t]+-\S*)*[ \t]+"?\$(?:0|\{0\})(?!\w)',
+    rf"(?:\$\(|`)[ \t]*basename(?:[ \t]+[^ \t()`]+)*?[ \t]+{RUN_ZERO}",
 )
 TYPE_MESSAGE = "write a diagnostic's message type in lowercase snake_case"
 # Any word before '(...):' in an echo's first argument reads as a message type.
