@@ -132,6 +132,7 @@ tbl_rel_spk="${dir_tbl_rel}/spike.tsv"
 tbl_rel_siq="${dir_tbl_rel}/siq.tsv"
 tbl_rel_no_scl="${dir_tbl_rel}/missing_scaling.tsv"
 tbl_rel_no_smp="${dir_tbl_rel}/missing_sample.tsv"
+tbl_rel_spk_gz="${dir_tbl_rel}/spike.tsv.gz"
 tbl_hdr_siq="${dir_tbl_hdr}/siq_row.tsv"
 tbl_hdr_spk="${dir_tbl_hdr}/spike_row.tsv"
 tbl_hdr_spk_hdr="${dir_tbl_hdr}/spike_headered.tsv"
@@ -454,6 +455,7 @@ rm_files \
     "${tbl_rel_siq}" \
     "${tbl_rel_no_scl}" \
     "${tbl_rel_no_smp}" \
+    "${tbl_rel_spk_gz}" \
     "${tbl_hdr_siq}" \
     "${tbl_hdr_spk}" \
     "${tbl_hdr_spk_hdr}" \
@@ -574,6 +576,9 @@ write_tsv_row \
     write_tsv_row 'spike'
     write_tsv_row '1'
 } > "${tbl_rel_no_smp}"
+
+# Write a gzip copy of the spike-in table, which the reader must accept.
+gzip_n "${tbl_rel_spk}" "${tbl_rel_spk_gz}"
 
 # Write the tables for 'write_header.sh': one siQ-ChIP data row, one spike-in
 # data row, and the spike-in row under its header.

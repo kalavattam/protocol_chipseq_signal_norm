@@ -16,6 +16,8 @@
 
 import gzip
 import io
+import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -24,11 +26,15 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
     ensure_single_stdin,
     is_header,
+    load_tsv,
     open_in,
     open_out,
     parse_skp_pfx,
     read_data_line,
 )
+
+ROOT = Path(__file__).resolve().parents[3]
+TABLE = ROOT / "tests" / "fixtures" / "utilities" / "table"
 
 
 def test_parse_skp_pfx_special_cases() -> None:
@@ -77,3 +83,67 @@ def test_open_out_gzip_writes_same_bytes_for_same_text(tmp_path: Path) -> None:
 def test_ensure_single_stdin_rejects_multiple_stdin_paths() -> None:
     with pytest.raises(ValueError, match="At most one"):
         ensure_single_stdin(["-", "file.bedGraph", "-"])
+
+
+def test_load_tsv_reads_gzip_as_plain() -> None:
+    assert load_tsv(str(TABLE / "sample.tsv.gz")) == load_tsv(
+        str(TABLE / "sample.tsv"),
+    )
+
+
+def test_load_tsv_keeps_quoted_line_break() -> None:
+    header, rows = load_tsv(str(TABLE / "quoted_newline.tsv"))
+
+    assert header == ["sample", "siq"]
+    assert rows == [{"sample": "IP_a\r\nb", "siq": "3"}]
+
+
+def test_load_tsv_reads_stdin(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("sample\tsiq\nIP_a\t3\n"))
+
+    header, rows = load_tsv("-")
+
+    assert header == ["sample", "siq"]
+    assert rows == [{"sample": "IP_a", "siq": "3"}]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("", "Input TSV has no header: '-'."),
+        ("sample\tsiq\tsiq\nIP_a\t3\t4\n", "duplicate column names: '-'."),
+    ],
+)
+def test_load_tsv_rejects_bad_header(
+    monkeypatch: pytest.MonkeyPatch,
+    text: str,
+    message: str,
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO(text))
+
+    with pytest.raises(ValueError, match=re.escape(message)):
+        load_tsv("-")
+
+
+def test_open_in_translates_line_endings_by_default() -> None:
+    with open_in(str(TABLE / "quoted_newline.tsv")) as handle:
+        text = handle.read()
+
+    assert "\r" not in text
+    assert '"IP_a\nb"' in text
+
+
+def test_open_in_yields_stdin_as_it_is(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stream = io.StringIO("sample\tsiq\r\n")
+    monkeypatch.setattr(sys, "stdin", stream)
+
+    with open_in("-") as handle:
+        assert handle is stream
+
+
+def test_open_in_refuses_newline_for_stdin() -> None:
+    # Standard input is never reopened, so 'newline' cannot apply to it.
+    with pytest.raises(ValueError, match="'newline' applies only to a file"):
+        open_in("-", newline="")

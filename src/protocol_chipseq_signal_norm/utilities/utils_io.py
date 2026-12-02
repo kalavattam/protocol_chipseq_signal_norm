@@ -25,6 +25,7 @@ prefix parsing, and single-stdin validation.
 
 from __future__ import annotations
 
+import csv
 import gzip
 import io
 import sys
@@ -37,7 +38,10 @@ assert sys.version_info >= (3, 11), "Python >= 3.11 required."
 DEF_SKP_PFX: tuple[str, ...] = ("#", "track", "browser")
 
 
-def open_in(path: str) -> AbstractContextManager[TextIO]:
+def open_in(
+    path: str,
+    newline: str | None = None,
+) -> AbstractContextManager[TextIO]:
     """
     Open a text input stream.
 
@@ -46,21 +50,77 @@ def open_in(path: str) -> AbstractContextManager[TextIO]:
     path : str
         File path or '-' for standard input. A '.gz' suffix is detected
         automatically.
+    newline : str | None, default None
+        Newline mode passed to 'open' or 'gzip.open'. 'None' translates line
+        endings to '\\n'; '""' keeps them, as 'csv' requires. It applies only
+        to a file path: 'sys.stdin' is yielded as it is, so it is refused for
+        '-'.
 
     Returns
     -------
     manager : AbstractContextManager[TextIO]
         Context manager yielding a readable text stream. For '-', the manager
         wraps 'sys.stdin' without closing it on exit.
+
+    Raises
+    ------
+    ValueError
+        If 'newline' is given with '-'.
     """
 
     if path == "-":
+        if newline is not None:
+            raise ValueError(
+                "'newline' applies only to a file path, not to '-' "
+                "(standard input).",
+            )
+
         return nullcontext(sys.stdin)
 
     if path.lower().endswith(".gz"):
-        return gzip.open(path, "rt", encoding="utf-8")
+        return gzip.open(path, "rt", encoding="utf-8", newline=newline)
 
-    return open(path, encoding="utf-8")
+    return open(path, encoding="utf-8", newline=newline)
+
+
+def load_tsv(path: str) -> tuple[list[str], list[dict[str, str]]]:
+    """
+    Load a TSV table into its header and row dictionaries.
+
+    Parameters
+    ----------
+    path : str
+        File path or '-' for standard input, read through 'open_in', so a '.gz'
+        suffix is detected automatically.
+
+    Returns
+    -------
+    header, rows : tuple[list[str], list[dict[str, str]]]
+        Column names in file order, and one dictionary per data row.
+
+    Raises
+    ------
+    ValueError
+        If the table has no header or repeats a column name.
+    """
+
+    # Standard input keeps its own newline mode, so 'newline' is left unset.
+    newline = None if path == "-" else ""
+
+    with open_in(path, newline=newline) as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        header = reader.fieldnames or []
+        rows = [dict(row) for row in reader]
+
+    if not header:
+        raise ValueError(f"Input TSV has no header: '{path}'.")
+
+    if len(set(header)) != len(header):
+        raise ValueError(
+            f"Input TSV has duplicate column names: '{path}'.",
+        )
+
+    return header, rows
 
 
 @contextmanager

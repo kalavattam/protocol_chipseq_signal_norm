@@ -42,6 +42,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
     add_help_cap,
 )
+from protocol_chipseq_signal_norm.utilities.utils_io import load_tsv
 
 
 def format_scaled(value: float, round_digits: int) -> str:
@@ -51,29 +52,6 @@ def format_scaled(value: float, round_digits: int) -> str:
 
     text = f"{round(value, round_digits):.{round_digits}f}"
     return text.rstrip("0").rstrip(".") if "." in text else text
-
-
-def load_tsv(
-    file_path: str,
-) -> tuple[list[str], list[dict[str, str]]]:
-    """
-    Load a TSV file into a header list and row dictionaries.
-    """
-
-    with open(file_path, encoding="utf-8", newline="") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        header = reader.fieldnames or []
-        rows = [dict(row) for row in reader]
-
-    if not header:
-        raise ValueError(f"Input TSV has no header: '{file_path}'.")
-
-    if len(set(header)) != len(header):
-        raise ValueError(
-            f"Input TSV has duplicate column names: '{file_path}'.",
-        )
-
-    return header, rows
 
 
 def determine_scaling_column(header: list[str]) -> str:

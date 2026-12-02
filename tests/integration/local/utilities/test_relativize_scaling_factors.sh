@@ -76,6 +76,7 @@ dir_log="${TEST_DIR_LOG}/relativize_scaling_factors"
 
 dir_fix="${ROOT_REPO}/tests/fixtures/calculate_scaling_factor/table/relativize"
 tbl_spike="${dir_fix}/spike.tsv"
+tbl_spike_gz="${dir_fix}/spike.tsv.gz"
 tbl_siq="${dir_fix}/siq.tsv"
 tbl_no_scl="${dir_fix}/missing_scaling.tsv"
 tbl_no_sample="${dir_fix}/missing_sample.tsv"
@@ -85,6 +86,7 @@ exp_spike_input="${dir_tmp}/spike_input.expected.tsv"
 exp_siq="${dir_tmp}/siq.expected.tsv"
 
 out_spike_no_input="${dir_log}/spike_no_input.tsv"
+out_spike_gzip="${dir_log}/spike_gzip.tsv"
 out_spike_with_input="${dir_log}/spike_with_input.tsv"
 out_siq_preferred="${dir_log}/siq_preferred.tsv"
 
@@ -100,6 +102,7 @@ mkdir -p "${dir_tmp}" "${dir_log}"
 require_files_nonempty \
     "${scr_rel}" \
     "${tbl_spike}" \
+    "${tbl_spike_gz}" \
     "${tbl_siq}" \
     "${tbl_no_scl}" \
     "${tbl_no_sample}" || {
@@ -147,6 +150,17 @@ assert_files_equal \
     "${out_spike_no_input}" \
     "${exp_spike}" \
     "relativize scaling factors spike_no_input has expected TSV"
+
+# A gzip copy of the same table gives the same output.
+run_relativize_success \
+    spike_gzip \
+    "${out_spike_gzip}" \
+    "${tbl_spike_gz}"
+
+assert_files_equal \
+    "${out_spike_gzip}" \
+    "${exp_spike}" \
+    "relativize scaling factors spike_gzip has expected TSV"
 
 run_relativize_success \
     spike_with_input \
