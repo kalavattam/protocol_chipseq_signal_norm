@@ -619,8 +619,8 @@ def _chain_findings(
     Report a conditional whose test is a chain that merges into one '[[ ]]'.
 
     Every member is a '[[ ]]' test or a '(( ))' test holding one comparison of
-    two plain operands, and at least one is a '[[ ]]' test. A negated member is
-    left to review.
+    two plain operands, and at least one is a '[[ ]]' test. A negated member
+    counts as the test it negates, since its '!' moves inside the merged test.
     """
 
     findings: list[tuple[int, str, str]] = []
@@ -636,7 +636,9 @@ def _chain_findings(
         if condition is None:
             continue
 
-        members = _split_chain(condition, source)
+        members = [
+            _strip_bang(*member) for member in _split_chain(condition, source)
+        ]
 
         if (
             len(members) > 1
@@ -730,6 +732,17 @@ def _split_chain(condition: str, source: str) -> list[tuple[str, str]]:
     members.append((condition[start:].strip(), source[start:].strip()))
 
     return members
+
+
+def _strip_bang(code: str, source: str) -> tuple[str, str]:
+    """
+    Return a chain member without its leading '!', masked and original.
+    """
+
+    if code.startswith("!"):
+        return code[1:].lstrip(), source[1:].lstrip()
+
+    return code, source
 
 
 def _mergeable(code: str, source: str) -> bool:

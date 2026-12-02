@@ -452,7 +452,8 @@ def test_context_basename_reports_basename_of_the_run_script() -> None:
 
     The parameter expansion passes, and so does the defining file's basename,
     which a login shell's '-bash' cannot reach. So does basename of another
-    word, with $0 inside a nested substitution or after the substitution ends.
+    word, with $0 inside a nested substitution or after the substitution or
+    backticks end.
     """
 
     text = """
@@ -479,6 +480,8 @@ function report() {
         "the run script's directory." >&2
     echo "error($(basename "${fil}") $0::report):" \\
         "$0 after the substitution." >&2
+    echo "error(`basename "${fil}"` $0::report):" \\
+        "$0 after the backticks." >&2
 }
 """
 
@@ -1186,6 +1189,8 @@ def test_conditional_facets_report_each_departure_once() -> None:
         (60, "for_header"),
         (64, "leading_operator"),
         (68, "leading_operator"),
+        (72, "test_chain"),
+        (76, "test_chain"),
     ]
     assert {
         item.facet: item.blocking

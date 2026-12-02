@@ -806,7 +806,7 @@ if [[ -n "${x}" ]] && grep -q y "${fil}"; then
     :
 fi
 
-if ! [[ -n "${x}" ]] || [[ -z "${y}" ]]; then
+if ! grep -q y "${fil}" || [[ -z "${y}" ]]; then
     :
 fi
 
@@ -889,8 +889,9 @@ EOM
 # line 26 and inside the brackets on line 27, a trailing '&&' on line 34, '>'
 # on a number on line 40, two mergeable chains on lines 44 and 48, items on a
 # 'for' line on line 52, 'do' sharing a header's last line on line 60, a
-# trailing '&&' outside a test on line 64, and a trailing '&&' inside a quoted
-# multi-line command substitution on line 68.
+# trailing '&&' outside a test on line 64, a trailing '&&' inside a quoted
+# multi-line command substitution on line 68, and two mergeable chains with a
+# negated member on lines 72 and 76.
 cat << 'EOM' > "${fil_rej_cond}"
 #!/usr/bin/env bash
 
@@ -962,6 +963,14 @@ out="$(
     step_a &&
         step_b
 )"
+
+if [[ -n "${a}" ]] && ! [[ -s "${fil}" ]]; then
+    :
+fi
+
+if ! (( n > 0 )) || [[ -z "${b}" ]]; then
+    :
+fi
 EOM
 
 
