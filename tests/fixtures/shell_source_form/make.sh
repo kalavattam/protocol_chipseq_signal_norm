@@ -514,8 +514,8 @@ EOM
 
 
 # Accepted: one '[_-]' pattern, distinct aliases, the same name in two separate
-# case statements, one of them nested, bare '-*' and '*' catch-all arms, and a
-# pair inside a heredoc body.
+# case statements, one of them nested, bare '--*', '-*', and '*' catch-all arms,
+# and a pair inside a heredoc body.
 cat << 'EOM' > "${fil_acc_pair}"
 #!/usr/bin/env bash
 
@@ -539,6 +539,10 @@ esac
 
 case "${2}" in
     --chunk_size)
+        :
+        ;;
+
+    --*)
         :
         ;;
 

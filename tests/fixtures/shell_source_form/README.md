@@ -24,7 +24,7 @@ Readable provenance:
 Generated scripts the checker must accept:
 - `accepted/comment_wrap.sh`: greedily wrapped comment prose, a blank-comment paragraph separator, a list with an indented continuation, a `-` list with `+` child items, a `TODO:` item, a function inventory, a ShellCheck directive, an indented comment inside a function, and comment-like lines in a heredoc body
 - `accepted/function_form.sh`: `function name() {` with a body below or on the same line, an AWK function with parameters inside a quoted program, and look-alikes in a comment, a string, and a heredoc body
-- `accepted/case_pair.sh`: one `[_-]` pattern, distinct aliases, the same name in two separate `case` statements, one of them nested, bare `-*` and `*` catch-all arms, and a pair inside a heredoc body
+- `accepted/case_pair.sh`: one `[_-]` pattern, distinct aliases, the same name in two separate `case` statements, one of them nested, bare `--*`, `-*`, and `*` catch-all arms, and a pair inside a heredoc body
 - `accepted/dry_run_spelling.sh`: the exact dry-run arm `-dr|--dry[_-]run`, alone and among other aliases, in a nested `case` statement, names such as `--dry_mode` that only start like a dry-run spelling, another tool’s `--dry-run` closing a command substitution outside any `case` statement, and a dry-run look-alike inside a heredoc body
 - `accepted/long_header.sh`: an eighteen-row header ending at its license row, whose wrapped rows on lines 13 and 17 belong to the header and are not reported
 - `accepted/inline_comment.sh`: two spaces before an inline `#`, an aligned run with more, a parameter expansion, a `#` in quotes or inside a word, an empty inline comment, a full-line comment, and a heredoc body
