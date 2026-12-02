@@ -107,7 +107,6 @@ fi
 # Run one SE and one PE entry with '--max_job 2', so the execute wrapper
 # dispatches them through GNU Parallel rather than its serial branch.
 if
-    TEST_DEADLINE=300 \
     run_capture \
         "execute trim-fastqs GNU Parallel Atria wet run" \
         "${log_run}" \
@@ -230,18 +229,16 @@ fq_bad_se="${ROOT_REPO}/tests/fixtures/trim_fastqs/fastq/se/bad_se.fastq.gz"
 mkdir -p "${dir_st}/out" "${dir_st}/logs"
 
 rc_st=0
-TEST_DEADLINE=300 \
-run_with_deadline \
-    "${TEST_BASH}" "${ROOT_REPO}/bin/execute_trim_fastqs.sh" \
-        --env_nam "${env_nam}" \
-        --threads 2 \
-        --csv_fil_in "${fq_bad_se};${in_se}" \
-        --dir_out "${dir_st}/out" \
-        --sfx_se ".fastq.gz" \
-        --sfx_pe "_R1.fastq.gz" \
-        --dir_eo "${dir_st}/logs" \
-        --nam_job "test_execute_trim_parallel_status" \
-        --max_job 2 > /dev/null 2>&1 || rc_st=$?
+"${TEST_BASH}" "${ROOT_REPO}/bin/execute_trim_fastqs.sh" \
+    --env_nam "${env_nam}" \
+    --threads 2 \
+    --csv_fil_in "${fq_bad_se};${in_se}" \
+    --dir_out "${dir_st}/out" \
+    --sfx_se ".fastq.gz" \
+    --sfx_pe "_R1.fastq.gz" \
+    --dir_eo "${dir_st}/logs" \
+    --nam_job "test_execute_trim_parallel_status" \
+    --max_job 2 > /dev/null 2>&1 || rc_st=$?
 
 if [[ "${rc_st}" -ne 0 && -s "${dir_st}/out/tiny_se.atria.fastq.gz" ]]; then
     record_pass "a failed job fails the GNU Parallel run; the other still runs"

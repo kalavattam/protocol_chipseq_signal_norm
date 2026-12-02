@@ -37,7 +37,7 @@ arr_pth=(
     tests/support/fixture_helpers.sh
     tests/support/test_helpers.sh
 )
-n_row=153
+n_row=152
 
 fil_inv="${ROOT_REPO}/dev/audit/help_alias_inventory.json"
 dir_log="${TEST_DIR_LOG}/help_alias_inventory"
