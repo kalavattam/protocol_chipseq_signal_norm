@@ -451,7 +451,8 @@ def test_context_basename_reports_basename_of_the_run_script() -> None:
     Report a context naming the run script through basename, in any spelling.
 
     The parameter expansion passes, and so does the defining file's basename,
-    which a login shell's '-bash' cannot reach.
+    which a login shell's '-bash' cannot reach. So does basename of another
+    word, with $0 inside a nested substitution or after the substitution ends.
     """
 
     text = """
@@ -474,6 +475,10 @@ function report() {
         "expanded." >&2
     echo "error($(basename "${BASH_SOURCE[0]}")::report):" \\
         "the defining file." >&2
+    echo "error($(basename "$(dirname "$0")")::report):" \\
+        "the run script's directory." >&2
+    echo "error($(basename "${fil}") $0::report):" \\
+        "$0 after the substitution." >&2
 }
 """
 
