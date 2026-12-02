@@ -188,13 +188,17 @@ for row in "${arr_row_hlp[@]}"; do
             "${dir_hlp}/out.txt" "${dir_hlp}/err.txt"
     )" || rc=$?
 
+    ok_out=false
+
     if [[
         "${rc}" -eq 0
             && -s "${fil_out}"
             && "${out}" == *"'ref_fa' has no effect without CRAM input"*
-    ]] \
-        && ! grep -qa -- '--ref_fa' "${fil_out}"
-    then
+    ]]; then
+        ok_out=true
+    fi
+
+    if [[ "${ok_out}" == true ]] && ! grep -qa -- '--ref_fa' "${fil_out}"; then
         record_pass "${lbl} warns about 'ref_fa' with BAM and still runs"
     else
         record_fail \

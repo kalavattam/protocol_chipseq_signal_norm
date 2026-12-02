@@ -298,13 +298,22 @@ out="$(
 pg_bam="$(print_pg "${dir_out}/bam_in.sc.bam")"
 pg_cram="$(print_pg "${dir_out}/cram_in.sc.bam")"
 
+ok_pg=false
+
 if [[
     "${rc}" -eq 0
         && "${out}" != *"has no effect"*
         && "${pg_bam}" == *"retain=sc"*
         && "${pg_bam}" != *"ref_fa="*
         && "${pg_cram}" == *"ref_fa="*
-]] && ! grep -rq "has no effect" "${dir_out}/logs"; then
+]]; then
+    ok_pg=true
+fi
+
+if
+    [[ "${ok_pg}" == true ]] \
+        && ! grep -rq "has no effect" "${dir_out}/logs"
+then
     record_pass "submit passes '--ref_fa' only to a mixed list's CRAM entry"
 else
     record_fail \

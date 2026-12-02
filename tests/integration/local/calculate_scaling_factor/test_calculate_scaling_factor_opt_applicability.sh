@@ -381,9 +381,8 @@ if [[
         && "${out}" == *"'--aln_typ' has no effect with all four"*
         && "${out}" == *"'--threads' has no effect with all four"*
         && -s "${dir_cnt}/sf.tsv.part.000000"
-]] && [[
-    "$(cut -f 5- "${dir_bam}/sf.tsv.part.000000")" \
-        == "$(cut -f 5- "${dir_cnt}/sf.tsv.part.000000")"
+        && "$(cut -f 5- "${dir_bam}/sf.tsv.part.000000")" \
+            == "$(cut -f 5- "${dir_cnt}/sf.tsv.part.000000")"
 ]]; then
     record_pass "submit with every count reads no CRAM and warns"
 else

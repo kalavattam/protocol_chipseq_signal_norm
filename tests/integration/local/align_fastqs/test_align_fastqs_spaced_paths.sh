@@ -235,11 +235,20 @@ rc=0
     --req_flg \
     > /dev/null 2>&1 || rc=$?
 
+ok_exe=false
+
 if [[
     "${rc}" -eq 0
         && -s "${dir_exe}/tiny_pe.bam"
         && -s "${dir_exe}/tiny_pe.bam.bai"
-]] && same_records "${dir_pln}/arm_0/tiny.bam" "${dir_exe}/tiny_pe.bam"; then
+]]; then
+    ok_exe=true
+fi
+
+if
+    [[ "${ok_exe}" == true ]] \
+        && same_records "${dir_pln}/arm_0/tiny.bam" "${dir_exe}/tiny_pe.bam"
+then
     record_pass "execute on spaced paths: same records as the helper"
 else
     record_fail "execute on spaced paths: exit ${rc} or records differ"

@@ -232,14 +232,21 @@ pfx_mix_log="${dir_mix}/test_execute_compute_parallel_mix"
 log_mix_lit="${pfx_mix_log}.mix_tiny_se.stderr.txt"
 log_mix_edg="${pfx_mix_log}.mix_tiny_pe.stderr.txt"
 
+ok_mix=false
+
 if [[
     "${rc_mix}" -eq 0
         && -n "${exp_mix}"
         && -s "${dir_mix}/mix_tiny_se.bedGraph"
         && -s "${dir_mix}/mix_tiny_pe.bedGraph"
-]] \
-    && grep -qF -- "--pseudo 1:1 " "${log_mix_lit}" 2>/dev/null \
-    && grep -qF -- "--pseudo ${exp_mix} " "${log_mix_edg}" 2>/dev/null
+]]; then
+    ok_mix=true
+fi
+
+if
+    [[ "${ok_mix}" == true ]] \
+        && grep -qF -- "--pseudo 1:1 " "${log_mix_lit}" 2>/dev/null \
+        && grep -qF -- "--pseudo ${exp_mix} " "${log_mix_edg}" 2>/dev/null
 then
     record_pass \
         "GNU Parallel with '1:1,edger' gives each pair its own element"

@@ -1144,6 +1144,8 @@ function call_has_pseudo() {
         "${spec}"
 }
 
+ok_mix=false
+
 # The edgeR step passes only what 'compute_pseudo' reads, so it draws no note.
 if [[
     "${rc_mix}" -eq 0
@@ -1151,9 +1153,14 @@ if [[
         && -s "${out_mix_1}"
         && -s "${out_mix_2}"
         && "${out_mix}" != *"has no effect"*
-]] \
-    && call_has_pseudo "${out_mix_1}" "${exp_mix_1}" \
-    && call_has_pseudo "${out_mix_2}" "1:1"
+]]; then
+    ok_mix=true
+fi
+
+if
+    [[ "${ok_mix}" == true ]] \
+        && call_has_pseudo "${out_mix_1}" "${exp_mix_1}" \
+        && call_has_pseudo "${out_mix_2}" "1:1"
 then
     record_pass \
         "submit given 'edger,1:1' whole applies '--prior_count' to the" \
@@ -1198,13 +1205,20 @@ out_run="$(
         --csv_pseudo edger 2>&1
 )" || rc_unadj=$?
 
+ok_unadj=false
+
 if [[
     "${rc_unadj}" -eq 0
         && -n "${exp_unadj}"
         && -s "${out_unadj}"
         && "${out_run}" != *"has no effect"*
-]] \
-    && call_has_pseudo "${out_unadj}" "${exp_unadj}"
+]]; then
+    ok_unadj=true
+fi
+
+if
+    [[ "${ok_unadj}" == true ]] \
+        && call_has_pseudo "${out_unadj}" "${exp_unadj}"
 then
     record_pass "submit passes the tracks to 'edger' for '--typ_sig unadj'"
 else

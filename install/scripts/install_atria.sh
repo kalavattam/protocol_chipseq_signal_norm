@@ -410,6 +410,7 @@ function resolve_atria_tag() {
     local best_major=-1
     local best_minor=-1
     local best_patch=-1
+    local newer_patch=false
 
     if [[ "${atria_ref_mode}" != "latest" ]]; then
         return 0
@@ -427,16 +428,20 @@ function resolve_atria_tag() {
             minor=$((10#${BASH_REMATCH[2]}))
             patch=$((10#${BASH_REMATCH[3]}))
 
+            newer_patch=false
+
+            if ((
+                major == best_major
+                    && minor == best_minor
+                    && patch > best_patch
+            )); then
+                newer_patch=true
+            fi
+
             if
                 (( major > best_major )) \
-            ||
-                (( major == best_major && minor > best_minor )) \
-            ||
-                ((
-                    major == best_major
-                        && minor == best_minor
-                        && patch > best_patch
-                ))
+                    || (( major == best_major && minor > best_minor )) \
+                    || [[ "${newer_patch}" == true ]]
             then
                 best_major=${major}
                 best_minor=${minor}

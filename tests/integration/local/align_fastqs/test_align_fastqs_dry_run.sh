@@ -942,14 +942,23 @@ run_helper \
     --fq_2 "${in_pe_2}" \
     --fil_out "${dir_par}/real/aln.bam" > /dev/null 2>&1 || rc=$?
 
+ok_par=false
+
 if [[
     "${rc}" -eq 0
         && "$(
             cd "${dir_par}/printed" && find . -type f | LC_ALL=C sort
         )" == "$(cd "${dir_par}/real" && find . -type f | LC_ALL=C sort)"
-]] && cmp -s \
-    <(run_samtools view "${dir_par}/printed/aln.bam" | cut -f 1-11) \
-    <(run_samtools view "${dir_par}/real/aln.bam" | cut -f 1-11)
+]]; then
+    ok_par=true
+fi
+
+if
+    [[ "${ok_par}" == true ]] \
+&&
+    cmp -s \
+        <(run_samtools view "${dir_par}/printed/aln.bam" | cut -f 1-11) \
+        <(run_samtools view "${dir_par}/real/aln.bam" | cut -f 1-11)
 then
     record_pass "printed commands, run as a script, match a real run"
 else

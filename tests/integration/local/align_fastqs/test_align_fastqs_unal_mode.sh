@@ -1419,11 +1419,9 @@ for bad in neg odd; do
     exp="${exp_bt2}${exp_end}"
     exp="${exp/main:duplicate_all:1:2:NA:NA/main:duplicate_all:NA:NA:NA:NA}"
 
-    if [[
-        "${rc}" -eq 0
-            && "${got}" == "${exp}"
-    ]] \
-        && grep -q "'duplicate_all' row is NA" "${tmp}/fix.${bad}.diag.log"
+    if
+        [[ "${rc}" -eq 0 && "${got}" == "${exp}" ]] \
+            && grep -q "'duplicate_all' row is NA" "${tmp}/fix.${bad}.diag.log"
     then
         record_pass \
             "statistics that do not add up ('${bad}') give an NA row and a" \
@@ -1596,13 +1594,21 @@ for nam in both main; do
         || rc=$?
 done
 
+ok_bed=false
+
 n_bed="$(gzip -cd "${tmp}/bed.main.bed.gz" 2> /dev/null | wc -l | tr -d ' ')"
 if [[
     "${rc}" -eq 0
         && "${n_bed}" -gt 0
         && -n "$(run_samtools view -c -f 4 "${tmp}/bed.both.bam")"
-]] \
-    && cmp -s \
+]]; then
+    ok_bed=true
+fi
+
+if
+    [[ "${ok_bed}" == true ]] \
+&&
+    cmp -s \
         <(gzip -cd "${tmp}/bed.both.bed.gz") \
         <(gzip -cd "${tmp}/bed.main.bed.gz")
 then

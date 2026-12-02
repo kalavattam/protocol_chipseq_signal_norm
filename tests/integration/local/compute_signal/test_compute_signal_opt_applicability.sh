@@ -515,10 +515,10 @@ out="$(
         --threads 1 2>&1
 )" || rc=$?
 
-if [[
-    "${rc}" -eq 0
-        && "${out}" != *"has no effect"*
-]] && ! grep -rq "has no effect" "${dir_edg}/logs"; then
+if
+    [[ "${rc}" -eq 0 && "${out}" != *"has no effect"* ]] \
+        && ! grep -rq "has no effect" "${dir_edg}/logs"
+then
     record_pass "a whole-count 'edger' ratio run passes nothing ignored"
 else
     record_fail \

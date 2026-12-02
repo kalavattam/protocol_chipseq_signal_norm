@@ -354,12 +354,19 @@ for idx in "${!arr_row_wrn[@]}"; do
         run_submit "${dir_out}" --csv_fil_in "${in_se}" "${arr_arg[@]}"
     )" || rc=$?
 
+    ok_wrn=false
+
     if [[
         "${rc}" -eq 0
             && "${out}" == *"warning("*"${msg}"*
             && -s "${dir_out}/tiny_se.bam"
-    ]] \
-        && ! grep -rq "has no effect" "${dir_out}/logs"
+    ]]; then
+        ok_wrn=true
+    fi
+
+    if
+        [[ "${ok_wrn}" == true ]] \
+            && ! grep -rq "has no effect" "${dir_out}/logs"
     then
         record_pass "submit '${opt}' warns once and aligns"
     else
@@ -390,14 +397,21 @@ out="$(
 )" || rc=$?
 n_req="$(grep -c "arr_cmd_aln+=(--req_flg)" <<< "${out}" || true)"
 
+ok_aln=false
+
 if [[
     "${rc}" -eq 0
         && "${n_req}" -eq 1
         && "${out}" != *"has no effect"*
         && -s "${dir_out}/tiny_se.bam"
         && -s "${dir_out}/tiny_pe.bam"
-]] \
-    && ! grep -rq "has no effect" "${dir_out}/logs"
+]]; then
+    ok_aln=true
+fi
+
+if
+    [[ "${ok_aln}" == true ]] \
+        && ! grep -rq "has no effect" "${dir_out}/logs"
 then
     record_pass "submit passes '--req_flg' only to a mixed list's PE entry"
 else

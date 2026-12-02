@@ -355,12 +355,17 @@ if
 then
     record_fail "failed staged Julia update unexpectedly succeeded"
 else
+    ok_jul=false
+
+    if [[
+        "$("${install}/julia-1.8.5/bin/julia")" == "julia version 0.0.0"
+    ]]; then
+        ok_jul=true
+    fi
+
     if
-        [[
-            "$("${install}/julia-1.8.5/bin/julia")" == "julia version 0.0.0"
-        ]] \
-    &&
-        ! compgen -G "${install}/julia-1.8.5.invalid.*" > /dev/null
+        [[ "${ok_jul}" == true ]] \
+            && ! compgen -G "${install}/julia-1.8.5.invalid.*" > /dev/null
     then
         record_pass "failed staged Julia update preserves the selected Julia"
     else
@@ -383,13 +388,18 @@ if
         --dir_install "${install}" \
         > "${log}" 2>&1
 then
+    ok_jul=false
+
+    if [[
+        "$("${install}/julia-1.8.5/bin/julia" --version)" \
+            == "julia version 1.8.5"
+    ]]; then
+        ok_jul=true
+    fi
+
     if
-        [[
-            "$("${install}/julia-1.8.5/bin/julia" --version)" \
-                == "julia version 1.8.5"
-        ]] \
-    &&
-        compgen -G "${install}/julia-1.8.5.invalid.*" > /dev/null
+        [[ "${ok_jul}" == true ]] \
+            && compgen -G "${install}/julia-1.8.5.invalid.*" > /dev/null
     then
         record_pass "Atria update quarantines and replaces invalid Julia"
     else
