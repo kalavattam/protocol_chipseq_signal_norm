@@ -16,6 +16,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from protocol_chipseq_signal_norm.cli.sum_bdg import sum_bdg
 from protocol_chipseq_signal_norm.utilities.utils_io import DEF_SKP_PFX
 
@@ -33,3 +35,14 @@ def test_sum_bdg_can_weight_by_interval_width() -> None:
     path = BEDGRAPH_UNIT / "sum" / "two_widths.bedGraph"
 
     assert sum_bdg(str(path), weight=True, skp_pfx=DEF_SKP_PFX) == 50.0
+
+
+def test_sum_bdg_refuses_a_blank_line() -> None:
+    path = BEDGRAPH_UNIT / "sum" / "blank_line.bedGraph"
+
+    with pytest.raises(ValueError) as caught:
+        sum_bdg(str(path), weight=False, skp_pfx=DEF_SKP_PFX)
+
+    assert str(caught.value) == (
+        f"Malformed bedGraph line 2 in '{path}': blank line."
+    )

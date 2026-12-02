@@ -443,20 +443,36 @@ def test_primary_pair_json_and_verbose_output_are_preserved(
     ]
 
 
-def test_main_skips_malformed_rows_and_handles_strict_json_failure(
+def test_main_refuses_a_malformed_row_and_handles_strict_json_failure(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     mixed = BEDGRAPH_UNIT / "pseudo" / "one_malformed_row.bedGraph"
-    empty = BEDGRAPH_UNIT / "pseudo" / "all_malformed_rows.bedGraph"
-
-    assert (
-        main(["--fil_A", str(mixed), "--method", "min_nz", "--dp", "2"]) == 0
+    sound = BEDGRAPH_UNIT / "pseudo" / "one_bin_2.bedGraph"
+    empty = BEDGRAPH_UNIT / "pseudo" / "nan_only.bedGraph"
+    refusal = (
+        f"Malformed bedGraph line 1 in '{mixed}': value 'not-a-number' is "
+        "not a number."
     )
 
-    malformed = capsys.readouterr()
+    with pytest.raises(SystemExit) as caught_a:
+        main(["--fil_A", str(mixed), "--method", "min_nz", "--dp", "2"])
 
-    assert malformed.out == "2\n"
-    assert malformed.err == ""
+    with pytest.raises(SystemExit) as caught_b:
+        main(
+            [
+                "--fil_A",
+                str(sound),
+                "--fil_B",
+                str(mixed),
+                "--method",
+                "min_nz",
+            ],
+        )
+
+    assert caught_a.value.code == refusal
+    assert caught_b.value.code == refusal
+
+    capsys.readouterr()
 
     # Name the method explicitly: the default is 'edger', whose overlap-count
     # path is not what this case exercises.

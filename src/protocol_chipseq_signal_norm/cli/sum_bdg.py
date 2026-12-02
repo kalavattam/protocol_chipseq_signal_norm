@@ -82,11 +82,17 @@ def sum_bdg(path: str, *, weight: bool, skp_pfx: tuple[str, ...]) -> float:
     total : float
         The summed total.
 
+    Raises
+    ------
+    ValueError
+        If a line is blank, or if a data line has fewer than four fields,
+        non-integer coordinates, an end at or before its start, or a value that
+        is not a number.
+
     Notes
     -----
-    - Lines beginning with any of 'skp_pfx' or blank lines are ignored.
-    - Lines with fewer <4 fields, non-integer coordinates, non-positive widths,
-      or non-finite values (NaN/±inf) are ignored.
+    - Lines beginning with any of 'skp_pfx' are ignored.
+    - Non-finite values (NaN/±inf) are ignored.
     - Sorting is not required for summation.
     """
 
@@ -106,7 +112,7 @@ def sum_bdg(path: str, *, weight: bool, skp_pfx: tuple[str, ...]) -> float:
             end,
             _token,
             numeric_value,
-        ) in iter_rows_bdg(handle, skip_predicate):
+        ) in iter_rows_bdg(handle, skip_predicate, path):
             if numeric_value is None:
                 continue
 
@@ -235,13 +241,11 @@ def main(argv: list[str] | None = None) -> int:
     SystemExit
         When invoked as a script, the module’s entry point calls raise
         SystemExit(main()). Argparse help (no arguments) also exits.
-    ValueError
-        Propagated only if lower-level helpers are extended to raise on
-        malformed bedGraph lines. In the current implementation, malformed
-        lines are skipped during summation.
 
     Notes
     -----
+    - A malformed bedGraph line in an input is reported on stderr, naming the
+      path and line number, and the run exits with status 1.
     - Validates that '--dp' >= 0 and at most one '-' (stdin) path is given.
     - Header prefixes are parsed once and reused for all inputs.
     - Each input path is processed independently; results are printed in the

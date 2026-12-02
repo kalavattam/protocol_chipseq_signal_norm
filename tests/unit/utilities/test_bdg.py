@@ -47,24 +47,66 @@ def test_canon_nonfinite_and_try_float() -> None:
     assert try_float("bad") is None
 
 
-def test_iter_rows_bdg_skips_headers_and_malformed_rows() -> None:
+def test_iter_rows_bdg_skips_headers_and_reads_nonfinite_as_none() -> None:
     rows = list(
         iter_rows_bdg(
             [
                 "track name=x\n",
                 "chrI 0 10 1\n",
-                "chrI 10 10 2\n",
-                "chrI a 20 3\n",
-                "chrI 20 30 NaN\n",
+                "chrI 10 20 NaN\n",
+                "chrI 20 30 -inf\n",
             ],
             lambda line: is_header(line, DEF_SKP_PFX),
+            "a.bedGraph",
         ),
     )
 
     assert rows == [
         ("chrI", 0, 10, "1", 1.0),
-        ("chrI", 20, 30, "NaN", None),
+        ("chrI", 10, 20, "NaN", None),
+        ("chrI", 20, 30, "-inf", None),
     ]
+
+
+@pytest.mark.parametrize(
+    ("line", "reason"),
+    [
+        ("\n", "blank line"),
+        (" \t\n", "blank line"),
+        ("chrI 10 20\n", "expected at least 4 fields, found 3"),
+        ("chrI a 20 2\n", "start 'a' and end '20' must be integers"),
+        ("chrI 10 10 2\n", "end 10 is not after start 10"),
+        ("chrI 10 20 abc\n", "value 'abc' is not a number"),
+    ],
+)
+def test_iter_rows_bdg_refuses_a_malformed_line(
+    line: str,
+    reason: str,
+) -> None:
+    rows = iter_rows_bdg(
+        ["track name=x\n", "chrI 0 10 1\n", line],
+        lambda text: is_header(text, DEF_SKP_PFX),
+        "a.bedGraph",
+    )
+
+    with pytest.raises(ValueError) as caught:
+        list(rows)
+
+    assert str(caught.value) == (
+        f"Malformed bedGraph line 3 in 'a.bedGraph': {reason}."
+    )
+
+
+def test_sum_counts_bdg_names_the_file_of_a_malformed_line() -> None:
+    path = BEDGRAPH_UNIT / "bdg" / "three_fields.bedGraph"
+
+    with pytest.raises(ValueError) as caught:
+        sum_counts_bdg(str(path))
+
+    assert str(caught.value) == (
+        f"Malformed bedGraph line 2 in '{path}': expected at least 4 fields, "
+        "found 3."
+    )
 
 
 def test_check_size_bin_rejects_mismatched_bins() -> None:

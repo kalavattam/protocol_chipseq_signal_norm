@@ -102,8 +102,9 @@ def iter_vals_bdg(
     Raises
     ------
     ValueError
-        If 'mode_nz' or 'nz_policy' is unknown, or 'eps' or 'mode_nz' is given
-        where it has no effect.
+        If 'mode_nz' or 'nz_policy' is unknown, if 'eps' or 'mode_nz' is given
+        where it has no effect, or if a data line is malformed (see
+        'iter_rows_bdg').
     """
 
     if nz_policy == "off" and mode_nz is not None:
@@ -161,7 +162,7 @@ def iter_vals_bdg(
             _end,
             _token,
             numeric_value,
-        ) in iter_rows_bdg(handle, skip_predicate):
+        ) in iter_rows_bdg(handle, skip_predicate, path):
             if numeric_value is None:
                 continue
 
