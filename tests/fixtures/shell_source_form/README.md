@@ -24,7 +24,7 @@ Readable provenance:
 Generated scripts the checker must accept:
 - `accepted/comment_wrap.sh`: greedily wrapped comment prose, a blank-comment paragraph separator, a list with an indented continuation, a `-` list with `+` child items, a `TODO:` item, a function inventory, a ShellCheck directive, an indented comment inside a function, and comment-like lines in a heredoc body
 - `accepted/function_form.sh`: `function name() {` with a body below or on the same line, an AWK function with parameters inside a quoted program, and look-alikes in a comment, a string, and a heredoc body
-- `accepted/case_pair.sh`: one `[_-]` pattern, distinct aliases, the same name in two separate `case` statements, one of them nested, and a pair inside a heredoc body
+- `accepted/case_pair.sh`: one `[_-]` pattern, distinct aliases, the same name in two separate `case` statements, one of them nested, bare `-*` and `*` catch-all arms, and a pair inside a heredoc body
 - `accepted/dry_run_spelling.sh`: the exact dry-run arm `-dr|--dry[_-]run`, alone and among other aliases, in a nested `case` statement, names such as `--dry_mode` that only start like a dry-run spelling, another tool’s `--dry-run` closing a command substitution outside any `case` statement, and a dry-run look-alike inside a heredoc body
 - `accepted/long_header.sh`: an eighteen-row header ending at its license row, whose wrapped rows on lines 13 and 17 belong to the header and are not reported
 - `accepted/inline_comment.sh`: two spaces before an inline `#`, an aligned run with more, a parameter expansion, a `#` in quotes or inside a word, an empty inline comment, a full-line comment, and a heredoc body
@@ -45,7 +45,7 @@ Generated scripts on the exact edge of the fit test, which must also pass:
 Generated scripts the checker must reject:
 - `rejected/comment_wrap.sh`: five blocks, each with one premature break: plain prose whose next word ends at column 79, a list-item continuation, a hyphenated join that fits only without a separator, a bracketed unit that fits whole, and a comment indented inside a function
 - `rejected/function_form.sh`: a declaration in another form on lines 3, 7, 11, 15, 19, and 24: no keyword, a space before the parentheses, no parentheses, a space after the name, the brace on the next line, and no space before the brace
-- `rejected/case_pair.sh`: a spelling pair as two alternatives on line 4, in two arms on line 12, with two underscores on line 16, and a `[_-]` form beside a spelling it covers on line 20
+- `rejected/case_pair.sh`: a spelling pair as two alternatives on line 4, in two arms on line 12, with two underscores on line 16, a `[_-]` form beside a spelling it covers on line 20, and alternatives holding `*` on line 24 and `?` on line 28
 - `rejected/dry_run_spelling.sh`: an added `--dry` on line 4, a lone `--dry_run` on line 8, no `-dr` on line 12, `--DryRun`, a dry-run spelling with capitals, on line 16, and `--dr` on line 20
 - `rejected/short_header.sh`: a retired `#  ` marker on line 12 and a comment that breaks early on line 13, just below a nine-row header that ends at its license row
 - `rejected/posix_bootstrap.sh`: read under the POSIX bootstrap’s path, a bare function that `sh` needs, a spelling pair on line 8, and an added `--dry` on line 12, which are the only findings

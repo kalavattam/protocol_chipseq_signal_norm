@@ -147,6 +147,10 @@ BRACKET_PAIR = re.compile(r"\[(?:_-|-_)\]")
 CASE_PAIR_MESSAGE = (
     "write an underscore and hyphen spelling pair as one '[_-]' pattern"
 )
+OPTION_GLOB = re.compile(r"[?*]")
+# A bare catch-all arm reports an unknown option; it matches no near miss.
+OPTION_CATCH_ALL = frozenset({"-*", "--*"})
+CASE_GLOB_MESSAGE = "spell each option alternative in full, without '?' or '*'"
 DRY_RUN_NAMES = frozenset({"dr", "dry", "dryrun"})
 DRY_RUN_ARM = frozenset({"-dr", "--dry[_-]run"})
 DRY_RUN_MESSAGE = "spell a dry-run option arm exactly '-dr|--dry[_-]run'"
@@ -443,13 +447,14 @@ def _case_pair_findings(
     path: str,
 ) -> list[Finding]:
     """
-    Report option arms that spell one name with '_' and '-' separately.
+    Report split '_' and '-' spellings and '?' or '*' in option arms.
 
     'SHELL.SOURCE.FORM' asks for one bounded '[_-]' pattern, such as
     '--chunk[_-]size', instead of two alternatives or two arms of one 'case'
     statement that differ only by underscores and hyphens, or a '[_-]' form
     beside a spelling it already covers. Each 'case' keeps its own names, so
-    nested and later statements are read apart.
+    nested and later statements are read apart. An alternative holding '?' or
+    '*', other than a bare '-*' or '--*' catch-all, is reported too.
 
     Parameters
     ----------
@@ -461,7 +466,7 @@ def _case_pair_findings(
     Returns
     -------
     findings : list[Finding]
-        Blocking 'case_pair' findings, one per arm line.
+        Blocking 'case_pair' findings, at most one of each kind per arm line.
     """
 
     findings: list[Finding] = []
@@ -486,8 +491,9 @@ def _case_pair_findings(
 
         names = blocks[-1]
         paired = False
+        spellings = arm.group("pattern").split("|")
 
-        for spelling in arm.group("pattern").split("|"):
+        for spelling in spellings:
             key = BRACKET_PAIR.sub("-", spelling).replace("_", "-")
             paired = paired or names.get(key, spelling) != spelling
             names.setdefault(key, spelling)
@@ -495,6 +501,14 @@ def _case_pair_findings(
         if paired:
             findings.append(
                 Finding(RULE_ID, path, index, CASE_PAIR_MESSAGE, "case_pair"),
+            )
+
+        if any(
+            spelling not in OPTION_CATCH_ALL and OPTION_GLOB.search(spelling)
+            for spelling in spellings
+        ):
+            findings.append(
+                Finding(RULE_ID, path, index, CASE_GLOB_MESSAGE, "case_pair"),
             )
 
     return findings

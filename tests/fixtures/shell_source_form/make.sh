@@ -514,7 +514,8 @@ EOM
 
 
 # Accepted: one '[_-]' pattern, distinct aliases, the same name in two separate
-# case statements, one of them nested, and a pair inside a heredoc body.
+# case statements, one of them nested, bare '-*' and '*' catch-all arms, and a
+# pair inside a heredoc body.
 cat << 'EOM' > "${fil_acc_pair}"
 #!/usr/bin/env bash
 
@@ -540,6 +541,14 @@ case "${2}" in
     --chunk_size)
         :
         ;;
+
+    -*)
+        :
+        ;;
+
+    *)
+        :
+        ;;
 esac
 
 cat << 'EOS'
@@ -549,8 +558,8 @@ EOM
 
 
 # Rejected: a spelling pair as two alternatives on line 4, in two arms on line
-# 12, with two underscores on line 16, and a '[_-]' form beside a spelling it
-# covers on line 20.
+# 12, with two underscores on line 16, a '[_-]' form beside a spelling it covers
+# on line 20, and alternatives holding '*' on line 24 and '?' on line 28.
 cat << 'EOM' > "${fil_rej_pair}"
 #!/usr/bin/env bash
 
@@ -572,6 +581,14 @@ case "${1}" in
         ;;
 
     --g[_-]h|--g_h)
+        :
+        ;;
+
+    --dry*)
+        :
+        ;;
+
+    -k|--ke?p)
         :
         ;;
 esac

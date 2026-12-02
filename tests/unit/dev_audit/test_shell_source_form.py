@@ -1022,7 +1022,7 @@ def test_case_pair_rejects_split_spellings_as_blocking() -> None:
         if item.facet == "case_pair"
     ]
 
-    assert [item.line for item in findings] == [4, 12, 16, 20]
+    assert [item.line for item in findings] == [4, 12, 16, 20, 24, 28]
     assert all(item.blocking for item in findings)
 
 
