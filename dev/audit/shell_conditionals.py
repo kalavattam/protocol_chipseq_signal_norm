@@ -31,6 +31,12 @@ CODE_STATES = frozenset({"code", "sub", "paren"})
 KEYWORD_ALONE = re.compile(r"^\s*(?:if|elif|while|until)\s*\\$")
 KEYWORD_BANG = re.compile(r"^\s*(?:if|elif|while|until)\s+!\s*\\?$")
 KEYWORD_GROUP = re.compile(r"^\s*(?:if|elif|while|until)\s+(?:!\s*)?[{(]$")
+# Match an assignment from an unquoted '$(' or backtick substitution.
+NAME_CAPTURE = r"(?:local\s+)?[A-Za-z_]\w*=(?:\$\(|`)"
+KEYWORD_CAPTURE = re.compile(
+    rf"^\s*(?:if|elif|while|until)\s+(?:!\s*)?{NAME_CAPTURE}",
+)
+BARE_CAPTURE = re.compile(rf"^\s*(?:!\s*)?{NAME_CAPTURE}")
 FOR_HEADER = re.compile(r"^\s*for\s+\w+\s+in\b(?P<items>.*)\\$")
 COMPARISON_START = re.compile(
     r"^(?:==|!=|=~|=|<|>|-(?:eq|ne|lt|le|gt|ge|nt|ot|ef)\b)",
@@ -74,6 +80,7 @@ MESSAGES = {
         "never end a line with '!'; put it at the start of the tested "
         "command's line"
     ),
+    "capture": 'quote a command substitution assigned in a test as "$(...)"',
     "group": (
         "open a brace group or subshell on the line under a bare 'if', not on "
         "the 'if' line"
@@ -348,10 +355,15 @@ def _keyword_findings(
     masked: list[tuple[int, str, str]],
 ) -> list[tuple[int, str, str]]:
     """
-    Report 'if \\', a line ending in '!', and a group opened on the 'if' line.
+    Report the departures shown on or under a conditional keyword's line.
+
+    These are 'if \\', a line ending in '!', a group opened on the 'if' line,
+    and a tested assignment from an unquoted command substitution, on the
+    keyword's line or on the line under a bare keyword.
     """
 
     findings: list[tuple[int, str, str]] = []
+    previous = ""
 
     for number, _, code in masked:
         if KEYWORD_ALONE.match(code):
@@ -360,6 +372,14 @@ def _keyword_findings(
             findings.append((number, FACET_KEYWORD, MESSAGES["bang"]))
         elif KEYWORD_GROUP.match(code):
             findings.append((number, FACET_KEYWORD, MESSAGES["group"]))
+
+        if KEYWORD_CAPTURE.match(code) or (
+            BARE_KEYWORD.match(previous) and BARE_CAPTURE.match(code)
+        ):
+            findings.append((number, FACET_KEYWORD, MESSAGES["capture"]))
+
+        if code.strip():
+            previous = code
 
     return findings
 

@@ -775,8 +775,9 @@ value=1
 EOM
 
 # Accepted: each #46 form, chains that stay chains, '<' between strings, a
-# shift, a redirection beside a test, and look-alikes in a string, an AWK
-# program, and a heredoc body, none of which the conditional facets report.
+# shift, a redirection beside a test, quoted captures tested on the keyword's
+# line and under a bare keyword, and look-alikes in a string, an AWK program,
+# and a heredoc body, none of which the conditional facets report.
 cat << 'EOM' > "${fil_acc_cond}"
 #!/usr/bin/env bash
 
@@ -880,6 +881,16 @@ fi
 for x in a b \
     c; do
 EOS
+
+if ! out="$(step_a)"; then
+    :
+fi
+
+while
+    line="$(step_b)"
+do
+    :
+done
 EOM
 
 
@@ -890,8 +901,9 @@ EOM
 # on a number on line 40, two mergeable chains on lines 44 and 48, items on a
 # 'for' line on line 52, 'do' sharing a header's last line on line 60, a
 # trailing '&&' outside a test on line 64, a trailing '&&' inside a quoted
-# multi-line command substitution on line 68, and two mergeable chains with a
-# negated member on lines 72 and 76.
+# multi-line command substitution on line 68, two mergeable chains with a
+# negated member on lines 72 and 76, an unquoted capture tested on line 80, and
+# a backtick capture under a bare 'while' on line 85.
 cat << 'EOM' > "${fil_rej_cond}"
 #!/usr/bin/env bash
 
@@ -971,6 +983,16 @@ fi
 if ! (( n > 0 )) || [[ -z "${b}" ]]; then
     :
 fi
+
+if ! out=$(step_a); then
+    :
+fi
+
+while
+    line=`step_b`
+do
+    :
+done
 EOM
 
 

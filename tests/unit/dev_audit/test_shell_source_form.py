@@ -1191,6 +1191,8 @@ def test_conditional_facets_report_each_departure_once() -> None:
         (68, "leading_operator"),
         (72, "test_chain"),
         (76, "test_chain"),
+        (80, "conditional_keyword"),
+        (85, "conditional_keyword"),
     ]
     assert {
         item.facet: item.blocking
