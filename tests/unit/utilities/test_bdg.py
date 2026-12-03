@@ -30,10 +30,6 @@ from protocol_chipseq_signal_norm.utilities.utils_bdg import (
     validate_bounds_bdg,
     write_bdg,
 )
-from protocol_chipseq_signal_norm.utilities.utils_io import (
-    DEF_SKP_PFX,
-    is_header,
-)
 
 ROOT = Path(__file__).resolve().parents[3]
 BEDGRAPH_UNIT = ROOT / "tests" / "fixtures" / "bedgraph"
@@ -56,7 +52,6 @@ def test_iter_rows_bdg_skips_headers_and_reads_nonfinite_as_none() -> None:
                 "chrI 10 20 NaN\n",
                 "chrI 20 30 -inf\n",
             ],
-            lambda line: is_header(line, DEF_SKP_PFX),
             "a.bedGraph",
         ),
     )
@@ -71,8 +66,6 @@ def test_iter_rows_bdg_skips_headers_and_reads_nonfinite_as_none() -> None:
 @pytest.mark.parametrize(
     ("line", "reason"),
     [
-        ("\n", "blank line"),
-        (" \t\n", "blank line"),
         ("chrI 10 20\n", "expected at least 4 fields, found 3"),
         ("chrI a 20 2\n", "start 'a' and end '20' must be integers"),
         ("chrI 10 10 2\n", "end 10 is not after start 10"),
@@ -86,7 +79,6 @@ def test_iter_rows_bdg_refuses_a_malformed_line(
 ) -> None:
     rows = iter_rows_bdg(
         ["track name=x\n", "chrI 0 10 1\n", line],
-        lambda text: is_header(text, DEF_SKP_PFX),
         "a.bedGraph",
     )
 

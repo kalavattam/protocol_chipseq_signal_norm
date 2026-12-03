@@ -44,5 +44,5 @@ def test_sum_bdg_refuses_a_blank_line() -> None:
         sum_bdg(str(path), weight=False, skp_pfx=DEF_SKP_PFX)
 
     assert str(caught.value) == (
-        f"Malformed bedGraph line 2 in '{path}': blank line."
+        f"line 2 in '{path}' is blank; blank lines are not allowed."
     )

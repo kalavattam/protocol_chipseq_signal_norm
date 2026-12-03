@@ -28,13 +28,18 @@ from __future__ import annotations
 import math
 import os
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TextIO
 
 from .utils_chrom import sort_chrom
 from .utils_format import format_value
-from .utils_io import DEF_SKP_PFX, is_header, open_in, open_out, read_data_line
+from .utils_io import (
+    DEF_SKP_PFX,
+    iter_data_lines,
+    open_in,
+    open_out,
+)
 
 assert sys.version_info >= (3, 11), "Python >= 3.11 required."
 
@@ -121,8 +126,8 @@ def _build_error_line_bdg(path: str, number: int, reason: str) -> ValueError:
 
 def iter_rows_bdg(
     stream: TextIO,
-    skip_predicate: Callable[[str], bool],
     path: str,
+    skp_pfx: tuple[str, ...] = DEF_SKP_PFX,
 ) -> Iterator[tuple[str, int, int, str, float | None]]:
     """
     Stream bedGraph-like rows, refusing a malformed data line.
@@ -131,10 +136,10 @@ def iter_rows_bdg(
     ----------
     stream : TextIO
         Text stream containing bedGraph records.
-    skip_predicate : Callable[[str], bool]
-        Predicate returning whether an input row should be skipped.
     path : str
         Path the stream reads, named in an error.
+    skp_pfx : tuple[str, ...], default=DEF_SKP_PFX
+        Prefixes that mark a header line when it starts at column 1.
 
     Yields
     ------
@@ -147,29 +152,23 @@ def iter_rows_bdg(
     Raises
     ------
     ValueError
-        If a line is blank or holds only whitespace, or if a line that
-        'skip_predicate' keeps has fewer than four fields, non-integer
-        coordinates, an end at or before its start, or a value token that is
-        not a number. The message names 'path' and the line's one-based number.
+        As 'check_data_line' does, for a blank line or an indented header, or
+        if a data line has fewer than four fields, non-integer coordinates, an
+        end at or before its start, or a value token that is not a number. The
+        message names 'path' and the line's one-based number.
 
     Notes
     -----
-    - Refuses a blank or whitespace-only line before 'skip_predicate' sees it.
-    - Skips other lines where 'skip_predicate(line)' is True.
+    - Classifies each line through 'iter_data_lines', which skips a column-1
+      header and refuses a blank line or an indented header.
     - Refuses every other malformed line rather than skipping it, so a damaged
       or truncated track fails instead of yielding a smaller sum.
     - Reads a non-finite value token ('nan', 'inf', '-inf') as no value.
     - Coordinates are not clamped; caller may clamp to chrom bounds.
     """
 
-    for number, raw_line in enumerate(stream, start=1):
-        if not raw_line.strip():
-            raise _build_error_line_bdg(path, number, "blank line")
-
-        if skip_predicate(raw_line):
-            continue
-
-        fields = raw_line.rstrip("\n").split()
+    for number, line in iter_data_lines(stream, path, skp_pfx):
+        fields = line.split()
 
         if len(fields) < 4:
             raise _build_error_line_bdg(
@@ -290,13 +289,6 @@ def sum_counts_bdg(
     if skp_pfx is None:
         skp_pfx = DEF_SKP_PFX
 
-    def skip_predicate(line: str) -> bool:
-        """
-        Return whether a raw input row is non-data content.
-        """
-
-        return is_header(line, skp_pfx)
-
     grain = 0
     total = 0.0
     order: list[str] = []
@@ -305,8 +297,8 @@ def sum_counts_bdg(
     with open_in(path) as stream:
         for chrom, start, end, _text, value in iter_rows_bdg(
             stream,
-            skip_predicate,
             path,
+            skp_pfx,
         ):
             if value is None or not math.isfinite(value):
                 continue
@@ -389,7 +381,8 @@ def check_size_bin(
     ------
     ValueError
         If the bin sizes differ, if lines are malformed, or if positions are
-        not parseable as integers.
+        not parseable as integers, or as 'check_data_line' does, for a blank
+        line or an indented header.
 
     Notes
     -----
@@ -400,13 +393,18 @@ def check_size_bin(
         raise ValueError("'max_records' must be >= 0 or None.")
 
     with open_in(fil_a) as opn_a, open_in(fil_b) as opn_b:
+        rows_a = iter_data_lines(opn_a, fil_a, skp_pfx)
+        rows_b = iter_data_lines(opn_b, fil_b, skp_pfx)
         seen = 0
 
         while max_records is None or seen < max_records:
-            lin_a = read_data_line(handle=opn_a, skp_pfx=skp_pfx)
-            lin_b = read_data_line(handle=opn_b, skp_pfx=skp_pfx)
-            if not lin_a or not lin_b:
+            item_a = next(rows_a, None)
+            item_b = next(rows_b, None)
+            if item_a is None or item_b is None:
                 break
+
+            lin_a = item_a[1].strip()
+            lin_b = item_b[1].strip()
 
             fields_a = lin_a.split()
             fields_b = lin_b.split()
@@ -512,15 +510,20 @@ def check_grid_bin(
     ------
     ValueError
         If either file has malformed coordinate rows, the ordered
-        '(chrom, start, end)' grids differ, or one file has extra rows.
+        '(chrom, start, end)' grids differ, or one file has extra rows, or as
+        'check_data_line' does, for a blank line or an indented header.
     """
 
     with open_in(fil_a) as opn_a, open_in(fil_b) as opn_b:
+        rows_a = iter_data_lines(opn_a, fil_a, skp_pfx)
+        rows_b = iter_data_lines(opn_b, fil_b, skp_pfx)
         idx = 0
 
         while True:
-            lin_a = read_data_line(handle=opn_a, skp_pfx=skp_pfx)
-            lin_b = read_data_line(handle=opn_b, skp_pfx=skp_pfx)
+            item_a = next(rows_a, None)
+            item_b = next(rows_b, None)
+            lin_a = "" if item_a is None else item_a[1].strip()
+            lin_b = "" if item_b is None else item_b[1].strip()
 
             if not lin_a and not lin_b:
                 return
@@ -553,7 +556,8 @@ def load_chromosome_sizes(path: str) -> dict[str, int]:
     ----------
     path : str
         Path to a chromosome-size file with at least two whitespace-separated
-        columns: chromosome name and positive integer size.
+        columns: chromosome name and positive integer size. Lines go through
+        'iter_data_lines', which skips a column-1 header ('DEF_SKP_PFX').
 
     Returns
     -------
@@ -564,7 +568,8 @@ def load_chromosome_sizes(path: str) -> dict[str, int]:
     ------
     ValueError
         If the file is empty, malformed, contains duplicate chromosome names,
-        or contains non-positive sizes.
+        or contains non-positive sizes, or as 'check_data_line' does, for a
+        blank line or an indented header.
     OSError
         If the file cannot be read.
     """
@@ -572,13 +577,8 @@ def load_chromosome_sizes(path: str) -> dict[str, int]:
     chromosome_sizes: dict[str, int] = {}
 
     with open_in(path) as handle:
-        for row_number, raw_line in enumerate(handle, start=1):
-            line = raw_line.strip()
-
-            if not line or line.startswith("#"):
-                continue
-
-            fields = line.split()
+        for row_number, raw_line in iter_data_lines(handle, path):
+            fields = raw_line.split()
 
             if len(fields) < 2:
                 raise ValueError(
@@ -640,16 +640,14 @@ def validate_bounds_bdg(
     ------
     ValueError
         If a data row is malformed, uses an unknown chromosome, has invalid
-        coordinates, or extends beyond the declared chromosome size.
+        coordinates, or extends beyond the declared chromosome size, or as
+        'check_data_line' does, for a blank line or an indented header.
     """
 
     with open_in(path) as handle:
-        for idx, raw in enumerate(handle, start=1):
-            if is_header(raw, skp_pfx):
-                continue
-
+        for idx, raw in iter_data_lines(handle, path, skp_pfx):
             chrom, start, end = _parse_coords_bdg(
-                raw.rstrip("\n"),
+                raw,
                 f"{label} line {idx}",
             )
 

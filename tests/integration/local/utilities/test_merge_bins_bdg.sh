@@ -36,11 +36,15 @@ in_round="${dir_fix}/round.bedGraph"
 exp_round="${dir_exp}/round.bedGraph"
 obs_round="${dir_tmp}/round.observed.bedGraph"
 bad_input="${dir_fix}/malformed.bedGraph"
+in_blank="${dir_fix}/blank_line.bedGraph"
+exp_blank="${dir_exp}/blank_line.partial.bedGraph"
+obs_blank="${dir_tmp}/blank_line.observed.bedGraph"
 log_env_rslv="${dir_log}/resolve_env_python.log"
 log_help="${dir_log}/help.log"
 log_exact="${dir_log}/exact_stdin_stdout.log"
 log_round="${dir_log}/round_file_output.log"
 log_bad="${dir_log}/malformed_input.log"
+log_blank="${dir_log}/blank_line.log"
 
 
 print_section "${TEST_NAME}"
@@ -52,7 +56,9 @@ require_files_nonempty \
     "${exp_exact}" \
     "${in_round}" \
     "${exp_round}" \
-    "${bad_input}" || {
+    "${bad_input}" \
+    "${in_blank}" \
+    "${exp_blank}" || {
     finish
     exit $?
 }
@@ -176,6 +182,35 @@ else
         "${log_bad}" \
         'Malformed bedGraph line' \
         "merge_bins_bdg.py malformed input reports parser error"
+fi
+
+if
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
+    PYTHONPATH="${ROOT_REPO}/src" \
+    run_capture \
+        "merge_bins_bdg blank line" \
+        "${log_blank}" \
+        "${arr_py_cmd[@]}" "${scr}" -fi "${in_blank}" -fo "${obs_blank}"
+then
+    record_fail "merge_bins_bdg.py blank line unexpectedly succeeded"
+else
+    rc_blank=$?
+
+    if [[ "${rc_blank}" -eq 1 ]]; then
+        record_pass "merge_bins_bdg.py blank line exits 1"
+    else
+        record_fail "merge_bins_bdg.py blank line exited ${rc_blank}, not 1"
+    fi
+
+    assert_file_exact_line \
+        "${log_blank}" \
+        "line 4 in '${in_blank}' is blank; blank lines are not allowed." \
+        "merge_bins_bdg.py blank line reports the approved message"
+    assert_files_equal \
+        "${obs_blank}" \
+        "${exp_blank}" \
+        "merge_bins_bdg.py blank line keeps the rows before the line"
 fi
 
 

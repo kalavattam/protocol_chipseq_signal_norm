@@ -30,7 +30,6 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     open_in,
     open_out,
     parse_skp_pfx,
-    read_data_line,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -44,11 +43,11 @@ def test_parse_skp_pfx_special_cases() -> None:
     assert parse_skp_pfx("#,track, custom ") == ("#", "track", "custom")
 
 
-def test_is_header_and_read_data_line_skip_metadata() -> None:
-    lines = io.StringIO("# note\ntrack name=x\n\nchrI 0 10 1\n")
-
-    assert is_header("  browser position chrI:1-10\n")
-    assert read_data_line(lines, DEF_SKP_PFX) == "chrI 0 10 1"
+def test_is_header_matches_column_1_only() -> None:
+    assert is_header("browser position chrI:1-10\n")
+    assert not is_header("  browser position chrI:1-10\n")
+    assert not is_header("\n")
+    assert not is_header("# note\n", ())
 
 
 def test_open_in_and_open_out_handle_gzip(tmp_path: Path) -> None:

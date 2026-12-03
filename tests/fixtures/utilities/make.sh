@@ -44,6 +44,7 @@ dir_txt="${dir_fix}/text"
 dir_log="${dir_fix}/log"
 dir_fq_fnd="${dir_fix}/fastq/find"
 dir_tbl="${dir_fix}/table"
+dir_dln="${dir_fix}/data_lines"
 
 fil_smp="${dir_txt}/sample.txt"
 fil_lrg="${dir_log}/large.log"
@@ -53,6 +54,10 @@ fq_fnd_r2="${dir_fq_fnd}/a_R2.fastq.gz"
 tbl_smp="${dir_tbl}/sample.tsv"
 tbl_smp_gz="${dir_tbl}/sample.tsv.gz"
 tbl_qnl="${dir_tbl}/quoted_newline.tsv"
+tbl_dln_cln="${dir_dln}/clean.tsv"
+tbl_dln_blk="${dir_dln}/blank.tsv"
+tbl_dln_wsp="${dir_dln}/whitespace.tsv"
+tbl_dln_ind="${dir_dln}/indented_header.tsv"
 
 
 # Require gzip for the compressed FASTQ pair and table.
@@ -68,9 +73,13 @@ rm_files \
     "${fq_fnd_r2}" \
     "${tbl_smp}" \
     "${tbl_smp_gz}" \
-    "${tbl_qnl}"
+    "${tbl_qnl}" \
+    "${tbl_dln_cln}" \
+    "${tbl_dln_blk}" \
+    "${tbl_dln_wsp}" \
+    "${tbl_dln_ind}"
 
-mkdirs "${dir_txt}" "${dir_log}" "${dir_fq_fnd}" "${dir_tbl}"
+mkdirs "${dir_txt}" "${dir_log}" "${dir_fq_fnd}" "${dir_tbl}" "${dir_dln}"
 
 
 # Write a one-line file for the 'symlink_files.sh' dry run.
@@ -101,6 +110,43 @@ gzip_n "${tbl_smp}" "${tbl_smp_gz}"
     write_tsv_row 'sample' 'siq'
     printf '"%s\r\n%s"\t%s\n' 'IP_a' 'b' '3'
 } > "${tbl_qnl}"
+
+# Write headered coefficient tables for the shared line check, read by
+# 'load_tsv', 'load_table', and 'add_coeffs_namespaced' in
+# 'tests/unit/utilities/test_data_lines.py'. Each refused case holds its bad
+# line at line 3, and 'clean' opens with a column-1 '#' line. The
+# whitespace-only line is a space and a tab, written as two fields.
+{
+    write_tsv_row '# note'
+    write_tsv_row 'sample' 'pair_s' 'pair_alpha_rxinput' 'ip_alpha_ip' \
+        'in_alpha_in'
+    write_tsv_row 'A' '1' '2' '4' '8'
+    write_tsv_row 'B' '2' '4' '8' '16'
+} > "${tbl_dln_cln}"
+
+{
+    write_tsv_row 'sample' 'pair_s' 'pair_alpha_rxinput' 'ip_alpha_ip' \
+        'in_alpha_in'
+    write_tsv_row 'A' '1' '2' '4' '8'
+    write_tsv_row ''
+    write_tsv_row 'B' '2' '4' '8' '16'
+} > "${tbl_dln_blk}"
+
+{
+    write_tsv_row 'sample' 'pair_s' 'pair_alpha_rxinput' 'ip_alpha_ip' \
+        'in_alpha_in'
+    write_tsv_row 'A' '1' '2' '4' '8'
+    write_tsv_row ' ' ''
+    write_tsv_row 'B' '2' '4' '8' '16'
+} > "${tbl_dln_wsp}"
+
+{
+    write_tsv_row 'sample' 'pair_s' 'pair_alpha_rxinput' 'ip_alpha_ip' \
+        'in_alpha_in'
+    write_tsv_row 'A' '1' '2' '4' '8'
+    write_tsv_row '  # note'
+    write_tsv_row 'B' '2' '4' '8' '16'
+} > "${tbl_dln_ind}"
 
 
 succeed "generated utilities fixtures under ${dir_fix}"

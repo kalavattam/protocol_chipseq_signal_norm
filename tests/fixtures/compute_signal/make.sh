@@ -69,12 +69,14 @@ dir_bdg_mrg="${dir_bdg}/merge_bins"
 fil_mrg_exact="${dir_bdg_mrg}/exact.bedGraph"
 fil_mrg_round="${dir_bdg_mrg}/round.bedGraph"
 fil_mrg_bad="${dir_bdg_mrg}/malformed.bedGraph"
+fil_mrg_blk="${dir_bdg_mrg}/blank_line.bedGraph"
 fil_unity_up="${dir_bdg}/unity.bedGraph.GZ"
 
 dir_exp="${dir_fix}/expected"
 dir_exp_mrg="${dir_exp}/merge_bins"
 fil_exp_mrg_exact="${dir_exp_mrg}/exact.bedGraph"
 fil_exp_mrg_round="${dir_exp_mrg}/round.bedGraph"
+fil_exp_mrg_blk="${dir_exp_mrg}/blank_line.partial.bedGraph"
 
 fil_cnt_se="${dir_bdg_cnt}/tiny_se.bedGraph"
 fil_cnt_se_frg="${dir_bdg_cnt}/tiny_se.n_frg.txt"
@@ -119,9 +121,11 @@ rm_files \
     "${fil_mrg_exact}" \
     "${fil_mrg_round}" \
     "${fil_mrg_bad}" \
+    "${fil_mrg_blk}" \
     "${fil_unity_up}" \
     "${fil_exp_mrg_exact}" \
     "${fil_exp_mrg_round}" \
+    "${fil_exp_mrg_blk}" \
     "${fil_cnt_se}" \
     "${fil_cnt_se_frg}" \
     "${fil_cnt_se_ovlp}" \
@@ -198,7 +202,7 @@ mkdirs \
     printf "customHeader sample=A\n"
     printf "I\t0\t10\t4\n"
     printf "I\t10\t20\t0\n"
-    printf "  customHeader indented=A\n"
+    printf "customHeader mid_file=A\n"
     printf "I\t20\t30\t5\n"
     printf "I\t30\t40\t0\n"
     printf "I\t40\t50\t2\n"
@@ -214,7 +218,7 @@ mkdirs \
     printf "customHeader sample=B\n"
     printf "I\t0\t10\t2\n"
     printf "I\t10\t20\t2\n"
-    printf "  customHeader indented=B\n"
+    printf "customHeader mid_file=B\n"
     printf "I\t20\t30\t0\n"
     printf "I\t30\t40\t0\n"
     printf "I\t40\t50\t0.5\n"
@@ -226,7 +230,8 @@ mkdirs \
 # Write the 'merge_bins_bdg.py' inputs, space-delimited as the script accepts.
 # 'exact' has a run of '1', a track line, a run of '1.000', and then 'NaN' and
 # 'nan'. 'round' has values that merge only after rounding to three significant
-# digits. 'malformed' has a row without a value.
+# digits. 'malformed' has a row without a value. 'blank_line' has a blank line
+# at line 4, after a track line and a run of '1'.
 {
     printf 'chrI 0 10 1\n'
     printf 'chrI 10 20 1\n'
@@ -245,6 +250,14 @@ mkdirs \
 
 printf 'chrI 0 10\n' > "${fil_mrg_bad}"
 
+{
+    printf 'track type=bedGraph\n'
+    printf 'chrI 0 10 1\n'
+    printf 'chrI 10 20 1\n'
+    printf '\n'
+    printf 'chrI 20 30 2\n'
+} > "${fil_mrg_blk}"
+
 # Write the golden outputs of 'merge_bins_bdg.py' for 'exact' and for 'round'
 # at three significant digits, tab-delimited as the script writes them.
 {
@@ -259,6 +272,13 @@ printf 'chrI 0 10\n' > "${fil_mrg_bad}"
     printf 'chrI\t0\t20\t1\n'
     printf 'chrI\t20\t30\t1.01\n'
 } > "${fil_exp_mrg_round}"
+
+# Write the rows 'merge_bins_bdg.py' writes for 'blank_line' before it stops at
+# the blank line: the echoed track line and the merged run.
+{
+    printf 'track type=bedGraph\n'
+    printf 'chrI\t0\t20\t1\n'
+} > "${fil_exp_mrg_blk}"
 
 require_cmd gzip "to compress the ratio bedGraph fixtures."
 

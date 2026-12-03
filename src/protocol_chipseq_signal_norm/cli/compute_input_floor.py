@@ -57,7 +57,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
-    is_header,
+    iter_data_lines,
     open_in,
     parse_skp_pfx,
 )
@@ -279,7 +279,8 @@ def _count_bed_records(bed_path: str, skp_pfx: tuple[str, ...]) -> int:
     """
     Count data records in a BED input.
 
-    Blank rows and configured header or metadata rows are skipped.
+    Rows go through 'iter_data_lines': a column-1 header row is skipped, and a
+    blank row or an indented header is refused.
 
     Parameters
     ----------
@@ -296,17 +297,15 @@ def _count_bed_records(bed_path: str, skp_pfx: tuple[str, ...]) -> int:
     Raises
     ------
     AlignmentReadError
-        If the input cannot be opened or read.
+        If the input cannot be opened or read, or holds a blank row or an
+        indented header, with the message 'check_data_line' gives.
     """
 
     try:
         n = 0
 
         with open_in(bed_path) as f:
-            for line in f:
-                if is_header(line, skp_pfx) or not line.strip():
-                    continue
-
+            for _number, _line in iter_data_lines(f, bed_path, skp_pfx):
                 n += 1
 
         return n
@@ -314,6 +313,8 @@ def _count_bed_records(bed_path: str, skp_pfx: tuple[str, ...]) -> int:
         raise AlignmentReadError(
             f"Error: Cannot open bed file '{bed_path}': {error}",
         ) from error
+    except ValueError as error:
+        raise AlignmentReadError(str(error)) from error
     except Exception as error:
         raise AlignmentReadError(
             f"Error: Unexpected error with '{bed_path}': {error}",

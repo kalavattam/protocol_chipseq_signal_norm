@@ -673,10 +673,15 @@ def test_main_normalizes_negative_zero_output(
     assert captured.err == ""
 
 
-def test_count_aln_bed_skips_headers_and_blanks() -> None:
+def test_count_aln_bed_refuses_a_blank_line_after_headers() -> None:
     path = BEDGRAPH_UNIT / "input_floor" / "headers_and_blanks.bed"
 
-    assert _count_bed_records(str(path), DEF_SKP_PFX) == 2
+    with pytest.raises(AlignmentReadError) as caught:
+        _count_bed_records(str(path), DEF_SKP_PFX)
+
+    assert str(caught.value) == (
+        f"line 4 in '{path}' is blank; blank lines are not allowed."
+    )
 
 
 def test_alignment_helpers_raise_specific_reusable_errors(

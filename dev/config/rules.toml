@@ -216,6 +216,33 @@ current_exclusions_or_allowlists = ["owner=OUTPUT.NUMERIC.RENDERING; no semantic
 diagnostic_ids = ["OUTPUT.NUMERIC.APPLICABILITY.SCHEMA", "OUTPUT.NUMERIC.APPLICABILITY.REFERENCE", "OUTPUT.NUMERIC.MIGRATION.READINESS"]
 
 [[rule]]
+rule_id = "INPUT.LINES"
+description = "Exercise the shared line check and every Python reader of line-oriented text data with blank, whitespace-only, and indented-header lines."
+normative_document = "docs/standards/input.md"
+normative_section = "Line-oriented text input (`INPUT.LINES`)"
+owner_classification = "advisory"
+source_checker = "tests/unit/utilities/test_data_lines.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "check_data_line and iter_data_lines, and every Python reader of line-oriented text data driven through its public entry."
+remaining_scope = "Whether a new reader reaches its language's shared function remains review-owned; the Shell and AWK readers are deferred under a staged migration."
+parity_test = "tests/unit/utilities/test_data_lines.py"
+scope = "repository"
+command = ["python", "-m", "pytest", "-q", "tests/unit/utilities/test_data_lines.py"]
+applicable_paths = ["src/**/*.py"]
+default_severity = "advisory"
+blocking = false
+semantic_review = true
+required_environment = "env_protocol"
+required_commands = ["python"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = ["owner=INPUT.LINES; staged migration: check_unity.sh, combine_parts_scaling_factor.sh, write_header.sh, process_tables.sh, execute_download_fastqs.sh (parse_tbl_dl); tracked in protocol #111"]
+
+[[rule]]
 rule_id = "GOV.OWNER.UNIQUE"
 description = "Enumerate maintained owner IDs and reject duplicate, missing, or mismatched ownership."
 normative_document = "docs/standards/governance.md"

@@ -35,6 +35,7 @@ import argparse
 import math
 import signal
 import sys
+from collections.abc import Iterator
 from contextlib import nullcontext, redirect_stdout, suppress
 from typing import TextIO
 
@@ -63,10 +64,10 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
+    iter_data_lines,
     open_in,
     open_out,
     parse_skp_pfx,
-    read_data_line,
 )
 
 with suppress(AttributeError, ValueError):
@@ -358,6 +359,16 @@ def _write_ratio_row(
         track_output.write(f"{chrom}\t{start}\t{end}\t{rendered}\n")
 
 
+def _next_data_line(rows: Iterator[tuple[int, str]]) -> str:
+    """
+    Return the next data line stripped of whitespace, or '' at end of file.
+    """
+
+    item = next(rows, None)
+
+    return "" if item is None else item[1].strip()
+
+
 def _parse_ratio_row(
     line: str | None,
     *,
@@ -575,8 +586,10 @@ def comp_sig_rat(
         open_out(fil_out) as f_out,
         open_out(track_path) if track else nullcontext() as track_handle,
     ):
-        lin_a = read_data_line(handle=opn_a, skp_pfx=skp_pfx)
-        lin_b = read_data_line(handle=opn_b, skp_pfx=skp_pfx)
+        rows_a = iter_data_lines(opn_a, fil_a, skp_pfx)
+        rows_b = iter_data_lines(opn_b, fil_b, skp_pfx)
+        lin_a = _next_data_line(rows_a)
+        lin_b = _next_data_line(rows_b)
 
         while lin_a or lin_b:
             row_a = _parse_ratio_row(
@@ -654,10 +667,10 @@ def comp_sig_rat(
             )
 
             if advance_a:
-                lin_a = read_data_line(handle=opn_a, skp_pfx=skp_pfx)
+                lin_a = _next_data_line(rows_a)
 
             if advance_b:
-                lin_b = read_data_line(handle=opn_b, skp_pfx=skp_pfx)
+                lin_b = _next_data_line(rows_b)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

@@ -70,6 +70,22 @@ rm_files \
     "${dir_fix}/bdg/sizes_mixed_delimiters.tsv" \
     "${dir_fix}/bdg/three_fields.bedGraph" \
     "${dir_fix}/bdg/two_chromosomes.bedGraph" \
+    "${dir_fix}/data_lines/blank.bed" \
+    "${dir_fix}/data_lines/blank.bedGraph" \
+    "${dir_fix}/data_lines/clean.bed" \
+    "${dir_fix}/data_lines/clean.bedGraph" \
+    "${dir_fix}/data_lines/indented_header.bed" \
+    "${dir_fix}/data_lines/indented_header.bedGraph" \
+    "${dir_fix}/data_lines/late_blank.bedGraph" \
+    "${dir_fix}/data_lines/late_clean.bedGraph" \
+    "${dir_fix}/data_lines/late_indented_header.bedGraph" \
+    "${dir_fix}/data_lines/late_whitespace.bedGraph" \
+    "${dir_fix}/data_lines/sizes_blank.tsv" \
+    "${dir_fix}/data_lines/sizes_clean.tsv" \
+    "${dir_fix}/data_lines/sizes_indented_header.tsv" \
+    "${dir_fix}/data_lines/sizes_whitespace.tsv" \
+    "${dir_fix}/data_lines/whitespace.bed" \
+    "${dir_fix}/data_lines/whitespace.bedGraph" \
     "${dir_fix}/input_floor/bad_value.bedGraph" \
     "${dir_fix}/input_floor/five_bins.bedGraph" \
     "${dir_fix}/input_floor/headers_and_blanks.bed" \
@@ -110,6 +126,7 @@ rm_files \
 
 mkdirs \
     "${dir_fix}/bdg" \
+    "${dir_fix}/data_lines" \
     "${dir_fix}/input_floor" \
     "${dir_fix}/merge_bins" \
     "${dir_fix}/pseudo" \
@@ -206,6 +223,150 @@ write_fixture \
     $'chrI\t10\t15\t1' \
     $'chrII\t0\t10\t1' \
     $'chrII\t10\t15\t1'
+
+
+# Inputs for the shared line check (tests/unit/utilities/test_data_lines.py),
+# space-delimited. Each refused case holds its bad line at line 3, and 'clean'
+# holds a column-1 header for each default prefix. The whitespace-only line is
+# a space and a tab, written by 'write_line' as two fields.
+write_fixture \
+    "${dir_fix}/data_lines/blank.bed" \
+    'track name=x' \
+    'chrI 0 10' \
+    '' \
+    'chrI 10 20'
+
+write_fixture \
+    "${dir_fix}/data_lines/blank.bedGraph" \
+    'track name=x' \
+    'chrI 0 10 1' \
+    '' \
+    'chrI 10 20 2'
+
+write_fixture \
+    "${dir_fix}/data_lines/clean.bed" \
+    '# note' \
+    'track name=x' \
+    'browser position chrI:1-30' \
+    'chrI 0 10' \
+    'chrI 10 20'
+
+write_fixture \
+    "${dir_fix}/data_lines/clean.bedGraph" \
+    '# note' \
+    'track name=x' \
+    'browser position chrI:1-30' \
+    'chrI 0 10 1' \
+    'chrI 10 20 2' \
+    'chrI 20 30 3'
+
+write_fixture \
+    "${dir_fix}/data_lines/indented_header.bed" \
+    'track name=x' \
+    'chrI 0 10' \
+    '  track name=y' \
+    'chrI 10 20'
+
+write_fixture \
+    "${dir_fix}/data_lines/indented_header.bedGraph" \
+    'track name=x' \
+    'chrI 0 10 1' \
+    '  track name=y' \
+    'chrI 10 20 2'
+
+# Inputs that put the bad line at line 8, after six data rows, past the five
+# records 'check_size_bin' reads, so that 'comp_sig_rat' meets it in its own
+# read loop; 'late_clean' is the eight-row partner.
+write_fixture \
+    "${dir_fix}/data_lines/late_blank.bedGraph" \
+    'track name=x' \
+    'chrI 0 10 1' \
+    'chrI 10 20 2' \
+    'chrI 20 30 3' \
+    'chrI 30 40 4' \
+    'chrI 40 50 5' \
+    'chrI 50 60 6' \
+    '' \
+    'chrI 60 70 7'
+
+write_fixture \
+    "${dir_fix}/data_lines/late_clean.bedGraph" \
+    'track name=x' \
+    'chrI 0 10 1' \
+    'chrI 10 20 2' \
+    'chrI 20 30 3' \
+    'chrI 30 40 4' \
+    'chrI 40 50 5' \
+    'chrI 50 60 6' \
+    'chrI 60 70 7' \
+    'chrI 70 80 8'
+
+write_fixture \
+    "${dir_fix}/data_lines/late_indented_header.bedGraph" \
+    'track name=x' \
+    'chrI 0 10 1' \
+    'chrI 10 20 2' \
+    'chrI 20 30 3' \
+    'chrI 30 40 4' \
+    'chrI 40 50 5' \
+    'chrI 50 60 6' \
+    '  track name=y' \
+    'chrI 60 70 7'
+
+{
+    write_line 'track name=x'
+    write_line 'chrI 0 10 1'
+    write_line 'chrI 10 20 2'
+    write_line 'chrI 20 30 3'
+    write_line 'chrI 30 40 4'
+    write_line 'chrI 40 50 5'
+    write_line 'chrI 50 60 6'
+    write_line ' ' ''
+    write_line 'chrI 60 70 7'
+} > "${dir_fix}/data_lines/late_whitespace.bedGraph"
+
+write_fixture \
+    "${dir_fix}/data_lines/sizes_blank.tsv" \
+    '# sizes' \
+    'chrI 30' \
+    '' \
+    'chrII 40'
+
+write_fixture \
+    "${dir_fix}/data_lines/sizes_clean.tsv" \
+    '# note' \
+    'track name=x' \
+    'browser position chrI:1-30' \
+    'chrI 30' \
+    'chrII 40'
+
+write_fixture \
+    "${dir_fix}/data_lines/sizes_indented_header.tsv" \
+    '# sizes' \
+    'chrI 30' \
+    '  track name=y' \
+    'chrII 40'
+
+{
+    write_line '# sizes'
+    write_line 'chrI 30'
+    write_line ' ' ''
+    write_line 'chrII 40'
+} > "${dir_fix}/data_lines/sizes_whitespace.tsv"
+
+{
+    write_line 'track name=x'
+    write_line 'chrI 0 10'
+    write_line ' ' ''
+    write_line 'chrI 10 20'
+} > "${dir_fix}/data_lines/whitespace.bed"
+
+{
+    write_line 'track name=x'
+    write_line 'chrI 0 10 1'
+    write_line ' ' ''
+    write_line 'chrI 10 20 2'
+} > "${dir_fix}/data_lines/whitespace.bedGraph"
 
 
 # Inputs for 'compute_input_floor', in 'test_input_floor.py' and

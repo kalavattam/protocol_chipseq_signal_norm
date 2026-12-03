@@ -61,7 +61,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
-    is_header,
+    check_data_line,
     open_in,
     open_out,
     parse_skp_pfx,
@@ -190,13 +190,15 @@ def merge_bins(
         If not None, compare numerically within |Δ| <= eps, after rounding to
         'dp' significant digits when 'dp' is set.
     skp_pfx : tuple[str, ...]
-        Header/metadata prefixes to skip (after left-stripping).
+        Header/metadata prefixes that mark a header line at column 1.
 
     Raises
     ------
     ValueError
         If '--dp' < 1, if '--eps' < 0, or on malformed data lines (non-integer
-        coords, non-positive width, or < 4 fields). Headers pass through.
+        coords, non-positive width, or < 4 fields), or as 'check_data_line'
+        does, for a blank line or an indented header. Column-1 headers pass
+        through.
 
     Notes
     -----
@@ -258,14 +260,15 @@ def merge_bins(
             fil_out,
         ) as output_handle,
     ):
-        for raw in input_handle:
-            if is_header(raw, skp_pfx):
+        for number, raw in enumerate(input_handle, start=1):
+            try:
+                is_data = check_data_line(raw, number, fil_in, skp_pfx)
+            except ValueError:
                 flush(output_handle)
-                output_handle.write(raw)
 
-                continue
+                raise
 
-            if not raw.strip():
+            if not is_data:
                 flush(output_handle)
                 output_handle.write(raw)
 

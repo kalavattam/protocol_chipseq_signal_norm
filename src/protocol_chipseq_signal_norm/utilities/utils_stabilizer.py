@@ -34,7 +34,6 @@ from collections.abc import Iterable, Iterator
 from protocol_chipseq_signal_norm.utilities.utils_bdg import iter_rows_bdg
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
-    is_header,
     open_in,
 )
 
@@ -125,13 +124,6 @@ def iter_vals_bdg(
     if skp_pfx is None:
         skp_pfx = DEF_SKP_PFX
 
-    def skip_predicate(line: str) -> bool:
-        """
-        Return whether a raw input row is non-data content.
-        """
-
-        return is_header(line, skp_pfx)
-
     def is_zero(v: float) -> bool:
         """
         Return whether a value is zero under the active policy.
@@ -162,7 +154,7 @@ def iter_vals_bdg(
             _end,
             _token,
             numeric_value,
-        ) in iter_rows_bdg(handle, skip_predicate, path):
+        ) in iter_rows_bdg(handle, path, skp_pfx):
             if numeric_value is None:
                 continue
 

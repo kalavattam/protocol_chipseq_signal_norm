@@ -1,6 +1,6 @@
 
 # Utility-script test fixtures
-These fixtures are inputs for the tests of the small utility scripts in `bin/`: `symlink_files.sh`, `compress_remove_files.sh`, and `find_files.sh`. The test of the file-group check `check_arr_files` reads two of them as well, and the unit tests of the Python table reader `load_tsv` read the tables. They need no managed environment.
+These fixtures are inputs for the tests of the small utility scripts in `bin/`: `symlink_files.sh`, `compress_remove_files.sh`, and `find_files.sh`. The test of the file-group check `check_arr_files` reads two of them as well, and the unit tests of the Python table reader `load_tsv` read the tables. The tests of the shared line check read the headered tables in `data_lines/`. They need no managed environment.
 
 Regenerate fixtures from the repository root with:
 ```bash
@@ -34,6 +34,10 @@ Tables for `load_tsv` in `utils_io.py`, in `tests/unit/utilities/test_io.py`:
 - `table/sample.tsv.gz`: a gzip copy of `sample.tsv`, which must read the same
 - `table/quoted_newline.tsv`: a quoted sample name holding a CRLF line break, which must be kept
 
+Headered coefficient tables for the shared line check of `INPUT.LINES`, read by `load_tsv`, `load_table`, and `add_coeffs_namespaced` in `tests/unit/utilities/test_data_lines.py`:
+- `data_lines/blank.tsv`, `data_lines/whitespace.tsv`, and `data_lines/indented_header.tsv`: a blank line, a whitespace-only line, and an indented `#` line at line 3, each refused
+- `data_lines/clean.tsv`: a column-1 `#` line before the header, which is skipped
+
 <br />
 
 ## Current and deferred test coverage
@@ -41,7 +45,8 @@ Current coverage:
 - dry runs of `symlink_files.sh` and `compress_remove_files.sh` change no file;
 - `find_files.sh` warns that `--shw_str` and `--fastqs` are ignored when it prints no one-line string;
 - `check_arr_files` passes a nonempty regular file, refuses an empty file and a directory, and names every missing or empty file in one call;
-- `load_tsv` reads a gzip table as its plain copy and keeps a quoted line break, and `open_in` still translates line endings by default.
+- `load_tsv` reads a gzip table as its plain copy and keeps a quoted line break, and `open_in` still translates line endings by default;
+- the three table readers refuse a blank line, a whitespace-only line, and an indented header, and skip a column-1 `#` line.
 
 Deferred:
 - inputs that other utility-script tests still build inline, until they are converted.

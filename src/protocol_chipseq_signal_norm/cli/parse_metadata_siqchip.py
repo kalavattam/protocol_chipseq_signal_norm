@@ -52,7 +52,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     find_supplied,
 )
 from protocol_chipseq_signal_norm.utilities.utils_io import (
-    is_header,
+    iter_data_lines,
     open_in,
     parse_skp_pfx,
 )
@@ -439,7 +439,8 @@ def load_table(
     path : str
         Metadata TSV path.
     skp_pfx : tuple[str, ...]
-        Prefixes identifying non-data rows.
+        Prefixes identifying header rows at column 1; an empty tuple makes no
+        row a header.
     verbose : bool
         Whether to report table-loading details.
 
@@ -451,17 +452,14 @@ def load_table(
     Raises
     ------
     ValueError
-        If the header is missing or duplicated, or no data rows remain.
+        If the header is missing or duplicated, or no data rows remain, or as
+        'check_data_line' does, for a blank line or an indented header.
     """
 
     with open_in(path) as handle:
-        text = handle.read()
-
-    lines = [
-        line
-        for line in text.splitlines()
-        if line.strip() and not (skp_pfx and is_header(line, skp_pfx))
-    ]
+        lines = [
+            line for _number, line in iter_data_lines(handle, path, skp_pfx)
+        ]
 
     if not lines:
         raise ValueError("No non-header rows found in metadata table.")

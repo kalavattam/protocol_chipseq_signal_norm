@@ -37,6 +37,7 @@ Space-delimited inputs for `merge_bins_bdg.py`, in `test_merge_bins_bdg.sh`:
 - `bedgraph/merge_bins/exact.bedGraph`: a run of `1`, a track line, a run of `1.000`, and then `NaN` and `nan`
 - `bedgraph/merge_bins/round.bedGraph`: values that merge only after rounding to three significant digits
 - `bedgraph/merge_bins/malformed.bedGraph`: one row without a value
+- `bedgraph/merge_bins/blank_line.bedGraph`: a track line, a run of `1`, and a blank line at line 4, with `expected/merge_bins/blank_line.partial.bedGraph`, the rows written before the script stops there
 
 Count bedGraph and per-sample counts:
 - `bedgraph/count/tiny_se.bedGraph`
@@ -65,7 +66,7 @@ Alignment fixtures:
 
 The `ratio_A.bedGraph` and `ratio_B.bedGraph` files are plain four-column bedGraph files with matching bins and no header lines.
 
-The `ratio_headers_A.bedGraph` and `ratio_headers_B.bedGraph` files preserve the same data rows, but include header-like lines for `--skp_pfx` coverage. They include default skipped prefixes (`track`, `browser`, and `#`) plus the custom prefix `customHeader`.
+The `ratio_headers_A.bedGraph` and `ratio_headers_B.bedGraph` files preserve the same data rows, but include header-like lines for `--skp_pfx` coverage. They include default skipped prefixes (`track`, `browser`, and `#`) plus the custom prefix `customHeader`. A second `customHeader` line sits between data rows, at column 1, since [`INPUT.LINES`](../../../docs/standards/input.md) refuses an indented header.
 
 The `ratio_A.bedGraph.gz` and `ratio_B.bedGraph.gz` files are `gzip -n` copies of the plain pair, for gzip input coverage. `-n` omits the name and timestamp, so regeneration is byte-identical.
 

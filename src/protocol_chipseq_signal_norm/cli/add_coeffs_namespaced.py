@@ -45,6 +45,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
+from protocol_chipseq_signal_norm.utilities.utils_io import iter_data_lines
 
 REFERENCE_KEYS = ("min", "median", "mean", "gmean", "hmean", "max")
 COEFFICIENT_NAMES = (
@@ -146,32 +147,40 @@ def safe_refs(values: list[float], label: str) -> dict[str, float]:
 
 def _parse_tsv_rows(
     handle: TextIO,
+    path: str,
 ) -> tuple[list[str], list[dict[str, str]]]:
     """
     Parse a headered TSV and reject malformed rows.
 
+    Lines go through 'iter_data_lines', which skips a column-1 '#' line and
+    refuses a blank line or an indented header.
+
     Parameters
     ----------
     handle : TextIO
-        Text stream positioned at the TSV header.
+        Text stream positioned at the start of the TSV.
+    path : str
+        Path the stream reads, named in an error.
 
     Returns
     -------
     fields, rows : tuple[list[str], list[dict[str, str]]]
-        Header fields and nonblank data rows keyed by those fields.
+        Header fields and data rows keyed by those fields.
 
     Raises
     ------
     ValueError
-        If the header is absent or a data row has the wrong field count.
+        If the header is absent or a data row has the wrong field count, or as
+        'check_data_line' does, for a blank line or an indented header.
     """
 
-    header_line = handle.readline()
+    lines = iter_data_lines(handle, path, ("#",))
+    first = next(lines, None)
 
-    if not header_line:
+    if first is None:
         raise ValueError("Input has no header.")
 
-    header_line = header_line.rstrip("\n").rstrip("\r")
+    header_line = first[1].rstrip("\r")
     fields = header_line.split("\t")
 
     if not fields or any(field == "" for field in fields):
@@ -179,12 +188,8 @@ def _parse_tsv_rows(
 
     rows: list[dict[str, str]] = []
 
-    for line in handle:
-        line = line.rstrip("\n").rstrip("\r")
-
-        if line == "":
-            continue
-
+    for _number, raw in lines:
+        line = raw.rstrip("\r")
         parts = line.split("\t")
 
         if len(parts) != len(fields):
@@ -468,7 +473,7 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("Use either '--in_place' or '--fil_out', not both.")
 
     with open_maybe_gzip_input(in_path) as handle:
-        input_fields, rows = _parse_tsv_rows(handle)
+        input_fields, rows = _parse_tsv_rows(handle, in_path)
 
     columns = _coefficient_columns(input_fields)
     references = _reference_statistics(rows, columns)

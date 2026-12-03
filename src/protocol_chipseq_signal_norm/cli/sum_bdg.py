@@ -51,7 +51,6 @@ from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
     ensure_single_stdin,
-    is_header,
     open_in,
     parse_skp_pfx,
 )
@@ -76,7 +75,7 @@ def sum_bdg(path: str, *, weight: bool, skp_pfx: tuple[str, ...]) -> float:
     weight : bool
         If True, accumulate 'val * (end - start)'; otherwise just 'val'.
     skp_pfx : tuple[str, ...]
-        Header/metadata prefixes to skip (after left-stripping).
+        Header/metadata prefixes to skip when they start at column 1.
 
     Returns
     -------
@@ -86,25 +85,18 @@ def sum_bdg(path: str, *, weight: bool, skp_pfx: tuple[str, ...]) -> float:
     Raises
     ------
     ValueError
-        If a line is blank, or if a data line has fewer than four fields,
-        non-integer coordinates, an end at or before its start, or a value that
-        is not a number.
+        If a line is blank or an indented header, or if a data line has fewer
+        than four fields, non-integer coordinates, an end at or before its
+        start, or a value that is not a number.
 
     Notes
     -----
-    - Lines beginning with any of 'skp_pfx' are ignored.
+    - Lines beginning at column 1 with any of 'skp_pfx' are ignored.
     - Non-finite values (NaN/±inf) are ignored.
     - Sorting is not required for summation.
     """
 
     total = 0.0
-
-    def skip_predicate(line: str) -> bool:
-        """
-        Return whether one input line is header or metadata content.
-        """
-
-        return is_header(line, skp_pfx)
 
     with open_in(path) as handle:
         for (
@@ -113,7 +105,7 @@ def sum_bdg(path: str, *, weight: bool, skp_pfx: tuple[str, ...]) -> float:
             end,
             _token,
             numeric_value,
-        ) in iter_rows_bdg(handle, skip_predicate, path):
+        ) in iter_rows_bdg(handle, path, skp_pfx):
             if numeric_value is None:
                 continue
 

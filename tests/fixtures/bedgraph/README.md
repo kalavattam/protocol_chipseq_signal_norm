@@ -17,6 +17,7 @@ Readable provenance:
 
 Inputs by consumer:
 - `bdg/`: `utils_bdg`, in `tests/unit/utilities/test_bdg.py`: bin-size and grid checks, chromosome-size tables, bounds, and bin counting
+- `data_lines/`: the shared line check of `INPUT.LINES`, in `tests/unit/utilities/test_data_lines.py`: bedGraph, BED, and chromosome-size files, each refused case (`blank`, `whitespace`, `indented_header`) with its bad line at line 3, and `clean` with a column-1 header for each default prefix; the `late_` files put the bad line at line 8, past the five records `check_size_bin` reads, so `comp_sig_rat` meets it in its own read loop
 - `input_floor/`: `compute_input_floor`, in `tests/unit/compute_signal/test_input_floor.py` and `test_input_floor_opt_applicability.py`
 - `merge_bins/`: `merge_bins`, in `tests/unit/bedgraph/test_merge_bins.py`, space-delimited as the script accepts
 - `pseudo/`: `compute_pseudo`, in `tests/unit/compute_signal/test_pseudo.py`
