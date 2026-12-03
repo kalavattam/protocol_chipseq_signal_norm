@@ -326,7 +326,7 @@ Parameters
     Optional mode-specific value: fixed fragment length for 'compute_signal.py' or minimum input depth for 'compute_signal_ratio.py'. Use sentinel 'NA' to omit.
 
   4  dp : int
-    Maximum number of decimal places retained for finite emitted values.
+    Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly). Use sentinel 'NA' to leave it unset.
 
   5  track : bool
     Write a companion track file. Mode 'ratio': return track sans '-inf', 'nan' (default: false).
@@ -623,7 +623,7 @@ Parameters
     Fixed fragment length or sentinel 'NA'.
 
   09  dp : int
-    Maximum number of decimal places retained for finite emitted values.
+    Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly). Use sentinel 'NA' to leave it unset.
 
   10  ref_fa : file
     Reference FASTA file for CRAM input or empty string.
@@ -915,7 +915,7 @@ Parameters
     Optional minimum input depth or sentinel 'NA'.
 
   08  dp : int
-    Maximum number of decimal places retained for finite emitted values.
+    Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly). Use sentinel 'NA' to leave it unset.
 
   09  track : bool
     Write a companion track file. The name carries a '.track' suffix.
@@ -1760,8 +1760,8 @@ EOM
             "arr_fil_in" "" "arr_fil_out" "" "arr_usr_frg"
     ) || return 1
 
-    # BED output takes no bin size, method, scale, or decimal places, so those
-    # slots are unset rather than stubbed (HELP.PARAMETER.APPLICABILITY).
+    # BED output takes no bin size, method, scale, or significant digits, so
+    # those slots are unset rather than stubbed (HELP.PARAMETER.APPLICABILITY).
     run_comp_sig \
         "${debug}" \
         1 \
@@ -1895,7 +1895,7 @@ function init_arg_defs() {
     strict_bins=false
     drp_nan=false
     skp_pfx="NA"
-    dp=24
+    dp="NA"
     dp_set=false
     dir_eo=""
     nam_job=""

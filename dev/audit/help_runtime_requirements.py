@@ -500,18 +500,6 @@ SETTLED_OWNER_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         "bash >= 4.4",
         "python >= 3.11",
     ),
-    "lib/bash/workflows/calculate_scaling_factor.sh::_calculate_dep_fct": (
-        "bash >= 4.4",
-        "bc",
-    ),
-    "lib/bash/workflows/calculate_scaling_factor.sh::_calculate_dep_arr": (
-        "bash >= 4.4",
-        "bc",
-    ),
-    "lib/bash/workflows/calculate_scaling_factor.sh::_compute_dep_all": (
-        "bash >= 4.4",
-        "bc",
-    ),
     "lib/bash/workflows/calculate_scaling_factor.sh::process_samp_siq": (
         "bash >= 4.4",
         "A compatible Conda environment providing the listed tools",

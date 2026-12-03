@@ -473,6 +473,61 @@ else
     record_fail "execute warned about, or dropped, an applicable option"
 fi
 
+# '--dp' reaches the tool only when set, so an unset run writes each value in
+# full rather than at a wrapper default.
+for dp in "" 3; do
+    arr_arg=()
+    want="${dp:+ --dp ${dp}}"
+    if [[ -n "${dp}" ]]; then arr_arg+=( --dp "${dp}" ); fi
+
+    rc=0
+    out="$(
+        "${TEST_BASH}" "${ROOT_REPO}/bin/execute_compute_signal.sh" \
+            --dry_run \
+            --mode signal \
+            --csv_fil_in "${in_se}" \
+            "${arr_arg[@]}" \
+            --dir_out "${dir_out}" \
+            --dir_eo "${dir_err}" \
+            --max_job 1 \
+            --threads 1 2>&1
+    )" || rc=$?
+
+    cmd="$(grep -m1 'submit_compute_signal.sh --env' <<< "${out}" || true)"
+    lbl="execute with '--dp' ${dp:-unset}"
+    sent="$(grep -o ' --dp [^ ]*' <<< "${cmd} " || true)"
+
+    if [[ "${rc}" -eq 0 && -n "${cmd}" && "${sent}" == "${want}" ]]; then
+        record_pass "${lbl} passes '--dp' on only when set"
+    else
+        record_fail "${lbl} passed '--dp' wrongly (exit ${rc})"
+    fi
+
+    rc=0
+    out="$(
+        "${TEST_BASH}" "${ROOT_REPO}/bin/submit_compute_signal.sh" \
+            --env_nam "${env_nam}" \
+            --dir_scr "${ROOT_REPO}/bin" \
+            --threads 1 \
+            --dir_eo "${dir_err}" \
+            --nam_job "opt_appl_dp_${dp:-unset}" \
+            --mode signal \
+            --csv_fil_in "${in_se}" \
+            --csv_fil_out "${dir_out}/dp_${dp:-unset}.bedGraph" \
+            "${arr_arg[@]}" 2>&1
+    )" || rc=$?
+
+    cmd="$(grep -m1 'run_py compute_signal' <<< "${out}" || true)"
+    lbl="submit with '--dp' ${dp:-unset}"
+    sent="$(grep -o ' --dp [^ ]*' <<< "${cmd} " || true)"
+
+    if [[ "${rc}" -eq 0 && -n "${cmd}" && "${sent}" == "${want}" ]]; then
+        record_pass "${lbl} passes the tool '--dp' only when set"
+    else
+        record_fail "${lbl} passed the tool '--dp' wrongly (exit ${rc})"
+    fi
+done
+
 # A time limit is for Slurm jobs only, so a local run warns about it.
 rc=0
 out="$(

@@ -38,20 +38,15 @@ import argparse
 import csv
 import sys
 
+from protocol_chipseq_signal_norm.utilities.utils_check import (
+    validate_comparison,
+)
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
     add_help_cap,
 )
+from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import load_tsv
-
-
-def format_scaled(value: float, round_digits: int) -> str:
-    """
-    Format a rounded scaled value without non-informative trailing zeros.
-    """
-
-    text = f"{round(value, round_digits):.{round_digits}f}"
-    return text.rstrip("0").rstrip(".") if "." in text else text
 
 
 def determine_scaling_column(header: list[str]) -> str:
@@ -74,7 +69,7 @@ def relativize(
     rows: list[dict[str, str]],
     scaling_column: str,
     include_input: bool,
-    round_digits: int,
+    dp: int | None,
 ) -> tuple[list[str], list[dict[str, str]]]:
     """
     Calculate the relativized values.
@@ -94,8 +89,9 @@ def relativize(
         Column containing the scaling value to relativize.
     include_input : bool
         Whether to relativize input samples as well as IP samples.
-    round_digits : int
-        Maximum decimal precision for rendered scaled values.
+    dp : int | None
+        Significant digits kept in each scaled value; 'None' writes each value
+        in full.
 
     Returns
     -------
@@ -163,7 +159,7 @@ def relativize(
                 f"'{raw_value}'.",
             ) from error
 
-        row["scaled"] = format_scaled(scaled_value, round_digits)
+        row["scaled"] = format_value(scaled_value, dp)
 
     scaling_index = header.index(scaling_column) + 1
     header = [*header[:scaling_index], "scaled", *header[scaling_index:]]
@@ -253,10 +249,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dp",
         dest="dp",
         type=int,
-        default=6,
+        default=None,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values (default: %(default)s)."
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly)."
         ),
     )
 
@@ -291,6 +288,8 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         args = parse_args(argv)
+        validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
+
         header, rows = load_tsv(args.fil_in)
         scaling_column = determine_scaling_column(header)
 

@@ -441,7 +441,7 @@
     {
       "id": "shared_dp",
       "parameter": "dp",
-      "canonical_core": "Maximum number of decimal places retained for finite emitted values.",
+      "canonical_core": "Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly).",
       "members": [
         {
           "surface_id": "bin/submit_compute_signal.sh::set_args_opt",
@@ -449,7 +449,7 @@
           "symbol": "set_args_opt",
           "parameter": "dp",
           "owner": "PARAMETER.DESCRIPTIONS",
-          "evidence": "Parameters row for 'dp': Maximum number of decimal places retained for finite emitted values."
+          "evidence": "Parameters row for 'dp': Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly)."
         },
         {
           "surface_id": "src/protocol_chipseq_signal_norm/cli/compute_pseudo.py::parse_args",
@@ -457,7 +457,7 @@
           "symbol": "parse_args",
           "parameter": "dp",
           "owner": "PARAMETER.DESCRIPTIONS",
-          "evidence": "argparse help: Maximum number of decimal places retained for finite emitted values."
+          "evidence": "argparse help: Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly)."
         },
         {
           "surface_id": "src/protocol_chipseq_signal_norm/cli/compute_pseudo_deeptools.py::parse_args",
@@ -465,7 +465,7 @@
           "symbol": "parse_args",
           "parameter": "dp",
           "owner": "PARAMETER.DESCRIPTIONS",
-          "evidence": "argparse help: Maximum number of decimal places retained for finite emitted values."
+          "evidence": "argparse help: Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly)."
         }
       ],
       "local_meanings": [],
@@ -1778,23 +1778,6 @@
           "parameter": "mode_nz",
           "owner": "PARAMETER.DESCRIPTIONS",
           "evidence": "Parameters row for 'mode_nz': Epsilon/zero-handling mode for selecting 'nonzero' bins: | | description | | :--- | :--- | | closed (default) | drop values with '|x| <= eps'. | | open | drop values with '|x| < eps'. | | off | disable 'eps'-based zero filtering. |"
-        }
-      ],
-      "local_meanings": [],
-      "status": "registered_shared"
-    },
-    {
-      "id": "shared_siz_gen",
-      "parameter": "siz_gen",
-      "canonical_core": "Effective genome size.",
-      "members": [
-        {
-          "surface_id": "lib/bash/workflows/calculate_scaling_factor.sh::_calculate_dep_fct",
-          "path": "lib/bash/workflows/calculate_scaling_factor.sh",
-          "symbol": "_calculate_dep_fct",
-          "parameter": "siz_gen",
-          "owner": "PARAMETER.DESCRIPTIONS",
-          "evidence": "Parameters row for 'siz_gen': Effective genome size (in base pairs; default: ${siz_gen} [appropriate for S. cerevisiae])."
         }
       ],
       "local_meanings": [],

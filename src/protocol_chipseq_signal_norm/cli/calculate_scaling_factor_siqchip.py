@@ -77,7 +77,7 @@ def check_val_pos(args: argparse.Namespace) -> None:
     ValueError
         If 'vol_all <= vol_in'.
     ValueError
-        If 'dp < 0'.
+        If 'dp < 1'.
     ValueError
         If eqn ∈ {'5', '6'} and 'dep_ip' or 'dep_in' is missing or <= 0.
     """
@@ -105,13 +105,13 @@ def check_val_pos(args: argparse.Namespace) -> None:
             f"got 'vol_all={args.vol_all}' and 'vol_in={args.vol_in}'.",
         )
 
-    validate_comparison(args.dp, "ge", 0, "dp", allow_none=False)
+    validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
     # Library-loading volumes are optional only as a pair.
     #
-    # Unequal normalized library loading is a benchwork reality (e.g., see
-    # PRJNA857063), so reject one-sided metadata instead of silently treating
-    # a missing side as 1.
+    # Unequal normalized library loading is a benchwork reality
+    # (e.g., see PRJNA857063), so reject one-sided metadata instead of silently
+    # treating a missing side as 1.
     lib_vol_ip = getattr(args, "lib_vol_ip", None)
     lib_vol_in = getattr(args, "lib_vol_in", None)
 
@@ -533,12 +533,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dp",
         dest="dp",
         type=int,
-        default=24,
+        default=None,
         required=False,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values. Applies to alpha. Output strips non-informative trailing "
-            "zeros (default: %(default)s).\n"
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly). Applies to alpha.\n"
             "\n"
         ),
     )
@@ -643,7 +643,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"--len_in  {args.len_in}")
             print(f"--lib_vol_ip {args.lib_vol_ip}")
             print(f"--lib_vol_in {args.lib_vol_in}")
-            print(f"--dp     {args.dp}")
+            print(f"--dp     {'unset' if args.dp is None else args.dp}")
             print("")
             print("")
 

@@ -117,7 +117,7 @@ Expected globals
     Environment, mode, method, serialized spike-IP inputs, serialized spike-input inputs, equation, alignment type, and job-name values, respectively.
 
   threads, dp : int
-    Thread count and output rounding precision, respectively.
+    Thread count and significant digits kept in output values, respectively.
 
   ref_fa : file
     Optional reference FASTA path.
@@ -336,9 +336,11 @@ EOM
     if [[ -n "${dep_sin_i}" ]]; then
         arr_cmd_bld+=( --csv_dep_sin "${dep_sin_i}" )
     fi
+    if [[ -n "${dp}" ]]; then
+        arr_cmd_bld+=( --dp "${dp}" )
+    fi
 
     arr_cmd_bld+=(
-        --dp "${dp}"
         --dir_eo "${dir_eo}"
         --nam_job "${nam_job}"
     )
@@ -494,7 +496,7 @@ function init_arg_defs() {
     csv_dep_sip=""
     csv_dep_sin=""
 
-    dp=24
+    dp=""
 
     dir_eo=""
     nam_job=""
@@ -1092,8 +1094,9 @@ function validate_args() {
         check_int_pos "${len_def}" "len_def" || return 1
     fi
 
-    validate_var "dp" "${dp}" || return 1
-    check_int_pos "${dp}" "dp" || return 1
+    if [[ -n "${dp}" ]]; then
+        check_int_pos "${dp}" "dp" || return 1
+    fi
 
     if [[ -z "${dir_eo}" ]]; then dir_eo="$(dirname "${fil_out}")/logs"; fi
     validate_var_dir "dir_eo" "${dir_eo}" || return 1
@@ -1397,7 +1400,7 @@ function print_state_debug() {
         echo "csv_dep_sip=${csv_dep_sip:-UNSET}"
         echo "csv_dep_sin=${csv_dep_sin:-UNSET}"
         echo
-        echo "dp=${dp}"
+        echo "dp=${dp:-UNSET}"
         echo "dir_eo=${dir_eo}"
         echo "nam_job=${nam_job}"
         echo "max_job=${max_job:-UNSET}"

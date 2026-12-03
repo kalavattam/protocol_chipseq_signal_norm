@@ -219,7 +219,7 @@ Parameters
     Used with '--mode ratio'.
 
   -dp, --dp : int
-    Maximum number of decimal places retained for finite emitted values (default: ${dp}).
+    Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly).
 
     Used with '--mode signal' or '--mode ratio'.
 

@@ -301,7 +301,7 @@ Expected globals
     Ratio-mode edgeR 'prior.count' for '--csv_pseudo edger' elements or empty string.
 
   threads, siz_bin, siz_win, dp : int
-    Thread count, bin size, window size, and rounding precision, respectively.
+    Thread count, bin size, window size, and significant digits kept, respectively.
 
   eps : num
     Optional numerical tolerance.
@@ -506,7 +506,11 @@ EOM
         fi
     fi
 
-    if [[ "${mode}" != "coord" && "${report_only}" == "false" ]]; then
+    if [[
+        -n "${dp}"
+            && "${mode}" != "coord"
+            && "${report_only}" == "false"
+    ]]; then
         arr_cmd_bld+=( --dp "${dp}" )
     fi
 
@@ -561,7 +565,7 @@ function init_arg_defs() {
     strict_bins=false
     drp_nan=false
     skp_pfx=""
-    dp=24
+    dp=""
     dp_set=false
     dir_eo=""
     nam_job=""
@@ -1335,8 +1339,11 @@ function validate_args() {
         fi
     fi
 
-    if [[ "${mode}" != "coord" && "${report_only}" != "true" ]]; then
-        validate_var "dp" "${dp}" || return 1
+    if [[
+        -n "${dp}"
+            && "${mode}" != "coord"
+            && "${report_only}" != "true"
+    ]]; then
         check_int_pos "${dp}" "dp" || return 1
     fi
 
@@ -1787,7 +1794,7 @@ function print_state_debug() {
         echo "strict_bins=${strict_bins}"
         echo "drp_nan=${drp_nan}"
         echo "skp_pfx=${skp_pfx:-UNSET}"
-        echo "dp=${dp}"
+        echo "dp=${dp:-UNSET}"
         echo "dir_eo=${dir_eo}"
         echo "nam_job=${nam_job}"
         echo "max_job=${max_job:-UNSET}"

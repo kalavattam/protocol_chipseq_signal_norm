@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5) was used in design, development, and
+# Anthropic Claude Code (Opus 5, Opus 5.5) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -137,7 +137,9 @@ def test_matches_the_pre_split_arithmetic(
     window rather than losing it with the comparison.
 
     Equality is exact at full 'float64' precision, because last-bit drift is
-    what this exists to catch.
+    what this exists to catch. Each value is compared as a parsed float, so a
+    change in how numbers are written cannot hide or fake a change in the
+    arithmetic.
     """
 
     out = _capture(
@@ -153,7 +155,10 @@ def test_matches_the_pre_split_arithmetic(
         capsys,
     )
 
-    assert out == GOLDEN_PAIR[typ_sig] + "\n"
+    observed = [float(text) for text in out.strip().split(":")]
+    golden = [float(text) for text in GOLDEN_PAIR[typ_sig].split(":")]
+
+    assert observed == golden
 
 
 def test_matches_the_pre_split_arithmetic_for_one_track(
@@ -201,8 +206,7 @@ def test_prt_arg_writes_the_two_track_argument_string(
     # 's_B = 1e6 / (18 + 6)', and 'p_i = s_i * prior_i' is 125000 either way,
     # which is the symmetry the estimator guarantees.
     assert out == (
-        "--scaleFactors 125000.000000:41666.666667 --pseudocount 125000 "
-        "125000\n"
+        "--scaleFactors 125000:41666.7 --pseudocount 125000 125000\n"
     )
 
 
@@ -556,7 +560,7 @@ def test_parser_preserves_complete_action_contract() -> None:
             ("-dp", "--dp"),
             "_StoreAction",
             "int",
-            24,
+            None,
             (),
         ),
         "prt_jsn": (

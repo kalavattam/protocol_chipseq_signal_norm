@@ -675,7 +675,7 @@ function validate_args() {
         check_int_pos "${threads}" "threads" || return 1
     fi
 
-    check_int_pos    "${dp}"     "dp"             || return 1
+    if [[ -n "${dp}" ]]; then check_int_pos "${dp}" "dp" || return 1; fi
 
     validate_var "csv_mip" "${csv_mip}" || return 1
     validate_var "csv_min" "${csv_min}" || return 1
@@ -796,7 +796,7 @@ function init_arg_defs() {
     csv_dep_sip=""     # Precomputed counts: spike IP.
     csv_dep_sin=""     # Precomputed counts: spike input.
 
-    dp=24
+    dp=""
     dir_eo=""
     nam_job=""
 
@@ -862,7 +862,7 @@ function print_state_debug() {
             "csv_dep_min=${csv_dep_min:-UNSET}" \
             "csv_dep_sip=${csv_dep_sip:-UNSET}" \
             "csv_dep_sin=${csv_dep_sin:-UNSET}" \
-            "dp=${dp}" \
+            "dp=${dp:-UNSET}" \
             "dir_eo=${dir_eo}" \
             "nam_job=${nam_job}"
     fi

@@ -225,8 +225,8 @@ mkdirs \
 
 # Write the 'merge_bins_bdg.py' inputs, space-delimited as the script accepts.
 # 'exact' has a run of '1', a track line, a run of '1.000', and then 'NaN' and
-# 'nan'. 'round' has values that merge only after rounding to two decimals.
-# 'malformed' has a row without a value.
+# 'nan'. 'round' has values that merge only after rounding to three significant
+# digits. 'malformed' has a row without a value.
 {
     printf 'chrI 0 10 1\n'
     printf 'chrI 10 20 1\n'
@@ -246,17 +246,17 @@ mkdirs \
 printf 'chrI 0 10\n' > "${fil_mrg_bad}"
 
 # Write the golden outputs of 'merge_bins_bdg.py' for 'exact' and for 'round'
-# at two decimals, tab-delimited as the script writes them.
+# at three significant digits, tab-delimited as the script writes them.
 {
     printf 'chrI\t0\t20\t1\n'
     printf 'track type=bedGraph\n'
-    printf 'chrI\t20\t40\t1.000\n'
+    printf 'chrI\t20\t40\t1\n'
     printf 'chrI\t40\t50\tnan\n'
     printf 'chrI\t50\t60\tnan\n'
 } > "${fil_exp_mrg_exact}"
 
 {
-    printf 'chrI\t0\t20\t1.00\n'
+    printf 'chrI\t0\t20\t1\n'
     printf 'chrI\t20\t30\t1.01\n'
 } > "${fil_exp_mrg_round}"
 

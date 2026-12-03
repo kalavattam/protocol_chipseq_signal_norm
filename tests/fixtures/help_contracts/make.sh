@@ -119,7 +119,7 @@ cat << 'EOM' > "${fil_cases}"
   "accepted": {
     "audience": "Installed help contains the runtime formula and conditions.",
     "token": "Use '--mode dist --method qntl_nz' for the default distribution method.",
-    "parameter": "Maximum number of decimal places retained for finite emitted values.",
+    "parameter": "Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly).",
     "examples": 2,
     "usage_rows": "Registered current Usage rows preserve every approved group.",
     "rendered_cli": {

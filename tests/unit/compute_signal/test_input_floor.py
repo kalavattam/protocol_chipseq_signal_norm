@@ -201,8 +201,8 @@ def test_compute_input_floor_accepts_mixed_case_direct_hint(
 
 
 # Each distribution method on the ratio fixture with the floor it gave before
-# the helpers began refusing parameters that cannot act. 'mode_nz' 'off'
-# leaves no zero filtering for 'eps' to tune.
+# the helpers began refusing parameters that cannot act. 'mode_nz' 'off' leaves
+# no zero filtering for 'eps' to tune.
 DIST_FLOORS = (
     ("frc_mdn_nz", "closed", 0.015),
     ("frc_avg_nz", "closed", 0.07 / 3),
@@ -343,9 +343,9 @@ def test_help_output_is_byte_exact(
     rendered = capsys.readouterr().out.encode()
 
     assert error.value.code == 0
-    assert len(rendered) == 6353
+    assert len(rendered) == 6311
     assert hashlib.sha256(rendered).hexdigest() == (
-        "a38263fb1b5e90286da47a7273c1713573cbae367816c680681dcd9f1989eb38"
+        "a4d5e2de0a9bd6c8cf286df888e1ddd73fd11c9d4832c1304932a7ea927dea35"
     )
 
 
@@ -651,7 +651,7 @@ def test_main_normalizes_negative_zero_output(
     monkeypatch.setattr(
         input_floor_module,
         "_compute_input_floor_from_args",
-        lambda *args, **kwargs: -0.0001,
+        lambda *args, **kwargs: -0.0,
     )
 
     status = main(
@@ -1068,7 +1068,7 @@ def test_main_frag_and_norm_warn_and_succeed_for_large_fraction(
     captured = capsys.readouterr()
 
     assert status == 0
-    assert captured.out == "1.0408\n"
+    assert captured.out == "1.041\n"
     assert captured.err == (
         "Warning: 'siz_bin' is a large fraction of 'siz_gen'; 'dep_min' may "
         "be very large.\n"

@@ -96,8 +96,8 @@ tail_spk_1=$'0.5\tchiprx_alpha_ratio\t2\t2\t3\t1'
 
 row_siq_0="${bam_pe_mip_0}"$'\t'"${bam_pe_min_0}"
 row_siq_1="${bam_pe_mip_1}"$'\t'"${bam_pe_min_1}"
-tail_siq_0=$'0.001912211397724232486706\t6nd\t2.7\t72.5\t300\t20\t3\t2\t626\t450'
-tail_siq_1=$'0.002902612244746139314594\t6nd\t5\t81.1\t300\t20\t2\t3\t663\t437'
+tail_siq_0=$'0.0019122113977242325\t6nd\t2.7\t72.5\t300\t20\t3\t2\t626\t450'
+tail_siq_1=$'0.0029026122447461393\t6nd\t5\t81.1\t300\t20\t2\t3\t663\t437'
 
 
 print_section "${TEST_NAME}"

@@ -60,6 +60,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     find_supplied,
     warn_as_note,
 )
+from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
     open_in,
@@ -309,42 +310,6 @@ def calc_rat_bin(
     return ratio
 
 
-def _format_ratio_value(value: float, decimal_places: int) -> str:
-    """
-    Format one finite or non-finite bedGraph ratio value.
-
-    Parameters
-    ----------
-    value : float
-        Ratio value to render.
-    decimal_places : int
-        Maximum finite decimal places.
-
-    Returns
-    -------
-    text : str
-        Canonical bedGraph value spelling.
-    """
-
-    if not math.isfinite(value):
-        if math.isnan(value):
-            return "nan"
-
-        return "-inf" if value < 0 else "inf"
-
-    rounded = round(value, decimal_places)
-
-    if rounded == 0.0:
-        rounded = 0.0
-
-    rendered = f"{rounded:.{decimal_places}f}"
-
-    if "." in rendered:
-        rendered = rendered.rstrip("0").rstrip(".")
-
-    return "0" if rendered == "-0" else rendered
-
-
 def _write_ratio_row(
     main_output: TextIO,
     track_output: TextIO | None,
@@ -353,7 +318,7 @@ def _write_ratio_row(
     end: int,
     value: float | None,
     *,
-    decimal_places: int,
+    dp: int | None,
     drop_nonfinite: bool,
 ) -> None:
     """
@@ -373,8 +338,9 @@ def _write_ratio_row(
         Half-open interval end.
     value : float | None
         Computed ratio, or None for an omitted zero-zero bin.
-    decimal_places : int
-        Maximum finite decimal places.
+    dp : int | None
+        Significant digits kept in each finite value; 'None' writes each value
+        in full.
     drop_nonfinite : bool
         Whether the main output omits non-finite values.
     """
@@ -385,7 +351,7 @@ def _write_ratio_row(
     if drop_nonfinite and not math.isfinite(value):
         return
 
-    rendered = _format_ratio_value(value, decimal_places)
+    rendered = format_value(value, dp)
     main_output.write(f"{chrom}\t{start}\t{end}\t{rendered}\n")
 
     if track_output is not None and math.isfinite(value):
@@ -462,7 +428,7 @@ def comp_sig_rat(
     psc_a: float,
     psc_b: float,
     dep_min: float | None,
-    decimal_places: int,
+    dp: int | None,
     log2: bool,
     recip: bool,
     skip_00: str | None,
@@ -503,8 +469,9 @@ def comp_sig_rat(
     dep_min : float | None
         Denominator clamp ("minimum input depth") to avoid extreme and/or
         erroneous division.
-    decimal_places : int
-        Maximum number of decimal places retained for finite emitted values.
+    dp : int | None
+        Significant digits kept in each finite value; 'None' writes each value
+        in full.
     log2 : bool
         If True, return 'log2(A / B)'. If False, return linear 'A / B'.
     recip : bool
@@ -551,9 +518,9 @@ def comp_sig_rat(
     Notes
     -----
     The standard bedGraph contains all computed ratios unless '--drp_nan' omits
-    rows with non-finite values. Finite values are rounded to at most
-    'decimal_places' places and stripped of non-informative trailing zeros.
-    When 'track' is true, a '.track' sidecar excludes all non-finite values.
+    rows with non-finite values. Each value is written through 'format_value':
+    in full, or to 'dp' significant digits, stripped of trailing zeros. When
+    'track' is true, a '.track' sidecar excludes all non-finite values.
     """
 
     if fil_a == "-" or fil_b == "-" or fil_out == "-":
@@ -682,7 +649,7 @@ def comp_sig_rat(
                 f_out,
                 track_handle,
                 *output,
-                decimal_places=decimal_places,
+                dp=dp,
                 drop_nonfinite=drp_nan,
             )
 
@@ -1056,11 +1023,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dp",
         dest="dp",
         type=int,
-        default=24,
+        default=None,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values (default: %(default)s). After rounding, non-informative "
-            "trailing zeros are stripped.\n"
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly).\n"
             "\n"
         ),
     )
@@ -1265,7 +1232,7 @@ def main(argv: list[str] | None = None) -> int:
             allow_none=True,
         )
         validate_comparison(args.eps, "ge", 0.0, "eps", allow_none=False)
-        validate_comparison(args.dp, "ge", 0, "dp", allow_none=False)
+        validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
     except ValueError as e:
         raise SystemExit(str(e)) from None
@@ -1351,7 +1318,7 @@ def main(argv: list[str] | None = None) -> int:
 
             print(f"--track    {args.track}")
 
-            print(f"--dp       {args.dp}")
+            print(f"--dp       {'unset' if args.dp is None else args.dp}")
             print(f"--skp_pfx  {skp_pfx}")
             print(f"--strict_bins {args.strict_bins}")
 
@@ -1368,7 +1335,7 @@ def main(argv: list[str] | None = None) -> int:
             psc_a=psc_a,
             psc_b=psc_b,
             dep_min=args.dep_min,
-            decimal_places=args.dp,
+            dp=args.dp,
             log2=log2,
             recip=recip,
             skip_00=args.skip_00,

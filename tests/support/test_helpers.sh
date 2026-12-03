@@ -2296,7 +2296,7 @@ Examples
     cmd=( "${TEST_BASH}" bin/execute_calculate_scaling_factor.sh --threads 1 --mode siq --aln_typ auto --csv_mip "${mip_0},${mip_1}" --csv_min "${min_0},${min_1}" --tbl_met tests/fixtures/calculate_scaling_factor/metadata/measurements_siqchip.tsv --cfg_met data/raw/docs/parse_metadata_siqchip.yml --eqn 6nd --dir_eo "${tmp}/logs" --max_job 1 )
     row_0="${mip_0}"$'\t'"${min_0}"
     row_1="${mip_1}"$'\t'"${min_1}"
-    run_case_scaling_factor_execute pe_bam siQ cmd "${tmp}/out" "${tmp}/logs" siq test_siq $'^fil_ip\tfil_in\tsiq\teqn\tmass_ip\tmass_in\tvol_all\tvol_in\tdep_ip\tdep_in\tlen_ip\tlen_in$' "${row_0}" "${row_1}" $'0.001912211397724232486706\t6nd\t2.7\t72.5\t300\t20\t3\t2\t626\t450' $'0.002902612244746139314594\t6nd\t5\t81.1\t300\t20\t2\t3\t663\t437' --no_header
+    run_case_scaling_factor_execute pe_bam siQ cmd "${tmp}/out" "${tmp}/logs" siq test_siq $'^fil_ip\tfil_in\tsiq\teqn\tmass_ip\tmass_in\tvol_all\tvol_in\tdep_ip\tdep_in\tlen_ip\tlen_in$' "${row_0}" "${row_1}" $'0.0019122113977242325\t6nd\t2.7\t72.5\t300\t20\t3\t2\t626\t450' $'0.0029026122447461393\t6nd\t5\t81.1\t300\t20\t2\t3\t663\t437' --no_header
     rm -r -- "${tmp}"
     '''
 EOM
@@ -2470,7 +2470,7 @@ Examples
     min="${dir_fix}/in_WT_G1_Hho1_6336.sc.bam"
     out="${tmp}/scaling.tsv"
     cmd=( "${TEST_BASH}" bin/submit_calculate_scaling_factor.sh --env_nam "${env_nam}" --dir_scr scripts --threads 1 --mode siq --aln_typ auto --csv_mip "${mip}" --csv_min "${min}" --fil_out "${out}" --idx_out 19 --tbl_met tests/fixtures/calculate_scaling_factor/metadata/measurements_siqchip.tsv.gz --cfg_met data/raw/docs/parse_metadata_siqchip.yml --eqn 6nd --dir_eo "${tmp}/logs" --nam_job test_siq )
-    row="${mip}"$'\t'"${min}"$'\t0.001912211397724232486706\t6nd\t2.7\t72.5\t300\t20\t3\t2\t626\t450'
+    row="${mip}"$'\t'"${min}"$'\t0.0019122113977242325\t6nd\t2.7\t72.5\t300\t20\t3\t2\t626\t450'
     run_case_scaling_factor_submit_part pe_gzip siQ cmd "${out}" 19 "${tmp}/submit.log" "${row}" $'^fil_ip\tfil_in\tsiq\teqn\tmass_ip\tmass_in' && assert_file_nonempty "${out}.part.000019"
     rm -r -- "${tmp}"
     '''

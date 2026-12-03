@@ -35,7 +35,7 @@ Ratio bedGraph:
 
 Space-delimited inputs for `merge_bins_bdg.py`, in `test_merge_bins_bdg.sh`:
 - `bedgraph/merge_bins/exact.bedGraph`: a run of `1`, a track line, a run of `1.000`, and then `NaN` and `nan`
-- `bedgraph/merge_bins/round.bedGraph`: values that merge only after rounding to two decimals
+- `bedgraph/merge_bins/round.bedGraph`: values that merge only after rounding to three significant digits
 - `bedgraph/merge_bins/malformed.bedGraph`: one row without a value
 
 Count bedGraph and per-sample counts:
@@ -91,7 +91,7 @@ The two tracks differ in `N` and `L`, so an A/B swap changes the derived pseudoc
 | `I:30-40` | 0    | 0    | Zero-zero bin for `skip_00` behavior before or after scaling.                       |
 | `I:40-50` | 2    | 0.5  | Scaling-sensitive finite bin: baseline ratio is `4`.                                |
 | `I:50-60` | 1    | 0.04 | Denominator-floor case: with `dep_min = 0.1`, ratio is `10`.                        |
-| `I:60-70` | 1    | 3    | Decimal-rounding case: with `dp = 3`, ratio is `0.333`.                             |
+| `I:60-70` | 1    | 3    | Rounding case: with `dp = 3`, ratio is `0.333`.                                     |
 | `I:70-80` | 1    | 1    | Stable finite row: ratio is `1`.                                                    |
 
 <br />

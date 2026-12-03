@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from typing import TextIO
 
 from .utils_chrom import sort_chrom
+from .utils_format import format_value
 from .utils_io import DEF_SKP_PFX, is_header, open_in, open_out, read_data_line
 
 assert sys.version_info >= (3, 11), "Python >= 3.11 required."
@@ -698,7 +699,7 @@ def write_bdg(
     coverage: dict[tuple[str, int], float],
     fil_out: str,
     siz_bin: int,
-    decimal_places: int,
+    dp: int | None,
     chrom_sizes: dict[str, int] | None = None,
 ) -> None:
     """
@@ -712,8 +713,9 @@ def write_bdg(
         Path to the output file ending in '.bedGraph', optionally with '.gz'.
     siz_bin : int
         Bin size in base pairs.
-    decimal_places : int
-        Maximum number of decimal places retained for signal values.
+    dp : int | None
+        Significant digits kept in each signal value; 'None' writes each value
+        in full.
     chrom_sizes : dict[str, int] | None
         Optional chromosome sizes. If provided, output interval ends are
         clamped to chromosome ends and bins outside declared chromosome bounds
@@ -722,7 +724,7 @@ def write_bdg(
     Raises
     ------
     ValueError
-        If 'siz_bin' <= 0 or 'decimal_places' < 0.
+        If 'siz_bin' <= 0 or 'dp' < 1.
     OSError
         On filesystem/permission issues while writing.
 
@@ -730,10 +732,10 @@ def write_bdg(
     -----
     The function writes interval records to 'fil_out'.
 
-    - Signal values are rounded to at most 'decimal_places' decimal places.
-    - After rounding, non-informative trailing zeros are stripped from finite
-      decimal representations, and any trailing decimal point is removed.
-    - Negative zero is emitted as '0'.
+    - Signal values are written through 'format_value': in full, or to 'dp'
+      significant digits, spelled out without an exponent and stripped of
+      trailing zeros.
+    - Zero and negative zero are emitted as '0'.
     - Output is automatically gzip-compressed if 'fil_out' ends with '.gz'.
     - bedGraph format: 'chrom<tab>start<tab>end<tab>signal<newline>'.
     - Refactored out of 'compute_signal.py' for modularization.
@@ -742,26 +744,15 @@ def write_bdg(
     if siz_bin <= 0:
         raise ValueError("'siz_bin' must be > 0.")
 
-    if decimal_places < 0:
-        raise ValueError("'dp' must be >= 0.")
+    if dp is not None and dp < 1:
+        raise ValueError("'dp' must be >= 1.")
 
     with open_out(fil_out) as handle:
         for (chrom, bin_start), value in sorted(
             coverage.items(),
             key=lambda kv: key_bin(kv[0][0], kv[0][1]),
         ):
-            rounded_value = round(value, decimal_places)
-
-            if rounded_value == 0.0:
-                rounded_value = 0.0
-
-            value_text = f"{rounded_value:.{decimal_places}f}"
-
-            if "." in value_text:
-                value_text = value_text.rstrip("0").rstrip(".")
-
-            if value_text == "-0":
-                value_text = "0"
+            value_text = format_value(value, dp)
 
             bin_end = bin_start + siz_bin
 

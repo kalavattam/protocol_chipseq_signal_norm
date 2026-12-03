@@ -131,7 +131,7 @@ fi
 run_siq_success \
     "computes equation 5" \
     "${log_eq5}" \
-    '^0.002974551063126584012769$' \
+    '^0.002974551063126584$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 5 \
         "${arr_calc_arg[@]}" \
@@ -141,7 +141,7 @@ run_siq_success \
 run_siq_success \
     "computes equation 5nd" \
     "${log_eq5nd}" \
-    '^0.001784730637875950407661$' \
+    '^0.0017847306378759504$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 5nd \
         "${arr_calc_arg[@]}"
@@ -149,7 +149,7 @@ run_siq_success \
 run_siq_success \
     "computes equation 6" \
     "${log_eq6}" \
-    '^0.003187018996207053710829$' \
+    '^0.0031870189962070537$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6 \
         "${arr_calc_arg[@]}" \
@@ -159,7 +159,7 @@ run_siq_success \
 run_siq_success \
     "computes equation 6nd" \
     "${log_eq6nd}" \
-    '^0.001912211397724232486706$' \
+    '^0.0019122113977242325$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6nd \
         "${arr_calc_arg[@]}"
@@ -167,7 +167,7 @@ run_siq_success \
 run_siq_success \
     "computes equation 6nd with library-volume correction" \
     "${log_eq6nd_lib_volume}" \
-    '^0.003824422795448464973411$' \
+    '^0.003824422795448465$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6nd \
         "${arr_calc_arg[@]}" \
@@ -177,7 +177,7 @@ run_siq_success \
 run_siq_success \
     "computes PRJNA857063-like library-volume correction" \
     "${log_prjna857063_lib_volume}" \
-    '^0.087954632669594509652988$' \
+    '^0.08795463266959451$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6nd \
         --mass_ip 22.68 \
@@ -191,9 +191,9 @@ run_siq_success \
         --dp 24
 
 run_siq_success \
-    "strips trailing zeros after rounding" \
+    "rounds to three significant digits" \
     "${log_rounding}" \
-    '^0.002$' \
+    '^0.00191$' \
     -m protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip \
         --eqn 6nd \
         "${arr_calc_arg[@]}" \

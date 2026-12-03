@@ -9,19 +9,22 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5).
 #
 # Distributed under the MIT license.
 
+
+import json
 
 import pytest
 
 from protocol_chipseq_signal_norm.cli.calculate_scaling_factor_spike import (
     COEF_ORDER,
     calculate_scaling_factors,
+    emit_output,
     normalize_coef,
-    round_value,
 )
+from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 
 
 def test_normalize_coef_accepts_documented_aliases() -> None:
@@ -36,10 +39,11 @@ def test_normalize_coef_accepts_documented_aliases() -> None:
 
 def test_coef_order_pins_the_all_output_order() -> None:
     """
-    '--coef all' emits one row per name in 'COEF_ORDER', in that order, so the
-    tuple is a consumer-facing contract. Pinning it makes a reordering a
-    deliberate edit rather than a silent change for anything reading those rows
-    by position.
+    '--coef all' emits one row per name in 'COEF_ORDER', in that order.
+
+    The tuple is therefore a consumer-facing contract. Pinning it makes a
+    reordering a deliberate edit rather than a silent change for anything
+    reading those rows by position.
     """
 
     assert COEF_ORDER == (
@@ -70,14 +74,61 @@ def test_calculate_scaling_factors_rejects_invalid_inputs() -> None:
         calculate_scaling_factors(100, 0, 100, 20)
 
 
-def test_round_value_collapses_negative_zero() -> None:
-    assert round_value(-0.0001, 2) == 0.0
+@pytest.mark.parametrize("dp", [None, 2])
+def test_emit_output_writes_text_through_format_value(
+    dp: int | None,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    factors = dict.fromkeys(COEF_ORDER, 1 / 3)
+
+    emit_output(factors, "all", "tsv", dp)
+
+    rows = capsys.readouterr().out.splitlines()[1:]
+
+    assert rows == [f"{key}\t{format_value(1 / 3, dp)}" for key in COEF_ORDER]
+
+
+def test_emit_output_rounds_json_numbers_to_significant_digits(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    factors = dict.fromkeys(COEF_ORDER, 123.456)
+    factors[COEF_ORDER[0]] = -0.0
+
+    emit_output(factors, "all", "json", 2)
+
+    text = capsys.readouterr().out
+
+    payload = json.loads(text)
+
+    assert "-0.0" not in text
+    assert payload[COEF_ORDER[0]] == 0.0
+    assert payload[COEF_ORDER[1]] == 120.0
+
+
+@pytest.mark.parametrize("output_format", ["plain", "tsv", "json"])
+def test_emit_output_rounds_one_coefficient_to_significant_digits(
+    output_format: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    key = COEF_ORDER[1]
+    factors = dict.fromkeys(COEF_ORDER, 123.456)
+    expected = {
+        "plain": "120\n",
+        "tsv": f"coef\tvalue\n{key}\t120\n",
+        "json": json.dumps({key: 120.0}) + "\n",
+    }
+
+    emit_output(factors, key, output_format, 2)
+
+    assert capsys.readouterr().out == expected[output_format]
 
 
 def test_main_per_spike_is_yeast_material_per_reference() -> None:
     """
-    'main_per_spike' divides main by spike counts within each sample, then
-    takes the IP-over-input ratio.
+    'main_per_spike' is the IP-over-input ratio of main over spike counts.
+
+    It divides main by spike counts within each sample, then takes the
+    IP-over-input ratio.
     """
 
     vals = calculate_scaling_factors(100, 10, 100, 20)
@@ -87,6 +138,8 @@ def test_main_per_spike_is_yeast_material_per_reference() -> None:
 
 def test_main_per_spike_restores_what_norm_divided_out() -> None:
     """
+    'main_per_spike' cancels the main-count division of a 'norm' track.
+
     A 'norm' track divides by its own main count, so the coefficient that
     cancels that division is 'chiprx_alpha_ratio' times the main-count ratio.
     This identity is why 'main_per_spike' is the exact partner of 'norm'.
@@ -102,6 +155,8 @@ def test_main_per_spike_restores_what_norm_divided_out() -> None:
 
 def test_fractional_approaches_main_per_spike_as_spike_share_falls() -> None:
     """
+    'fractional' approaches 'main_per_spike' as the spike-in share falls.
+
     'fractional' divides by the whole library, 'main_per_spike' by the main
     counts alone, so they differ by the ratio of main shares. The gap shrinks
     with the spike-in share and vanishes in the limit.
@@ -117,8 +172,9 @@ def test_fractional_approaches_main_per_spike_as_spike_share_falls() -> None:
         pytest.approx(vals["main_per_spike"], rel=1e-15)
     )
 
-    #  A thousandfold smaller spike-in share collapses the gap.
+    # A thousandfold smaller spike-in share collapses the gap.
     lean = calculate_scaling_factors(main_ip, 285, main_in, 364)
+
     assert lean["fractional"] == pytest.approx(
         lean["main_per_spike"], rel=1e-4
     )
@@ -126,8 +182,10 @@ def test_fractional_approaches_main_per_spike_as_spike_share_falls() -> None:
 
 def test_main_per_spike_rejects_a_zero_main_input() -> None:
     """
-    'main_per_spike' is the only coefficient that divides by 'main_in', so it
-    is the only one that has to guard against it being zero.
+    'main_per_spike' refuses a zero 'main_in'.
+
+    It is the only coefficient that divides by 'main_in', so it is the only one
+    that has to guard against it being zero.
     """
 
     with pytest.raises(ZeroDivisionError, match="main_in"):

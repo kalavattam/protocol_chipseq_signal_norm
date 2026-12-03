@@ -156,24 +156,11 @@ def normalize_coef(raw: str) -> str:
     raise ValueError(message)
 
 
-def round_value(value: float, decimal_places: int) -> float:
-    """
-    Round a value to the requested number of decimal places, avoiding -0.0.
-    """
-
-    rounded_value = round(value, decimal_places)
-
-    if rounded_value == 0.0:
-        return 0.0
-
-    return rounded_value
-
-
 def emit_output(
     factors: dict[str, float],
     coef: str,
     output_format: str,
-    decimal_places: int,
+    dp: int | None,
 ) -> None:
     """
     Emit one or more computed coefficients in plain, TSV, or JSON format.
@@ -186,8 +173,9 @@ def emit_output(
         Requested coefficient name or 'all'.
     output_format : str
         Output format: 'plain', 'tsv', or 'json'.
-    decimal_places : int
-        Decimal precision for rendered values.
+    dp : int | None
+        Significant digits kept in each written value; 'None' writes each value
+        in full. JSON values stay numbers, rounded to 'dp' first.
 
     Raises
     ------
@@ -209,21 +197,21 @@ def emit_output(
 
     if coef != "all":
         key = coef
-        rendered_value = round_value(factors[key], decimal_places)
 
         if output_format == "plain":
-            print(format_value(rendered_value, decimal_places))
+            print(format_value(factors[key], dp))
 
             return
 
         if output_format == "tsv":
             print("coef\tvalue")
-            print(f"{key}\t{format_value(rendered_value, decimal_places)}")
+            print(f"{key}\t{format_value(factors[key], dp)}")
 
             return
 
         if output_format == "json":
-            print(json.dumps({key: rendered_value}, sort_keys=False))
+            value = float(format_value(factors[key], dp))
+            print(json.dumps({key: value}, sort_keys=False))
 
             return
 
@@ -231,15 +219,13 @@ def emit_output(
         print("coef\tvalue")
 
         for key in COEF_ORDER:
-            rendered_value = round_value(factors[key], decimal_places)
-            print(f"{key}\t{format_value(rendered_value, decimal_places)}")
+            print(f"{key}\t{format_value(factors[key], dp)}")
 
         return
 
     if output_format == "json":
         payload = {
-            key: round_value(factors[key], decimal_places)
-            for key in COEF_ORDER
+            key: float(format_value(factors[key], dp)) for key in COEF_ORDER
         }
         print(json.dumps(payload, sort_keys=False))
 
@@ -261,7 +247,7 @@ def validate_counts(args: argparse.Namespace) -> None:
     Raises
     ------
     ValueError
-        If any count < 0, if dp < 0, or if a count the coefficient uses is
+        If any count < 0, if dp < 1, or if a count the coefficient uses is
         missing.
     ZeroDivisionError
         If a per-sample total is zero.
@@ -305,7 +291,7 @@ def validate_counts(args: argparse.Namespace) -> None:
                 allow_none=False,
             )
 
-    validate_comparison(args.dp, "ge", 0, "dp", allow_none=False)
+    validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
     if args.fmt not in ("plain", "tsv", "json"):
         raise ValueError(f"Invalid --format '{args.fmt}'.")
@@ -705,13 +691,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dp",
         dest="dp",
         type=int,
-        default=24,
+        default=None,
         required=False,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values. Applies to emitted coefficient values. Plain and TSV "
-            "output strip non-informative trailing zeros (default: "
-            "%(default)s).\n"
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly). Applies to emitted coefficient values; "
+            "JSON values stay numbers, rounded to these digits.\n"
             "\n"
         ),
     )
@@ -784,7 +770,7 @@ def main(argv: list[str] | None = None) -> int:
                 if args.spike_in is not None:
                     print(f"--spike_in {args.spike_in}")
 
-                print(f"--dp      {args.dp}")
+                print(f"--dp      {'unset' if args.dp is None else args.dp}")
                 print("")
                 print("")
 

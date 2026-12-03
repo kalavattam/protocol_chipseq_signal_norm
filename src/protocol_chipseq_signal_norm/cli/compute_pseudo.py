@@ -762,10 +762,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dp",
         dest="dp",
         type=int,
-        default=24,
+        default=None,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values (default: %(default)s).\n"
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly). Overlap counts are written in full.\n"
             "\n"
         ),
     )
@@ -861,7 +862,7 @@ def _print_pseudo_arguments(
             print(f"--mode_nz {args.mode_nz}")
             print(f"--sym     {args.sym}")
 
-        print(f"--dp      {args.dp}")
+        print(f"--dp      {'unset' if args.dp is None else args.dp}")
 
         if args.prt_jsn:
             print("--prt_jsn")
@@ -1221,8 +1222,9 @@ def _run_edger(
 
     if args.verbose:
         with redirect_stdout(sys.stderr):
-            print(f"n_ovlp_A        {format_value(n_ovlp_a, args.dp)}")
-            print(f"n_ovlp_B        {format_value(n_ovlp_b, args.dp)}")
+            # Counts are written in full and never rounded to '--dp'.
+            print(f"n_ovlp_A        {format_value(n_ovlp_a)}")
+            print(f"n_ovlp_B        {format_value(n_ovlp_b)}")
             prior_a = format_value(result["prior_scaled_A"], args.dp)
             prior_b = format_value(result["prior_scaled_B"], args.dp)
 
@@ -1426,7 +1428,7 @@ def main(argv: list[str] | None = None) -> int:
         validate_comparison(args.coef, "ge", 0.0, "coef", allow_none=True)
         validate_comparison(args.floor, "ge", 0.0, "floor", allow_none=False)
         validate_comparison(args.eps, "ge", 0.0, "eps", allow_none=False)
-        validate_comparison(args.dp, "ge", 0, "dp", allow_none=False)
+        validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
     except ValueError as e:
         raise SystemExit(str(e)) from None
 

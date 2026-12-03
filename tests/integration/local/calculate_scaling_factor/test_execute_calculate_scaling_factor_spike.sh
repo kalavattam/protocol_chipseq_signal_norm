@@ -394,6 +394,11 @@ assert_pattern_found \
     '--idx_out 1' \
     "execute_calculate_scaling_factor.sh --dry_run reports second part index"
 
+assert_pattern_absent \
+    "${log_dry}" \
+    ' --dp ' \
+    "execute_calculate_scaling_factor.sh --dry_run passes no '--dp' when unset"
+
 
 # Default method should use alignment-derived counts and automatic SE
 # detection.
@@ -467,6 +472,11 @@ assert_pattern_found \
     'num_sn=2' \
     "execute scaling-factor spike default counts first spike input alignments"
 
+assert_pattern_found \
+    "${log_err_default_0}" \
+    '^dp=UNSET$' \
+    "execute scaling-factor spike default leaves '--dp' unset in submit"
+
 
 # Canonical spike-in methods and one accepted alias should propagate to TSVs.
 run_case_spike \
@@ -524,7 +534,7 @@ run_case_spike \
     "${row_bam_se_1}" \
     main_per_spike \
     $'3\tmain_per_spike\t3\t1\t2\t2' \
-    $'0.333333333333333314829616\tmain_per_spike\t2\t2\t3\t1'
+    $'0.3333333333333333\tmain_per_spike\t2\t2\t3\t1'
 
 # The short alias must reach the same canonical coefficient.
 run_case_spike \
@@ -534,7 +544,20 @@ run_case_spike \
     "${row_bam_se_1}" \
     mps \
     $'3\tmain_per_spike\t3\t1\t2\t2' \
-    $'0.333333333333333314829616\tmain_per_spike\t2\t2\t3\t1'
+    $'0.3333333333333333\tmain_per_spike\t2\t2\t3\t1'
+
+# A set '--dp' reaches the spike worker, which writes 1/3 to three significant
+# digits.
+run_case_spike \
+    main_per_spike_dp \
+    arr_cmd_bam_se \
+    "${row_bam_se_0}" \
+    "${row_bam_se_1}" \
+    main_per_spike \
+    $'3\tmain_per_spike\t3\t1\t2\t2' \
+    $'0.333\tmain_per_spike\t2\t2\t3\t1' \
+    --dp \
+    3
 
 
 # Alignment variants should preserve counts under automatic type detection.
@@ -590,7 +613,7 @@ run_case_spike \
     "${row_bam_pe_1}" \
     main_per_spike \
     $'3\tmain_per_spike\t3\t1\t2\t2' \
-    $'0.333333333333333314829616\tmain_per_spike\t2\t2\t3\t1'
+    $'0.3333333333333333\tmain_per_spike\t2\t2\t3\t1'
 
 run_case_spike \
     se_cram_main_per_spike \
@@ -599,7 +622,7 @@ run_case_spike \
     "${row_cram_se_1}" \
     main_per_spike \
     $'3\tmain_per_spike\t3\t1\t2\t2' \
-    $'0.333333333333333314829616\tmain_per_spike\t2\t2\t3\t1'
+    $'0.3333333333333333\tmain_per_spike\t2\t2\t3\t1'
 
 run_case_spike \
     pe_cram_main_per_spike \
@@ -608,7 +631,7 @@ run_case_spike \
     "${row_cram_pe_1}" \
     main_per_spike \
     $'3\tmain_per_spike\t3\t1\t2\t2' \
-    $'0.333333333333333314829616\tmain_per_spike\t2\t2\t3\t1'
+    $'0.3333333333333333\tmain_per_spike\t2\t2\t3\t1'
 
 assert_pattern_found \
     "${log_err_pe_cram_0}" \

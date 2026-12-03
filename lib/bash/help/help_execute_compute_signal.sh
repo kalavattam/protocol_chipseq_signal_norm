@@ -253,9 +253,7 @@ Parameters
     Used with '--mode ratio'.
 
   -dp, --dp : int
-    Maximum number of decimal places retained for finite emitted values (default: ${dp}).
-
-    After rounding, non-informative trailing zeros are stripped.
+    Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly).
 
     Used with '--mode signal' or '--mode ratio'.
 
@@ -694,9 +692,7 @@ Parameters
     Used with '--mode ratio'; refused otherwise.
 
   -dp, --dp : int
-    Maximum number of decimal places retained for finite emitted values (default: ${dp}).
-
-    After rounding, non-informative trailing zeros are stripped.
+    Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly).
 
     Used with '--mode signal' or '--mode ratio'; ignored with a warning otherwise.
 
@@ -752,7 +748,7 @@ Notes
     + With '--mode signal' or '--mode ratio', bedGraph values ('bedGraph' and 'bedGraph.gz') are allowed; 'bed'/'bed.gz' are accepted but are automatically converted to 'bedGraph.gz' with a warning.
     + With '--mode coord', 'bed'/'bed.gz' are allowed; bedGraph-style values are accepted but are automatically converted to 'bed.gz' with a warning.
   - Output filenames are derived from BAM/CRAM or bedGraph input files and the value associated with '--typ_out'.
-  - For bedGraph-style output, '--dp' sets the maximum number of decimal places retained for finite emitted values; after rounding, non-informative trailing zeros and any trailing decimal point are stripped.
+  - For bedGraph-style output, '--dp' sets the number of significant digits kept in each written value; unset, each value is written in full. Values are spelled out without an exponent, and trailing zeros and any trailing decimal point are stripped.
   - BED-like files of fragment coordinates are, e.g., used as input to the original siQ-ChIP implementation (Dickson et al., JBC 2020 [PMID: 32994221]; Dickson et al., Sci Rep 2023 [PMID: 37160995]).
   - Job execution mode (serial, GNU Parallel, or Slurm array) is chosen automatically from '--slurm', '--threads', and '--max_job':
     + If '--slurm' is specified:

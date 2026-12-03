@@ -6,8 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.6) were used in design, development, and
-# documentation, with all output reviewed, edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -16,13 +18,27 @@ import pytest
 
 from protocol_chipseq_signal_norm.cli.relativize_scaling_factors import (
     determine_scaling_column,
-    format_scaled,
     relativize,
 )
+from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 
 
-def test_format_scaled_strips_trailing_zeros() -> None:
-    assert format_scaled(0.5000001, 3) == "0.5"
+@pytest.mark.parametrize(
+    ("dp", "scaled"),
+    [(None, format_value(3 / 7)), (3, "0.429"), (1, "0.4")],
+)
+def test_relativize_writes_scaled_through_format_value(
+    dp: int | None,
+    scaled: str,
+) -> None:
+    rows = [
+        {"sample": "IP_A", "spike": "3"},
+        {"sample": "IP_B", "spike": "7"},
+    ]
+
+    _, out_rows = relativize(["sample", "spike"], rows, "spike", False, dp)
+
+    assert [row["scaled"] for row in out_rows] == [scaled, "1"]
 
 
 def test_determine_scaling_column_prefers_siq() -> None:

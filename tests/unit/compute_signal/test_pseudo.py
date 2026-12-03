@@ -316,7 +316,7 @@ def test_parser_preserves_complete_action_contract(
             (),
             None,
         ),
-        "dp": (("-dp", "--dp"), False, "_StoreAction", "int", 24, (), None),
+        "dp": (("-dp", "--dp"), False, "_StoreAction", "int", None, (), None),
         "prt_jsn": (
             ("-pj", "--prt_jsn"),
             False,

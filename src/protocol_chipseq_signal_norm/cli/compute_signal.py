@@ -26,8 +26,8 @@ It writes bedGraph-like signal tracks, BED-like fragment-coordinate records, or
 fragment ('--report_n_frg') and overlap ('--report_n_ovlp') counts with or
 without a track.
 
-When writing bedGraph output, finite values are rounded to at most '--dp'
-decimal places and trailing zeros are stripped.
+When writing bedGraph output, each value is written in full, or to '--dp'
+significant digits, spelled out and stripped of trailing zeros.
 
 Examples
 --------
@@ -72,6 +72,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     find_supplied,
     warn_as_note,
 )
+from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import open_out
 
 with suppress(AttributeError, ValueError):
@@ -1821,27 +1822,6 @@ def merge_sig(
     )
 
 
-def format_bdg_value(value: float, dp: int) -> str:
-    """
-    Format one bedGraph value with the same rounding used by write_bdg().
-    """
-
-    rounded_value = round(float(value), dp)
-
-    if rounded_value == 0.0:
-        rounded_value = 0.0
-
-    rendered_value = f"{rounded_value:.{dp}f}"
-
-    if "." in rendered_value:
-        rendered_value = rendered_value.rstrip("0").rstrip(".")
-
-    if rendered_value == "-0":
-        rendered_value = "0"
-
-    return rendered_value
-
-
 def iter_bed_rows(
     results: Iterable[object],
 ) -> Iterator[tuple[str, int, int, int]]:
@@ -1926,7 +1906,7 @@ def format_bdg_rows(
     starts: np.ndarray,
     values: np.ndarray,
     siz_bin: int,
-    dp: int,
+    dp: int | None,
     chrom_size: int | None,
 ) -> str:
     """
@@ -1950,7 +1930,7 @@ def format_bdg_rows(
 
         lines.append(
             f"{chrom}\t{bin_start}\t{bin_end}\t"
-            f"{format_bdg_value(float(value), dp)}\n",
+            f"{format_value(float(value), dp)}\n",
         )
 
     return "".join(lines)
@@ -2000,7 +1980,7 @@ def write_bdg_sparse(
     sig_bin: Any,
     fil_out: str,
     siz_bin: int,
-    dp: int,
+    dp: int | None,
     siz_chr: dict[str, int] | None,
 ) -> None:
     """
@@ -2025,7 +2005,7 @@ def write_bdg_par(
     sig_bin: Any,
     fil_out: str,
     siz_bin: int,
-    dp: int,
+    dp: int | None,
     siz_chr: dict[str, int] | None,
     workers: int,
 ) -> None:
@@ -2040,8 +2020,9 @@ def write_bdg_par(
         Output bedGraph path.
     siz_bin : int
         Signal-bin width.
-    dp : int
-        Decimal precision for rendered values.
+    dp : int | None
+        Significant digits kept in each written value; 'None' writes each value
+        in full.
     siz_chr : dict[str, int] | None
         Optional chromosome sizes used to clip final intervals.
     workers : int
@@ -2456,11 +2437,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dp",
         dest="dp",
         type=int,
-        default=24,
+        default=None,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values (default: %(default)s). After rounding, non-informative "
-            "trailing zeros are stripped.\n"
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly).\n"
             "\n"
         ),
     )
@@ -3149,7 +3130,7 @@ def main(argv: list[str] | None = None) -> int:
             )
 
             if fmt_out is not None:
-                validate_comparison(args.dp, "ge", 0, "dp", allow_none=False)
+                validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
             if args.strat_writer == "serial" and args.wrk_writer != 1:
                 raise ValueError(
@@ -3225,7 +3206,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"--usr_frg  {args.usr_frg}")
                 print(f"--report_n_frg {args.report_n_frg}")
                 print(f"--report_n_ovlp {args.report_n_ovlp}")
-                print(f"--dp       {args.dp}")
+                print(f"--dp       {'unset' if args.dp is None else args.dp}")
 
             print("")
             print("")

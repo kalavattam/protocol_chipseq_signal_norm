@@ -6,9 +6,10 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6) were used in design, development,
-# and documentation, with all output reviewed, edited, and approved by the
-# author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -18,51 +19,65 @@ Numeric formatting helpers.
 
 Notes
 -----
-Helpers format finite values with bounded decimal precision and strip
-non-informative trailing zeros.
+Helpers write each finite value in full, as the shortest digits that read back
+exactly, or to a requested number of significant digits, always spelled out
+without an exponent and stripped of non-informative trailing zeros.
 """
 
 from __future__ import annotations
 
+import math
 import sys
+from decimal import Decimal
 
 assert sys.version_info >= (3, 11), "Python >= 3.11 required."
 
+# Seventeen significant digits already identify every float exactly.
+MAX_DIGITS = 17
 
-def format_value(value: float, decimal_places: int) -> str:
+
+def format_value(value: float, digits: int | None = None) -> str:
     """
-    Round and format a numeric value with no non-informative trailing zeros.
+    Write a numeric value in full or to a number of significant digits.
 
     Parameters
     ----------
     value : float
-        Numeric value to format.
-    decimal_places : int
-        Maximum number of decimal places to retain.
+        Numeric value to write.
+    digits : int | None, default None
+        Number of significant digits kept. 'None', or 17 or more, writes the
+        value in full, as the shortest digits that read back exactly.
 
     Returns
     -------
     text : str
-        Rounded value with trailing zeros and any trailing decimal point
-        stripped. Negative zero is returned as '0'.
+        Value spelled out without an exponent, with trailing zeros and any
+        trailing decimal point stripped. Zero and negative zero are '0', and
+        non-finite values are 'nan', 'inf', and '-inf'.
 
-    Notes
-    -----
-    This helper expects callers to validate that 'decimal_places' is
-    non-negative.
+    Raises
+    ------
+    ValueError
+        If 'digits' is less than 1.
     """
 
-    rounded_value = round(value, decimal_places)
+    if digits is not None and digits < 1:
+        raise ValueError(f"'digits' must be >= 1; got {digits}.")
 
-    if rounded_value == 0.0:
-        rounded_value = 0.0
+    if math.isnan(value):
+        return "nan"
 
-    rendered = f"{rounded_value:.{decimal_places}f}"
+    if math.isinf(value):
+        return "-inf" if value < 0 else "inf"
 
-    if "." in rendered:
-        rendered = rendered.rstrip("0").rstrip(".")
+    if digits is None or digits >= MAX_DIGITS:
+        text = repr(float(value))
+    else:
+        text = f"{value:.{digits - 1}e}"
 
-    if rendered == "-0":
-        rendered = "0"
+    plain = format(Decimal(text), "f")
 
-    return rendered
+    if "." in plain:
+        plain = plain.rstrip("0").rstrip(".")
+
+    return "0" if plain == "-0" else plain

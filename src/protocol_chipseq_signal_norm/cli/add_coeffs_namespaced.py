@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.4, GPT-5.5, GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -17,7 +17,7 @@
 """
 Augment coefficient tables with namespaced raw and normalized columns.
 
-The CLI accepts input and output paths, in-place mode, and decimal precision.
+The CLI accepts input and output paths, in-place mode, and significant digits.
 It writes a headered TSV or TSV.GZ containing original coefficient values and
 values divided by reference statistics.
 
@@ -44,6 +44,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
     add_help_cap,
 )
+from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 
 REFERENCE_KEYS = ("min", "median", "mean", "gmean", "hmean", "max")
 COEFFICIENT_NAMES = (
@@ -272,7 +273,7 @@ def _adjusted_value(
     value: float,
     references: dict[str, float],
     key: str,
-    format_spec: str,
+    dp: int | None,
 ) -> str:
     """
     Format one reference-adjusted value or an empty unavailable field.
@@ -282,20 +283,19 @@ def _adjusted_value(
     if reference is None or reference == 0:
         return ""
 
-    return format_spec.format(value / reference)
+    return format_value(value / reference, dp)
 
 
 def _augmented_rows(
     rows: list[dict[str, str]],
     columns: dict[str, str],
     references: dict[str, dict[str, float]],
-    decimal_places: int,
+    dp: int | None,
 ) -> list[dict[str, str]]:
     """
     Return namespaced raw and reference-adjusted output rows.
     """
 
-    format_spec = f"{{:.{decimal_places}f}}"
     output_rows: list[dict[str, str]] = []
 
     for row in rows:
@@ -305,14 +305,14 @@ def _augmented_rows(
         output_row: dict[str, str] = {"sample": row["sample"]}
 
         for name in COEFFICIENT_NAMES:
-            output_row[name] = format_spec.format(values[name])
+            output_row[name] = format_value(values[name], dp)
 
             for key in REFERENCE_KEYS:
                 output_row[f"{name}_{key}"] = _adjusted_value(
                     values[name],
                     references[name],
                     key,
-                    format_spec,
+                    dp,
                 )
 
         output_rows.append(output_row)
@@ -419,10 +419,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dp",
         dest="dp",
         type=int,
-        default=24,
+        default=None,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values (default: %(default)s)."
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly)."
         ),
     )
 
@@ -458,8 +459,8 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parse_args(argv_parse)
 
-    if args.dp < 0:
-        raise ValueError("'--dp' must be >= 0.")
+    if args.dp is not None and args.dp < 1:
+        raise ValueError("'--dp' must be >= 1.")
 
     in_path = args.fil_in
 

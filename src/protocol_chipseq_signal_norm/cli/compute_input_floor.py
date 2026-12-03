@@ -1166,12 +1166,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dp",
         dest="dp",
         type=int,
-        default=24,
+        default=None,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values. Non-informative trailing zeros and a trailing decimal "
-            "point are removed, and negative zero is emitted as '0' (default: "
-            "%(default)s)."
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly)."
         ),
     )
 
@@ -1419,7 +1418,7 @@ def _validate_input_floor_arguments(
         args.siz_gen,
     )
 
-    validate_comparison(args.dp, "ge", 0, "dp", allow_none=False)
+    validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
     flags_pe = getattr(args, "flags_pe", None)
     flags_se = getattr(args, "flags_se", None)
@@ -1543,7 +1542,7 @@ def _print_input_floor_arguments(
             print(f"--flags_pe {paired_flags_text}")
             print(f"--flags_se {single_flags_text}")
 
-        print(f"--dp {args.dp}")
+        print(f"--dp {'unset' if args.dp is None else args.dp}")
         print("")
         print("")
 

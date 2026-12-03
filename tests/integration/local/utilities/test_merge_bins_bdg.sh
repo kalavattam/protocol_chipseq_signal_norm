@@ -148,7 +148,7 @@ if
         "${arr_py_cmd[@]}" "${scr}" \
             -fi "${in_round}" \
             -fo "${obs_round}" \
-            --dp 2
+            --dp 3
 then
     assert_files_equal \
         "${obs_round}" \

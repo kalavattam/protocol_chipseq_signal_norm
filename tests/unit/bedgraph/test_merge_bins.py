@@ -19,7 +19,6 @@ from pathlib import Path
 import pytest
 
 from protocol_chipseq_signal_norm.cli.merge_bins_bdg import (
-    format_value,
     merge_bins,
     validate_merge_options,
 )
@@ -33,7 +32,7 @@ def run_merge(
     tmp_path: Path,
     name: str,
     *,
-    decimal_places: int | None = None,
+    dp: int | None = None,
     eps: float | None = None,
     skp_pfx: tuple[str, ...] = DEF_SKP_PFX,
 ) -> str:
@@ -43,7 +42,7 @@ def run_merge(
     merge_bins(
         str(fil_in),
         str(fil_out),
-        decimal_places=decimal_places,
+        dp=dp,
         eps=eps,
         skp_pfx=skp_pfx,
     )
@@ -51,33 +50,19 @@ def run_merge(
     return fil_out.read_text(encoding="utf-8")
 
 
-def test_format_value_rounds_and_suppresses_negative_zero() -> None:
-    assert format_value("-0.0001", 2, -0.0001) == "0.00"
-    assert format_value("1.234", 2, 1.234) == "1.23"
-
-
-def test_format_value_canonicalizes_nonfinite_tokens() -> None:
-    assert format_value("NaN", None, None) == "nan"
-    assert format_value("+Inf", None, None) == "inf"
-    assert format_value("-INF", None, None) == "-inf"
-
-
-def test_format_value_preserves_unrounded_tokens() -> None:
-    assert format_value("0.500000", None, 0.5) == "0.500000"
-
-
-def test_validate_merge_options_accepts_none_and_zero_values() -> None:
+def test_validate_merge_options_accepts_none_one_digit_and_zero_eps() -> None:
     validate_merge_options(None, None)
-    validate_merge_options(0, 0.0)
+    validate_merge_options(1, 0.0)
 
 
-def test_merge_bins_exact_text_mode(tmp_path: Path) -> None:
+def test_merge_bins_full_mode_compares_parsed_values(tmp_path: Path) -> None:
+    # The texts '1' and '1.0' parse to the same float, so they merge.
     observed = run_merge(
         tmp_path,
         "exact_text.bedGraph",
     )
 
-    assert observed == ("chrI\t0\t20\t1\nchrI\t20\t40\t1.0\n")
+    assert observed == "chrI\t0\t40\t1\n"
 
 
 def test_merge_bins_flushes_on_midstream_header(tmp_path: Path) -> None:
@@ -95,10 +80,25 @@ def test_merge_bins_rounding_mode(tmp_path: Path) -> None:
     observed = run_merge(
         tmp_path,
         "rounding.bedGraph",
-        decimal_places=2,
+        dp=3,
     )
 
-    assert observed == ("chrI\t0\t20\t1.00\nchrI\t20\t30\t1.01\n")
+    assert observed == "chrI\t0\t20\t1\nchrI\t20\t30\t1.01\n"
+
+
+def test_merge_bins_epsilon_compares_values_rounded_to_dp(
+    tmp_path: Path,
+) -> None:
+    # Rounded to three significant digits, 1.014 is 1.01, within 0.01 of 1;
+    # unrounded, it is more than 0.01 from both 1.001 and 1.002.
+    observed = run_merge(
+        tmp_path,
+        "rounding.bedGraph",
+        dp=3,
+        eps=0.01,
+    )
+
+    assert observed == "chrI\t0\t30\t1\n"
 
 
 def test_merge_bins_epsilon_mode(tmp_path: Path) -> None:
@@ -108,18 +108,18 @@ def test_merge_bins_epsilon_mode(tmp_path: Path) -> None:
         eps=0.001,
     )
 
-    assert observed == ("chrI\t0\t20\t1.0000\nchrI\t20\t30\t1.0020\n")
+    assert observed == "chrI\t0\t20\t1\nchrI\t20\t30\t1.002\n"
 
 
 def test_merge_bins_rounding_plus_epsilon_mode(tmp_path: Path) -> None:
     observed = run_merge(
         tmp_path,
         "rounding_epsilon.bedGraph",
-        decimal_places=2,
+        dp=3,
         eps=0.01,
     )
 
-    assert observed == ("chrI\t0\t20\t1.00\nchrI\t20\t30\t1.02\n")
+    assert observed == "chrI\t0\t20\t1\nchrI\t20\t30\t1.02\n"
 
 
 def test_merge_bins_never_merges_nonfinite_values(tmp_path: Path) -> None:
@@ -146,15 +146,13 @@ def test_merge_bins_rejects_nonpositive_intervals(tmp_path: Path) -> None:
         run_merge(tmp_path, "zero_width.bedGraph")
 
 
-def test_merge_bins_rejects_negative_rounding_precision(
+@pytest.mark.parametrize("dp", [0, -1])
+def test_merge_bins_rejects_fewer_than_one_digit(
     tmp_path: Path,
+    dp: int,
 ) -> None:
-    with pytest.raises(ValueError, match="'--dp' must be >= 0"):
-        run_merge(
-            tmp_path,
-            "one_row.bedGraph",
-            decimal_places=-1,
-        )
+    with pytest.raises(ValueError, match="'--dp' must be >= 1"):
+        run_merge(tmp_path, "one_row.bedGraph", dp=dp)
 
 
 def test_merge_bins_rejects_negative_epsilon(tmp_path: Path) -> None:

@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Fable 5).
+# - Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5).
 #
 # Distributed under the MIT license.
 
@@ -55,7 +55,6 @@ from protocol_chipseq_signal_norm.cli.compute_signal import (
     collect_frg_arr,
     format_bdg_rows,
     format_bdg_rows_task,
-    format_bdg_value,
     is_sparse_sig,
     iter_aln_frg,
     iter_idx_frg,
@@ -68,6 +67,7 @@ from protocol_chipseq_signal_norm.utilities.utils_check import (
     validate_comparison,
 )
 from protocol_chipseq_signal_norm.utilities.utils_chrom import sort_chrom
+from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import open_out
 
 # Every prototype result format the benchmarking harness understood. Only
@@ -2152,7 +2152,7 @@ def merge_sig(
 def format_bdg_dict_rows(
     rows: list[tuple[tuple[str, int], float]],
     siz_bin: int,
-    decimal_places: int,
+    dp: int | None,
     siz_chr: dict[str, int] | None,
 ) -> str:
     """
@@ -2180,8 +2180,7 @@ def format_bdg_dict_rows(
             bin_end = min(bin_end, chrom_size)
 
         lines.append(
-            f"{chrom}\t{bin_start}\t{bin_end}\t"
-            f"{format_bdg_value(value, decimal_places)}\n",
+            f"{chrom}\t{bin_start}\t{bin_end}\t{format_value(value, dp)}\n",
         )
 
     return "".join(lines)
@@ -2243,7 +2242,7 @@ def iter_sig_chunks(
 def digest_bdg_rows(
     coverage: Any,
     siz_bin: int,
-    decimal_places: int,
+    dp: int | None,
     siz_chr: dict[str, int] | None,
 ) -> tuple[int, str]:
     """
@@ -2255,8 +2254,9 @@ def digest_bdg_rows(
         Supported signal representation.
     siz_bin : int
         Signal-bin width.
-    decimal_places : int
-        Decimal precision for rendered values.
+    dp : int | None
+        Significant digits kept in each written value; 'None' writes each value
+        in full.
     siz_chr : dict[str, int] | None
         Optional chromosome sizes used to clip final intervals.
 
@@ -2276,7 +2276,7 @@ def digest_bdg_rows(
                 starts,
                 values,
                 siz_bin,
-                decimal_places,
+                dp,
                 siz_chr.get(chrom) if siz_chr is not None else None,
             )
             row_count += text.count("\n")
@@ -2296,7 +2296,7 @@ def digest_bdg_rows(
         text = format_bdg_dict_rows(
             items[index : index + chunk_size],
             siz_bin,
-            decimal_places,
+            dp,
             siz_chr,
         )
         row_count += text.count("\n")
@@ -2309,7 +2309,7 @@ def write_bdg_sparse(
     signal_bins: Any,
     fil_out: str,
     siz_bin: int,
-    decimal_places: int,
+    dp: int | None,
     siz_chr: dict[str, int] | None,
 ) -> None:
     """
@@ -2324,7 +2324,7 @@ def write_bdg_sparse(
                     starts,
                     values,
                     siz_bin,
-                    decimal_places,
+                    dp,
                     siz_chr.get(chrom) if siz_chr is not None else None,
                 ),
             )
@@ -2334,7 +2334,7 @@ def write_bdg_par(
     coverage: Any,
     fil_out: str,
     siz_bin: int,
-    decimal_places: int,
+    dp: int | None,
     siz_chr: dict[str, int] | None,
     workers: int,
 ) -> None:
@@ -2349,8 +2349,9 @@ def write_bdg_par(
         Output bedGraph path.
     siz_bin : int
         Signal-bin width.
-    decimal_places : int
-        Decimal precision for rendered values.
+    dp : int | None
+        Significant digits kept in each written value; 'None' writes each value
+        in full.
     siz_chr : dict[str, int] | None
         Optional chromosome sizes used to clip final intervals.
     workers : int
@@ -2371,7 +2372,7 @@ def write_bdg_par(
                 coverage,
                 fil_out,
                 siz_bin,
-                decimal_places,
+                dp,
                 siz_chr,
             )
 
@@ -2383,7 +2384,7 @@ def write_bdg_par(
                 starts,
                 values,
                 siz_bin,
-                decimal_places,
+                dp,
                 siz_chr.get(chrom) if siz_chr is not None else None,
             )
             for chrom, starts, values in iter_sig_chunks(
@@ -2402,7 +2403,7 @@ def write_bdg_par(
                 coverage,
                 fil_out,
                 siz_bin,
-                decimal_places,
+                dp,
                 siz_chr,
             )
 
@@ -2419,7 +2420,7 @@ def write_bdg_par(
             coverage,
             fil_out,
             siz_bin,
-            decimal_places,
+            dp,
             siz_chr=siz_chr,
         )
 
@@ -2439,7 +2440,7 @@ def write_bdg_par(
         items[index : index + chunk_size]
         for index in range(0, len(items), chunk_size)
     ]
-    task_data = [(chunk, siz_bin, decimal_places, siz_chr) for chunk in chunks]
+    task_data = [(chunk, siz_bin, dp, siz_chr) for chunk in chunks]
 
     try:
         with ProcessPoolExecutor(
@@ -2451,7 +2452,7 @@ def write_bdg_par(
             coverage,
             fil_out,
             siz_bin,
-            decimal_places,
+            dp,
             siz_chr=siz_chr,
         )
 

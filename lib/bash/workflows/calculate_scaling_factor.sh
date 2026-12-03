@@ -26,10 +26,6 @@
 # _compute_scl_fct
 # _import_shell_asgmt
 # _parse_metadata
-# _calculate_dep_fct   #LEGACY
-# _calculate_dep_arr   #LEGACY
-# _compute_dep_all     #LEGACY
-# _generate_fmt_str    #LEGACY
 # _get_fil_out_part
 # process_samp_siq
 # process_samp_spike
@@ -1400,459 +1396,6 @@ EOM
 }
 
 
-# ------------------------------ Begin #LEGACY ------------------------------ #
-# The following global variable and four functions are retained for reference
-# and, e.g., future comparisons with Python helpers; they are no longer called
-# by the production scaling-factor row writers.
-DEP_BINS_DFLT="${DEP_BINS_DFLT:-1,5,10,20,30,40,50}"
-
-
-function _calculate_dep_fct() {
-    local n_in="${1:-}"             # Alignment count for input (not IP) BAM file.
-    local siz_bin="${2:-10}"        # Bin size (in bp).
-    local siz_gen="${3:-12157105}"  # Effective genome size for model organism (in bp).
-    local mode="${4:-norm}"         # "frag" or "norm".
-    local dp="${5:-24}"             # Number of decimal points for rounding.
-    local fct_dep                   # Variable for calculations.
-    local show_help                 # Help message/documentation.
-
-    show_help=$(cat << EOM
-Usage
------
-  _calculate_dep_fct
-    [--help] n_in [siz_bin] [siz_gen] [mode] [dp]
-
-  Computes a minimum input depth factor from an input-alignment count, bin size, and effective genome size.
-
-Parameters
-----------
-  -h, --help : flag
-    Display this help message and exit.
-
-  1  n_in : int
-    Input-alignment count.
-
-  2  siz_bin : int
-    Bin size in base pairs (default: ${siz_bin}).
-
-  3  siz_gen : int
-    Effective genome size (in base pairs; default: ${siz_gen} [appropriate for S. cerevisiae]).
-
-  4  mode : {'frag', 'norm'}
-    Mode of calculation; options: "frag" or "norm" (default: '${mode}').
-
-  5  dp : int
-    Maximum number of decimal places retained for finite emitted values (default: ${dp}).
-
-Returns
--------
-  The computed depth factor.
-
-Notes
------
-  Runtime requirements:
-    - bash >= 4.4
-    - bc
-
-Examples
---------
-  1. Compute normalized-coverage depth with default precision.
-    '''bash
-    _calculate_dep_fct 12851824 30 12157105 norm
-    '''
-
-  2. Compute fragment-adjusted depth with 12 decimal places.
-    '''bash
-    _calculate_dep_fct 12851824 20 12157105 frag 12
-    '''
-EOM
-    )
-
-    if [[ "${n_in}" =~ ^(-h|--h[e]?lp)$ ]]; then
-        echo "${show_help}" >&2
-        echo >&2
-        return 0
-    elif [[ -z "${n_in}" ]]; then
-        echo_err \
-            "positional argument 1, 'n_in', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
-    fi
-
-    if ! command -v bc > /dev/null 2>&1; then
-        echo_err \
-            "'bc' is not installed or not in PATH."
-        return 1
-    fi
-
-    for var in n_in siz_bin siz_gen dp; do
-        if ! [[ "${!var}" =~ ^[1-9][0-9]*$ ]]; then
-            echo_err \
-                "'${var}' must be a positive integer: '${!var}'."
-            return 1
-        fi
-    done
-
-    case "${mode}" in
-        frag|norm) : ;;
-        *)
-            echo_err \
-                "positional argument 4, 'mode', must be 'frag' or 'norm':" \
-                "'${mode}'."
-            return 1
-            ;;
-    esac
-
-    # Compute depth factor via 'bc' operation based on 'mode'.
-    if [[ "${mode}" == "norm" ]]; then
-        # For "normalized coverage".
-        fct_dep=$(bc -l <<< "
-            scale=${dp};
-            (${siz_bin}) / (${siz_gen} * (1 - (${siz_bin} / ${siz_gen})))
-        ")
-    else
-        # For fragment-length-adjusted signal.
-        fct_dep=$(bc -l <<< "
-            scale=${dp};
-            (${n_in} * ${siz_bin}) / (${siz_gen} * (1 - (${siz_bin} / ${siz_gen})))
-        ")
-    fi
-
-    # Add leading zero if bc returns .ddd or -.ddd.
-    if [[ "${fct_dep}" =~ ^\.[0-9] ]]; then
-        fct_dep="0${fct_dep}"
-    elif [[ "${fct_dep}" =~ ^-\.[0-9] ]]; then
-        fct_dep="-0${fct_dep:1}"
-    fi
-
-    echo "${fct_dep}"
-}
-
-
-function _calculate_dep_arr() {
-    local dep="${1:-}"                      # Number of mapped reads in sample.
-    local mod="${2:-norm}"                  # Data transformation mode.
-    local egs="${3:-12157105}"              # Effective genome size.
-    local dp="${4:-24}"                     # Rounding precision for output.
-    local csv_bin="${5:-${DEP_BINS_DFLT}}"  # Comma-delimited bin sizes.
-    local bin
-    local -a arr_dep arr_bin
-    local show_help
-
-    show_help=$(cat << EOM
-Usage
------
-  _calculate_dep_arr
-    [--help] dep [mod] [egs] [dp] [csv_bin]
-
-  Compute a comma-delimited series of minimum input depth values across one or more bin sizes for either fragment-length-adjusted signal ('frag') or "normalized coverage" ('norm'), following Dickson et al., Sci Rep 2023.
-
-Parameters
-----------
-  -h, --help : flag
-    Display this help message and exit.
-
-  1  dep : int
-    Number of mapped reads/alignments in the sample.
-
-  2  mod : str
-    Data transformation mode; must be 'frag' or 'norm' (default: ${mod}).
-
-  3  egs : int
-    Effective genome size (default: ${egs} [appropriate for S. cerevisiae]).
-
-  4  dp : int
-    Maximum number of decimal places retained for finite emitted values (default: ${dp}).
-
-  5  csv_bin : str
-    Comma-separated list of bin sizes to use (default: ${csv_bin}).
-
-Returns
--------
-  Prints a comma-delimited list of depth values, one per bin size, in the order given by 'csv_bin'.
-
-Notes
------
-  Runtime requirements:
-    - bash >= 4.4
-    - bc
-
-Examples
---------
-  1. Compute normalized depths for the default bin series.
-    '''bash
-    _calculate_dep_arr 12851824
-    '''
-
-  2. Compute fragment-adjusted depths for a custom bin series.
-    '''bash
-    _calculate_dep_arr 12851824 frag 12157105 24 1,10,25,50
-    '''
-EOM
-    )
-
-    if [[ "${dep}" =~ ^(-h|--h[e]?lp)$ ]]; then
-        echo "${show_help}" >&2
-        echo >&2
-        return 0
-    elif [[ -z "${dep}" ]]; then
-        echo_err \
-            "positional argument 1, 'dep', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
-    elif [[ -z "${mod}" ]]; then
-        echo_err \
-            "positional argument 2, 'mod', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
-    elif [[ -z "${egs}" ]]; then
-        echo_err \
-            "positional argument 3, 'egs', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
-    elif [[ -z "${dp}" ]]; then
-        echo_err \
-            "positional argument 4, 'dp', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
-    elif [[ -z "${csv_bin}" ]]; then
-        echo_err \
-            "positional argument 5, 'csv_bin', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
-    fi
-
-    for var in dep egs dp; do
-        if ! [[ "${!var}" =~ ^[1-9][0-9]*$ ]]; then
-            echo_err \
-                "'${var}' is '${!var}' but must be a positive integer."
-            return 1
-        fi
-    done
-
-    IFS=',' read -r -a arr_bin <<< "${csv_bin}"
-
-    if [[ ${#arr_bin[@]} -eq 0 ]]; then
-        echo_err \
-            "no usable bin sizes were parsed from positional argument 5," \
-            "'csv_bin': '${csv_bin}'."
-        return 1
-    fi
-
-    for bin in "${arr_bin[@]}"; do
-        if ! [[ "${bin}" =~ ^[1-9][0-9]*$ ]]; then
-            echo_err \
-                "bin size '${bin}' in positional argument 5, 'csv_bin', must" \
-                "be a positive integer."
-            return 1
-        fi
-    done
-
-    case "${mod}" in
-        frag|norm) : ;;
-        *)
-            echo_err \
-                "positional argument 2, 'mod', is '${mod}' but must be" \
-                "'frag' or 'norm'."
-            return 1
-            ;;
-    esac
-
-    for bin in "${arr_bin[@]}"; do
-        arr_dep+=( "$(
-            _calculate_dep_fct "${dep}" "${bin}" "${egs}" "${mod}" "${dp}"
-        )" )
-    done
-
-    IFS=',' printf "%s\n" "${arr_dep[*]}"
-}
-
-
-function _compute_dep_all() {
-    local dep="${1:-}"                      # Number of alignments in sample BAM.
-    local dp="${2:-24}"                     # Number of decimals to round to.
-    local csv_bin="${3:-${DEP_BINS_DFLT}}"  # Comma-delimited bin sizes.
-    local -a arr_dm_fr arr_dm_nm
-    local output
-    local show_help
-
-    show_help=$(cat << EOM
-Usage
------
-  _compute_dep_all
-    [--help] dep [dp] [csv_bin]
-
-  Compute minimum input depth values needed downstream for both fragment-length-adjusted signal ('frag') and "normalized coverage" ('norm'), following Dickson et al., Sci Rep 2023.
-
-  Internally, this function calls '_calculate_dep_arr' twice and concatenates the two comma-delimited outputs.
-
-Parameters
-----------
-  -h, --help : flag
-    Display this help message and exit.
-
-  1  dep : int
-    Number of mapped reads/alignments in the sample.
-
-  2  dp : int
-    Maximum number of decimal places retained for finite emitted values (default: ${dp}).
-
-  3  csv_bin : str
-    Comma-separated list of bin sizes to use (default: ${csv_bin}).
-
-Returns
--------
-  Prints one comma-delimited string containing the 'frag' depth values followed by the 'norm' depth values, each in the order given by 'csv_bin'.
-
-Notes
------
-  Runtime requirements:
-    - bash >= 4.4
-    - bc
-
-Examples
---------
-  1. Compute both depth families using the default precision and bins.
-    '''bash
-    _compute_dep_all 12851824
-    '''
-
-  2. Compute both depth families for a custom bin series.
-    '''bash
-    _compute_dep_all 12851824 12 1,10,25,50
-    '''
-EOM
-    )
-
-    if [[ "${dep}" =~ ^(-h|--h[e]?lp)$ ]]; then
-        echo "${show_help}" >&2
-        echo >&2
-        return 0
-    elif [[ -z "${dep}" ]]; then
-        echo_err \
-            "positional argument 1, 'dep', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
-    elif [[ -z "${dp}" ]]; then
-        echo_err \
-            "positional argument 2, 'dp', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
-    elif [[ -z "${csv_bin}" ]]; then
-        echo_err \
-            "positional argument 3, 'csv_bin', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
-    fi
-
-    if ! [[ "${dep}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err \
-            "positional argument 1, 'dep', must be a positive integer:" \
-            "'${dep}'."
-        return 1
-    fi
-
-    if ! [[ "${dp}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err \
-            "positional argument 2, 'dp', must be a positive integer:" \
-            "'${dp}'."
-        return 1
-    fi
-
-    # Note: detailed value validation is delegated to '_calculate_dep_arr'.
-    IFS=',' read -r -a arr_dm_fr < <(
-        _calculate_dep_arr "${dep}" "frag" "12157105" "${dp}" "${csv_bin}"
-    ) || return 1
-    IFS=',' read -r -a arr_dm_nm < <(
-        _calculate_dep_arr "${dep}" "norm" "12157105" "${dp}" "${csv_bin}"
-    ) || return 1
-
-    output=$(IFS=','; echo "${arr_dm_fr[*]},${arr_dm_nm[*]}")
-    echo "${output}"
-}
-
-
-function _generate_fmt_str() {
-    local num_fld="${1:-}"  # Number of fields in the output row.
-    local fmt_str=""        # Variable for format string.
-    local i
-    local show_help
-
-    show_help=$(cat << EOM
-Usage
------
-  _generate_fmt_str
-    [--help] num_fld
-
-  Construct a tab-delimited 'printf' format string containing 'num_fld' '%s' fields and no trailing tab.
-
-Parameters
-----------
-  -h, --help : flag
-    Display this help message and exit.
-
-  1  num_fld : int
-    Number of fields in the output row.
-
-Returns
--------
-  Prints a format string suitable for tab-delimited row output.
-
-Notes
------
-  Runtime requirements:
-    bash >= 4.4
-
-Examples
---------
-  1. Generate a format string for three tab-separated fields.
-    '''bash
-    _generate_fmt_str 3
-    '''
-
-  2. Confirm that a zero-field format is rejected.
-    '''bash
-    if ! _generate_fmt_str 0; then
-        printf '%s\n' 'zero-field format rejected as expected'
-    fi
-    '''
-EOM
-    )
-
-    if [[ "${num_fld}" =~ ^(-h|--h[e]?lp)$ ]]; then
-        echo "${show_help}" >&2
-        echo >&2
-        return 0
-    elif [[ -z "${num_fld}" ]]; then
-        echo_err \
-            "positional argument 1, 'num_fld', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
-    fi
-
-    if ! [[ "${num_fld}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err \
-            "positional argument 1, 'num_fld', must be a positive integer:" \
-            "'${num_fld}'."
-        return 1
-    fi
-
-    for ((i = 1; i <= num_fld; i++)); do fmt_str+="%s\t"; done
-    printf "%s\n" "${fmt_str%$'\t'}"
-}
-# ------------------------------- End #LEGACY ------------------------------- #
-
-
 # Compute siQ-ChIP alpha scaling factor and related values for a sample.
 #
 # Workflow function that processes a sample using global variables; extracts
@@ -1910,7 +1453,7 @@ Expected globals
     siQ-ChIP equation and optional alignment-type override, respectively.
 
   threads, len_def, dp, idx_out : int
-    Thread count, default fragment length, rounding precision, and optional output-part index, respectively.
+    Thread count, default fragment length, significant digits kept (empty for full), and optional output-part index, respectively.
 
   debug : bool
     If 'true', prints 'debug_var' lines.
@@ -2126,7 +1669,7 @@ EOM
 
     if [[ "${debug}" == "true" ]]; then
         debug_var \
-            "eqn=${eqn}"         "dp=${dp}" \
+            "eqn=${eqn}"         "dp=${dp:-UNSET}" \
             "mass_ip=${mass_ip}" "mass_in=${mass_in}" \
             "vol_all=${vol_all}" "vol_in=${vol_in}" \
             "typ_ip=${typ_ip}"   "typ_in=${typ_in}" \
@@ -2137,7 +1680,7 @@ EOM
 
     # Compute siQ-ChIP alpha scaling factor.
     arr_arg_siq=(
-        --eqn     "${eqn}"     --dp      "${dp}"
+        --eqn     "${eqn}"
         --mass_ip "${mass_ip}" --mass_in "${mass_in}"
         --vol_all "${vol_all}" --vol_in  "${vol_in}"
         --len_ip  "${len_ip}"  --len_in  "${len_in}"
@@ -2154,6 +1697,8 @@ EOM
             --lib_vol_in "${lib_vol_in}"
         )
     fi
+
+    if [[ -n "${dp:-}" ]]; then arr_arg_siq+=( --dp "${dp}" ); fi
 
     siq=$(
         _compute_scl_fct \
@@ -2217,7 +1762,7 @@ function process_samp_spike() {
     local mp mn sp sn typ_mp typ_sp typ_mn typ_sn
     local num_mp num_sp num_mn num_sn coef_lcl coef_val v fil_out_part
     # local fmt_str  # Reserved in case formatted output generation is revived.
-    local -a arr_fields arr_main arr_spike
+    local -a arr_fields arr_main arr_spike arr_dp
     local show_help
 
     show_help=$(cat << EOM
@@ -2255,7 +1800,7 @@ Expected globals
     'coef_spk' must be a canonical name, which 'submit_calculate_scaling_factor.sh' supplies; it decides which counts are passed to the calculator.
 
   threads, dp, idx_out : int
-    Thread count, rounding precision, and optional output-part index, respectively.
+    Thread count, significant digits kept (empty for full), and optional output-part index, respectively.
 
   debug : bool
     If 'true', prints 'debug_var' lines.
@@ -2442,7 +1987,7 @@ EOM
         debug_var \
             "num_mp=${num_mp}" "num_sp=${num_sp}" \
             "num_mn=${num_mn}" "num_sn=${num_sn}" \
-            "coef_spk=${coef_lcl}" "dp=${dp}"
+            "coef_spk=${coef_lcl}" "dp=${dp:-UNSET}"
     fi
 
     # Pass only the counts the coefficient uses; the row still reports all
@@ -2475,6 +2020,10 @@ EOM
             ;;
     esac
 
+    # Pass '--dp' only when it is set; unset writes the coefficient in full.
+    arr_dp=()
+    if [[ -n "${dp:-}" ]]; then arr_dp=( --dp "${dp}" ); fi
+
     # Compute the requested spike-in coefficient.
     coef_val="$(
         _compute_scl_fct \
@@ -2485,7 +2034,7 @@ EOM
             --format "plain" \
             "${arr_spike[@]}" \
             "${arr_main[@]}" \
-            --dp "${dp}"
+            "${arr_dp[@]}"
     )" || {
         echo_err \
             "failed while computing spike-in coefficient '${coef_lcl}' for" \

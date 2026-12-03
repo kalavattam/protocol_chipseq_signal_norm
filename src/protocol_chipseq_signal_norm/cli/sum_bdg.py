@@ -47,6 +47,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
     add_help_cap,
 )
+from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
     ensure_single_stdin,
@@ -177,10 +178,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dp",
         dest="dp",
         type=int,
-        default=24,
+        default=None,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values.(default: %(default)s).\n"
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly).\n"
             "\n"
         ),
     )
@@ -246,13 +248,14 @@ def main(argv: list[str] | None = None) -> int:
     -----
     - A malformed bedGraph line in an input is reported on stderr, naming the
       path and line number, and the run exits with status 1.
-    - Validates that '--dp' >= 0 and at most one '-' (stdin) path is given.
+    - Validates that '--dp', when given, is >= 1, and that at most one '-'
+      (stdin) path is given.
     - Header prefixes are parsed once and reused for all inputs.
     - Each input path is processed independently; results are printed in the
       same order as provided.
     - With '--weight' (and equivalent flags), values are multiplied by (end -
       start) before summing; otherwise, the value column is summed as-is.
-    - Printed totals are rounded to '--dp' decimal places.
+    - Printed totals are written in full, or to '--dp' significant digits.
     """
 
     args = parse_args(argv)
@@ -265,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
                 check_bedgraph_path(p)
                 check_exists(p, "file", "bedGraph")
 
-        validate_comparison(args.dp, "ge", 0, "dp", allow_none=False)
+        validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
     except ValueError as e:
         raise SystemExit(str(e)) from None
 
@@ -282,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.weight:
                 print("--weight")
 
-            print(f"--dp     {args.dp}")
+            print(f"--dp     {'unset' if args.dp is None else args.dp}")
             print(f"--skp_pfx {skp_pfx}")
 
             for path in args.paths:
@@ -300,12 +303,7 @@ def main(argv: list[str] | None = None) -> int:
                 weight=args.weight,
                 skp_pfx=skp_pfx,
             )
-            rounded_value = round(total, args.dp)
-
-            if rounded_value == 0.0:  # This avoids printing “-0.0”.
-                rounded_value = 0.0
-
-            print(f"{path}\t{rounded_value:.{args.dp}f}")
+            print(f"{path}\t{format_value(total, args.dp)}")
         except SystemExit:
             raise
         except Exception as error:

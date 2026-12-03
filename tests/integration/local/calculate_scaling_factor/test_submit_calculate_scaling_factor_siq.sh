@@ -341,7 +341,7 @@ nam_job_method_not_applicable="test_submit_calculate_scaling_factor_siq_method_n
 printf -v row_exp_pe '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
     "${bam_pe_mip}" \
     "${bam_pe_min}" \
-    '0.001912211397724232486706' \
+    '0.0019122113977242325' \
     '6nd' \
     '2.7' \
     '72.5' \
@@ -356,7 +356,7 @@ printf -v row_exp_pe_cram \
     '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
     "${cram_pe_mip}" \
     "${cram_pe_min}" \
-    '0.001912211397724232486706' \
+    '0.0019122113977242325' \
     '6nd' \
     '2.7' \
     '72.5' \
@@ -371,7 +371,7 @@ printf -v row_exp_pe_lib_volume \
     '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
     "${bam_pe_mip}" \
     "${bam_pe_min}" \
-    '0.003824422795448464973411' \
+    '0.003824422795448465' \
     '6nd' \
     '2.7' \
     '72.5' \
@@ -388,7 +388,7 @@ printf -v row_exp_pe_eqn5 \
     '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
     "${bam_pe_mip}" \
     "${bam_pe_min}" \
-    '0.001189820425250633388267' \
+    '0.0011898204252506334' \
     '5' \
     '2.7' \
     '72.5' \
@@ -403,7 +403,7 @@ printf -v row_exp_pe_eqn5nd \
     '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
     "${bam_pe_mip}" \
     "${bam_pe_min}" \
-    '0.001784730637875950407661' \
+    '0.0017847306378759504' \
     '5nd' \
     '2.7' \
     '72.5' \
@@ -418,7 +418,7 @@ printf -v row_exp_pe_eqn6 \
     '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
     "${bam_pe_mip}" \
     "${bam_pe_min}" \
-    '0.001274807598482821657804' \
+    '0.0012748075984828217' \
     '6' \
     '2.7' \
     '72.5' \
@@ -433,7 +433,7 @@ printf -v row_exp_pe_len_override \
     '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
     "${bam_pe_mip}" \
     "${bam_pe_min}" \
-    '0.005320197044334976262114' \
+    '0.005320197044334976' \
     '6nd' \
     '2.7' \
     '72.5' \
@@ -448,7 +448,7 @@ printf -v row_exp_pe_dep_override \
     '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
     "${bam_pe_mip}" \
     "${bam_pe_min}" \
-    '0.00382442279544846453973' \
+    '0.0038244227954484645' \
     '6' \
     '2.7' \
     '72.5' \
@@ -462,7 +462,7 @@ printf -v row_exp_pe_dep_override \
 printf -v row_exp_se '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
     "${bam_se_mip}" \
     "${bam_se_min}" \
-    '0.004761904761904762334312' \
+    '0.004761904761904762' \
     '6nd' \
     '4' \
     '60' \
@@ -740,7 +740,7 @@ run_submit_siq_prjna857063 \
     "${p857_dmso_18_mip}" \
     "${p857_dmso_18_min}" \
     30 \
-    '0.08795463' \
+    '0.087954633' \
     '22.68' \
     '98.7' \
     '499' \
@@ -762,7 +762,7 @@ run_submit_siq_prjna857063 \
     "${p857_cbp30_18_mip}" \
     "${p857_cbp30_18_min}" \
     32 \
-    '0.06586271' \
+    '0.065862709' \
     '16.8' \
     '102.9' \
     '440' \
@@ -773,7 +773,7 @@ run_submit_siq_prjna857063 \
     "${p857_cbp30_27_mip}" \
     "${p857_cbp30_27_min}" \
     33 \
-    '0.008916' \
+    '0.0089159953' \
     '2.052' \
     '102.9' \
     '397' \
@@ -795,7 +795,7 @@ run_submit_siq_prjna857063 \
     "${p857_a485_27_mip}" \
     "${p857_a485_27_min}" \
     35 \
-    '0.00311537' \
+    '0.0031153714' \
     '0.78' \
     '114.3' \
     '391' \
@@ -810,7 +810,7 @@ run_submit_siq_pe \
     "${tbl_gz}" \
     "${cfg_met}" \
     19 \
-    '0.001912211397724232486706' \
+    '0.0019122113977242325' \
     '2.7' \
     '72.5'
 

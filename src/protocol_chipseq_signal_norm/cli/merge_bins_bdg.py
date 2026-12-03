@@ -58,6 +58,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
     warn_as_note,
 )
+from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
     is_header,
@@ -72,70 +73,15 @@ with suppress(AttributeError, ValueError):
 assert sys.version_info >= (3, 11), "Python >= 3.11 required."
 
 
-# TODO: Add focused tests for exact ties, near-ties, non-finite tokens,
-# combined comparison modes, and mid-stream header lines that restart a
-# merge run.
-def format_value(
-    token: str,
-    decimal_places: int | None,
-    cache: float | None,
-) -> str:
-    """
-    Decide what to print for a run’s value.
-
-    Parameters
-    ----------
-    token : str
-        Original token from column 4 for the first bin in the run.
-    decimal_places : int | None
-        If not None, number of decimals to print when a finite numeric cache is
-        available.
-    cache : float | None
-        Parsed float for the first token in the run (if parseable).
-
-    Returns
-    -------
-    text : str
-        String to print in column 4 for the merged interval.
-
-    Notes
-    -----
-    - If 'decimal_places' is set and 'cache' is finite, use that precision.
-    - Else if the original token is a recognized non-finite, return the
-      canonical token.
-    - Else return the original token unchanged.
-    """
-
-    nonfinite_name = canon_nonfinite(token)
-
-    if (
-        decimal_places is not None
-        and cache is not None
-        and math.isfinite(cache)
-    ):
-        rounded_value = round(cache, decimal_places)
-
-        # Avoid rendering negative zero.
-        if rounded_value == 0.0:
-            rounded_value = 0.0
-
-        return f"{rounded_value:.{decimal_places}f}"
-
-    if nonfinite_name is not None:
-        return nonfinite_name
-
-    return token
-
-
 def validate_merge_options(
-    decimal_places: int | None,
+    dp: int | None,
     eps: float | None,
 ) -> None:
     """
     Validate merge-mode options for CLI and programmatic callers.
     """
 
-    validate_comparison(decimal_places, "ge", 0, "dp", allow_none=True)
+    validate_comparison(dp, "ge", 1, "dp", allow_none=True)
     validate_comparison(eps, "ge", 0, "eps", allow_none=True)
 
 
@@ -153,7 +99,7 @@ class _ComparedValue:
 
 def _comparison_value(
     source: str,
-    decimal_places: int | None,
+    dp: int | None,
     eps: float | None,
 ) -> _ComparedValue:
     """
@@ -165,21 +111,13 @@ def _comparison_value(
 
     if nonfinite_name is not None:
         key: tuple[str | float, ...] = ("nonfin",)
-    elif (
-        decimal_places is not None
-        and numeric is not None
-        and math.isfinite(numeric)
-    ):
-        rounded = round(numeric, decimal_places)
-        key = (
-            ("dp_eps", rounded)
-            if eps is not None
-            else ("rounded", f"{rounded:.{decimal_places}f}")
-        )
-    elif eps is not None and numeric is not None and math.isfinite(numeric):
-        key = ("eps", numeric)
-    else:
+    elif numeric is None or not math.isfinite(numeric):
         key = ("text", source)
+    elif eps is not None:
+        # Values are rounded to 'dp' significant digits before the comparison.
+        key = ("eps", float(format_value(numeric, dp)))
+    else:
+        key = ("written", format_value(numeric, dp))
 
     return _ComparedValue(
         source=source,
@@ -202,10 +140,10 @@ def _comparison_keys_match(
     if mode != previous[0]:
         return False
 
-    if mode in {"rounded", "text"}:
+    if mode in {"written", "text"}:
         return current[1] == previous[1]
 
-    if mode in {"eps", "dp_eps"}:
+    if mode == "eps":
         current_value = current[1]
         previous_value = previous[1]
         numeric_values = isinstance(
@@ -225,11 +163,14 @@ def _comparison_keys_match(
     return False
 
 
+# TODO: Add focused tests for exact ties, near-ties, non-finite tokens,
+# combined comparison modes, and mid-stream header lines that restart a
+# merge run.
 def merge_bins(
     fil_in: str,
     fil_out: str,
     *,
-    decimal_places: int | None = None,
+    dp: int | None = None,
     eps: float | None = None,
     skp_pfx: tuple[str, ...],
 ) -> None:
@@ -242,33 +183,35 @@ def merge_bins(
         Input bedGraph path ('.gz' ok) or '-' for stdin.
     fil_out : str
         Output bedGraph path ('.gz' ok) or '-' for stdout.
-    decimal_places : int | None = None
-        If not None, compare by rounded-to-N-decimal strings and print to N
-        decimals.
+    dp : int | None = None
+        Significant digits kept in each written value; 'None' writes each value
+        in full.
     eps : float | None = None
-        If not None and 'dp' is None, compare numerically within |Δ| <= eps.
+        If not None, compare numerically within |Δ| <= eps, after rounding to
+        'dp' significant digits when 'dp' is set.
     skp_pfx : tuple[str, ...]
         Header/metadata prefixes to skip (after left-stripping).
 
     Raises
     ------
     ValueError
-        If '--dp' < 0, if '--eps' < 0, or on malformed data lines (non-integer
+        If '--dp' < 1, if '--eps' < 0, or on malformed data lines (non-integer
         coords, non-positive width, or < 4 fields). Headers pass through.
 
     Notes
     -----
     The function writes the merged bedGraph to 'fil_out'.
 
-    - Matching modes (priority):
-        + if decimal_places is not None: compare rounded decimal strings.
-        + elif eps is not None: compare numeric values within |Δ| <= eps.
-        + else: compare exact text of the 4th field (after canonicalizing
-          nan/inf).
+    - Matching modes: with 'eps', parsed values (rounded to 'dp' significant
+      digits when 'dp' is set) match within |Δ| <= eps; without it, values
+      match when their written text, in full or to 'dp' significant digits, is
+      the same.
+    - A value that does not parse as a number is compared and written as its
+      original text.
     - Non-finite values ('nan', 'inf', '-inf') never merge with anything else.
     """
 
-    validate_merge_options(decimal_places, eps)
+    validate_merge_options(dp, eps)
 
     # A run extends across contiguous, equal-valued bins on one chromosome.
     last_chrom: str | None = None
@@ -294,11 +237,13 @@ def merge_bins(
         assert last_end is not None
         assert last_token is not None
 
-        output_value = format_value(
-            last_token,
-            decimal_places,
-            last_number,
-        )
+        if last_is_nonfinite:
+            output_value = canon_nonfinite(last_token) or last_token
+        elif last_number is not None and math.isfinite(last_number):
+            output_value = format_value(last_number, dp)
+        else:
+            output_value = last_token
+
         output_handle.write(
             f"{last_chrom}\t{last_start}\t{last_end}\t{output_value}\n",
         )
@@ -352,7 +297,7 @@ def merge_bins(
 
             compared = _comparison_value(
                 value_text,
-                decimal_places,
+                dp,
                 eps,
             )
             comparison_key = compared.key
@@ -451,12 +396,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=int,
         default=None,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values.\n"
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly).\n"
             "\n"
-            "Controls the value comparisons by N-decimal rounded strings. "
-            "With '--eps', rounding is applied first, then |Δ| (absolute "
-            "difference) <= eps is tested on the rounded numbers.\n"
+            "Without '--eps', adjacent values merge when their written text "
+            "is the same. With '--eps', values are rounded to these digits "
+            "first, then |Δ| (absolute difference) <= eps is tested on the "
+            "rounded numbers.\n"
             "\n"
         ),
     )
@@ -469,8 +416,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=(
             "Zero tolerance epsilon for matching (merge if |Δ| <= eps).\n"
             "  - Alone: compare raw numeric values with |Δ| <= eps.\n"
-            "  - With '--dp N': compare on rounded values (to N decimals) "
-            "with |Δ| <= eps.\n"
+            "  - With '--dp N': compare on rounded values (to N significant "
+            "digits) with |Δ| <= eps.\n"
             "\n"
         ),
     )
@@ -566,7 +513,7 @@ def main(argv: list[str] | None = None) -> int:
         merge_bins(
             fil_in=args.fil_in,
             fil_out=args.fil_out,
-            decimal_places=args.dp,
+            dp=args.dp,
             eps=args.eps,
             skp_pfx=skp_pfx,
         )

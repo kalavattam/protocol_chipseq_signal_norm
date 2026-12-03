@@ -359,10 +359,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dp",
         dest="dp",
         type=int,
-        default=24,
+        default=None,
         help=(
-            "Maximum number of decimal places retained for finite emitted "
-            "values (default: %(default)s).\n"
+            "Number of significant digits kept in each written value; unset, "
+            "or 17 or more, writes each value in full (the shortest digits "
+            "that read back exactly). Overlap counts are written in full.\n"
             "\n"
         ),
     )
@@ -461,7 +462,7 @@ def _print_pseudo_arguments(
         if args.prt_arg:
             print("--prt_arg")
 
-        print(f"--dp      {args.dp}")
+        print(f"--dp      {'unset' if args.dp is None else args.dp}")
 
         if args.prt_jsn:
             print("--prt_jsn")
@@ -575,8 +576,8 @@ def _check_applicability(args: argparse.Namespace) -> None:
 
     read_a, read_b = _find_tracks_read(args)
 
-    # A track whose overlap count is given is not read, so it is not checked
-    # or passed on.
+    # A track whose overlap count is given is not read, so it is not checked or
+    # passed on.
     if not read_a:
         check_opts_apply(
             args.supplied,
@@ -737,8 +738,9 @@ def _run_edger(
 
     if args.verbose:
         with redirect_stdout(sys.stderr):
-            print(f"n_ovlp_A        {format_value(n_ovlp_a, args.dp)}")
-            print(f"n_ovlp_B        {format_value(n_ovlp_b, args.dp)}")
+            # Counts are written in full and never rounded to '--dp'.
+            print(f"n_ovlp_A        {format_value(n_ovlp_a)}")
+            print(f"n_ovlp_B        {format_value(n_ovlp_b)}")
             prior_a = format_value(result["prior_scaled_A"], args.dp)
             prior_b = format_value(result["prior_scaled_B"], args.dp)
 
@@ -749,7 +751,7 @@ def _run_edger(
 
     if args.prt_arg:
         print(
-            f"--scaleFactors {scale_a:.{args.dp}f}:{scale_b:.{args.dp}f} "
+            f"--scaleFactors {render(scale_a)}:{render(scale_b)} "
             f"--pseudocount {render(pseudo_a)} {render(pseudo_b)}",
         )
     elif one_track:
@@ -882,7 +884,7 @@ def main(argv: list[str] | None = None) -> int:
             allow_none=False,
         )
         validate_comparison(args.siz_bin, "gt", 0, "siz_bin", allow_none=True)
-        validate_comparison(args.dp, "ge", 0, "dp", allow_none=False)
+        validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
         if one_track:
             need_sf = args.sf_A is None

@@ -793,15 +793,6 @@ class RuntimeRequirementsTest(unittest.TestCase):
                 "samtools",
             ),
         )
-        self.assertEqual(
-            settled_requirements(
-                (
-                    "lib/bash/workflows/calculate_scaling_factor.sh::_compute_"
-                    "dep_all"
-                ),
-            ),
-            ("bash >= 4.4", "bc"),
-        )
 
     def test_c5_generated_options_do_not_inherit_executed_command_requirements(
         self,

@@ -1,27 +1,18 @@
 {
-  "accepted": {
-    "post_round_value": "1.2300",
-    "dp": 4,
-    "output": "1.23"
-  },
-  "rejected": {
-    "post_round_value": "1.2300",
-    "dp": 4,
-    "output": "1.2300"
-  },
+  "accepted": {"post_round_value": "1.230", "dp": 4, "output": "1.23"},
+  "rejected": {"post_round_value": "1.230", "dp": 4, "output": "1.230"},
   "boundary": {
     "cases": [
       "positive_tie_dp1",
       "negative_tie_dp1",
-      "positive_tie_dp0",
-      "negative_tie_dp0",
+      "dp0_refused",
       "binary_sensitive_positive",
       "binary_sensitive_negative",
       "very_small_positive",
       "very_small_negative",
       "nonfinite"
     ],
-    "status": "unresolved"
+    "status": "settled"
   },
   "nonapplicable": {"caller": "unenrolled", "protocol_exception": "unresolved"}
 }

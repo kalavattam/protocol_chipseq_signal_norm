@@ -110,7 +110,7 @@ require_files_nonempty \
 }
 
 
-# Baseline linear ratio with three-decimal rounding.
+# Baseline linear ratio rounded to three significant digits.
 run_case_compute_signal_ratio \
     submit \
     "linear" \
@@ -256,8 +256,8 @@ if [[ -s "${fil_out_log2}" ]]; then
 
     assert_pattern_found \
         "${fil_out_log2}" \
-        $'^I\t60\t70\t-1.585$' \
-        "log2 ratio output has I:60-70 = -1.585"
+        $'^I\t60\t70\t-1.58$' \
+        "log2 ratio output has I:60-70 = -1.58"
 fi
 
 
@@ -348,8 +348,8 @@ if [[ -s "${fil_out_log2_r}" ]]; then
 
     assert_pattern_found \
         "${fil_out_log2_r}" \
-        $'^I\t60\t70\t1.585$' \
-        "reciprocal log2 ratio output has I:60-70 = 1.585"
+        $'^I\t60\t70\t1.58$' \
+        "reciprocal log2 ratio output has I:60-70 = 1.58"
 fi
 
 
@@ -435,7 +435,7 @@ if [[ -s "${fil_out_eps}" ]]; then
 fi
 
 
-# Pseudocounts: (0 + 1) / (2 + 1) = 0.333 at three decimals.
+# Pseudocounts: (0 + 1) / (2 + 1) = 0.333 at three significant digits.
 run_case_compute_signal_ratio \
     submit \
     "pseudo" \
@@ -662,7 +662,7 @@ if [[ -s "${trackfile_track}" ]]; then
 fi
 
 
-# Legacy rounding alias: 1 / 3 rounds to 0.33 at two decimals.
+# Legacy rounding alias: 1 / 3 rounds to 0.33 at two significant digits.
 run_case_compute_signal_ratio \
     submit \
     "dp_precision" \

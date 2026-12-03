@@ -121,7 +121,7 @@ def test_check_size_bin_rejects_mismatched_bins() -> None:
 def test_write_bdg_sorts_and_formats_values(tmp_path: Path) -> None:
     out = tmp_path / "signal.bedGraph"
 
-    write_bdg({("chrII", 0): 1.2, ("chrI", 10): -0.0001}, str(out), 10, 2)
+    write_bdg({("chrII", 0): 1.234, ("chrI", 10): -0.0}, str(out), 10, 2)
 
     assert out.read_text(encoding="utf-8") == (
         "chrI\t10\t20\t0\nchrII\t0\t10\t1.2\n"
