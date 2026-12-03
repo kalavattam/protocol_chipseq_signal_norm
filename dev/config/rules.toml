@@ -271,6 +271,33 @@ strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = ["owner=OUTPUT.FILE.ATOMIC; staged migration: dev/ Python writers, and Shell redirects and tool output options that write straight to a final path in bin/, lib/bash/, and install/scripts/; tracked in protocol #114", "owner=OUTPUT.FILE.ATOMIC; fixture recipes, test scratch files, and logs and job configurations a run appends to"]
 
 [[rule]]
+rule_id = "OUTPUT.TABLE.CELLS"
+description = "Exercise the shared TSV writer and cell formatter, writing tables and reading them back through the strict reader."
+normative_document = "docs/standards/output.md"
+normative_section = "Table cells (`OUTPUT.TABLE.CELLS`)"
+owner_classification = "advisory"
+source_checker = "tests/unit/utilities/test_io.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "write_tsv and format_cell, each refusal and each spelling, and a round trip through load_tsv."
+remaining_scope = "Whether a new table writer in src/ calls write_tsv remains review-owned."
+parity_test = "tests/unit/utilities/test_format.py"
+scope = "repository"
+command = ["python", "-m", "pytest", "-q", "tests/unit/utilities/test_io.py", "tests/unit/utilities/test_format.py"]
+applicable_paths = ["src/**/*.py"]
+default_severity = "advisory"
+blocking = false
+semantic_review = true
+required_environment = "env_protocol"
+required_commands = ["python"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = ["owner=OUTPUT.TABLE.CELLS; temporary exception: the headerless path and total lines sum_bdg prints; tracked in protocol #115"]
+
+[[rule]]
 rule_id = "GOV.OWNER.UNIQUE"
 description = "Enumerate maintained owner IDs and reject duplicate, missing, or mismatched ownership."
 normative_document = "docs/standards/governance.md"

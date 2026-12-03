@@ -35,7 +35,6 @@ python -m protocol_chipseq_signal_norm.cli.relativize_scaling_factors \\
 """
 
 import argparse
-import csv
 import sys
 
 from protocol_chipseq_signal_norm.utilities.utils_check import (
@@ -46,7 +45,10 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
-from protocol_chipseq_signal_norm.utilities.utils_io import load_tsv
+from protocol_chipseq_signal_norm.utilities.utils_io import (
+    load_tsv,
+    write_tsv,
+)
 
 
 def determine_scaling_column(header: list[str]) -> str:
@@ -167,25 +169,6 @@ def relativize(
     return header, rows
 
 
-def write_tsv(
-    header: list[str],
-    rows: list[dict[str, str]],
-) -> None:
-    """
-    Write row dictionaries as TSV to stdout.
-    """
-
-    writer = csv.DictWriter(
-        sys.stdout,
-        fieldnames=header,
-        delimiter="\t",
-        lineterminator="\n",
-        extrasaction="ignore",
-    )
-    writer.writeheader()
-    writer.writerows(rows)
-
-
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """
     Parse command line arguments.
@@ -301,7 +284,9 @@ def main(argv: list[str] | None = None) -> int:
             args.dp,
         )
 
-        write_tsv(header, rows)
+        write_tsv(
+            "-", header, [[row[name] for name in header] for row in rows]
+        )
     except (OSError, ValueError) as e:
         raise SystemExit(str(e)) from None
 

@@ -46,7 +46,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     iter_data_lines,
-    open_out,
+    write_tsv,
 )
 
 REFERENCE_KEYS = ("min", "median", "mean", "gmean", "hmean", "max")
@@ -316,21 +316,6 @@ def _augmented_rows(
     return output_rows
 
 
-def _write_tsv(
-    handle: TextIO,
-    fields: list[str],
-    rows: list[dict[str, str]],
-) -> None:
-    """
-    Write headered rows as a field-ordered TSV.
-    """
-
-    handle.write("\t".join(fields) + "\n")
-
-    for row in rows:
-        handle.write("\t".join(row.get(field, "") for field in fields) + "\n")
-
-
 def _write_output(
     args: argparse.Namespace,
     input_path: str,
@@ -341,17 +326,18 @@ def _write_output(
     Write an augmented table to stdout, a selected path, or the input path.
     """
 
-    if not args.in_place and args.fil_out is None:
-        _write_tsv(sys.stdout, fields, rows)
+    if args.in_place:
+        output_path = input_path
+    elif args.fil_out is None:
+        output_path = "-"
+    else:
+        output_path = args.fil_out
 
-        return
-
-    output_path = input_path if args.in_place else args.fil_out
-    if output_path is None:
-        raise AssertionError("an output path is required outside stdout mode")
-
-    with open_out(output_path) as handle:
-        _write_tsv(handle, fields, rows)
+    write_tsv(
+        output_path,
+        fields,
+        [[row[field] for field in fields] for row in rows],
+    )
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

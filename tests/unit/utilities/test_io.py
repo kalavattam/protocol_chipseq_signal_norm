@@ -17,12 +17,14 @@
 import errno
 import gzip
 import io
+import math
 import os
 import re
 import stat
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from protocol_chipseq_signal_norm.utilities.utils_io import (
@@ -34,6 +36,7 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     open_in,
     open_out,
     parse_skp_pfx,
+    write_tsv,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -511,3 +514,154 @@ def test_open_in_yields_stdin_as_it_is(
 
     with open_in("-") as handle:
         assert handle is stream
+
+
+@pytest.mark.parametrize("name", ["out.tsv", "out.tsv.gz"])
+def test_write_tsv_reads_back_through_load_tsv(
+    tmp_path: Path,
+    name: str,
+) -> None:
+    path = str(tmp_path / name)
+    rows = [
+        ['"q', 'a"b', 3, True, 1e-05],
+        ["'x", "x#y", None, False, math.nan],
+        ["b", "", np.int64(2), np.bool_(True), -0.0],
+    ]
+
+    write_tsv(path, ["sample", "note", "n", "flag", "v"], rows)
+
+    assert load_tsv(path) == (
+        ["sample", "note", "n", "flag", "v"],
+        [
+            {
+                "sample": '"q',
+                "note": 'a"b',
+                "n": "3",
+                "flag": "true",
+                "v": "0.00001",
+            },
+            {
+                "sample": "'x",
+                "note": "x#y",
+                "n": "",
+                "flag": "false",
+                "v": "nan",
+            },
+            {"sample": "b", "note": "", "n": "2", "flag": "true", "v": "0"},
+        ],
+    )
+
+
+def test_write_tsv_writes_stdout_as_a_file(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = tmp_path / "out.tsv"
+
+    write_tsv(str(path), ["a", "b"], [["x", 1.5], [None, True]])
+    write_tsv("-", ["a", "b"], [["x", 1.5], [None, True]])
+
+    assert capsys.readouterr().out == path.read_text(encoding="utf-8")
+    assert path.read_text(encoding="utf-8") == "a\tb\nx\t1.5\n\ttrue\n"
+
+
+@pytest.mark.parametrize(
+    ("header", "rows", "message"),
+    [
+        (
+            ["a", "b"],
+            [["x\ty", "1"]],
+            "line 2 in '{path}' has a tab or line break in field 1.",
+        ),
+        (
+            ["a", "b"],
+            [["x", "y\nz"]],
+            "line 2 in '{path}' has a tab or line break in field 2.",
+        ),
+        (
+            ["a", "b"],
+            [["x", "y\rz"]],
+            "line 2 in '{path}' has a tab or line break in field 2.",
+        ),
+        (
+            ["a\tb", "c"],
+            [["1", "2"]],
+            "line 1 in '{path}' has a tab or line break in field 1.",
+        ),
+        (
+            ["a", "b\n"],
+            [["1", "2"]],
+            "line 1 in '{path}' has a tab or line break in field 2.",
+        ),
+        (
+            ["a", "b"],
+            [["1"]],
+            "line 2 in '{path}' has 1 field; the header has 2.",
+        ),
+        (
+            ["a", "b"],
+            [["1", "2"], ["1", "2", "3"]],
+            "line 3 in '{path}' has 3 fields; the header has 2.",
+        ),
+        (
+            ["a", "a"],
+            [["1", "2"]],
+            "Output TSV has duplicate column names: '{path}'.",
+        ),
+        (["a"], [], "Output TSV has a header but no rows: '{path}'."),
+        (
+            [],
+            [[]],
+            "line 1 in '{path}' is blank; blank lines are not allowed.",
+        ),
+        (
+            ["a", "b"],
+            [[None, ""]],
+            "line 2 in '{path}' is blank; blank lines are not allowed.",
+        ),
+        (
+            ["a"],
+            [[" "]],
+            "line 2 in '{path}' is blank; blank lines are not allowed.",
+        ),
+        (
+            ["a", "b"],
+            [["  #x", "1"]],
+            "line 2 in '{path}' starts with whitespace before '#'; header "
+            "lines must start at column 1.",
+        ),
+        (
+            ["a", "b"],
+            [["#x", "1"]],
+            "line 2 in '{path}' starts with '#', which a reader skips as a "
+            "comment.",
+        ),
+        (
+            ["#a", "b"],
+            [["1", "2"]],
+            "line 1 in '{path}' starts with '#', which a reader skips as a "
+            "comment.",
+        ),
+    ],
+)
+def test_write_tsv_refuses_what_load_tsv_cannot_read_back(
+    tmp_path: Path,
+    header: list[str],
+    rows: list[list[object]],
+    message: str,
+) -> None:
+    path = str(tmp_path / "out.tsv")
+
+    with pytest.raises(ValueError, match=re.escape(message.format(path=path))):
+        write_tsv(path, header, rows)
+
+    assert os.listdir(tmp_path) == []
+
+
+def test_write_tsv_writes_nothing_to_stdout_when_it_refuses(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(ValueError, match="line 3 in '-' has a tab"):
+        write_tsv("-", ["a"], [["x"], ["y\tz"]])
+
+    assert capsys.readouterr().out == ""

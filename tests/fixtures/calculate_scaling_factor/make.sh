@@ -135,6 +135,8 @@ tbl_rel_no_smp="${dir_tbl_rel}/missing_sample.tsv"
 tbl_rel_spk_gz="${dir_tbl_rel}/spike.tsv.gz"
 tbl_rel_rag="${dir_tbl_rel}/ragged.tsv"
 tbl_rel_in="${dir_tbl_rel}/input_only.tsv"
+tbl_rel_qt="${dir_tbl_rel}/quote_sample.tsv"
+tbl_rel_scl="${dir_tbl_rel}/has_scaled.tsv"
 tbl_hdr_siq="${dir_tbl_hdr}/siq_row.tsv"
 tbl_hdr_spk="${dir_tbl_hdr}/spike_row.tsv"
 tbl_hdr_spk_hdr="${dir_tbl_hdr}/spike_headered.tsv"
@@ -460,6 +462,8 @@ rm_files \
     "${tbl_rel_spk_gz}" \
     "${tbl_rel_rag}" \
     "${tbl_rel_in}" \
+    "${tbl_rel_qt}" \
+    "${tbl_rel_scl}" \
     "${tbl_hdr_siq}" \
     "${tbl_hdr_spk}" \
     "${tbl_hdr_spk_hdr}" \
@@ -598,6 +602,21 @@ gzip_n "${tbl_rel_spk}" "${tbl_rel_spk_gz}"
     write_tsv_row 'in_a' '10'
     write_tsv_row 'in_b' '20'
 } > "${tbl_rel_in}"
+
+# Write a table whose sample name starts with a quote mark, which the writer
+# must leave bare, and a table that already has a 'scaled' column, which the
+# writer must refuse as a repeated column name.
+{
+    write_tsv_row 'sample' 'spike'
+    write_tsv_row 'IP_a' '2'
+    write_tsv_row '"IP_b' '4'
+} > "${tbl_rel_qt}"
+
+{
+    write_tsv_row 'sample' 'spike' 'scaled'
+    write_tsv_row 'IP_a' '2' 'z'
+    write_tsv_row 'IP_b' '4' 'z'
+} > "${tbl_rel_scl}"
 
 # Write the tables for 'write_header.sh': one siQ-ChIP data row, one spike-in
 # data row, and the spike-in row under its header.

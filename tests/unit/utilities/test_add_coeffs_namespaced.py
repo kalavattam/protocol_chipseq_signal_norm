@@ -16,8 +16,8 @@
 
 import os
 import shutil
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import TextIO
 
 import pytest
 
@@ -29,6 +29,7 @@ from protocol_chipseq_signal_norm.cli.add_coeffs_namespaced import (
     median,
     safe_refs,
 )
+from protocol_chipseq_signal_norm.utilities.utils_io import open_out
 
 ROOT = Path(__file__).resolve().parents[3]
 DIR_FIX = ROOT / "tests" / "fixtures" / "utilities"
@@ -40,13 +41,14 @@ class WriteStop(Exception):
 
 
 def stop_after_header(
-    handle: TextIO,
-    fields: list[str],
-    rows: list[dict[str, str]],
+    path: str,
+    header: Sequence[str],
+    rows: Iterable[Sequence[object]],
 ) -> None:
-    handle.write("\t".join(fields) + "\n")
+    with open_out(path) as handle:
+        handle.write("\t".join(header) + "\n")
 
-    raise WriteStop
+        raise WriteStop
 
 
 def test_reference_summary_helpers() -> None:
@@ -94,7 +96,7 @@ def test_main_leaves_no_output_when_a_selected_path_write_fails(
     path_in = tmp_path / "coefficients.tsv"
     shutil.copyfile(FIL_CLEAN, path_in)
     path_out = tmp_path / "augmented.tsv"
-    monkeypatch.setattr(add_coeffs_namespaced, "_write_tsv", stop_after_header)
+    monkeypatch.setattr(add_coeffs_namespaced, "write_tsv", stop_after_header)
 
     with pytest.raises(WriteStop):
         main([str(path_in), "--fil_out", str(path_out)])
@@ -108,7 +110,7 @@ def test_main_keeps_the_input_when_an_in_place_write_fails(
 ) -> None:
     path_in = tmp_path / "coefficients.tsv"
     shutil.copyfile(FIL_CLEAN, path_in)
-    monkeypatch.setattr(add_coeffs_namespaced, "_write_tsv", stop_after_header)
+    monkeypatch.setattr(add_coeffs_namespaced, "write_tsv", stop_after_header)
 
     with pytest.raises(WriteStop):
         main([str(path_in), "--in_place"])

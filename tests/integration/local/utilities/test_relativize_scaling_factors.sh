@@ -82,20 +82,25 @@ tbl_no_scl="${dir_fix}/missing_scaling.tsv"
 tbl_no_sample="${dir_fix}/missing_sample.tsv"
 tbl_ragged="${dir_fix}/ragged.tsv"
 tbl_input_only="${dir_fix}/input_only.tsv"
+tbl_quote="${dir_fix}/quote_sample.tsv"
+tbl_has_scaled="${dir_fix}/has_scaled.tsv"
 
 exp_spike="${dir_tmp}/spike.expected.tsv"
 exp_spike_input="${dir_tmp}/spike_input.expected.tsv"
 exp_siq="${dir_tmp}/siq.expected.tsv"
+exp_quote="${dir_tmp}/quote_sample.expected.tsv"
 
 out_spike_no_input="${dir_log}/spike_no_input.tsv"
 out_spike_gzip="${dir_log}/spike_gzip.tsv"
 out_spike_with_input="${dir_log}/spike_with_input.tsv"
 out_siq_preferred="${dir_log}/siq_preferred.tsv"
+out_quote_sample="${dir_log}/quote_sample.tsv"
 
 log_missing_scaling_column="${dir_log}/missing_scaling_column.err"
 log_missing_sample_column="${dir_log}/missing_sample_column.err"
 log_ragged_row="${dir_log}/ragged_row.err"
 log_input_only="${dir_log}/input_only.err"
+log_has_scaled="${dir_log}/has_scaled.err"
 
 
 print_section "${TEST_NAME}"
@@ -111,7 +116,9 @@ require_files_nonempty \
     "${tbl_no_scl}" \
     "${tbl_no_sample}" \
     "${tbl_ragged}" \
-    "${tbl_input_only}" || {
+    "${tbl_input_only}" \
+    "${tbl_quote}" \
+    "${tbl_has_scaled}" || {
     finish
     exit $?
 }
@@ -145,6 +152,12 @@ fi
     printf 'IP_a\t3\t0.5\t100\n'
     printf 'IP_b\t6\t1\t200\n'
 } > "${exp_siq}"
+
+{
+    printf 'sample\tspike\tscaled\n'
+    printf 'IP_a\t2\t0.5\n'
+    printf '"IP_b\t4\t1\n'
+} > "${exp_quote}"
 
 
 run_relativize_success \
@@ -227,6 +240,33 @@ assert_file_exact_line \
     "${log_input_only}" \
     "Input TSV contains no IP samples to define scaling." \
     "relativize scaling factors input_only names the gap"
+
+# A quote mark is part of a value, so the writer leaves it bare.
+run_relativize_success \
+    quote_sample \
+    "${out_quote_sample}" \
+    "${tbl_quote}"
+
+assert_files_equal \
+    "${out_quote_sample}" \
+    "${exp_quote}" \
+    "relativize scaling factors quote_sample writes the quote mark bare"
+
+run_relativize_failure \
+    has_scaled \
+    "${log_has_scaled}" \
+    "${tbl_has_scaled}" \
+    "duplicate column names"
+
+assert_file_exact_line \
+    "${log_has_scaled}" \
+    "Output TSV has duplicate column names: '-'." \
+    "relativize scaling factors has_scaled refuses a second scaled column"
+
+assert_pattern_absent \
+    "${log_has_scaled}" \
+    "Traceback" \
+    "relativize scaling factors has_scaled prints no traceback"
 
 
 finish

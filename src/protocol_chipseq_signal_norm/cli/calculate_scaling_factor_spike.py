@@ -48,6 +48,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     find_supplied,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
+from protocol_chipseq_signal_norm.utilities.utils_io import write_tsv
 
 with suppress(AttributeError, ValueError):
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
@@ -204,8 +205,11 @@ def emit_output(
             return
 
         if output_format == "tsv":
-            print("coef\tvalue")
-            print(f"{key}\t{format_value(factors[key], dp)}")
+            write_tsv(
+                "-",
+                ["coef", "value"],
+                [[key, format_value(factors[key], dp)]],
+            )
 
             return
 
@@ -216,10 +220,11 @@ def emit_output(
             return
 
     if output_format == "tsv":
-        print("coef\tvalue")
-
-        for key in COEF_ORDER:
-            print(f"{key}\t{format_value(factors[key], dp)}")
+        write_tsv(
+            "-",
+            ["coef", "value"],
+            [[key, format_value(factors[key], dp)] for key in COEF_ORDER],
+        )
 
         return
 

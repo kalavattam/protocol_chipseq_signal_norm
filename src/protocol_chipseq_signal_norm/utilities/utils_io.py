@@ -20,8 +20,8 @@ Input/output helpers for text and compressed workflow files.
 Notes
 -----
 Helpers centralize stdin/stdout handling, gzip-aware open functions, atomic
-file output, header prefix parsing, the shared line check for line-oriented
-text data, and single-stdin validation.
+file output, the shared TSV reader and writer, header prefix parsing, the
+shared line check for line-oriented text data, and single-stdin validation.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ import io
 import os
 import secrets
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import (
     AbstractContextManager,
     contextmanager,
@@ -40,6 +40,8 @@ from contextlib import (
     suppress,
 )
 from typing import TextIO
+
+from protocol_chipseq_signal_norm.utilities.utils_format import format_cell
 
 assert sys.version_info >= (3, 11), "Python >= 3.11 required."
 
@@ -76,6 +78,74 @@ def open_in(path: str) -> AbstractContextManager[TextIO]:
         return gzip.open(path, "rt", encoding="utf-8")
 
     return open(path, encoding="utf-8")
+
+
+def _check_table_shape(
+    header: list[str],
+    n_rows: int,
+    path: str,
+    kind: str,
+) -> None:
+    """
+    Refuse a TSV header that repeats a name, or a table with no rows.
+
+    Parameters
+    ----------
+    header : list[str]
+        Column names in order.
+    n_rows : int
+        Number of data rows under the header.
+    path : str
+        Path of the table, named in an error.
+    kind : str
+        'Input' or 'Output', the first word of an error.
+
+    Raises
+    ------
+    ValueError
+        If a column name repeats, or if there are no rows.
+    """
+
+    if len(set(header)) != len(header):
+        raise ValueError(f"{kind} TSV has duplicate column names: '{path}'.")
+
+    if n_rows == 0:
+        raise ValueError(f"{kind} TSV has a header but no rows: '{path}'.")
+
+
+def _check_row_length(
+    fields: list[str],
+    header: list[str],
+    number: int,
+    path: str,
+) -> None:
+    """
+    Refuse a TSV row whose field count differs from the header's.
+
+    Parameters
+    ----------
+    fields : list[str]
+        Fields of the row.
+    header : list[str]
+        Column names in order.
+    number : int
+        One-based line number of the row, named in an error.
+    path : str
+        Path of the table, named in an error.
+
+    Raises
+    ------
+    ValueError
+        If the row has more or fewer fields than the header.
+    """
+
+    if len(fields) != len(header):
+        noun = "field" if len(fields) == 1 else "fields"
+
+        raise ValueError(
+            f"line {number} in '{path}' has {len(fields)} {noun}; the header "
+            f"has {len(header)}.",
+        )
 
 
 def load_tsv(path: str) -> tuple[list[str], list[dict[str, str]]]:
@@ -117,28 +187,81 @@ def load_tsv(path: str) -> tuple[list[str], list[dict[str, str]]]:
         raise ValueError(f"Input TSV has no header: '{path}'.")
 
     header = lines[0][1]
-    if len(set(header)) != len(header):
-        raise ValueError(
-            f"Input TSV has duplicate column names: '{path}'.",
-        )
-
-    if len(lines) == 1:
-        raise ValueError(f"Input TSV has a header but no rows: '{path}'.")
+    _check_table_shape(header, len(lines) - 1, path, "Input")
 
     rows = []
 
     for number, fields in lines[1:]:
-        if len(fields) != len(header):
-            noun = "field" if len(fields) == 1 else "fields"
-
-            raise ValueError(
-                f"line {number} in '{path}' has {len(fields)} {noun}; the "
-                f"header has {len(header)}.",
-            )
-
+        _check_row_length(fields, header, number, path)
         rows.append(dict(zip(header, fields, strict=True)))
 
     return header, rows
+
+
+def write_tsv(
+    path: str,
+    header: Sequence[str],
+    rows: Iterable[Sequence[object]],
+) -> None:
+    """
+    Write a table as plain TSV that 'load_tsv' reads back as written.
+
+    Every cell, header names included, is spelled by 'format_cell'. The whole
+    text is built and checked in memory before anything is opened, so a refused
+    table leaves no file and writes nothing to standard output. The cost is
+    that the table is held in memory twice, as cells and as text, which suits
+    the small tables protocol writes but not a large stream.
+
+    Parameters
+    ----------
+    path : str
+        File path or '-' for standard output, written through 'open_out', so a
+        '.gz' suffix writes gzip and a file appears whole or not at all.
+    header : Sequence[str]
+        Column names in order.
+    rows : Iterable[Sequence[object]]
+        Data rows, each with one value per column.
+
+    Raises
+    ------
+    ValueError
+        As 'load_tsv' would refuse the text: if a column name repeats, there
+        are no rows, a row's length differs from the header's, a line is blank
+        or starts with '#', or whitespace comes before a '#'; and if a cell
+        holds a tab or a line break, naming its line and field.
+    TypeError
+        As 'format_cell' does, for a value it cannot spell.
+    """
+
+    table = [
+        [format_cell(name) for name in header],
+        *([format_cell(value) for value in row] for row in rows),
+    ]
+    _check_table_shape(table[0], len(table) - 1, path, "Output")
+
+    lines = []
+
+    for number, cells in enumerate(table, start=1):
+        _check_row_length(cells, table[0], number, path)
+
+        for index, cell in enumerate(cells, start=1):
+            if "\t" in cell or "\n" in cell or "\r" in cell:
+                raise ValueError(
+                    f"line {number} in '{path}' has a tab or line break in "
+                    f"field {index}.",
+                )
+
+        line = "\t".join(cells) + "\n"
+        if not check_data_line(line, number, path, ("#",)):
+            raise ValueError(
+                f"line {number} in '{path}' starts with '#', which a reader "
+                "skips as a comment.",
+            )
+
+        lines.append(line)
+
+    with open_out(path) as handle:
+        handle.write("".join(lines))
 
 
 def _create_temporary_beside(dir_out: str, name: str) -> str:

@@ -21,6 +21,21 @@ Python realizes this contract in `utilities/utils_format.format_value`, which ev
 
 <br />
 
+## Table cells (`OUTPUT.TABLE.CELLS`)
+**Classification:** `advisory` with deterministic selected-path evidence.
+
+**Scope:** Every TSV table a maintained Python writer in `src/` writes.
+
+A table is plain tab-separated text, one row per line, with no quoting. A header names each column once, every row has as many cells as the header, and a table has at least one row. No cell holds a tab or a line break, and no line starts with `#`, so `utilities/utils_io.load_tsv` reads back what was written. A number is spelled under `OUTPUT.NUMERIC.RENDERING`, a missing value (`None`) is an empty cell, and a boolean is `true` or `false`. Python realizes this in `utilities/utils_io.write_tsv`, which spells each cell with `utilities/utils_format.format_cell`.
+
+**Automation:** `tests/unit/utilities/test_io.py` writes tables through `write_tsv` and reads them back through `load_tsv`, and tests each refusal. `tests/unit/utilities/test_format.py` tests each spelling of `format_cell`. Coverage is `subset`.
+
+**Semantic remainder:** Whether a new table writer in `src/` calls `write_tsv`.
+
+**Exceptions:** `sum_bdg` prints one `<path><TAB><total>` line per input, with no header. This is a temporary exception, and until it ends `sum_bdg` keeps its present output. The exception’s responsible owner is this rule, `OUTPUT.TABLE.CELLS`, as its exclusion record in `dev/config/rules.toml` states. It is tracked in [`protocol` #115](https://github.com/kalavattam/protocol_chipseq_signal_norm/issues/115). It ends when #115 lands and those lines carry a header.
+
+<br />
+
 ## Alignment-file header record (`OUTPUT.ALIGNMENT.RECORD`)
 **Classification:** `advisory` with deterministic fixture evidence.
 

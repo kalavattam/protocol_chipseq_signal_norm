@@ -18,6 +18,9 @@ import json
 
 import pytest
 
+from protocol_chipseq_signal_norm.cli import (
+    calculate_scaling_factor_spike as spike,
+)
 from protocol_chipseq_signal_norm.cli.calculate_scaling_factor_spike import (
     COEF_ORDER,
     calculate_scaling_factors,
@@ -86,6 +89,42 @@ def test_emit_output_writes_text_through_format_value(
     rows = capsys.readouterr().out.splitlines()[1:]
 
     assert rows == [f"{key}\t{format_value(1 / 3, dp)}" for key in COEF_ORDER]
+
+
+@pytest.mark.parametrize("coef", ["all", COEF_ORDER[1]])
+@pytest.mark.parametrize(("dp", "value"), [(None, "123.456"), (2, "120")])
+def test_emit_output_writes_the_exact_tsv_text(
+    coef: str,
+    dp: int | None,
+    value: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    factors = dict.fromkeys(COEF_ORDER, 123.456)
+    keys = COEF_ORDER if coef == "all" else [coef]
+    expected = "coef\tvalue\n" + "".join(f"{key}\t{value}\n" for key in keys)
+
+    emit_output(factors, coef, "tsv", dp)
+
+    assert capsys.readouterr().out == expected
+
+
+@pytest.mark.parametrize("coef", ["all", COEF_ORDER[1]])
+def test_emit_output_writes_tsv_through_the_shared_writer(
+    coef: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = []
+
+    def record(path: str, header: list[str], rows: list[list[str]]) -> None:
+        calls.append((path, header, [list(row) for row in rows]))
+
+    monkeypatch.setattr(spike, "write_tsv", record)
+    factors = dict.fromkeys(COEF_ORDER, 0.5)
+    keys = COEF_ORDER if coef == "all" else [coef]
+
+    emit_output(factors, coef, "tsv", None)
+
+    assert calls == [("-", ["coef", "value"], [[key, "0.5"] for key in keys])]
 
 
 def test_emit_output_rounds_json_numbers_to_significant_digits(
