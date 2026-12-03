@@ -107,6 +107,8 @@ Scaling-factor tables for `relativize_scaling_factors.py`, in `test_relativize_s
 - `table/relativize/siq.tsv`: siQ-ChIP values beside a spike-in column
 - `table/relativize/missing_scaling.tsv` and `table/relativize/missing_sample.tsv`: each lacks a required column
 - `table/relativize/spike.tsv.gz`: a gzip copy of `spike.tsv`, which the reader must accept
+- `table/relativize/ragged.tsv`: a row with 2 fields at line 3 under a 3-field header, which the reader must refuse
+- `table/relativize/input_only.tsv`: input samples alone, so there is no IP sample to scale by
 
 Rows for `write_header.sh`, in `test_write_header.sh`:
 - `table/write_header/siq_row.tsv`: one siQ-ChIP data row

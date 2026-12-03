@@ -32,7 +32,14 @@ FASTQ names, in `tests/integration/local/utilities/test_find_files_opt_applicabi
 Tables for `load_tsv` in `utils_io.py`, in `tests/unit/utilities/test_io.py`:
 - `table/sample.tsv`: a header and two rows
 - `table/sample.tsv.gz`: a gzip copy of `sample.tsv`, which must read the same
-- `table/quoted_newline.tsv`: a quoted sample name holding a CRLF line break, which must be kept
+- `table/crlf.tsv`: `sample.tsv` with CRLF line endings, which must read the same
+- `table/crlf.tsv.gz`: a gzip copy of `crlf.tsv`, which must read the same
+- `table/trailing.tsv`: an empty last field and values with trailing spaces, each of which must be kept as it is
+- `table/quote_unclosed.tsv`: a sample name that starts with a quote mark, which must be kept in the value
+- `table/quote_hash_line.tsv`: a quoted name whose second half starts a line with `#`, so line 2 has 1 field and is refused
+- `table/short_row.tsv` and `table/long_row.tsv`: a row with 1 field at line 2 and one with 3 at line 3, each refused
+- `table/header_only.tsv` and `table/header_comment.tsv`: a header with no rows, alone or followed by a `#` line, each refused
+- `table/short_row_after_comment.tsv`: a short row after a `#` line, refused at its physical line, 3
 
 Headered coefficient tables for the shared line check of `INPUT.LINES`, read by `load_tsv`, `load_table`, and `add_coeffs_namespaced` in `tests/unit/utilities/test_data_lines.py`:
 - `data_lines/blank.tsv`, `data_lines/whitespace.tsv`, and `data_lines/indented_header.tsv`: a blank line, a whitespace-only line, and an indented `#` line at line 3, each refused
@@ -45,7 +52,7 @@ Current coverage:
 - dry runs of `symlink_files.sh` and `compress_remove_files.sh` change no file;
 - `find_files.sh` warns that `--shw_str` and `--fastqs` are ignored when it prints no one-line string;
 - `check_arr_files` passes a nonempty regular file, refuses an empty file and a directory, and names every missing or empty file in one call;
-- `load_tsv` reads a gzip table as its plain copy and keeps a quoted line break, and `open_in` still translates line endings by default;
+- `load_tsv` reads a gzip table and a CRLF table, plain or gzipped, as their plain copy, keeps a quote mark, an empty last field, and trailing spaces in their values, and refuses a ragged table or one with no rows, naming the physical line;
 - the three table readers refuse a blank line, a whitespace-only line, and an indented header, and skip a column-1 `#` line.
 
 Deferred:

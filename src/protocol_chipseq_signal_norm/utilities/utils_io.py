@@ -26,7 +26,6 @@ text data, and single-stdin validation.
 
 from __future__ import annotations
 
-import csv
 import errno
 import gzip
 import io
@@ -53,10 +52,7 @@ ERRNO_SYNC_UNSUPPORTED = frozenset(
 DEF_SKP_PFX: tuple[str, ...] = ("#", "track", "browser")
 
 
-def open_in(
-    path: str,
-    newline: str | None = None,
-) -> AbstractContextManager[TextIO]:
+def open_in(path: str) -> AbstractContextManager[TextIO]:
     """
     Open a text input stream.
 
@@ -64,52 +60,38 @@ def open_in(
     ----------
     path : str
         File path or '-' for standard input. A '.gz' suffix is detected
-        automatically.
-    newline : str | None, default None
-        Newline mode passed to 'open' or 'gzip.open'. 'None' translates line
-        endings to '\\n'; '""' keeps them, as 'csv' requires. It applies only
-        to a file path: 'sys.stdin' is yielded as it is, so it is refused for
-        '-'.
+        automatically. A file's line endings are translated to '\\n'.
 
     Returns
     -------
     manager : AbstractContextManager[TextIO]
         Context manager yielding a readable text stream. For '-', the manager
         wraps 'sys.stdin' without closing it on exit.
-
-    Raises
-    ------
-    ValueError
-        If 'newline' is given with '-'.
     """
 
     if path == "-":
-        if newline is not None:
-            raise ValueError(
-                "'newline' applies only to a file path, not to '-' "
-                "(standard input).",
-            )
-
         return nullcontext(sys.stdin)
 
     if path.lower().endswith(".gz"):
-        return gzip.open(path, "rt", encoding="utf-8", newline=newline)
+        return gzip.open(path, "rt", encoding="utf-8")
 
-    return open(path, encoding="utf-8", newline=newline)
+    return open(path, encoding="utf-8")
 
 
 def load_tsv(path: str) -> tuple[list[str], list[dict[str, str]]]:
     """
     Load a TSV table into its header and row dictionaries.
 
+    The table is plain tab-separated text, one line per row, as protocol's
+    writers make it. Fields are split on tabs only: a quote mark is part of its
+    value, never a delimiter.
+
     Parameters
     ----------
     path : str
         File path or '-' for standard input, read through 'open_in', so a '.gz'
         suffix is detected automatically. Each line goes through
-        'check_data_line', which skips a column-1 '#' line. Data lines reach
-        the CSV reader with their endings, so a quoted field keeps its line
-        break.
+        'check_data_line', which skips a column-1 '#' line.
 
     Returns
     -------
@@ -119,30 +101,42 @@ def load_tsv(path: str) -> tuple[list[str], list[dict[str, str]]]:
     Raises
     ------
     ValueError
-        If the table has no header or repeats a column name, or as
+        If the table has no header, repeats a column name, or has no rows; if a
+        row's field count differs from the header's, naming its line; or as
         'check_data_line' does, for a blank line or an indented header.
     """
 
-    # Standard input keeps its own newline mode, so 'newline' is left unset.
-    newline = None if path == "-" else ""
-
-    with open_in(path, newline=newline) as handle:
-        lines = (
-            line
+    with open_in(path) as handle:
+        lines = [
+            (number, line.rstrip("\n").split("\t"))
             for number, line in enumerate(handle, start=1)
             if check_data_line(line, number, path, ("#",))
-        )
-        reader = csv.DictReader(lines, delimiter="\t")
-        header = reader.fieldnames or []
-        rows = [dict(row) for row in reader]
+        ]
 
-    if not header:
+    if not lines:
         raise ValueError(f"Input TSV has no header: '{path}'.")
 
+    header = lines[0][1]
     if len(set(header)) != len(header):
         raise ValueError(
             f"Input TSV has duplicate column names: '{path}'.",
         )
+
+    if len(lines) == 1:
+        raise ValueError(f"Input TSV has a header but no rows: '{path}'.")
+
+    rows = []
+
+    for number, fields in lines[1:]:
+        if len(fields) != len(header):
+            noun = "field" if len(fields) == 1 else "fields"
+
+            raise ValueError(
+                f"line {number} in '{path}' has {len(fields)} {noun}; the "
+                f"header has {len(header)}.",
+            )
+
+        rows.append(dict(zip(header, fields, strict=True)))
 
     return header, rows
 

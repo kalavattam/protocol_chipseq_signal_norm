@@ -80,6 +80,8 @@ tbl_spike_gz="${dir_fix}/spike.tsv.gz"
 tbl_siq="${dir_fix}/siq.tsv"
 tbl_no_scl="${dir_fix}/missing_scaling.tsv"
 tbl_no_sample="${dir_fix}/missing_sample.tsv"
+tbl_ragged="${dir_fix}/ragged.tsv"
+tbl_input_only="${dir_fix}/input_only.tsv"
 
 exp_spike="${dir_tmp}/spike.expected.tsv"
 exp_spike_input="${dir_tmp}/spike_input.expected.tsv"
@@ -92,6 +94,8 @@ out_siq_preferred="${dir_log}/siq_preferred.tsv"
 
 log_missing_scaling_column="${dir_log}/missing_scaling_column.err"
 log_missing_sample_column="${dir_log}/missing_sample_column.err"
+log_ragged_row="${dir_log}/ragged_row.err"
+log_input_only="${dir_log}/input_only.err"
 
 
 print_section "${TEST_NAME}"
@@ -105,7 +109,9 @@ require_files_nonempty \
     "${tbl_spike_gz}" \
     "${tbl_siq}" \
     "${tbl_no_scl}" \
-    "${tbl_no_sample}" || {
+    "${tbl_no_sample}" \
+    "${tbl_ragged}" \
+    "${tbl_input_only}" || {
     finish
     exit $?
 }
@@ -194,6 +200,33 @@ run_relativize_failure \
     "${log_missing_sample_column}" \
     "${tbl_no_sample}" \
     "missing required column 'sample'"
+
+run_relativize_failure \
+    ragged_row \
+    "${log_ragged_row}" \
+    "${tbl_ragged}" \
+    "has 2 fields"
+
+assert_file_exact_line \
+    "${log_ragged_row}" \
+    "line 3 in '${tbl_ragged}' has 2 fields; the header has 3." \
+    "relativize scaling factors ragged_row names the line"
+
+assert_pattern_absent \
+    "${log_ragged_row}" \
+    "Traceback" \
+    "relativize scaling factors ragged_row prints no traceback"
+
+run_relativize_failure \
+    input_only \
+    "${log_input_only}" \
+    "${tbl_input_only}" \
+    "no IP samples"
+
+assert_file_exact_line \
+    "${log_input_only}" \
+    "Input TSV contains no IP samples to define scaling." \
+    "relativize scaling factors input_only names the gap"
 
 
 finish

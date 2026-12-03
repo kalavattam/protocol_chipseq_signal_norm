@@ -411,11 +411,62 @@ def test_load_tsv_reads_gzip_as_plain() -> None:
     )
 
 
-def test_load_tsv_keeps_quoted_line_break() -> None:
-    header, rows = load_tsv(str(TABLE / "quoted_newline.tsv"))
+def test_load_tsv_keeps_a_quote_mark_in_its_value() -> None:
+    header, rows = load_tsv(str(TABLE / "quote_unclosed.tsv"))
 
     assert header == ["sample", "siq"]
-    assert rows == [{"sample": "IP_a\r\nb", "siq": "3"}]
+    assert rows == [
+        {"sample": '"IP_a', "siq": "3"},
+        {"sample": "IP_b", "siq": "6"},
+    ]
+
+
+@pytest.mark.parametrize("name", ["crlf.tsv", "crlf.tsv.gz"])
+def test_load_tsv_reads_crlf_endings_as_plain(name: str) -> None:
+    assert load_tsv(str(TABLE / name)) == load_tsv(str(TABLE / "sample.tsv"))
+
+
+def test_load_tsv_keeps_an_empty_field_and_trailing_spaces() -> None:
+    header, rows = load_tsv(str(TABLE / "trailing.tsv"))
+
+    assert header == ["sample", "note"]
+    assert rows == [
+        {"sample": "IP_a", "note": ""},
+        {"sample": "IP_b ", "note": "c "},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "message"),
+    [
+        (
+            "quote_hash_line.tsv",
+            "line 2 in '{path}' has 1 field; the header has 2.",
+        ),
+        (
+            "short_row.tsv",
+            "line 2 in '{path}' has 1 field; the header has 2.",
+        ),
+        ("long_row.tsv", "line 3 in '{path}' has 3 fields; the header has 2."),
+        (
+            "short_row_after_comment.tsv",
+            "line 3 in '{path}' has 1 field; the header has 2.",
+        ),
+        ("header_only.tsv", "Input TSV has a header but no rows: '{path}'."),
+        (
+            "header_comment.tsv",
+            "Input TSV has a header but no rows: '{path}'.",
+        ),
+    ],
+)
+def test_load_tsv_refuses_a_ragged_or_empty_table(
+    name: str,
+    message: str,
+) -> None:
+    path = str(TABLE / name)
+
+    with pytest.raises(ValueError, match=re.escape(message.format(path=path))):
+        load_tsv(path)
 
 
 def test_load_tsv_reads_stdin(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -445,12 +496,11 @@ def test_load_tsv_rejects_bad_header(
         load_tsv("-")
 
 
-def test_open_in_translates_line_endings_by_default() -> None:
-    with open_in(str(TABLE / "quoted_newline.tsv")) as handle:
+def test_open_in_translates_line_endings() -> None:
+    with open_in(str(TABLE / "crlf.tsv")) as handle:
         text = handle.read()
 
-    assert "\r" not in text
-    assert '"IP_a\nb"' in text
+    assert text == "sample\tsiq\nIP_a\t3\nIP_b\t6\n"
 
 
 def test_open_in_yields_stdin_as_it_is(
@@ -461,9 +511,3 @@ def test_open_in_yields_stdin_as_it_is(
 
     with open_in("-") as handle:
         assert handle is stream
-
-
-def test_open_in_refuses_newline_for_stdin() -> None:
-    # Standard input is never reopened, so 'newline' cannot apply to it.
-    with pytest.raises(ValueError, match="'newline' applies only to a file"):
-        open_in("-", newline="")

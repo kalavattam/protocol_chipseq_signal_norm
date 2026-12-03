@@ -133,6 +133,8 @@ tbl_rel_siq="${dir_tbl_rel}/siq.tsv"
 tbl_rel_no_scl="${dir_tbl_rel}/missing_scaling.tsv"
 tbl_rel_no_smp="${dir_tbl_rel}/missing_sample.tsv"
 tbl_rel_spk_gz="${dir_tbl_rel}/spike.tsv.gz"
+tbl_rel_rag="${dir_tbl_rel}/ragged.tsv"
+tbl_rel_in="${dir_tbl_rel}/input_only.tsv"
 tbl_hdr_siq="${dir_tbl_hdr}/siq_row.tsv"
 tbl_hdr_spk="${dir_tbl_hdr}/spike_row.tsv"
 tbl_hdr_spk_hdr="${dir_tbl_hdr}/spike_headered.tsv"
@@ -456,6 +458,8 @@ rm_files \
     "${tbl_rel_no_scl}" \
     "${tbl_rel_no_smp}" \
     "${tbl_rel_spk_gz}" \
+    "${tbl_rel_rag}" \
+    "${tbl_rel_in}" \
     "${tbl_hdr_siq}" \
     "${tbl_hdr_spk}" \
     "${tbl_hdr_spk_hdr}" \
@@ -579,6 +583,21 @@ write_tsv_row \
 
 # Write a gzip copy of the spike-in table, which the reader must accept.
 gzip_n "${tbl_rel_spk}" "${tbl_rel_spk_gz}"
+
+# Write a table whose row at line 3 has 2 fields under a 3-field header, which
+# the reader must refuse, and a table of input samples alone, which has no IP
+# sample to scale by.
+{
+    write_tsv_row 'sample' 'spike' 'other'
+    write_tsv_row 'IP_a' '2' 'a'
+    write_tsv_row 'IP_b' '4'
+} > "${tbl_rel_rag}"
+
+{
+    write_tsv_row 'sample' 'spike'
+    write_tsv_row 'in_a' '10'
+    write_tsv_row 'in_b' '20'
+} > "${tbl_rel_in}"
 
 # Write the tables for 'write_header.sh': one siQ-ChIP data row, one spike-in
 # data row, and the spike-in row under its header.

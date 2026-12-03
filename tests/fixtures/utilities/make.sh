@@ -53,7 +53,16 @@ fq_fnd_r1="${dir_fq_fnd}/a_R1.fastq.gz"
 fq_fnd_r2="${dir_fq_fnd}/a_R2.fastq.gz"
 tbl_smp="${dir_tbl}/sample.tsv"
 tbl_smp_gz="${dir_tbl}/sample.tsv.gz"
-tbl_qnl="${dir_tbl}/quoted_newline.tsv"
+tbl_crlf="${dir_tbl}/crlf.tsv"
+tbl_crlf_gz="${dir_tbl}/crlf.tsv.gz"
+tbl_trail="${dir_tbl}/trailing.tsv"
+tbl_qt_hash="${dir_tbl}/quote_hash_line.tsv"
+tbl_qt_open="${dir_tbl}/quote_unclosed.tsv"
+tbl_short="${dir_tbl}/short_row.tsv"
+tbl_long="${dir_tbl}/long_row.tsv"
+tbl_hdr="${dir_tbl}/header_only.tsv"
+tbl_hdr_cmt="${dir_tbl}/header_comment.tsv"
+tbl_short_cmt="${dir_tbl}/short_row_after_comment.tsv"
 tbl_dln_cln="${dir_dln}/clean.tsv"
 tbl_dln_blk="${dir_dln}/blank.tsv"
 tbl_dln_wsp="${dir_dln}/whitespace.tsv"
@@ -73,7 +82,16 @@ rm_files \
     "${fq_fnd_r2}" \
     "${tbl_smp}" \
     "${tbl_smp_gz}" \
-    "${tbl_qnl}" \
+    "${tbl_crlf}" \
+    "${tbl_crlf_gz}" \
+    "${tbl_trail}" \
+    "${tbl_qt_hash}" \
+    "${tbl_qt_open}" \
+    "${tbl_short}" \
+    "${tbl_long}" \
+    "${tbl_hdr}" \
+    "${tbl_hdr_cmt}" \
+    "${tbl_short_cmt}" \
     "${tbl_dln_cln}" \
     "${tbl_dln_blk}" \
     "${tbl_dln_wsp}" \
@@ -96,8 +114,8 @@ printf '@a\nACGT\n+\nIIII\n' | gzip -n -c > "${fq_fnd_r1}"
 printf '@a\nACGT\n+\nIIII\n' | gzip -n -c > "${fq_fnd_r2}"
 
 # Write a two-row table and its gzip copy for 'load_tsv', which must read both
-# alike, and a table whose quoted sample name holds a CRLF line break, which it
-# must keep.
+# alike, and a copy with CRLF line endings, plain and gzipped, which it must
+# read as plain text.
 {
     write_tsv_row 'sample' 'siq'
     write_tsv_row 'IP_a' '3'
@@ -106,10 +124,60 @@ printf '@a\nACGT\n+\nIIII\n' | gzip -n -c > "${fq_fnd_r2}"
 
 gzip_n "${tbl_smp}" "${tbl_smp_gz}"
 
+printf '%s\t%s\r\n' 'sample' 'siq' 'IP_a' '3' 'IP_b' '6' > "${tbl_crlf}"
+gzip_n "${tbl_crlf}" "${tbl_crlf_gz}"
+
+# Write a table whose values end in what a reader could strip: an empty last
+# field, as 'add_coeffs_namespaced' writes for an unavailable value, and
+# trailing spaces. 'load_tsv' must keep each value as it is.
+{
+    write_tsv_row 'sample' 'note'
+    write_tsv_row 'IP_a' ''
+    write_tsv_row 'IP_b ' 'c '
+} > "${tbl_trail}"
+
+# Write tables that the strict tab reader 'load_tsv' must refuse or read as
+# they are. A quote mark is part of a value: a quoted field whose next line
+# starts with '#' leaves line 2 one field short, and an unclosed quote stays in
+# its value. A short or long row, a header with no rows, and a short row after
+# a skipped '#' line, which keeps its physical line number, are refused.
 {
     write_tsv_row 'sample' 'siq'
-    printf '"%s\r\n%s"\t%s\n' 'IP_a' 'b' '3'
-} > "${tbl_qnl}"
+    write_tsv_row '"IP_a'
+    write_tsv_row '# b"' '3'
+    write_tsv_row 'IP_b' '6'
+} > "${tbl_qt_hash}"
+
+{
+    write_tsv_row 'sample' 'siq'
+    write_tsv_row '"IP_a' '3'
+    write_tsv_row 'IP_b' '6'
+} > "${tbl_qt_open}"
+
+{
+    write_tsv_row 'sample' 'siq'
+    write_tsv_row 'IP_a'
+    write_tsv_row 'IP_b' '6'
+} > "${tbl_short}"
+
+{
+    write_tsv_row 'sample' 'siq'
+    write_tsv_row 'IP_a' '3'
+    write_tsv_row 'IP_b' '6' 'extra'
+} > "${tbl_long}"
+
+write_tsv_row 'sample' 'siq' > "${tbl_hdr}"
+
+{
+    write_tsv_row 'sample' 'siq'
+    write_tsv_row '# note'
+} > "${tbl_hdr_cmt}"
+
+{
+    write_tsv_row 'sample' 'siq'
+    write_tsv_row '# note'
+    write_tsv_row 'IP_a'
+} > "${tbl_short_cmt}"
 
 # Write headered coefficient tables for the shared line check, read by
 # 'load_tsv', 'load_table', and 'add_coeffs_namespaced' in
