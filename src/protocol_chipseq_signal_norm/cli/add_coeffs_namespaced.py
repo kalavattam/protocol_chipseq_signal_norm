@@ -36,7 +36,6 @@ from __future__ import annotations
 import argparse
 import gzip
 import math
-import os
 import sys
 from typing import TextIO
 
@@ -45,7 +44,10 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
-from protocol_chipseq_signal_norm.utilities.utils_io import iter_data_lines
+from protocol_chipseq_signal_norm.utilities.utils_io import (
+    iter_data_lines,
+    open_out,
+)
 
 REFERENCE_KEYS = ("min", "median", "mean", "gmean", "hmean", "max")
 COEFFICIENT_NAMES = (
@@ -67,17 +69,6 @@ def open_maybe_gzip_input(path: str) -> TextIO:
         return gzip.open(path, "rt", encoding="utf-8", newline="")
 
     return open(path, encoding="utf-8", newline="")
-
-
-def open_maybe_gzip_output(path: str) -> TextIO:
-    """
-    Open a text output file, transparently handling .gz paths.
-    """
-
-    if path.endswith(".gz"):
-        return gzip.open(path, "wt", encoding="utf-8", newline="")
-
-    return open(path, "w", encoding="utf-8", newline="")
 
 
 def median(values: list[float]) -> float:
@@ -359,20 +350,8 @@ def _write_output(
     if output_path is None:
         raise AssertionError("an output path is required outside stdout mode")
 
-    if args.in_place:
-        temporary_path = (
-            f"{input_path}.tmp.gz"
-            if input_path.endswith(".gz")
-            else f"{input_path}.tmp"
-        )
-    else:
-        temporary_path = output_path
-
-    with open_maybe_gzip_output(temporary_path) as handle:
+    with open_out(output_path) as handle:
         _write_tsv(handle, fields, rows)
-
-    if args.in_place:
-        os.replace(temporary_path, output_path)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

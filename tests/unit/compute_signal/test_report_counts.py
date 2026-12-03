@@ -23,6 +23,7 @@ from protocol_chipseq_signal_norm.cli.compute_signal import (
     iter_aln_frg,
     main,
     parse_args,
+    write_profile,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -723,3 +724,27 @@ def test_cpm_track_column_sum_is_one_million(
 
     assert status == 0
     assert sum_bdg_values(fil_out) == pytest.approx(1e6, rel=1e-12)
+
+
+def test_write_profile_leaves_no_file_when_the_profile_cannot_be_written(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "profile.json"
+
+    with pytest.raises(TypeError):
+        write_profile(str(path), {"a": 1, "b": object()})
+
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    "flag",
+    ["--report_n_frg", "--report_n_ovlp", "--profile_json"],
+)
+def test_main_refuses_dash_for_a_file_only_output(flag: str) -> None:
+    with pytest.raises(SystemExit) as error:
+        main([flag, "-"])
+
+    assert str(error.value) == (
+        f"'{flag} -' is not supported; provide an output path."
+    )

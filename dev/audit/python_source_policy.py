@@ -56,6 +56,7 @@ RULE_TOPOLOGY = "PY.SOURCE.LAYOUT"
 RULE_MULTILINE = "SOURCE.DELIMITED.MULTILINE"
 RULE_PROSE_WRAP = "SOURCE.PROSE.WRAP"
 RULE_LINE_LENGTH = "PY.FORMAT.LINE_LENGTH"
+RULE_ATOMIC_OUTPUT = "OUTPUT.FILE.ATOMIC"
 RULE_IDS = (
     RULE_DOC_LAYOUT,
     RULE_DOC_NUMPY,
@@ -68,7 +69,14 @@ RULE_IDS = (
     RULE_TOPOLOGY,
     RULE_MULTILINE,
     RULE_PROSE_WRAP,
+    RULE_ATOMIC_OUTPUT,
 )
+
+ATOMIC_OUTPUT_HOME = "src/protocol_chipseq_signal_norm/utilities/utils_io.py"
+OPEN_MODULES = frozenset({"bz2", "codecs", "gzip", "io", "lzma"})
+WRITE_METHODS = frozenset({"write_bytes", "write_text"})
+WRITE_MODE_CHARS = frozenset("wx+")
+WRITE_FLAGS = frozenset({"O_CREAT", "O_RDWR", "O_TRUNC", "O_WRONLY"})
 
 NUMPY_SECTION_ORDER = (
     "Parameters",
@@ -5015,6 +5023,109 @@ def _check_line_length(
     return counts
 
 
+def _open_mode(node: ast.Call, n_before: int) -> ast.expr | None:
+    """
+    Return the mode argument of one open call, or None when it has none.
+    """
+
+    for keyword in node.keywords:
+        if keyword.arg == "mode":
+            return keyword.value
+
+    return node.args[n_before] if len(node.args) > n_before else None
+
+
+def _writes_by_mode(mode: ast.expr | None) -> bool:
+    """
+    Report whether an open mode writes, or cannot be read statically.
+    """
+
+    if mode is None:
+        return False
+
+    if isinstance(mode, ast.Constant) and isinstance(mode.value, str):
+        return bool(WRITE_MODE_CHARS & set(mode.value))
+
+    return True
+
+
+def _writes_by_flags(node: ast.Call) -> bool:
+    """
+    Report whether an 'os.open' call writes, or its flags cannot be read.
+    """
+
+    if len(node.args) < 2:
+        return True
+
+    names = {
+        item.attr if isinstance(item, ast.Attribute) else item.id
+        for item in ast.walk(node.args[1])
+        if isinstance(item, (ast.Attribute, ast.Name))
+    }
+    if not names:
+        return True
+
+    return bool(WRITE_FLAGS & names) or not any(
+        name.startswith("O_") for name in names
+    )
+
+
+def _direct_write_name(node: ast.Call) -> str | None:
+    """
+    Return the name of a call that writes a file directly, or None.
+    """
+
+    name = _qualified_call_name(node.func)
+    leaf = _call_leaf(node.func)
+
+    if leaf in WRITE_METHODS:
+        writes = True
+    elif isinstance(node.func, ast.Name) and name == "open":
+        writes = _writes_by_mode(_open_mode(node, 1))
+    elif name == "os.open":
+        writes = _writes_by_flags(node)
+    elif leaf == "open" and name.rsplit(".", maxsplit=1)[0] in OPEN_MODULES:
+        writes = _writes_by_mode(_open_mode(node, 1))
+    elif leaf == "open":
+        writes = _writes_by_mode(_open_mode(node, 0))
+    else:
+        writes = False
+
+    return (name or leaf) if writes else None
+
+
+def _check_atomic_output(
+    tree: ast.AST,
+    path: str,
+    findings: list[Finding],
+) -> None:
+    """
+    Report a direct file write in 'src/' outside the shared atomic writer.
+    """
+
+    if not path.startswith("src/") or path == ATOMIC_OUTPUT_HOME:
+        return
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+
+        name = _direct_write_name(node)
+        if name is None:
+            continue
+
+        findings.append(
+            Finding(
+                path,
+                node.lineno,
+                node.col_offset + 1,
+                RULE_ATOMIC_OUTPUT,
+                f"'{name}' writes a file directly; write it through "
+                "'utils_io.open_out' or 'utils_io.atomic_path'.",
+            ),
+        )
+
+
 def analyze_text(text: str, path: str = "<memory>") -> Analysis:
     """
     Analyze one Python source string without changing it.
@@ -5039,6 +5150,7 @@ def analyze_text(text: str, path: str = "<memory>") -> Analysis:
         path,
         findings,
     )
+    _check_atomic_output(tree, path, findings)
 
     facts = {
         "path": path,

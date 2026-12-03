@@ -243,6 +243,34 @@ strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = ["owner=INPUT.LINES; staged migration: check_unity.sh, combine_parts_scaling_factor.sh, write_header.sh, process_tables.sh, execute_download_fastqs.sh (parse_tbl_dl); tracked in protocol #111"]
 
 [[rule]]
+rule_id = "OUTPUT.FILE.ATOMIC"
+description = "Report a direct file write in maintained Python under src/ outside the shared atomic writer."
+normative_document = "docs/standards/output.md"
+normative_section = "Atomic file output (`OUTPUT.FILE.ATOMIC`)"
+owner_classification = "advisory"
+source_checker = "dev/audit/python_source_policy.py"
+execution_kind = "original"
+execution_role = "checker"
+coverage_relation = "subset"
+covered_scope = "Write-mode open, gzip.open, and other module or object open calls, os.open with a creating or writing flag, and write_text or write_bytes in src/ outside utilities/utils_io.py."
+remaining_scope = "Writers the facet cannot see, such as a library's own save function, remain review-owned; the dev/ Python writers and the Shell writers are deferred under a staged migration."
+parity_test = "tests/unit/dev_audit/test_python_source_policy.py"
+gate = "tests/contract/repository/test_python_source_policy_gate.sh"
+scope = "repository"
+command = ["python3", "-m", "dev.audit.python_source_policy", "--root", ".", "--all-maintained", "--rule", "OUTPUT.FILE.ATOMIC"]
+applicable_paths = ["src/**/*.py"]
+default_severity = "error"
+blocking = true
+semantic_review = true
+required_environment = "python>=3.11"
+required_commands = ["python3"]
+known_side_effects = ["none"]
+output_paths = []
+output_parser = "generic"
+strict_availability = "safe_adapter"
+current_exclusions_or_allowlists = ["owner=OUTPUT.FILE.ATOMIC; staged migration: dev/ Python writers, and Shell redirects and tool output options that write straight to a final path in bin/, lib/bash/, and install/scripts/; tracked in protocol #114", "owner=OUTPUT.FILE.ATOMIC; fixture recipes, test scratch files, and logs and job configurations a run appends to"]
+
+[[rule]]
 rule_id = "GOV.OWNER.UNIQUE"
 description = "Enumerate maintained owner IDs and reject duplicate, missing, or mismatched ownership."
 normative_document = "docs/standards/governance.md"

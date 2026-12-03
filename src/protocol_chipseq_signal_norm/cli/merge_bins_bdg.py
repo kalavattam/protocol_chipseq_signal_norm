@@ -261,12 +261,7 @@ def merge_bins(
         ) as output_handle,
     ):
         for number, raw in enumerate(input_handle, start=1):
-            try:
-                is_data = check_data_line(raw, number, fil_in, skp_pfx)
-            except ValueError:
-                flush(output_handle)
-
-                raise
+            is_data = check_data_line(raw, number, fil_in, skp_pfx)
 
             if not is_data:
                 flush(output_handle)
@@ -277,8 +272,6 @@ def merge_bins(
             parts = raw.rstrip("\n").split()
 
             if len(parts) < 4:
-                flush(output_handle)
-
                 raise ValueError(
                     f"Malformed bedGraph line; needs >=4 fields: {raw!r}",
                 )
@@ -289,13 +282,9 @@ def merge_bins(
                 start = int(start_text)
                 end = int(end_text)
             except ValueError as error:
-                flush(output_handle)
-
                 raise ValueError(f"Non-integer start/end: {raw!r}") from error
 
             if end <= start:
-                flush(output_handle)
-
                 raise ValueError(f"Non-positive interval width: {raw!r}")
 
             compared = _comparison_value(

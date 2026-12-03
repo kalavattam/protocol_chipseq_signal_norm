@@ -42,3 +42,20 @@ The record survives every later step and conversion within the chain, including 
 **Semantic remainder:** Decide which options can change a file’s content and so belong in the content lines, and how an option’s value is spelled in the record. Whether downstream tools such as `compute_signal` read the record, for example to refuse a file made with a hidden measurement setting, is a separate decision.
 
 **Exceptions:** A tool’s own `@PG` lines keep what the tool writes, including paths and thread counts. Header comparisons across runs, such as determinism checks, therefore compare the content lines and the `@PG` program sequence, not the run lines or the tools’ command lines.
+
+<br />
+
+## Atomic file output (`OUTPUT.FILE.ATOMIC`)
+**Classification:** `advisory` with a deterministic Python `src/` subset.
+
+**Scope:** Every file that maintained code, in any language, writes as an output.
+
+A file output is written to a temporary file in the output’s folder and renamed over the output only when the write succeeds; on failure the temporary file is deleted and an existing output is left as it was.
+
+Python realizes this contract in `utilities/utils_io.atomic_path`, which yields the temporary path, and `utilities/utils_io.open_out` built on it, which every Python writer in `src/` calls. Before the rename, the temporary file is synced to disk, and after it the folder is, where the file system allows it. A symbolic link is followed, so the write lands on its target; a hard link is not, so the output’s other names keep the old bytes. The Python writers in `dev/`, and the Shell writers in `bin/`, `lib/bash/`, and `install/scripts/` that write straight to their final path by a redirect or a tool’s own output option, are deferred under a staged migration. Until they migrate, they keep their present writes. The migration’s responsible owner is this rule, `OUTPUT.FILE.ATOMIC`, as its exclusion record in `dev/config/rules.toml` states. The migration is tracked in [`protocol` #114](https://github.com/kalavattam/protocol_chipseq_signal_norm/issues/114). The migration is complete when each writes through its language’s shared realization of this contract, the source-policy facet below covers `dev/`, and this list is empty.
+
+**Automation:** `dev/audit/python_source_policy.py` reports, under this rule ID, a call in `src/` outside `utilities/utils_io.py` that writes a file directly: `open` or a module’s or object’s `open` method (such as `gzip.open` or `Path.open`) with a mode holding `w`, `x`, or `+`, or a mode it cannot read; `os.open` with a creating or writing flag; and `write_text` or `write_bytes`. The Python source-policy gate blocks on it in `src/`. `tests/unit/utilities/test_io.py` tests `atomic_path` and `open_out`. Coverage is `subset`.
+
+**Semantic remainder:** Whether a writer the facet cannot see, such as a library’s own save function, reaches its language’s shared realization.
+
+**Exceptions:** Fixture recipes and test scratch files, and logs and job configurations that a run appends to as it goes. A mode of `a` alone is therefore left to review.

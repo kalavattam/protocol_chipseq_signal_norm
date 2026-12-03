@@ -37,8 +37,6 @@ exp_round="${dir_exp}/round.bedGraph"
 obs_round="${dir_tmp}/round.observed.bedGraph"
 bad_input="${dir_fix}/malformed.bedGraph"
 in_blank="${dir_fix}/blank_line.bedGraph"
-exp_blank="${dir_exp}/blank_line.partial.bedGraph"
-obs_blank="${dir_tmp}/blank_line.observed.bedGraph"
 log_env_rslv="${dir_log}/resolve_env_python.log"
 log_help="${dir_log}/help.log"
 log_exact="${dir_log}/exact_stdin_stdout.log"
@@ -57,8 +55,7 @@ require_files_nonempty \
     "${in_round}" \
     "${exp_round}" \
     "${bad_input}" \
-    "${in_blank}" \
-    "${exp_blank}" || {
+    "${in_blank}" || {
     finish
     exit $?
 }
@@ -184,6 +181,11 @@ else
         "merge_bins_bdg.py malformed input reports parser error"
 fi
 
+# Give the blank-line run a new folder of its own, so a file left by an earlier
+# run cannot stand in for one left by this run.
+dir_blank="$(mktemp -d "${dir_tmp}/blank_line.XXXXXX")"
+obs_blank="${dir_blank}/blank_line.observed.bedGraph"
+
 if
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX="${TEST_DIR_OUT}/pycache" \
@@ -207,10 +209,14 @@ else
         "${log_blank}" \
         "line 4 in '${in_blank}' is blank; blank lines are not allowed." \
         "merge_bins_bdg.py blank line reports the approved message"
-    assert_files_equal \
-        "${obs_blank}" \
-        "${exp_blank}" \
-        "merge_bins_bdg.py blank line keeps the rows before the line"
+
+    # Output is written to a temporary file and renamed only on success, so a
+    # refused input leaves the run's own folder empty.
+    if [[ -z "$(ls -A "${dir_blank}")" ]]; then
+        record_pass "merge_bins_bdg.py blank line leaves no output file"
+    else
+        record_fail "merge_bins_bdg.py blank line left a file in '${dir_blank}'"
+    fi
 fi
 
 

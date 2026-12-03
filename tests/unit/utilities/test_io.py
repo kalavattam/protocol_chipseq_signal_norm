@@ -14,9 +14,12 @@
 # Distributed under the MIT license.
 
 
+import errno
 import gzip
 import io
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -24,6 +27,7 @@ import pytest
 
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
+    atomic_path,
     ensure_single_stdin,
     is_header,
     load_tsv,
@@ -77,6 +81,323 @@ def test_open_out_gzip_writes_same_bytes_for_same_text(tmp_path: Path) -> None:
     assert arr_byte[0][3] & 0x08 == 0
     assert arr_byte[0][4:8] == b"\x00\x00\x00\x00"
     assert arr_byte[0] == arr_byte[1]
+
+
+class WriteStop(Exception):
+    """
+    Stand for a failed write inside a writer block.
+    """
+
+
+@pytest.mark.parametrize("name", ["out.txt", "out.txt.gz"])
+def test_open_out_clean_write_leaves_only_the_output(
+    tmp_path: Path,
+    name: str,
+) -> None:
+    path = tmp_path / name
+
+    with open_out(str(path)) as handle:
+        handle.write("chrI\t0\t10\t1\n")
+
+    assert sorted(os.listdir(tmp_path)) == [name]
+
+    with open_in(str(path)) as handle:
+        assert handle.read() == "chrI\t0\t10\t1\n"
+
+
+@pytest.mark.parametrize("name", ["out.txt", "out.txt.gz"])
+def test_open_out_writes_through_a_temporary_file_beside_the_output(
+    tmp_path: Path,
+    name: str,
+) -> None:
+    path = tmp_path / name
+
+    with open_out(str(path)) as handle:
+        handle.write("chrI\t0\t10\t1\n")
+        handle.flush()
+        arr_name = os.listdir(tmp_path)
+        is_out_early = path.exists()
+
+    assert not is_out_early
+    assert len(arr_name) == 1
+    assert arr_name[0].startswith(f".{name}.")
+    assert arr_name[0].endswith(".tmp")
+
+
+@pytest.mark.parametrize("name", ["out.txt", "out.txt.gz"])
+def test_open_out_failure_leaves_no_output_and_no_temporary_file(
+    tmp_path: Path,
+    name: str,
+) -> None:
+    path = tmp_path / name
+
+    with pytest.raises(WriteStop), open_out(str(path)) as handle:
+        handle.write("chrI\t0\t10\t1\n")
+
+        raise WriteStop
+
+    assert os.listdir(tmp_path) == []
+
+
+@pytest.mark.parametrize("name", ["out.txt", "out.txt.gz"])
+def test_open_out_failure_keeps_an_existing_output(
+    tmp_path: Path,
+    name: str,
+) -> None:
+    path = tmp_path / name
+
+    with open_out(str(path)) as handle:
+        handle.write("old\n")
+
+    byte_old = path.read_bytes()
+
+    with pytest.raises(WriteStop), open_out(str(path)) as handle:
+        handle.write("new\n")
+
+        raise WriteStop
+
+    assert path.read_bytes() == byte_old
+    assert os.listdir(tmp_path) == [name]
+
+
+def test_open_out_gives_a_new_file_the_mode_plain_open_gives(
+    tmp_path: Path,
+) -> None:
+    umask_old = os.umask(0o022)
+
+    try:
+        with open(tmp_path / "plain.txt", "w", encoding="utf-8") as handle:
+            handle.write("x\n")
+
+        with open_out(str(tmp_path / "atomic.txt")) as handle:
+            handle.write("x\n")
+    finally:
+        os.umask(umask_old)
+
+    mode_plain = (tmp_path / "plain.txt").stat().st_mode
+    mode_atomic = (tmp_path / "atomic.txt").stat().st_mode
+
+    assert mode_atomic == mode_plain
+
+
+def test_open_out_keeps_an_existing_output_mode(tmp_path: Path) -> None:
+    path = tmp_path / "out.txt"
+    path.write_text("old\n", encoding="utf-8")
+    path.chmod(0o640)
+
+    with open_out(str(path)) as handle:
+        handle.write("new\n")
+
+    assert path.stat().st_mode & 0o7777 == 0o640
+    assert path.read_text(encoding="utf-8") == "new\n"
+
+
+def test_open_out_writes_through_a_symbolic_link(tmp_path: Path) -> None:
+    target = tmp_path / "target.txt"
+    link = tmp_path / "link.txt"
+    target.write_text("old\n", encoding="utf-8")
+    link.symlink_to(target)
+
+    with open_out(str(link)) as handle:
+        handle.write("new\n")
+
+    assert link.is_symlink()
+    assert target.read_text(encoding="utf-8") == "new\n"
+
+
+def test_open_out_yields_stdout_for_dash_without_closing_it(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with open_out("-") as handle:
+        assert handle is sys.stdout
+
+        handle.write("to stdout\n")
+
+    assert not sys.stdout.closed
+    assert capsys.readouterr().out == "to stdout\n"
+
+
+def test_atomic_path_renames_the_temporary_path_on_success(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "figure.png"
+
+    with atomic_path(str(path)) as path_tmp:
+        assert os.path.dirname(path_tmp) == str(tmp_path)
+        assert os.path.basename(path_tmp).startswith(".figure.png.")
+        assert path_tmp.endswith(".tmp")
+
+        with open(path_tmp, "wb") as handle:
+            handle.write(b"\x89PNG")
+
+        assert not path.exists()
+
+    assert path.read_bytes() == b"\x89PNG"
+    assert os.listdir(tmp_path) == ["figure.png"]
+
+
+def test_atomic_path_deletes_the_temporary_path_on_failure(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "figure.png"
+    path.write_bytes(b"old")
+
+    with pytest.raises(WriteStop), atomic_path(str(path)) as path_tmp:
+        with open(path_tmp, "wb") as handle:
+            handle.write(b"new")
+
+        raise WriteStop
+
+    assert path.read_bytes() == b"old"
+    assert os.listdir(tmp_path) == ["figure.png"]
+
+
+def test_atomic_path_refuses_dash() -> None:
+    with (
+        pytest.raises(ValueError, match="needs a file path"),
+        atomic_path("-"),
+    ):
+        pass
+
+
+def test_atomic_path_deletes_the_temporary_path_on_interrupt(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "figure.png"
+
+    with pytest.raises(KeyboardInterrupt), atomic_path(str(path)):
+        raise KeyboardInterrupt
+
+    assert os.listdir(tmp_path) == []
+
+
+def test_atomic_path_writes_an_output_whose_name_is_at_the_limit(
+    tmp_path: Path,
+) -> None:
+    name_max = os.pathconf(tmp_path, "PC_NAME_MAX")
+    path = tmp_path / ("a" * (name_max - 4) + ".txt")
+
+    with open_out(str(path)) as handle:
+        handle.write("long\n")
+
+    assert path.read_text(encoding="utf-8") == "long\n"
+    assert os.listdir(tmp_path) == [path.name]
+
+
+def test_atomic_path_names_the_output_when_its_folder_refuses_it(
+    tmp_path: Path,
+) -> None:
+    dir_out = tmp_path / "read_only"
+    dir_out.mkdir()
+    dir_out.chmod(0o555)
+    path = dir_out / "out.txt"
+
+    try:
+        with pytest.raises(PermissionError) as error, atomic_path(str(path)):
+            pass
+    finally:
+        dir_out.chmod(0o755)
+
+    assert error.value.filename == str(path)
+
+
+def test_atomic_path_refuses_a_folder_before_the_block_runs(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "folder"
+    path.mkdir()
+    ran: list[str] = []
+
+    with pytest.raises(IsADirectoryError) as error, atomic_path(str(path)):
+        ran.append("block")
+
+    assert ran == []
+    assert error.value.filename == str(path)
+    assert os.listdir(tmp_path) == ["folder"]
+
+
+def record_syncs(
+    monkeypatch: pytest.MonkeyPatch,
+    events: list[str],
+    errno_folder: int | None = None,
+) -> None:
+    """
+    Record each file and folder sync and each rename, in order.
+    """
+
+    fsync = os.fsync
+    replace = os.replace
+
+    def record_fsync(fd: int) -> None:
+        is_folder = stat.S_ISDIR(os.fstat(fd).st_mode)
+        events.append("fsync folder" if is_folder else "fsync file")
+
+        if is_folder and errno_folder is not None:
+            raise OSError(errno_folder, os.strerror(errno_folder))
+
+        fsync(fd)
+
+    def record_replace(src: str, dst: str) -> None:
+        events.append("replace")
+        replace(src, dst)
+
+    monkeypatch.setattr(os, "fsync", record_fsync)
+    monkeypatch.setattr(os, "replace", record_replace)
+
+
+def test_atomic_path_syncs_the_file_then_renames_then_syncs_the_folder(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "out.txt"
+    events: list[str] = []
+    record_syncs(monkeypatch, events)
+
+    with open_out(str(path)) as handle:
+        handle.write("synced\n")
+
+    assert events == ["fsync file", "replace", "fsync folder"]
+    assert path.read_text(encoding="utf-8") == "synced\n"
+
+
+@pytest.mark.parametrize(
+    "errno_folder",
+    [errno.EINVAL, errno.ENOTSUP, errno.EOPNOTSUPP],
+)
+def test_atomic_path_skips_a_folder_sync_the_file_system_lacks(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    errno_folder: int,
+) -> None:
+    path = tmp_path / "out.txt"
+    events: list[str] = []
+    record_syncs(monkeypatch, events, errno_folder)
+
+    with open_out(str(path)) as handle:
+        handle.write("written\n")
+
+    assert events[-1] == "fsync folder"
+    assert path.read_text(encoding="utf-8") == "written\n"
+
+
+def test_atomic_path_reports_a_failed_folder_sync_after_the_rename(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "out.txt"
+    events: list[str] = []
+    record_syncs(monkeypatch, events, errno.EIO)
+
+    with pytest.raises(OSError) as error, open_out(str(path)) as handle:
+        handle.write("written\n")
+
+    assert error.value.errno == errno.EIO
+    assert isinstance(error.value.__cause__, OSError)
+    assert error.value.__cause__.errno == errno.EIO
+    assert error.value.filename == str(tmp_path)
+    assert f"'{path}' was renamed into place" in error.value.strerror
+    assert path.read_text(encoding="utf-8") == "written\n"
+    assert os.listdir(tmp_path) == ["out.txt"]
 
 
 def test_ensure_single_stdin_rejects_multiple_stdin_paths() -> None:

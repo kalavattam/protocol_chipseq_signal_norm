@@ -19,22 +19,36 @@ Input/output helpers for text and compressed workflow files.
 
 Notes
 -----
-Helpers centralize stdin/stdout handling, gzip-aware open functions, header
-prefix parsing, the shared line check for line-oriented text data, and
-single-stdin validation.
+Helpers centralize stdin/stdout handling, gzip-aware open functions, atomic
+file output, header prefix parsing, the shared line check for line-oriented
+text data, and single-stdin validation.
 """
 
 from __future__ import annotations
 
 import csv
+import errno
 import gzip
 import io
+import os
+import secrets
 import sys
 from collections.abc import Iterator
-from contextlib import AbstractContextManager, contextmanager, nullcontext
+from contextlib import (
+    AbstractContextManager,
+    contextmanager,
+    nullcontext,
+    suppress,
+)
 from typing import TextIO
 
 assert sys.version_info >= (3, 11), "Python >= 3.11 required."
+
+# Errors that mean a file system cannot sync a folder, as Linux 'fsync(2)'
+# documents them. macOS syncs a folder, as measured on APFS.
+ERRNO_SYNC_UNSUPPORTED = frozenset(
+    {errno.EINVAL, errno.ENOTSUP, errno.EOPNOTSUPP},
+)
 
 DEF_SKP_PFX: tuple[str, ...] = ("#", "track", "browser")
 
@@ -133,6 +147,197 @@ def load_tsv(path: str) -> tuple[list[str], list[dict[str, str]]]:
     return header, rows
 
 
+def _create_temporary_beside(dir_out: str, name: str) -> str:
+    """
+    Create an empty temporary file in a folder and return its path.
+
+    Parameters
+    ----------
+    dir_out : str
+        Folder that holds the output.
+    name : str
+        Output file name, used in the temporary name '.<name>.<hex>.tmp'. It is
+        cut at the end, so the temporary name fits the folder's longest file
+        name when the output name itself does.
+
+    Returns
+    -------
+    path_tmp : str
+        Path of the new file. It is created with mode 0o666, which the kernel
+        reduces by the process umask, as 'open(path, "w")' does for a new file,
+        so the umask is never read or changed.
+
+    Raises
+    ------
+    OSError
+        If no new file can be created in the folder.
+    """
+
+    n_byte_tag = 4
+    n_extra = len(f"..{'0' * 2 * n_byte_tag}.tmp")
+    n_keep = os.pathconf(dir_out, "PC_NAME_MAX") - n_extra
+    stem = os.fsdecode(os.fsencode(name)[:n_keep])
+
+    while True:
+        tag = secrets.token_hex(n_byte_tag)
+        path_tmp = os.path.join(dir_out, f".{stem}.{tag}.tmp")
+
+        try:
+            fd = os.open(path_tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+        except FileExistsError:
+            continue
+
+        os.close(fd)
+
+        return path_tmp
+
+
+def _sync_path(path: str) -> None:
+    """
+    Flush a file or folder from the system's cache to its disk.
+
+    Parameters
+    ----------
+    path : str
+        File or folder path.
+
+    Raises
+    ------
+    OSError
+        If the path cannot be opened or synced.
+    """
+
+    fd = os.open(path, os.O_RDONLY)
+
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+@contextmanager
+def atomic_path(path: str) -> Iterator[str]:
+    """
+    Yield a temporary path that replaces an output only if the block succeeds.
+
+    The temporary file is created in the output's folder, so the final rename
+    stays on one file system. A clean exit renames it over the output; any
+    exception deletes it and leaves an existing output as it was. Only a hard
+    kill can leave the temporary file behind, and its name, which starts with
+    '.<name>.' and ends with '.tmp', marks it as one. A symbolic link is
+    followed, so the write lands on its target and the link stays. A hard link
+    is not followed: the output gets a new file, and its other names keep the
+    old bytes.
+
+    Before the rename, the temporary file is synced to disk, and after it the
+    folder is, where the file system allows it. A crash then leaves either the
+    old output or the whole new one. On macOS, 'fsync' hands the data to the
+    drive but not past the drive's own cache; 'F_FULLFSYNC' would, and is not
+    used.
+
+    Parameters
+    ----------
+    path : str
+        Output file path. '-' is refused, since standard output has no path.
+
+    Yields
+    ------
+    path_tmp : str
+        Temporary file path, already created, with the mode the output would
+        get from 'open(path, "w")': an existing output's mode, or for a new
+        output 0o666 less the umask. The caller writes it by path, as a figure
+        or archive writer does.
+
+    Raises
+    ------
+    ValueError
+        If 'path' is '-'.
+    IsADirectoryError
+        If 'path' is a folder, before the block runs.
+    OSError
+        If the temporary file cannot be created, synced, or renamed. An error
+        on the temporary file names the output path instead. If the folder sync
+        fails for a reason other than the file system lacking it, the output is
+        already in place, and the error names the folder and says so.
+    """
+
+    if path == "-":
+        raise ValueError("atomic_path needs a file path, not '-'.")
+
+    path_real = os.path.realpath(path)
+    if os.path.isdir(path_real):
+        raise IsADirectoryError(errno.EISDIR, os.strerror(errno.EISDIR), path)
+
+    dir_out, name = os.path.split(path_real)
+
+    try:
+        path_tmp = _create_temporary_beside(dir_out, name)
+    except OSError as error:
+        error.filename = path
+        raise
+
+    try:
+        with suppress(FileNotFoundError):
+            os.chmod(path_tmp, os.stat(path_real).st_mode & 0o7777)
+
+        yield path_tmp
+
+        _sync_path(path_tmp)
+        os.replace(path_tmp, path_real)
+    except BaseException as error:
+        with suppress(FileNotFoundError):
+            os.unlink(path_tmp)
+
+        if isinstance(error, OSError) and error.filename == path_tmp:
+            error.filename = path
+
+        raise
+
+    try:
+        _sync_path(dir_out)
+    except OSError as error:
+        if error.errno in ERRNO_SYNC_UNSUPPORTED:
+            return
+
+        raise OSError(
+            error.errno,
+            f"{error.strerror}; '{path}' was renamed into place, but syncing "
+            "its folder failed, so it may not survive a crash",
+            dir_out,
+        ) from error
+
+
+@contextmanager
+def _open_text_out(path: str) -> Iterator[TextIO]:
+    """
+    Open a file output as text through a temporary file beside it.
+
+    Parameters
+    ----------
+    path : str
+        Output file path. A '.gz' suffix, in any letter case, writes gzip.
+
+    Yields
+    ------
+    handle : TextIO
+        Writable UTF-8 text stream with '\\n' line endings. It closes before
+        the temporary file is renamed over the output.
+    """
+
+    with atomic_path(path) as path_tmp:
+        if path.lower().endswith(".gz"):
+            with _open_gzip_out(path_tmp) as handle:
+                yield handle
+        else:
+            with open(
+                path_tmp,
+                "w",
+                encoding="utf-8",
+                newline="\n",
+            ) as handle:
+                yield handle
+
+
 @contextmanager
 def _open_gzip_out(path: str) -> Iterator[TextIO]:
     """
@@ -176,7 +381,10 @@ def open_out(path: str) -> AbstractContextManager[TextIO]:
     -------
     manager : AbstractContextManager[TextIO]
         Context manager yielding a writable text stream. For '-', the manager
-        wraps 'sys.stdout' without closing it on exit.
+        wraps 'sys.stdout' without closing it on exit. For a file, the stream
+        writes a temporary file beside it through 'atomic_path', so the output
+        appears only when the block ends cleanly, and a failed write leaves no
+        new file and an existing output as it was.
 
     Raises
     ------
@@ -187,10 +395,7 @@ def open_out(path: str) -> AbstractContextManager[TextIO]:
     if path == "-":
         return nullcontext(sys.stdout)
 
-    if path.lower().endswith(".gz"):
-        return _open_gzip_out(path)
-
-    return open(path, "w", encoding="utf-8", newline="\n")
+    return _open_text_out(path)
 
 
 def parse_skp_pfx(

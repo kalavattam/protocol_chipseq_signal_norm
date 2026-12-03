@@ -37,7 +37,7 @@ Space-delimited inputs for `merge_bins_bdg.py`, in `test_merge_bins_bdg.sh`:
 - `bedgraph/merge_bins/exact.bedGraph`: a run of `1`, a track line, a run of `1.000`, and then `NaN` and `nan`
 - `bedgraph/merge_bins/round.bedGraph`: values that merge only after rounding to three significant digits
 - `bedgraph/merge_bins/malformed.bedGraph`: one row without a value
-- `bedgraph/merge_bins/blank_line.bedGraph`: a track line, a run of `1`, and a blank line at line 4, with `expected/merge_bins/blank_line.partial.bedGraph`, the rows written before the script stops there
+- `bedgraph/merge_bins/blank_line.bedGraph`: a track line, a run of `1`, and a blank line at line 4, which the script refuses without leaving an output file
 
 Count bedGraph and per-sample counts:
 - `bedgraph/count/tiny_se.bedGraph`

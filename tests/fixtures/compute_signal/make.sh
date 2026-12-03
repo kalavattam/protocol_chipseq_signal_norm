@@ -76,7 +76,6 @@ dir_exp="${dir_fix}/expected"
 dir_exp_mrg="${dir_exp}/merge_bins"
 fil_exp_mrg_exact="${dir_exp_mrg}/exact.bedGraph"
 fil_exp_mrg_round="${dir_exp_mrg}/round.bedGraph"
-fil_exp_mrg_blk="${dir_exp_mrg}/blank_line.partial.bedGraph"
 
 fil_cnt_se="${dir_bdg_cnt}/tiny_se.bedGraph"
 fil_cnt_se_frg="${dir_bdg_cnt}/tiny_se.n_frg.txt"
@@ -125,7 +124,6 @@ rm_files \
     "${fil_unity_up}" \
     "${fil_exp_mrg_exact}" \
     "${fil_exp_mrg_round}" \
-    "${fil_exp_mrg_blk}" \
     "${fil_cnt_se}" \
     "${fil_cnt_se_frg}" \
     "${fil_cnt_se_ovlp}" \
@@ -272,13 +270,6 @@ printf 'chrI 0 10\n' > "${fil_mrg_bad}"
     printf 'chrI\t0\t20\t1\n'
     printf 'chrI\t20\t30\t1.01\n'
 } > "${fil_exp_mrg_round}"
-
-# Write the rows 'merge_bins_bdg.py' writes for 'blank_line' before it stops at
-# the blank line: the echoed track line and the merged run.
-{
-    printf 'track type=bedGraph\n'
-    printf 'chrI\t0\t20\t1\n'
-} > "${fil_exp_mrg_blk}"
 
 require_cmd gzip "to compress the ratio bedGraph fixtures."
 

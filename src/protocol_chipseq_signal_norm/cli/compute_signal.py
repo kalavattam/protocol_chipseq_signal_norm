@@ -281,7 +281,7 @@ def write_profile(path: str | None, profile: dict | None) -> None:
     if path is None or profile is None:
         return
 
-    with open(path, "w", encoding="utf-8") as handle:
+    with open_out(path) as handle:
         json.dump(profile, handle, indent=2, sort_keys=True)
         handle.write("\n")
 
@@ -2994,10 +2994,16 @@ def main(argv: list[str] | None = None) -> int:
             "'--fil_in -' is not supported; provide a BAM or CRAM path.",
         )
 
-    if args.fil_out == "-":
-        raise SystemExit(
-            "'--fil_out -' is not supported; provide an output path.",
-        )
+    for flag, path in (
+        ("--fil_out", args.fil_out),
+        ("--report_n_frg", args.report_n_frg),
+        ("--report_n_ovlp", args.report_n_ovlp),
+        ("--profile_json", args.profile_json),
+    ):
+        if path == "-":
+            raise SystemExit(
+                f"'{flag} -' is not supported; provide an output path.",
+            )
 
     # Neither rule fits argparse: '--fil_out' is optional only in report-only
     # mode, and a hidden hyphen spelling is a separate action that argparse's
@@ -3249,7 +3255,7 @@ def main(argv: list[str] | None = None) -> int:
                 if path_report is None:
                     continue
 
-                with open(path_report, "w") as handle:
+                with open_out(path_report) as handle:
                     handle.write(f"{value}\n")
 
                 if args.verbose:

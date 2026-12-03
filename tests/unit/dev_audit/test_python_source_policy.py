@@ -39,6 +39,7 @@ from dev.audit.python_naming_vocabulary import (
 from dev.audit.python_source_policy import (
     HELP_RENDER_INDENT,
     RULE_ANNOTATIONS,
+    RULE_ATOMIC_OUTPUT,
     RULE_CLI_HELP_LAYOUT,
     RULE_COMMENTS,
     RULE_DOC_LAYOUT,
@@ -2810,3 +2811,84 @@ def test_comment_rejects_a_numbered_label_on_a_block_start() -> None:
     assert expected in rule_messages(paired, RULE_COMMENTS)
     assert expected not in rule_messages(wrapped, RULE_COMMENTS)
     assert expected not in rule_messages(inline, RULE_COMMENTS)
+
+
+PATH_SRC_EXAMPLE = "src/protocol_chipseq_signal_norm/cli/example.py"
+PATH_UTILS_IO = "src/protocol_chipseq_signal_norm/utilities/utils_io.py"
+
+
+def writer_source(call: str) -> str:
+    """
+    Build one module whose single function makes one file call.
+    """
+
+    return f'''
+"""
+Provide one atomic-output fixture.
+"""
+
+import gzip
+import os
+from pathlib import Path
+
+
+def write(path: str, mode: str) -> None:
+    """
+    Make one file call.
+    """
+
+    {call}
+'''
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        'open(path, "w")',
+        'open(path, mode="wb")',
+        'open(path, "r+")',
+        'open(path, "x")',
+        "open(path, mode)",
+        'gzip.open(path, "wt")',
+        'Path(path).open("w")',
+        'Path(path).write_text("x")',
+        'Path(path).write_bytes(b"x")',
+        "os.open(path, os.O_WRONLY | os.O_CREAT)",
+    ],
+)
+def test_atomic_output_reports_a_direct_write_in_src(call: str) -> None:
+    findings = analyze_text(writer_source(call), PATH_SRC_EXAMPLE).findings
+
+    assert [item.rule_id for item in findings] == [RULE_ATOMIC_OUTPUT]
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "open(path)",
+        'open(path, "rb")',
+        'open(path, encoding="utf-8")',
+        'gzip.open(path, "rt")',
+        'open(path, "a")',
+        'Path(path).open("r")',
+        "os.open(path, os.O_RDONLY)",
+    ],
+)
+def test_atomic_output_passes_a_read_or_an_appended_log(call: str) -> None:
+    findings = analyze_text(writer_source(call), PATH_SRC_EXAMPLE).findings
+
+    assert [item.rule_id for item in findings] == []
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        PATH_UTILS_IO,
+        "tests/unit/utilities/test_example.py",
+        "dev/tools/example.py",
+    ],
+)
+def test_atomic_output_reaches_only_src_outside_utils_io(path: str) -> None:
+    findings = analyze_text(writer_source('open(path, "w")'), path).findings
+
+    assert [item.rule_id for item in findings] == []

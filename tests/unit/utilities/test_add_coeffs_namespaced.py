@@ -14,10 +14,14 @@
 # Distributed under the MIT license.
 
 
+import os
+import shutil
 from pathlib import Path
+from typing import TextIO
 
 import pytest
 
+from protocol_chipseq_signal_norm.cli import add_coeffs_namespaced
 from protocol_chipseq_signal_norm.cli.add_coeffs_namespaced import (
     gmean,
     hmean,
@@ -25,6 +29,24 @@ from protocol_chipseq_signal_norm.cli.add_coeffs_namespaced import (
     median,
     safe_refs,
 )
+
+ROOT = Path(__file__).resolve().parents[3]
+DIR_FIX = ROOT / "tests" / "fixtures" / "utilities"
+FIL_CLEAN = DIR_FIX / "data_lines" / "clean.tsv"
+
+
+class WriteStop(Exception):
+    pass
+
+
+def stop_after_header(
+    handle: TextIO,
+    fields: list[str],
+    rows: list[dict[str, str]],
+) -> None:
+    handle.write("\t".join(fields) + "\n")
+
+    raise WriteStop
 
 
 def test_reference_summary_helpers() -> None:
@@ -63,3 +85,48 @@ def test_main_augments_namespaced_coefficients(
 
     assert "pair_s_median" in out.splitlines()[0]
     assert out.splitlines()[1].startswith("A\t1\t1\t0.67")
+
+
+def test_main_leaves_no_output_when_a_selected_path_write_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path_in = tmp_path / "coefficients.tsv"
+    shutil.copyfile(FIL_CLEAN, path_in)
+    path_out = tmp_path / "augmented.tsv"
+    monkeypatch.setattr(add_coeffs_namespaced, "_write_tsv", stop_after_header)
+
+    with pytest.raises(WriteStop):
+        main([str(path_in), "--fil_out", str(path_out)])
+
+    assert sorted(os.listdir(tmp_path)) == ["coefficients.tsv"]
+
+
+def test_main_keeps_the_input_when_an_in_place_write_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path_in = tmp_path / "coefficients.tsv"
+    shutil.copyfile(FIL_CLEAN, path_in)
+    monkeypatch.setattr(add_coeffs_namespaced, "_write_tsv", stop_after_header)
+
+    with pytest.raises(WriteStop):
+        main([str(path_in), "--in_place"])
+
+    assert path_in.read_bytes() == FIL_CLEAN.read_bytes()
+    assert sorted(os.listdir(tmp_path)) == ["coefficients.tsv"]
+
+
+def test_main_writes_gzip_output_without_a_time_or_name(
+    tmp_path: Path,
+) -> None:
+    path_in = tmp_path / "coefficients.tsv"
+    shutil.copyfile(FIL_CLEAN, path_in)
+    path_out = tmp_path / "augmented.tsv.gz"
+
+    assert main([str(path_in), "--fil_out", str(path_out)]) == 0
+
+    header = path_out.read_bytes()[:10]
+
+    assert header[3] & 0x08 == 0
+    assert header[4:8] == b"\x00\x00\x00\x00"
