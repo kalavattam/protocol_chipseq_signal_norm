@@ -26,16 +26,20 @@
 # Output
 # ------
 #   To stdout, every line in input order. In column 9, the value of 'Name='
-#   becomes the value of 'gene=' for a feature of type 'gene', 'ncRNA_gene',
-#   'rRNA_gene', 'snRNA_gene', or 'tRNA_gene', and the value of 'Alias=' for
-#   a feature of type 'ARS', when that attribute is present. Lines that start
-#   with '#' are unchanged.
+#   becomes the value of 'gene=' for a feature of type 'blocked_reading_frame',
+#   'gene', 'ncRNA_gene', 'pseudogene', 'rRNA_gene', 'snRNA_gene',
+#   'snoRNA_gene', 'tRNA_gene', or 'telomerase_RNA_gene', and the value of
+#   'Alias=' for a feature of type 'ARS', when that attribute is present. Lines
+#   that start with '#' are unchanged.
 #
 # Notes
 # -----
-#   Features of type 'blocked_reading_frame', 'pseudogene', 'snoRNA_gene', and
-#   'telomerase_RNA_gene' keep their systematic names, as in the processed
-#   files made so far.
+#   Until 2026-12-04, features of type 'blocked_reading_frame', 'pseudogene',
+#   'snoRNA_gene', and 'telomerase_RNA_gene' kept their systematic names: line
+#   breaks inside the notebook's regular expression meant only the other five
+#   types matched. For R64-5-1, the fix renames 86 features, so the
+#   concatenated readable file, 'sc_sp_proc_readable.gff3.gz', differs from the
+#   copy deposited in GEO only in their 'Name=' values.
 #
 #   Section 5 of 'notebooks/workflows/download_process_fasta_gff3.md' runs this
 #   program on the output of 'standardize_cerevisiae_gff3.awk'.
@@ -57,6 +61,11 @@
 BEGIN {
     FS = "\t"
     OFS = "\t"
+
+    # List the gene-related feature types whose names this program replaces.
+    split("blocked_reading_frame gene ncRNA_gene pseudogene rRNA_gene " \
+        "snRNA_gene snoRNA_gene tRNA_gene telomerase_RNA_gene", arr_typ, " ")
+    for (i in arr_typ) is_gen[arr_typ[i]] = 1
 }
 
 
@@ -64,8 +73,8 @@ BEGIN {
 $1 ~ /^#/ { print; next }
 
 
-# Process lines where column 3 ($3) matches gene-related features.
-$3 ~ /^(gene|ncRNA_gene|rRNA_gene|snRNA_gene|tRNA_gene)$/ {
+# Process lines where column 3 ($3) is a gene-related feature type.
+$3 in is_gen {
     # If a "gene=" field exists in $9, extract the gene name.
     if (match($9, /gene=[^;]+/)) {
         nam_gen = substr($9, RSTART + 5, RLENGTH - 5)

@@ -187,7 +187,7 @@ gzip -cd "${dir_sc_fa_un}/${fil_sc_fa_un}" \
 <summary><i>Text: Prepare </i>S. cerevisiae<i> GFF3 file for concatenation</i></summary>
 <br />
 
-This step processes the *S. cerevisiae* GFF3 file to standardize chromosome names and convert systematic gene names to standard names to improve readability. The [AWK](https://en.wikipedia.org/wiki/AWK) scripting removes unnecessary prefixes (e.g., “chr”), renames “mt” to “Mito,” and decodes URL-encoded characters and HTML entities. Additionally, it ensures that gene and ARS names follow standard conventions for increased legibility in downstream analysis and visualization. The processed GFF3 file is then compressed and stored for later use in genome concatenation.
+This step processes the *S. cerevisiae* GFF3 file to standardize chromosome names and convert systematic gene names to standard names to improve readability. The [AWK](https://en.wikipedia.org/wiki/AWK) scripting removes unnecessary prefixes (e.g., “chr”), renames “mt” to “Mito,” and decodes URL-encoded characters and HTML entities. Additionally, it ensures that gene and ARS names follow standard conventions for increased legibility in downstream analysis and visualization. Until 2026-12-04, this step left the systematic names of snoRNA genes, the telomerase RNA gene, pseudogenes, and blocked reading frames in place, so the concatenated readable GFF3 file deposited in GEO differs from the one made now only in the names of those 86 features. The processed GFF3 file is then compressed and stored for later use in genome concatenation.
 </details>
 <br />
 
