@@ -19,6 +19,7 @@ dependencies:
   - asciigenome=1.20.0        # Note: Added since publication in Bio-protocol; pinned for record. For quick looks at signal and coverage.
   - bash=5.3                  # Note: Added since publication in Bio-protocol; pinned for record.
   - bc=1.07.1                 # Note: Pinned for reproducibility; carries the scaling-factor arithmetic in 'lib/bash/workflows/calculate_scaling_factor.sh'.
+  - bigtools=0.5.8            # Note: Added since publication in Bio-protocol; pinned for reproducibility; writes and reads the bigWig files made from bedGraph tracks.
   - bioconductor-edger=4.8.2  # Note: Added since publication in Bio-protocol; pinned for reproducibility and evidence, so test results stay reproducible.
   - bowtie2=2.5.5             # Note: Pinned for reproducibility; the aligner changes alignments and therefore every downstream count.
   - bwa-mem2=2.3              # Note: Added since publication in Bio-protocol; pinned for reproducibility, selectable via '--aligner'.
@@ -32,6 +33,7 @@ dependencies:
   - pbzip2=1.1.13             # Note: Pinned for record.
   - pigz=2.8                  # Note: Pinned for record.
   - pip
+  - pybigwig=0.3.26           # Note: Added since publication in Bio-protocol; pinned for evidence; the independent reader that checks bigWig files against their bedGraph tracks.
   - pysam=0.24.0              # Note: Pinned for reproducibility; reads alignments for signal computation.
   - pytest=9.1.1              # Note: Added since publication in Bio-protocol; pinned for evidence, so test results stay reproducible.
   - python=3.11               # Note: Pinned for reproducibility; the interpreter that 'src/' and the tests run under.
