@@ -23,9 +23,10 @@ This notebook provides a step-by-step workflow for downloading, processing, and 
 1. [3. Download, extract, and organize *S. pombe* files](#3-download-extract-and-organize-s-pombe-files)
 1. [4. Prepare *S. cerevisiae* FASTA file for concatenation](#4-prepare-s-cerevisiae-fasta-file-for-concatenation)
 1. [5. Prepare *S. cerevisiae* GFF3 file for concatenation](#5-prepare-s-cerevisiae-gff3-file-for-concatenation)
-1. [6. Prepare *S. pombe* FASTA file for concatenation](#6-prepare-s-pombe-fasta-file-for-concatenation)
-1. [7. Prepare *S. pombe* GFF3 file for concatenation](#7-prepare-s-pombe-gff3-file-for-concatenation)
-1. [8. Concatenate the processed FASTA and GFF3 files](#8-concatenate-the-processed-fasta-and-gff3-files)
+1. [6. Make readable subsets of the *S. cerevisiae* GFF3 file](#6-make-readable-subsets-of-the-s-cerevisiae-gff3-file)
+1. [7. Prepare *S. pombe* FASTA file for concatenation](#7-prepare-s-pombe-fasta-file-for-concatenation)
+1. [8. Prepare *S. pombe* GFF3 file for concatenation](#8-prepare-s-pombe-gff3-file-for-concatenation)
+1. [9. Concatenate the processed FASTA and GFF3 files](#9-concatenate-the-processed-fasta-and-gff3-files)
 
 <!-- /MarkdownTOC -->
 </details>
@@ -219,8 +220,84 @@ gzip -cd "${dir_sc_g3_pr}/${fil_sc_g3_pr}" \
 </details>
 <br />
 
-<a id="6-prepare-s-pombe-fasta-file-for-concatenation"></a>
-## 6. Prepare *S. pombe* FASTA file for concatenation
+<a id="6-make-readable-subsets-of-the-s-cerevisiae-gff3-file"></a>
+## 6. Make readable subsets of the *S. cerevisiae* GFF3 file
+<details>
+<summary><i>Text: Make readable subsets of the </i>S. cerevisiae<i> GFF3 file</i></summary>
+<br />
+
+This step writes eight subsets of the readable *S. cerevisiae* GFF3 file from section 5, each named for its class, as in `S288C_R64-5-1_proc_readable.genes.gff3.gz`. A smaller annotation track is easier to read in IGV than the full file. Every subset follows one rule: it keeps the header lines and the features whose type (column 3) is in its list, each unchanged and in order.
+- `genes`: `gene`.
+- `exclude_cds_mrna`: every type except `CDS` and `mRNA`.
+- `exclude_cds_mrna_intron_chromosome`: every type except `CDS`, `mRNA`, `intron`, and `chromosome`.
+- `trna`: `tRNA_gene` and `tRNA`.
+- `ars`: `ARS` and `ARS_consensus_sequence`.
+- `centromere_telomere`: `centromere`, `centromere_DNA_Element_I`, `centromere_DNA_Element_II`, `centromere_DNA_Element_III`, `telomere`, `telomeric_repeat`, `X_element`, `X_element_combinatorial_repeat`, and `Y_prime_element`.
+- `ncrna`: `ncRNA_gene`, `ncRNA`, `rRNA_gene`, `rRNA`, `snRNA_gene`, `snRNA`, `snoRNA_gene`, `snoRNA`, `telomerase_RNA_gene`, `telomerase_RNA`, `external_transcribed_spacer_region`, and `internal_transcribed_spacer_region`.
+- `transposons`: `LTR_retrotransposon`, `long_terminal_repeat`, and `transposable_element_gene`.
+
+No type is in two of the last five lists. The types in none of them are `gene`, `mRNA`, `CDS`, `intron`, `noncoding_exon`, `five_prime_UTR_intron`, `uORF`, `plus_1_translational_frameshift`, `pseudogene`, `blocked_reading_frame`, `intein_encoding_region`, `chromosome`, `region`, `origin_of_replication`, `matrix_attachment_site`, `non_transcribed_region`, `recombination_enhancer`, `mating_type_region`, `silent_mating_type_cassette_array`, `W_region`, `X_region`, `Y_region`, `Z1_region`, and `Z2_region`. Types such as `intron`, `noncoding_exon`, and `CDS` belong to features of several classes, and column 3 alone cannot tell them apart. All 31 `telomeric_repeat` features are in `centromere_telomere`, including the five whose parent in the SGD file is the mRNA of an ORF rather than a telomere.
+
+Once uncompressed, `genes` equals byte for byte the subset made by hand on 2025-03-15. The two `exclude_` subsets differ from theirs only in the names of the 86 features that section 5 has renamed since 2026-12-04.
+</details>
+<br />
+
+<details>
+<summary><i>Bash code: Make readable subsets of the </i>S. cerevisiae<i> GFF3 file</i></summary>
+
+```bash
+# Define the path prefix of the subset files, from the readable GFF3 file of
+# section 5.
+pfx_sub="${dir_sc_g3_pr}/${fil_sc_g3_re%.gff3.gz}"
+
+# Map each class to the types it keeps, as a regular expression of
+# alternatives, and to whether it keeps them or every other type.
+declare -A map_cls_typ
+map_cls_typ[genes]="gene"
+map_cls_typ[exclude_cds_mrna]="CDS|mRNA"
+map_cls_typ[exclude_cds_mrna_intron_chromosome]="CDS|mRNA|intron|chromosome"
+map_cls_typ[trna]="tRNA_gene|tRNA"
+map_cls_typ[ars]="ARS|ARS_consensus_sequence"
+map_cls_typ[centromere_telomere]="centromere|centromere_DNA_Element_I|"
+map_cls_typ[centromere_telomere]+="centromere_DNA_Element_II|"
+map_cls_typ[centromere_telomere]+="centromere_DNA_Element_III|telomere|"
+map_cls_typ[centromere_telomere]+="telomeric_repeat|X_element|"
+map_cls_typ[centromere_telomere]+="X_element_combinatorial_repeat|"
+map_cls_typ[centromere_telomere]+="Y_prime_element"
+map_cls_typ[ncrna]="ncRNA_gene|ncRNA|rRNA_gene|rRNA|snRNA_gene|snRNA|"
+map_cls_typ[ncrna]+="snoRNA_gene|snoRNA|telomerase_RNA_gene|telomerase_RNA|"
+map_cls_typ[ncrna]+="external_transcribed_spacer_region|"
+map_cls_typ[ncrna]+="internal_transcribed_spacer_region"
+map_cls_typ[transposons]="LTR_retrotransposon|long_terminal_repeat|"
+map_cls_typ[transposons]+="transposable_element_gene"
+
+# Write each subset: the header lines, and the features whose type is in the
+# class's list, or for an 'exclude_' class is not.
+for cls in \
+    genes \
+    exclude_cds_mrna \
+    exclude_cds_mrna_intron_chromosome \
+    trna \
+    ars \
+    centromere_telomere \
+    ncrna \
+    transposons
+do
+    neg=0
+    [[ "${cls}" == exclude_* ]] && neg=1
+
+    gzip -cd "${dir_sc_g3_pr}/${fil_sc_g3_re}" \
+        | gawk -F '\t' -v typ="${map_cls_typ[${cls}]}" -v neg="${neg}" \
+            '/^#/ || ($3 ~ ("^(" typ ")$")) != neg' \
+        | gzip \
+            > "${pfx_sub}.${cls}.gff3.gz"
+done
+```
+</details>
+<br />
+
+<a id="7-prepare-s-pombe-fasta-file-for-concatenation"></a>
+## 7. Prepare *S. pombe* FASTA file for concatenation
 <details>
 <summary><i>Text: Prepare </i>S. pombe<i> FASTA file for concatenation</i></summary>
 <br />
@@ -250,8 +327,8 @@ gzip -cd "${dir_sp_fa_un}/${fil_sp_fa_un}" \
 </details>
 <br />
 
-<a id="7-prepare-s-pombe-gff3-file-for-concatenation"></a>
-## 7. Prepare *S. pombe* GFF3 file for concatenation
+<a id="8-prepare-s-pombe-gff3-file-for-concatenation"></a>
+## 8. Prepare *S. pombe* GFF3 file for concatenation
 <details>
 <summary><i>Text: Prepare </i>S. pombe<i> GFF3 file for concatenation</i></summary>
 <br />
@@ -281,8 +358,8 @@ gzip -cd "${dir_sp_g3_un}/${fil_sp_g3_un}" \
 </details>
 <br />
 
-<a id="8-concatenate-the-processed-fasta-and-gff3-files"></a>
-## 8. Concatenate the processed FASTA and GFF3 files
+<a id="9-concatenate-the-processed-fasta-and-gff3-files"></a>
+## 9. Concatenate the processed FASTA and GFF3 files
 <details>
 <summary><i>Text: Concatenate the processed FASTA and GFF3 files</i></summary>
 <br />

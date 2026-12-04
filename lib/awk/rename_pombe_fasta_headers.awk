@@ -34,7 +34,7 @@
 #
 # Notes
 # -----
-#   Section 6 of 'notebooks/workflows/download_process_fasta_gff3.md' runs this
+#   Section 7 of 'notebooks/workflows/download_process_fasta_gff3.md' runs this
 #   program on 'Schizosaccharomyces_pombe_all_chromosomes.fa.gz'.
 #
 #   Runtime requirements:

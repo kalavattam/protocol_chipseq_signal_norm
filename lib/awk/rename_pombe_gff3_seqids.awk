@@ -39,7 +39,7 @@
 #   '^III' rules after it never match, and a renamed line begins with 'SP_',
 #   which no later rule matches.
 #
-#   Section 7 of 'notebooks/workflows/download_process_fasta_gff3.md' runs this
+#   Section 8 of 'notebooks/workflows/download_process_fasta_gff3.md' runs this
 #   program on 'Schizosaccharomyces_pombe_all_chromosomes.gff3.gz'.
 #
 #   Runtime requirements:
