@@ -1,15 +1,14 @@
 
-Downloading, Processing, and Concatenating *S. cerevisiae* and *S. pombe* Genome Files
-======================================================================================
-**Supporting code and documentation for the [manuscript](./docs/protocol_chipseq_signal_norm.pdf) “ChIP-seq Data Processing and Relative and Quantitative Signal Normalization for *Saccharomyces cerevisiae*,” published 2025-05-05 in [*Bio-protocol* (volume 15, issue 9)](https://bio-protocol.org/en/archive?vol=15&issid=1370).**
+# Downloading, processing, and concatenating *S. cerevisiae* and *S. pombe* genome files
+**Supporting code and documentation for the [manuscript](../../docs/protocol_chipseq_signal_norm.pdf) “ChIP-seq Data Processing and Relative and Quantitative Signal Normalization for *Saccharomyces cerevisiae*,” published 2025-05-05 in [*Bio-protocol* (volume 15, issue 9)](https://bio-protocol.org/en/archive?vol=15&issid=1370)**.
 
 **Author:** *Kris Alavattam*
 
 This notebook provides a step-by-step workflow for downloading, processing, and concatenating *Saccharomyces cerevisiae* and *Schizosaccharomyces pombe* FASTA and GFF3 genome files. The processed genome files are used for read alignment in the ChIP-seq data processing workflow described in the manuscript, while the GFF3 file supports annotation and interpretation of ChIP-seq signal visualizations.
 
-*Note: Each code block is designed to be executed sequentially, as some variables and processed files generated in earlier steps are required for later steps.*
+***Note:** Each code block is designed to be executed sequentially, as some variables and processed files generated in earlier steps are required for later steps.*
 
-*Note: If using a high-performance computing cluster (HPCC), request an interactive node to ensure adequate resources for running code in the below chunks. The specific command (e.g., `grabnode` at Fred Hutch Cancer Center) will depend on the job scheduler setup. (This step is unnecessary if running the code on a local machine.)*
+***Note:** If using a high-performance computing cluster (HPCC), request an interactive node to ensure adequate resources for running code in the below chunks. The specific command (e.g., `grabnode` at Fred Hutch Cancer Center) will depend on the job scheduler setup. (This step is unnecessary if running the code on a local machine.)*
 
 <br />
 
@@ -46,26 +45,28 @@ This step sets up the directory structure for organizing *S. cerevisiae* and *S.
 <summary><i>Bash code: Establish directory structure for genome files.</i></summary>
 
 ```bash
-#!/bin/bash
+#!/usr/bin/env bash
 
-# Optional: Request an interactive node.
-# grabnode  ## Uncomment to request 1 core, 20 GB memory, 1 day, no GPU ##
+# Optional: Request an interactive node. For 1 core, 20 GB memory, 1 day, and
+# no GPU, run 'grabnode'.
 
-# Define path variables.
-dir_bas="${HOME}/repos"  ## WARNING: Change as needed ##
-dir_rep="${dir_bas}/protocol_chipseq_signal_norm"
-dir_dat="${dir_rep}/data"
-dir_gen="${dir_dat}/genomes"
+# Define path variables: the repository, its genome directory, the directory of
+# the AWK programs that later steps run, and the directories of each organism
+# and of the concatenated files. Warning: change 'dir_rep' as needed.
+dir_rep="${HOME}/repos/protocol_chipseq_signal_norm"
+dir_gen="${dir_rep}/data/genomes"
+dir_awk="${dir_rep}/lib/awk"
+dir_sc="${dir_gen}/cerevisiae"
+dir_sp="${dir_gen}/pombe"
+dir_cc="${dir_gen}/concat"
 
-# shellcheck disable=SC2086
-{
-    # Create subdirectories for storing FASTA and GFF3 files.
-    mkdir -p ${dir_gen}/{cerevisiae,pombe}/{fasta,gff3}/{raw,proc}
-    mkdir -p ${dir_gen}/concat/{fasta,gff3}/proc
+# Create subdirectories for storing FASTA and GFF3 files.
+mkdir -p "${dir_sc}"/{fasta,gff3}/{raw,proc}
+mkdir -p "${dir_sp}"/{fasta,gff3}/{raw,proc}
+mkdir -p "${dir_cc}"/{fasta,gff3}/proc
 
-    # Create a temporary directory for intermediate files.
-    mkdir -p ${dir_gen}/cerevisiae/tmp
-}
+# Create a temporary directory for intermediate files.
+mkdir -p "${dir_sc}/tmp"
 ```
 </details>
 <br />
@@ -94,25 +95,25 @@ fil_sc_g3="saccharomyces_cerevisiae_R64-5-1_20240529.gff.gz"
 
 # Download the tarball to the S. cerevisiae directory.
 curl \
-    -o "${dir_gen}/cerevisiae/${tarball}" \
+    -o "${dir_sc}/${tarball}" \
     "${lnk_sc_fa_1}/${lnk_sc_fa_2}/${tarball}"
 
 # Unpack the tarball in the temporary directory.
 tar \
-    -xzf "${dir_gen}/cerevisiae/${tarball}" \
-    -C "${dir_gen}/cerevisiae/tmp"
+    -xzf "${dir_sc}/${tarball}" \
+    -C "${dir_sc}/tmp"
 
 # Move the FASTA and GFF3 files to corresponding raw directories.
 mv \
-    "${dir_gen}/cerevisiae/tmp/${unpack}/${fil_sc_fa}.fsa.gz" \
-    "${dir_gen}/cerevisiae/fasta/raw/"
+    "${dir_sc}/tmp/${unpack}/${fil_sc_fa}.fsa.gz" \
+    "${dir_sc}/fasta/raw/"
 
 mv \
-    "${dir_gen}/cerevisiae/tmp/${unpack}/${fil_sc_g3}" \
-    "${dir_gen}/cerevisiae/gff3/raw/"
+    "${dir_sc}/tmp/${unpack}/${fil_sc_g3}" \
+    "${dir_sc}/gff3/raw/"
 
 # Clean up the temporary directory (but retain the original tarball).
-rm -rf "${dir_gen}/cerevisiae/tmp"
+rm -rf "${dir_sc}/tmp"
 ```
 </details>
 <br />
@@ -139,13 +140,13 @@ fil_sp_g3="Schizosaccharomyces_pombe_all_chromosomes.gff3.gz"
 
 # Download and store the S. pombe FASTA file.
 curl \
-    -o "${dir_gen}/pombe/fasta/raw/${fil_sp_fa}" \
+    -o "${dir_sp}/fasta/raw/${fil_sp_fa}" \
     "${lnk_sp_1}/${lnk_sp_2}/fasta/chromosomes/${fil_sp_fa}"
 
 # Download and store the S. pombe GFF3 file.
 curl "${lnk_sp_1}/${lnk_sp_2}/gff/${fil_sp_g3%.gz}" \
     | gzip \
-        > "${dir_gen}/pombe/gff3/raw/${fil_sp_g3}"
+        > "${dir_sp}/gff3/raw/${fil_sp_g3}"
 ```
 </details>
 <br />
@@ -165,37 +166,15 @@ This step processes the *S. cerevisiae* FASTA file to standardize chromosome nam
 
 ```bash
 # Define directories and file names for raw and processed FASTA files.
-dir_sc_fa_un="${dir_gen}/cerevisiae/fasta/raw"
-dir_sc_fa_pr="${dir_gen}/cerevisiae/fasta/proc"
+dir_sc_fa="${dir_sc}/fasta"
+dir_sc_fa_un="${dir_sc_fa}/raw"
+dir_sc_fa_pr="${dir_sc_fa}/proc"
 fil_sc_fa_un="S288C_reference_sequence_R64-5-1_20240529.fsa.gz"
 fil_sc_fa_pr="S288C_R64-5-1_proc.fasta.gz"
 
 # Process raw S. cerevisiae FASTA file.
-zcat "${dir_sc_fa_un}/${fil_sc_fa_un}" \
-    | awk '
-        # Set input field separator (FS) to either "chromosome=" or
-        # "location=", and no output field separator (OFS).
-        BEGIN { FS="chromosome=|location="; OFS="" }
-
-        # Do the main processing.
-        {
-            # Find header lines, which start with ">", and process them.
-            if ($0 ~ /^>/) {
-                if ($2 ~ /mitochondrion/) {
-                    # Rename mitochondrial chromosome.
-                    print ">Mito"
-                } else {
-                    # Extract chromosome names, printing them without "chr"
-                    # prefixes.
-                    split($2, nam_chr, "]")
-                    print ">" nam_chr[1]
-                }
-            } else {
-                # Print sequence lines as they are
-                print $0
-            }
-        }
-    ' \
+gzip -cd "${dir_sc_fa_un}/${fil_sc_fa_un}" \
+    | gawk -f "${dir_awk}/rename_cerevisiae_fasta_headers.awk" \
     | gzip \
         > "${dir_sc_fa_pr}/${fil_sc_fa_pr}"
 ```
@@ -218,89 +197,22 @@ This step processes the *S. cerevisiae* GFF3 file to standardize chromosome name
 ```bash
 # Define directories and file names for raw and processed S. cerevisiae GFF3
 # files.
-dir_sc_g3_un="${dir_gen}/cerevisiae/gff3/raw"
-dir_sc_g3_pr="${dir_gen}/cerevisiae/gff3/proc"
+dir_sc_g3="${dir_sc}/gff3"
+dir_sc_g3_un="${dir_sc_g3}/raw"
+dir_sc_g3_pr="${dir_sc_g3}/proc"
 fil_sc_g3_un="saccharomyces_cerevisiae_R64-5-1_20240529.gff.gz"
 fil_sc_g3_pr="S288C_R64-5-1_proc.gff3.gz"
 fil_sc_g3_re="S288C_R64-5-1_proc_readable.gff3.gz"
 
 # Process raw S. cerevisiae GFF3 file.
-zcat "${dir_sc_g3_un}/${fil_sc_g3_un}" \
-    | awk -F "\t" '
-        # Set in- and output field separators to tabs ("\t").
-        BEGIN { OFS = FS; skip = 0 }
-
-        # Do the main processing.
-        {
-            # Skip "###" line and all lines after it.
-            if ($0 ~ /^###/) { skip = 1 }
-            if (skip == 1) { next }
-
-            # In column 1 ($1), remove "chr" prefix and rename "mt" to "Mito".
-            gsub(/^chr/, "", $1)
-            gsub(/^mt/, "Mito", $1)
-
-            # Convert URL-encoded characters in $9.
-            gsub(/%20/, " ", $9)
-            gsub(/%2C/, ",", $9)
-            gsub(/%3B/, ",", $9)
-            gsub(/%28/, "(", $9)
-            gsub(/%29/, ")", $9)
-
-            # Convert HTML entities in $9.
-            gsub(/&#946/, "beta", $9)
-            gsub(/&#8242/, " prime", $9)
-
-            # Convert literal percent symbol to word "percent".
-            gsub(/%/, " percent", $9)
-
-            # In $7, convert "0" to ".".
-            if ($7 == "0") { $7 = "." }
-
-            print $0
-        }
-    ' \
+gzip -cd "${dir_sc_g3_un}/${fil_sc_g3_un}" \
+    | gawk -f "${dir_awk}/standardize_cerevisiae_gff3.awk" \
     | gzip \
         > "${dir_sc_g3_pr}/${fil_sc_g3_pr}"
 
 # Process GFF3 file for readability by modifying gene and ARS names.
-zcat "${dir_sc_g3_pr}/${fil_sc_g3_pr}" \
-    | awk '
-        BEGIN { FS = OFS = "\t" }
-
-        # Skip lines starting with a hash, as these are headers or comments.
-        $1 ~ /^#/ { print; next }
-
-        # Process lines where column 3 ($3) matches gene-related features.
-        $3 ~ /^(\
-            blocked_reading_frame|gene|ncRNA_gene|\
-            pseudogene|rRNA_gene|snRNA_gene|\
-            snoRNA_gene|tRNA_gene|telomerase_RNA_gene\
-        )$/ {
-            # If a "gene=" field exists in $9, extract the gene name.
-            if (match($9, /gene=[^;]+/)) {
-                nam_gen = substr($9, RSTART + 5, RLENGTH - 5)
-
-                # Replace the "Name=" field in $9 with the extracted gene name.
-                sub(/Name=[^;]+/, "Name=" nam_gen, $9)
-            }
-        }
-
-        # Process lines where $3 is "ARS".
-        $3 == "ARS" {
-            # If an "Alias=" field exists in $9, extract the alias name.
-            if (match($9, /Alias=[^;]+/)) {
-                nam_als = substr($9, RSTART + 6, RLENGTH - 6)
-
-                # Replace the "Name=" field in $9 with the extracted alias
-                # name.
-                sub(/Name=[^;]+/, "Name=" nam_als, $9)
-            }
-        }
-
-        # Print all lines; modified lines are printed after processing.
-        { print }
-    ' \
+gzip -cd "${dir_sc_g3_pr}/${fil_sc_g3_pr}" \
+    | gawk -f "${dir_awk}/rename_cerevisiae_gff3_features.awk" \
     | gzip \
         > "${dir_sc_g3_pr}/${fil_sc_g3_re}"
 ```
@@ -313,7 +225,7 @@ zcat "${dir_sc_g3_pr}/${fil_sc_g3_pr}" \
 <summary><i>Text: Prepare </i>S. pombe<i> FASTA file for concatenation</i></summary>
 <br />
 
-This step standardizes *S. pombe* chromosome names by prefixing them with “SP_” and simplifying longer names. These modifications ensure that *S. pombe* alignments are distinguishable from *S. cerevisiae* alignments after `bowtie2` alignment&mdash;which is essential for computing spike-in scaling factors.
+This step standardizes *S. pombe* chromosome names by prefixing them with “SP_” and simplifying longer names. These modifications ensure that *S. pombe* alignments are distinguishable from *S. cerevisiae* alignments after Bowtie 2 alignment&mdash;which is essential for computing spike-in scaling factors.
 </details>
 <br />
 
@@ -322,22 +234,16 @@ This step standardizes *S. pombe* chromosome names by prefixing them with “SP_
 
 ```bash
 # Define directories and file names for raw and processed S. pombe FASTA files.
-dir_sp_fa_un="${dir_gen}/pombe/fasta/raw"
-dir_sp_fa_pr="${dir_gen}/pombe/fasta/proc"
+dir_sp_fa="${dir_sp}/fasta"
+dir_sp_fa_un="${dir_sp_fa}/raw"
+dir_sp_fa_pr="${dir_sp_fa}/proc"
 fil_sp_fa_un="Schizosaccharomyces_pombe_all_chromosomes.fa.gz"
 fil_sp_fa_pr="972h-_2024-11-01_proc.fasta.gz"
 
 # Prepend substring "SP_" to chromosome names and simplify long chromosome/DNA
 # names.
-zcat "${dir_sp_fa_un}/${fil_sp_fa_un}" \
-    | sed -r '
-        s/^>chr_II_telomeric_gap\ .*$/>SP_II_TG/g;
-        s/^>I\ .*$/>SP_I/g;
-        s/^>II\ .*$/>SP_II/g;
-        s/^>III\ .*$/>SP_III/g;
-        s/^>mating_type_region\ .*$/>SP_MTR/g;
-        s/^>mitochondrial\ .*$/>SP_Mito/g
-    ' \
+gzip -cd "${dir_sp_fa_un}/${fil_sp_fa_un}" \
+    | gawk -f "${dir_awk}/rename_pombe_fasta_headers.awk" \
     | gzip \
         > "${dir_sp_fa_pr}/${fil_sp_fa_pr}"
 ```
@@ -359,22 +265,16 @@ This step processes the *S. pombe* GFF3 file by standardizing chromosome names, 
 
 ```bash
 # Define directories and file names for raw and processed S. pombe GFF3 files.
-dir_sp_g3_un="${dir_gen}/pombe/gff3/raw"
-dir_sp_g3_pr="${dir_gen}/pombe/gff3/proc"
+dir_sp_g3="${dir_sp}/gff3"
+dir_sp_g3_un="${dir_sp_g3}/raw"
+dir_sp_g3_pr="${dir_sp_g3}/proc"
 fil_sp_g3_un="Schizosaccharomyces_pombe_all_chromosomes.gff3.gz"
 fil_sp_g3_pr="972h-_2024-11-01_proc.gff3.gz"
 
 # Prepend substring "SP_" to chromosome names and simplify long chromosome/DNA
 # names.
-zcat "${dir_sp_g3_un}/${fil_sp_g3_un}" \
-    | sed '
-        s/^chr_II_telomeric_gap/SP_II_TG/g;
-        s/^I/SP_I/g;
-        s/^II/SP_II/g;
-        s/^III/SP_III/g;
-        s/^mating_type_region/SP_MTR/g;
-        s/^mitochondrial/SP_Mito/g
-    ' \
+gzip -cd "${dir_sp_g3_un}/${fil_sp_g3_un}" \
+    | gawk -f "${dir_awk}/rename_pombe_gff3_seqids.awk" \
     | gzip \
         > "${dir_sp_g3_pr}/${fil_sp_g3_pr}"
 ```
@@ -387,7 +287,7 @@ zcat "${dir_sp_g3_un}/${fil_sp_g3_un}" \
 <summary><i>Text: Concatenate the processed FASTA and GFF3 files</i></summary>
 <br />
 
-This final step concatenates the processed *S. cerevisiae* and *S. pombe* FASTA and GFF3 files into unified files for downstream data processing and analyses. The concatenated FASTA file supports `bowtie2` index generation, alignment, and IGV visualization, while the combined GFF3 file provides consistent, interpretable genome annotations for IGV.
+This final step concatenates the processed *S. cerevisiae* and *S. pombe* FASTA and GFF3 files into unified files for downstream data processing and analyses. The concatenated FASTA file supports Bowtie 2 index generation, alignment, and IGV visualization, while the combined GFF3 file provides consistent, interpretable genome annotations for IGV.
 </details>
 <br />
 
@@ -395,7 +295,8 @@ This final step concatenates the processed *S. cerevisiae* and *S. pombe* FASTA 
 <summary><i>Bash code: Concatenate the processed FASTA and GFF3 files</i></summary>
 
 ```bash
-# Define variables for processed input and output FASTA and GFF3 files.
+# Define variables for processed input and output FASTA and GFF3 files, and for
+# the output directories.
 sc="S288C_R64-5-1_proc"
 sc_fa="${sc}.fasta.gz"
 sc_g3="${sc}.gff3.gz"
@@ -411,28 +312,31 @@ cc_fa="${cc}.fasta.gz"
 cc_g3="${cc}.gff3.gz"
 cc_re="${cc}_readable.gff3.gz"
 
+dir_cc_fa_pr="${dir_cc}/fasta/proc"
+dir_cc_g3_pr="${dir_cc}/gff3/proc"
+
 # Concatenate processed FASTA files for S. cerevisiae and S. pombe.
 cat \
-    "${dir_gen}/cerevisiae/fasta/proc/${sc_fa}" \
-    "${dir_gen}/pombe/fasta/proc/${sp_fa}" \
-        > "${dir_gen}/concat/fasta/proc/${cc_fa}"
+    "${dir_sc_fa_pr}/${sc_fa}" \
+    "${dir_sp_fa_pr}/${sp_fa}" \
+        > "${dir_cc_fa_pr}/${cc_fa}"
 
 # Create uncompressed version of concatenated FASTA file for use in Bowtie 2
 # index generation.
-gunzip -c "${dir_gen}/concat/fasta/proc/${cc_fa}" \
-    > "${dir_gen}/concat/fasta/proc/${cc_fa%.gz}"
+gzip -cd "${dir_cc_fa_pr}/${cc_fa}" \
+    > "${dir_cc_fa_pr}/${cc_fa%.gz}"
 
 # Concatenate processed GFF3 files for S. cerevisiae and S. pombe.
 cat \
-    "${dir_gen}/cerevisiae/gff3/proc/${sc_g3}" \
-    "${dir_gen}/pombe/gff3/proc/${sp_g3}" \
-        > "${dir_gen}/concat/gff3/proc/${cc_g3}"
+    "${dir_sc_g3_pr}/${sc_g3}" \
+    "${dir_sp_g3_pr}/${sp_g3}" \
+        > "${dir_cc_g3_pr}/${cc_g3}"
 
 # Concatenate processed, easier-to-read GFF3 files.
 cat \
-    "${dir_gen}/cerevisiae/gff3/proc/${sc_re}" \
-    "${dir_gen}/pombe/gff3/proc/${sp_re}" \
-        > "${dir_gen}/concat/gff3/proc/${cc_re}"
+    "${dir_sc_g3_pr}/${sc_re}" \
+    "${dir_sp_g3_pr}/${sp_re}" \
+        > "${dir_cc_g3_pr}/${cc_re}"
 ```
 </details>
 <br />
