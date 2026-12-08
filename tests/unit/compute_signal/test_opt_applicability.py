@@ -694,7 +694,9 @@ SIGNAL_WARNED = (
     pytest.param(
         "x.bedGraph", ["--siz_win", "20"], "'--siz_win'", id="chrom siz_win"
     ),
-    pytest.param("x.bedGraph", ["--ref_fa", REF_FA], "'--ref_fa'", id="BAM ref_fa"),
+    pytest.param(
+        "x.bedGraph", ["--ref_fa", REF_FA], "'--ref_fa'", id="BAM ref_fa"
+    ),
     pytest.param(
         "x.bedGraph",
         ["--ref_fa", "missing.fa"],
