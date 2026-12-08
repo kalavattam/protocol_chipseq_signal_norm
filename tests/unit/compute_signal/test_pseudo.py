@@ -18,6 +18,7 @@ import argparse
 import inspect
 import json
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -445,6 +446,7 @@ def test_primary_pair_json_and_verbose_output_are_preserved(
 
 def test_main_refuses_a_malformed_row_and_handles_strict_json_failure(
     capsys: pytest.CaptureFixture[str],
+    run_refused: Callable[..., str],
 ) -> None:
     mixed = BEDGRAPH_UNIT / "pseudo" / "one_malformed_row.bedGraph"
     sound = BEDGRAPH_UNIT / "pseudo" / "one_bin_2.bedGraph"
@@ -454,23 +456,24 @@ def test_main_refuses_a_malformed_row_and_handles_strict_json_failure(
         "not a number."
     )
 
-    with pytest.raises(SystemExit) as caught_a:
-        main(["--fil_A", str(mixed), "--method", "min_nz", "--dp", "2"])
+    caught_a = run_refused(
+        main, ["--fil_A", str(mixed), "--method", "min_nz", "--dp", "2"]
+    )
 
-    with pytest.raises(SystemExit) as caught_b:
-        main(
-            [
-                "--fil_A",
-                str(sound),
-                "--fil_B",
-                str(mixed),
-                "--method",
-                "min_nz",
-            ],
-        )
+    caught_b = run_refused(
+        main,
+        [
+            "--fil_A",
+            str(sound),
+            "--fil_B",
+            str(mixed),
+            "--method",
+            "min_nz",
+        ],
+    )
 
-    assert caught_a.value.code == refusal
-    assert caught_b.value.code == refusal
+    assert caught_a == refusal
+    assert caught_b == refusal
 
     capsys.readouterr()
 
@@ -492,22 +495,24 @@ def test_main_refuses_a_malformed_row_and_handles_strict_json_failure(
     )
 
 
-def test_main_rejects_invalid_quantile_with_a_stable_error() -> None:
+def test_main_rejects_invalid_quantile_with_a_stable_error(
+    run_refused: Callable[..., str],
+) -> None:
     input_path = BEDGRAPH_UNIT / "pseudo" / "one_bin_2.bedGraph"
 
-    with pytest.raises(
-        SystemExit, match="'--qntl_nz' must be finite and in \\[0, 100\\]."
-    ):
-        main(
-            [
-                "--fil_A",
-                str(input_path),
-                "--method",
-                "qntl_nz",
-                "--qntl_nz",
-                "101",
-            ],
-        )
+    error = run_refused(
+        main,
+        [
+            "--fil_A",
+            str(input_path),
+            "--method",
+            "qntl_nz",
+            "--qntl_nz",
+            "101",
+        ],
+    )
+
+    assert "'--qntl_nz' must be finite and in [0, 100]." in error
 
 
 def _bdg_pair() -> tuple[str, str]:
@@ -622,24 +627,27 @@ def test_verbose_banner_survives_a_failure_during_resolution(
 
     fil_a, fil_b = _bdg_pair()
 
-    with pytest.raises(SystemExit, match="disagrees with"):
-        main(
-            [
-                "--verbose",
-                "--method",
-                "edger",
-                "--typ_sig",
-                "count",
-                "--fil_A",
-                fil_a,
-                "--fil_B",
-                fil_b,
-                "--siz_bin",
-                "20",
-            ],
-        )
+    status = main(
+        [
+            "--verbose",
+            "--method",
+            "edger",
+            "--typ_sig",
+            "count",
+            "--fil_A",
+            fil_a,
+            "--fil_B",
+            fil_b,
+            "--siz_bin",
+            "20",
+        ],
+    )
+    err = capsys.readouterr().err
 
-    assert "--siz_bin 20" in capsys.readouterr().err
+    assert status == 2
+    assert "--siz_bin 20" in err
+    assert "error(compute_pseudo.py::main): " in err
+    assert "disagrees with" in err
 
 
 def test_json_payload_reports_the_per_sample_prior(
@@ -740,23 +748,24 @@ IGNORED_SPELLINGS = (
 )
 def test_edger_refuses_every_spelling_of_a_distribution_option(
     tokens: tuple[str, ...],
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as caught:
-        main(
-            [
-                "--method",
-                "edger",
-                "--typ_sig",
-                "count",
-                "--fil_A",
-                FIL_A,
-                "--fil_B",
-                FIL_B,
-                *tokens,
-            ],
-        )
+    caught = run_refused(
+        main,
+        [
+            "--method",
+            "edger",
+            "--typ_sig",
+            "count",
+            "--fil_A",
+            FIL_A,
+            "--fil_B",
+            FIL_B,
+            *tokens,
+        ],
+    )
 
-    assert "it has no effect with '--method edger'" in str(caught.value.code)
+    assert "it has no effect with '--method edger'" in caught
 
 
 # Options whose short forms begin with '-s', which is '--sym'. Resolving by the
@@ -1059,6 +1068,7 @@ def _edger_pseudo(n_ovlp_mean: float, prior: float = PRIOR) -> float:
 
 def test_inferred_overlap_count_refuses_a_track_that_cannot_be_counts(
     tmp_path: Path,
+    run_refused: Callable[..., str],
 ) -> None:
     """
     Refuse an inferred 'L' that is impossible rather than merely surprising.
@@ -1074,25 +1084,25 @@ def test_inferred_overlap_count_refuses_a_track_that_cannot_be_counts(
     fil_a = str(BEDGRAPH / "norm" / "pair_A.bedGraph")
     fil_b = str(BEDGRAPH / "norm" / "pair_B.bedGraph")
 
-    with pytest.raises(SystemExit) as excinfo:
-        main(
-            [
-                "--method",
-                "edger",
-                "--typ_sig",
-                "norm",
-                "--fil_A",
-                fil_a,
-                "--fil_B",
-                fil_b,
-                "--n_frg_A",
-                "3",
-                "--n_frg_B",
-                "6",
-            ],
-        )
+    excinfo = run_refused(
+        main,
+        [
+            "--method",
+            "edger",
+            "--typ_sig",
+            "norm",
+            "--fil_A",
+            fil_a,
+            "--fil_B",
+            fil_b,
+            "--n_frg_A",
+            "3",
+            "--n_frg_B",
+            "6",
+        ],
+    )
 
-    assert "cannot be a whole-count track" in str(excinfo.value)
+    assert "cannot be a whole-count track" in excinfo
 
 
 def test_inferred_overlap_count_still_works_for_a_whole_count_track(
@@ -1129,7 +1139,9 @@ def test_inferred_overlap_count_still_works_for_a_whole_count_track(
     assert capsys.readouterr().out.strip() == "0.177778:0.177778"
 
 
-def test_unadj_requires_the_overlap_counts() -> None:
+def test_unadj_requires_the_overlap_counts(
+    run_refused: Callable[..., str],
+) -> None:
     """
     Refuse an 'unadj' run that would conflate two different totals.
 
@@ -1140,25 +1152,25 @@ def test_unadj_requires_the_overlap_counts() -> None:
     supplying 'L' ten times the column sum moves the prior by exactly ten.
     """
 
-    with pytest.raises(SystemExit) as excinfo:
-        main(
-            [
-                "--method",
-                "edger",
-                "--typ_sig",
-                "unadj",
-                "--fil_A",
-                FIL_A,
-                "--fil_B",
-                FIL_B,
-                "--n_frg_A",
-                "3",
-                "--n_frg_B",
-                "6",
-            ],
-        )
+    excinfo = run_refused(
+        main,
+        [
+            "--method",
+            "edger",
+            "--typ_sig",
+            "unadj",
+            "--fil_A",
+            FIL_A,
+            "--fil_B",
+            FIL_B,
+            "--n_frg_A",
+            "3",
+            "--n_frg_B",
+            "6",
+        ],
+    )
 
-    assert "'--n_ovlp_A' and '--n_ovlp_B'" in str(excinfo.value)
+    assert "'--n_ovlp_A' and '--n_ovlp_B'" in excinfo
 
 
 # Fragment counts for the fractional signal types. Their 1:2 ratio is not the
@@ -1467,6 +1479,7 @@ def test_single_track_requires_only_the_a_side_flag(
     value: str,
     paired_flag: str,
     capsys: pytest.CaptureFixture[str],
+    run_refused: Callable[..., str],
 ) -> None:
     """
     Single-track mode asks for the A flag alone, and says so when it is absent.
@@ -1492,21 +1505,21 @@ def test_single_track_requires_only_the_a_side_flag(
 
     capsys.readouterr()
 
-    with pytest.raises(SystemExit) as missing:
-        main(
-            [
-                "--method",
-                "edger",
-                "--typ_sig",
-                "count",
-                "--fil_A",
-                FIL_A,
-                "--typ_sig",
-                typ_sig,
-            ],
-        )
+    missing = run_refused(
+        main,
+        [
+            "--method",
+            "edger",
+            "--typ_sig",
+            "count",
+            "--fil_A",
+            FIL_A,
+            "--typ_sig",
+            typ_sig,
+        ],
+    )
 
-    message = str(missing.value)
+    message = missing
 
     assert status == 0
     assert f"'{flag}'" in message
@@ -1514,7 +1527,9 @@ def test_single_track_requires_only_the_a_side_flag(
     assert "both" not in message
 
 
-def test_edger_refuses_an_explicitly_passed_default() -> None:
+def test_edger_refuses_an_explicitly_passed_default(
+    run_refused: Callable[..., str],
+) -> None:
     """
     A flag whose value happens to be its default is still refused when typed.
 
@@ -1523,20 +1538,20 @@ def test_edger_refuses_an_explicitly_passed_default() -> None:
     the edgeR path for something it does not do.
     """
 
-    with pytest.raises(SystemExit) as caught:
-        main(
-            [
-                "--method",
-                "edger",
-                "--typ_sig",
-                "count",
-                "--fil_A",
-                FIL_A,
-                "--fil_B",
-                FIL_B,
-                "--sym",
-                "none",
-            ],
-        )
+    caught = run_refused(
+        main,
+        [
+            "--method",
+            "edger",
+            "--typ_sig",
+            "count",
+            "--fil_A",
+            FIL_A,
+            "--fil_B",
+            FIL_B,
+            "--sym",
+            "none",
+        ],
+    )
 
-    assert "'--sym' is for" in str(caught.value.code)
+    assert "'--sym' is for" in caught

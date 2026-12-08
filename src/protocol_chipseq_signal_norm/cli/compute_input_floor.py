@@ -53,6 +53,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
     check_opts_apply,
     find_supplied,
+    run_cli,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
@@ -101,9 +102,11 @@ _OPTS_INPUT = {
 }
 
 
-class InputFloorError(Exception):
+class InputFloorError(ValueError):
     """
     Represent an anticipated input-floor failure.
+
+    It is a 'ValueError', so '@run_cli' reports it as one error line.
     """
 
 
@@ -159,21 +162,24 @@ def parse_flag_csv(csv_text: str, label: str) -> set[int]:
         if not stripped:
             continue
 
+        integer_base = 16 if stripped.lower().startswith("0x") else 10
+
+        # 'FlagParseError' is a 'ValueError', so the range check stays outside
+        # the 'try' that translates a failed 'int()'.
         try:
-            integer_base = 16 if stripped.lower().startswith("0x") else 10
             flag = int(stripped, integer_base)
-
-            if not (0 <= flag <= 0xFFFF):
-                raise FlagParseError(
-                    f"Error: FLAG out of range (0..65535): {stripped}",
-                )
-
-            flags.add(flag)
         except ValueError as error:
             raise FlagParseError(
                 f"Error: Invalid FLAG '{stripped}' in '{label}'. Use decimal "
                 "(e.g., 99) or hex (e.g., 0x63).",
             ) from error
+
+        if not (0 <= flag <= 0xFFFF):
+            raise FlagParseError(
+                f"Error: FLAG out of range (0..65535): {stripped}",
+            )
+
+        flags.add(flag)
 
     if not flags:
         raise FlagParseError(
@@ -1595,6 +1601,7 @@ def _compute_input_floor_from_args(
     )
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Execute the primary control flow for the script.
@@ -1607,33 +1614,28 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Zero on success and one for an anticipated computation failure.
+        Zero on success, or 2, through '@run_cli', for an anticipated failure.
 
     Raises
     ------
     SystemExit
-        For parser-controlled help and argument-validation failures.
+        For help or a parser rejection, which '@run_cli' passes through.
 
     Notes
     -----
     - Refuses '--flags_pe' and '--flags_se' with BED input, where they have no
       effect.
-    - Prints human-readable error messages to stderr on failure.
-    - BrokenPipeError is handled in the '__main__' wrapper.
+    - '@run_cli' prints an anticipated failure as one error line on stderr and
+      exits quietly on a broken pipe.
     """
 
     args = parse_args(argv)
 
-    try:
-        (
-            _fmt_nam,
-            flags_pe,
-            flags_se,
-        ) = _validate_input_floor_arguments(args)
-    except (FileNotFoundError, InputFloorError, ValueError) as error:
-        print(str(error), file=sys.stderr)
-
-        return 1
+    (
+        _fmt_nam,
+        flags_pe,
+        flags_se,
+    ) = _validate_input_floor_arguments(args)
 
     skp_pfx = parse_skp_pfx(args.skp_pfx, default=DEF_SKP_PFX)
 
@@ -1644,34 +1646,20 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
 
-    try:
-        paired_flags, single_flags = _parse_fragment_flags(
-            args,
-            flags_pe,
-            flags_se,
-        )
-    except FlagParseError as error:
-        print(str(error), file=sys.stderr)
-
-        return 1
+    paired_flags, single_flags = _parse_fragment_flags(
+        args,
+        flags_pe,
+        flags_se,
+    )
 
     _print_input_floor_arguments(args, paired_flags, single_flags, skp_pfx)
 
-    try:
-        dep_min = _compute_input_floor_from_args(
-            args,
-            paired_flags,
-            single_flags,
-            skp_pfx,
-        )
-    except InputFloorError as error:
-        print(str(error), file=sys.stderr)
-
-        return 1
-    except Exception as error:
-        print(f"Error: Unexpected error: {error}", file=sys.stderr)
-
-        return 1
+    dep_min = _compute_input_floor_from_args(
+        args,
+        paired_flags,
+        single_flags,
+        skp_pfx,
+    )
 
     if args.mode == "frag" and dep_min == 0:
         print(
@@ -1686,13 +1674,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except BrokenPipeError:
-        with suppress(Exception):
-            sys.stdout.close()
-
-        with suppress(Exception):
-            sys.stderr.close()
-
-        raise SystemExit(0) from None
+    raise SystemExit(main())

@@ -18,16 +18,27 @@
 Test siQ-ChIP metadata parsing helpers.
 """
 
+from collections.abc import Callable
+from pathlib import Path
+
 import pytest
 
 from protocol_chipseq_signal_norm.cli.parse_metadata_siqchip import (
     collect_outputs,
     find_row_matching,
+    load_config,
+    main,
     normalize_input_map,
     parse_args,
     parse_filename,
     validate_id,
 )
+
+ROOT = Path(__file__).resolve().parents[3]
+DIR_FIX = ROOT / "tests" / "fixtures" / "calculate_scaling_factor"
+FIL_CFG = DIR_FIX / "config" / "parse_metadata_siqchip_field_to_column.yml"
+FIL_CFG_BAD = DIR_FIX / "config" / "parse_metadata_siqchip_malformed.yml"
+FIL_MET = DIR_FIX / "metadata" / "measurements_siqchip.tsv"
 
 
 def minimal_configuration() -> dict[str, object]:
@@ -140,3 +151,31 @@ def test_parse_args_reports_a_conditionally_required_option(
 
     assert error.value.code == 2
     assert expected in " ".join(note.split())
+
+
+def test_load_config_refuses_malformed_yaml_with_a_value_error() -> None:
+    with pytest.raises(ValueError, match="is not valid YAML: "):
+        load_config(str(FIL_CFG_BAD))
+
+
+def test_main_reports_malformed_yaml_on_one_line(
+    run_refused: Callable[..., str],
+) -> None:
+    error = run_refused(main, ["--cfg", str(FIL_CFG_BAD), "--validate_cfg"])
+
+    assert error.startswith(f"Configuration file '{FIL_CFG_BAD}' is not valid")
+
+
+def test_main_refuses_alignment_from_stdin(
+    run_refused: Callable[..., str],
+) -> None:
+    argv = [
+        "--cfg",
+        str(FIL_CFG),
+        "--alignment",
+        "-",
+        "--tbl_met",
+        str(FIL_MET),
+    ]
+
+    assert run_refused(main, argv) == "'--alignment -' is not supported."

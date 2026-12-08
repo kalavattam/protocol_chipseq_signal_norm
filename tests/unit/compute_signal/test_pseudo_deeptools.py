@@ -14,6 +14,7 @@
 
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -210,40 +211,42 @@ def test_prt_arg_writes_the_two_track_argument_string(
     )
 
 
-def test_single_track_refuses_prt_arg() -> None:
+def test_single_track_refuses_prt_arg(
+    run_refused: Callable[..., str],
+) -> None:
     """
     Check that the two-track argument string has no single-track spelling.
     """
 
-    with pytest.raises(SystemExit) as excinfo:
-        main(["--fil_A", FIL_A, "--prt_arg"])
+    excinfo = run_refused(main, ["--fil_A", FIL_A, "--prt_arg"])
 
-    assert "no single-track form" in str(excinfo.value)
+    assert "no single-track form" in excinfo
 
 
-def test_rpgc_requires_both_scale_factors() -> None:
+def test_rpgc_requires_both_scale_factors(
+    run_refused: Callable[..., str],
+) -> None:
     """
     Check that 'RPGC' refuses to run without externally supplied factors.
     """
 
-    with pytest.raises(SystemExit) as excinfo:
-        main(
-            [
-                "--fil_A",
-                FIL_A,
-                "--fil_B",
-                FIL_B,
-                "--typ_sig",
-                "RPGC",
-            ],
-        )
+    excinfo = run_refused(
+        main,
+        [
+            "--fil_A",
+            FIL_A,
+            "--fil_B",
+            FIL_B,
+            "--typ_sig",
+            "RPGC",
+        ],
+    )
 
-    assert "requires both '--sf_A' and '--sf_B'" in str(excinfo.value)
+    assert "requires both '--sf_A' and '--sf_B'" in excinfo
 
-    with pytest.raises(SystemExit) as excinfo:
-        main(["--fil_A", FIL_A, "--typ_sig", "RPGC"])
+    excinfo = run_refused(main, ["--fil_A", FIL_A, "--typ_sig", "RPGC"])
 
-    assert "requires '--sf_A'" in str(excinfo.value)
+    assert "requires '--sf_A'" in excinfo
 
 
 def test_rpgc_applies_the_supplied_scale_factors(
@@ -275,28 +278,30 @@ def test_rpgc_applies_the_supplied_scale_factors(
     assert out == "0.7:3.9\n"
 
 
-def test_rpkm_without_a_track_read_requires_siz_bin() -> None:
+def test_rpkm_without_a_track_read_requires_siz_bin(
+    run_refused: Callable[..., str],
+) -> None:
     """
     Check that a run reading no track still needs a width for 'RPKM'.
     """
 
-    with pytest.raises(SystemExit) as excinfo:
-        main(
-            [
-                "--fil_A",
-                FIL_A,
-                "--fil_B",
-                FIL_B,
-                "--typ_sig",
-                "RPKM",
-                "--n_ovlp_A",
-                "6",
-                "--n_ovlp_B",
-                "18",
-            ],
-        )
+    excinfo = run_refused(
+        main,
+        [
+            "--fil_A",
+            FIL_A,
+            "--fil_B",
+            FIL_B,
+            "--typ_sig",
+            "RPKM",
+            "--n_ovlp_A",
+            "6",
+            "--n_ovlp_B",
+            "18",
+        ],
+    )
 
-    assert "'--siz_bin' is required" in str(excinfo.value)
+    assert "'--siz_bin' is required" in excinfo
 
 
 def test_is_one_track_reads_an_unsupplied_fil_b_as_none() -> None:
@@ -425,15 +430,16 @@ def test_hidden_hyphen_aliases_reach_the_canonical_dest() -> None:
     assert args.prt_arg is True
 
 
-def test_fil_a_is_required_through_the_hidden_spelling_too() -> None:
+def test_fil_a_is_required_through_the_hidden_spelling_too(
+    run_refused: Callable[..., str],
+) -> None:
     """
     Check that the parsed value carries the requirement argparse cannot.
     """
 
-    with pytest.raises(SystemExit) as excinfo:
-        main(["--prior_count", "2"])
+    excinfo = run_refused(main, ["--prior_count", "2"])
 
-    assert "'--fil_A' is required" in str(excinfo.value)
+    assert "'--fil_A' is required" in excinfo
 
 
 def test_no_argument_prints_help_and_exits_zero(

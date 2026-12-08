@@ -59,6 +59,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
     check_opts_apply,
     find_supplied,
+    run_cli,
     warn_as_note,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
@@ -123,7 +124,7 @@ def parse_pair(val: str, def_sec: float) -> tuple[float, float]:
 
     Raises
     ------
-    argparse.ArgumentTypeError
+    ValueError
         If the string is not of the form 'A' or 'A:B' with numeric parts.
     """
 
@@ -133,15 +134,15 @@ def parse_pair(val: str, def_sec: float) -> tuple[float, float]:
         try:
             return float(parts[0]), def_sec
         except ValueError as e:
-            raise argparse.ArgumentTypeError("Expected number for 'A'.") from e
+            raise ValueError("Expected number for 'A'.") from e
 
     if len(parts) == 2:
         try:
             return float(parts[0]), float(parts[1])
         except ValueError as e:
-            raise argparse.ArgumentTypeError("Expected numeric 'A:B'.") from e
+            raise ValueError("Expected numeric 'A:B'.") from e
 
-    raise argparse.ArgumentTypeError("Expected 'A' or 'A:B'.")
+    raise ValueError("Expected 'A' or 'A:B'.")
 
 
 def calc_rat_bin(
@@ -1096,6 +1097,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Execute the primary control flow for the script.
@@ -1110,13 +1112,14 @@ def main(argv: list[str] | None = None) -> int:
     -------
     status : int
         Zero on success after writing the main bedGraph and optional '.track'
-        sidecar.
+        sidecar, or 2, through '@run_cli', for invalid paths or numeric
+        arguments, malformed inputs, incompatible bins, or read and write
+        failures.
 
     Raises
     ------
     SystemExit
-        For help, invalid paths or numeric arguments, malformed inputs,
-        incompatible bins, or read and write failures.
+        For help or a parser rejection, which '@run_cli' passes through.
 
     Notes
     -----
@@ -1148,62 +1151,42 @@ def main(argv: list[str] | None = None) -> int:
             "'--fil_out'.",
         )
 
-    try:
-        check_bedgraph_path(args.fil_A)
-        check_exists(args.fil_A, "file", "First file (A)")
-    except (FileNotFoundError, ValueError) as e:
-        raise SystemExit(str(e)) from None
+    check_bedgraph_path(args.fil_A)
+    check_exists(args.fil_A, "file", "First file (A)")
 
-    try:
-        check_bedgraph_path(args.fil_B)
-        check_exists(args.fil_B, "file", "Second file (B)")
-    except (FileNotFoundError, ValueError) as e:
-        raise SystemExit(str(e)) from None
+    check_bedgraph_path(args.fil_B)
+    check_exists(args.fil_B, "file", "Second file (B)")
 
     if args.chr_siz is not None:
-        try:
-            check_exists(args.chr_siz, "file", "chr.sizes file")
-            chrom_sizes = load_chromosome_sizes(args.chr_siz)
-        except (FileNotFoundError, ValueError, OSError) as e:
-            raise SystemExit(str(e)) from None
+        check_exists(args.chr_siz, "file", "chr.sizes file")
+        chrom_sizes = load_chromosome_sizes(args.chr_siz)
     else:
         chrom_sizes = None
 
-    try:
-        with warn_as_note():
-            fil_out, _, _ = validate_output_path(
-                args.fil_out,
-                BEDGRAPH_FORMATS,
-            )
+    with warn_as_note():
+        fil_out, _, _ = validate_output_path(
+            args.fil_out,
+            BEDGRAPH_FORMATS,
+        )
 
-        check_writable(fil_out, kind="file")
-    except (
-        ValueError,
-        FileNotFoundError,
-        PermissionError,
-        IsADirectoryError,
-    ) as e:
-        raise SystemExit(str(e)) from None
+    check_writable(fil_out, kind="file")
 
     skp_pfx = parse_skp_pfx(args.skp_pfx, default=DEF_SKP_PFX)
 
-    try:
-        if args.scl_fct is not None:
-            scl_a, scl_b = parse_pair(args.scl_fct, 1.0)
-        else:
-            scl_a, scl_b = 1.0, 1.0
+    if args.scl_fct is not None:
+        scl_a, scl_b = parse_pair(args.scl_fct, 1.0)
+    else:
+        scl_a, scl_b = 1.0, 1.0
 
-        # A bare 'A' would regularize file A alone and leave file B's zero bins
-        # undefined, so it is refused rather than read as 'A:0'.
-        if ":" not in args.pseudo:
-            raise argparse.ArgumentTypeError(
-                "'--pseudo' needs 'A:B'; use 'A:A' for the same pseudocount "
-                "on both tracks.",
-            )
+    # A bare 'A' would regularize file A alone and leave file B's zero bins
+    # undefined, so it is refused rather than read as 'A:0'.
+    if ":" not in args.pseudo:
+        raise ValueError(
+            "'--pseudo' needs 'A:B'; use 'A:A' for the same pseudocount on "
+            "both tracks.",
+        )
 
-        psc_a, psc_b = parse_pair(args.pseudo, 0.0)
-    except argparse.ArgumentTypeError as e:
-        raise SystemExit(str(e)) from None
+    psc_a, psc_b = parse_pair(args.pseudo, 0.0)
 
     if args.skip_00 not in {None, "pre_scale", "post_scale"}:
         raise SystemExit(
@@ -1230,25 +1213,21 @@ def main(argv: list[str] | None = None) -> int:
         )
         args.eps = 0.0
 
-    try:
-        for label, value in (("scl_fct:A", scl_a), ("scl_fct:B", scl_b)):
-            validate_comparison(value, "gt", 0.0, label, allow_none=False)
+    for label, value in (("scl_fct:A", scl_a), ("scl_fct:B", scl_b)):
+        validate_comparison(value, "gt", 0.0, label, allow_none=False)
 
-        for label, value in (("pseudo:A", psc_a), ("pseudo:B", psc_b)):
-            validate_comparison(value, "ge", 0.0, label, allow_none=False)
+    for label, value in (("pseudo:A", psc_a), ("pseudo:B", psc_b)):
+        validate_comparison(value, "ge", 0.0, label, allow_none=False)
 
-        validate_comparison(
-            args.dep_min,
-            "gt",
-            0.0,
-            "dep_min",
-            allow_none=True,
-        )
-        validate_comparison(args.eps, "ge", 0.0, "eps", allow_none=False)
-        validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
-
-    except ValueError as e:
-        raise SystemExit(str(e)) from None
+    validate_comparison(
+        args.dep_min,
+        "gt",
+        0.0,
+        "dep_min",
+        allow_none=True,
+    )
+    validate_comparison(args.eps, "ge", 0.0, "eps", allow_none=False)
+    validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
     requested_method = args.method
     args.method = METHOD_CANON[args.method]
@@ -1338,42 +1317,29 @@ def main(argv: list[str] | None = None) -> int:
             print("")
             print("")
 
-    try:
-        comp_sig_rat(
-            fil_a=args.fil_A,
-            fil_b=args.fil_B,
-            fil_out=fil_out,
-            scl_a=scl_a,
-            scl_b=scl_b,
-            psc_a=psc_a,
-            psc_b=psc_b,
-            dep_min=args.dep_min,
-            dp=args.dp,
-            log2=log2,
-            recip=recip,
-            skip_00=args.skip_00,
-            eps=args.eps,
-            track=args.track,
-            drp_nan=args.drp_nan,
-            skp_pfx=skp_pfx,
-            strict_bins=args.strict_bins,
-            chrom_sizes=chrom_sizes,
-        )
-
-    except (ValueError, FileNotFoundError, PermissionError, OSError) as e:
-        raise SystemExit(str(e)) from None
+    comp_sig_rat(
+        fil_a=args.fil_A,
+        fil_b=args.fil_B,
+        fil_out=fil_out,
+        scl_a=scl_a,
+        scl_b=scl_b,
+        psc_a=psc_a,
+        psc_b=psc_b,
+        dep_min=args.dep_min,
+        dp=args.dp,
+        log2=log2,
+        recip=recip,
+        skip_00=args.skip_00,
+        eps=args.eps,
+        track=args.track,
+        drp_nan=args.drp_nan,
+        skp_pfx=skp_pfx,
+        strict_bins=args.strict_bins,
+        chrom_sizes=chrom_sizes,
+    )
 
     return 0
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except BrokenPipeError:
-        with suppress(Exception):
-            sys.stdout.close()
-
-        with suppress(Exception):
-            sys.stderr.close()
-
-        raise SystemExit(0) from None
+    raise SystemExit(main())

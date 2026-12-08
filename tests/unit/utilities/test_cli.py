@@ -27,6 +27,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CLI_ERRORS,
     CapArgumentParser,
     add_help_cap,
+    check_opts_apply,
     run_cli,
 )
 
@@ -253,6 +254,16 @@ def test_run_cli_passes_an_integer_or_none_system_exit_through(
 
     assert excinfo.value.code == code
     assert capsys.readouterr().err == ""
+
+
+def test_check_opts_apply_refuses_with_a_value_error() -> None:
+    # A 'SystemExit' here would escape 'pytest.raises' and fail the test.
+    with pytest.raises(ValueError) as caught:
+        check_opts_apply({"coef"}, "refuse", {"coef": "--coef"}, "'A'", "'B'")
+
+    assert str(caught.value) == (
+        "'--coef' is for 'A'; it has no effect with 'B'."
+    )
 
 
 @pytest.mark.parametrize(

@@ -90,6 +90,8 @@ exp_spike_input="${dir_tmp}/spike_input.expected.tsv"
 exp_siq="${dir_tmp}/siq.expected.tsv"
 exp_quote="${dir_tmp}/quote_sample.expected.tsv"
 
+pfx_err="error(relativize_scaling_factors.py::main): "
+
 out_spike_no_input="${dir_log}/spike_no_input.tsv"
 out_spike_gzip="${dir_log}/spike_gzip.tsv"
 out_spike_with_input="${dir_log}/spike_with_input.tsv"
@@ -222,7 +224,7 @@ run_relativize_failure \
 
 assert_file_exact_line \
     "${log_ragged_row}" \
-    "line 3 in '${tbl_ragged}' has 2 fields; the header has 3." \
+    "${pfx_err}line 3 in '${tbl_ragged}' has 2 fields; the header has 3." \
     "relativize scaling factors ragged_row names the line"
 
 assert_pattern_absent \
@@ -238,7 +240,7 @@ run_relativize_failure \
 
 assert_file_exact_line \
     "${log_input_only}" \
-    "Input TSV contains no IP samples to define scaling." \
+    "${pfx_err}Input TSV contains no IP samples to define scaling." \
     "relativize scaling factors input_only names the gap"
 
 # A quote mark is part of a value, so the writer leaves it bare.
@@ -260,7 +262,7 @@ run_relativize_failure \
 
 assert_file_exact_line \
     "${log_has_scaled}" \
-    "Output TSV has duplicate column names: '-'." \
+    "${pfx_err}Output TSV has duplicate column names: '-'." \
     "relativize scaling factors has_scaled refuses a second scaled column"
 
 assert_pattern_absent \

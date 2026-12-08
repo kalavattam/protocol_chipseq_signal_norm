@@ -101,6 +101,7 @@ siQ-ChIP deterministic metadata parser fixtures:
 
 siQ-ChIP metadata parser config fixtures:
 - `config/parse_metadata_siqchip_field_to_column.yml`
+- `config/parse_metadata_siqchip_malformed.yml`: an unclosed flow sequence, which the YAML loader must refuse
 
 Scaling-factor tables for `relativize_scaling_factors.py`, in `test_relativize_scaling_factors.sh`:
 - `table/relativize/spike.tsv`: two IP rows and one input row

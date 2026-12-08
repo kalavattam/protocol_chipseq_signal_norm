@@ -422,15 +422,15 @@ def check_opts_apply(
 
     Raises
     ------
-    SystemExit
-        For the first supplied option when 'act' is 'refuse'.
     ValueError
-        If 'act' is not 'refuse' or 'warn'.
+        For the first supplied option when 'act' is 'refuse', or if 'act' is
+        not 'refuse' or 'warn'.
 
     Notes
     -----
     This realizes 'HELP.PARAMETER.APPLICABILITY' for CLIs: a warning is a
-    'Note:' line on stderr. The caller decides that the options do not apply.
+    'Note:' line on stderr. The caller decides that the options do not apply. A
+    refusal is a 'ValueError', so '@run_cli' reports it, per 'PY.ERROR.EXIT'.
     """
 
     if act not in {"refuse", "warn"}:
@@ -441,7 +441,7 @@ def check_opts_apply(
             continue
 
         if act == "refuse":
-            raise SystemExit(
+            raise ValueError(
                 f"'{flag}' is for {where}; it has no effect with {now}.",
             )
 

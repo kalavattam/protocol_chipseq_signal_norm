@@ -46,6 +46,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
     check_opts_apply,
     find_supplied,
+    run_cli,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import write_tsv
@@ -252,10 +253,8 @@ def validate_counts(args: argparse.Namespace) -> None:
     Raises
     ------
     ValueError
-        If any count < 0, if dp < 1, or if a count the coefficient uses is
-        missing.
-    ZeroDivisionError
-        If a per-sample total is zero.
+        If any count < 0, if dp < 1, if a count the coefficient uses is
+        missing, or if a per-sample total is zero.
 
     Notes
     -----
@@ -308,12 +307,12 @@ def validate_counts(args: argparse.Namespace) -> None:
         )
 
     if args.main_ip is not None and (args.main_ip + args.spike_ip) == 0:
-        raise ZeroDivisionError(
+        raise ValueError(
             "IP totals are zero ('main_ip' + 'spike_ip' = 0).",
         )
 
     if args.main_in is not None and (args.main_in + args.spike_in) == 0:
-        raise ZeroDivisionError(
+        raise ValueError(
             "Input totals are zero ('main_in' + 'spike_in' = 0).",
         )
 
@@ -355,10 +354,9 @@ def calculate_scaling_factors(
     TypeError
         If a count is not an integer.
     ValueError
-        If a count is negative, a requested coefficient is unknown, or a count
-        a requested coefficient uses is None.
-    ZeroDivisionError
-        If a requested coefficient has a zero denominator.
+        If a count is negative, a requested coefficient is unknown, a count a
+        requested coefficient uses is None, or a requested coefficient has a
+        zero denominator.
 
     Warns
     -----
@@ -424,12 +422,12 @@ def calculate_scaling_factors(
     total_input = None if main_in is None else main_in + spike_in
 
     if total_ip == 0:
-        raise ZeroDivisionError(
+        raise ValueError(
             "IP totals are zero ('main_ip' + 'spike_ip' = 0).",
         )
 
     if total_input == 0:
-        raise ZeroDivisionError(
+        raise ValueError(
             "Input totals are zero ('main_in' + 'spike_in' = 0).",
         )
 
@@ -443,7 +441,7 @@ def calculate_scaling_factors(
     requires_spike_ip = bool(requested_names & spike_ip_coefficients)
 
     if requires_spike_ip and spike_ip == 0:
-        raise ZeroDivisionError(
+        raise ValueError(
             "'spike_ip' is 0; cannot compute requested coefficient(s) that "
             "require division by N_s^IP.",
         )
@@ -452,7 +450,7 @@ def calculate_scaling_factors(
     requires_main_input = bool(requested_names & main_input_coefficients)
 
     if requires_main_input and main_in == 0:
-        raise ZeroDivisionError(
+        raise ValueError(
             "'main_in' is 0; cannot compute requested coefficient(s) that "
             "require division by N_m^in.",
         )
@@ -465,7 +463,7 @@ def calculate_scaling_factors(
     requires_spike_input = bool(requested_names & spike_input_coefficients)
 
     if requires_spike_input and spike_in == 0:
-        raise ZeroDivisionError(
+        raise ValueError(
             "'spike_in' is 0; cannot compute requested coefficient(s) that "
             "require division by N_s^in.",
         )
@@ -719,6 +717,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Execute the primary control flow for the script.
@@ -735,12 +734,13 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Zero on success after printing the requested coefficient output.
+        Zero on success after printing the requested coefficient output, or 2,
+        through '@run_cli', for a validation or computation failure.
 
     Raises
     ------
     SystemExit
-        For help, validation failures, or computation errors.
+        For help or a parser rejection, which '@run_cli' passes through.
 
     Notes
     -----
@@ -750,158 +750,144 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parse_args(argv)
 
-    try:
-        validate_counts(args)
+    validate_counts(args)
 
-        if args.verbose:
-            with redirect_stdout(sys.stderr):
-                print("####################################################")
-                print("## Arguments for 'calculate_scaling_factor_spike' ##")
-                print("####################################################")
-                print("")
-                print("--verbose")
-                print(f"--coef     {args.coef_raw}  (canon: {args.coef})")
-                print(f"--format   {args.fmt}")
+    if args.verbose:
+        with redirect_stdout(sys.stderr):
+            print("####################################################")
+            print("## Arguments for 'calculate_scaling_factor_spike' ##")
+            print("####################################################")
+            print("")
+            print("--verbose")
+            print(f"--coef     {args.coef_raw}  (canon: {args.coef})")
+            print(f"--format   {args.fmt}")
 
-                if args.main_ip is not None:
-                    print(f"--main_ip  {args.main_ip}")
+            if args.main_ip is not None:
+                print(f"--main_ip  {args.main_ip}")
 
-                if args.spike_ip is not None:
-                    print(f"--spike_ip {args.spike_ip}")
+            if args.spike_ip is not None:
+                print(f"--spike_ip {args.spike_ip}")
 
-                if args.main_in is not None:
-                    print(f"--main_in  {args.main_in}")
+            if args.main_in is not None:
+                print(f"--main_in  {args.main_in}")
 
-                if args.spike_in is not None:
-                    print(f"--spike_in {args.spike_in}")
+            if args.spike_in is not None:
+                print(f"--spike_in {args.spike_in}")
 
-                print(f"--dp      {'unset' if args.dp is None else args.dp}")
-                print("")
-                print("")
+            print(f"--dp      {'unset' if args.dp is None else args.dp}")
+            print("")
+            print("")
 
-        # A spike-in fraction needs its main count, which a coefficient that
-        # does not use it leaves as None.
-        ratio_ip = (
-            None
-            if args.main_ip is None
-            else args.spike_ip / (args.main_ip + args.spike_ip)
-        )
-        ratio_in = (
-            None
-            if args.main_in is None
-            else args.spike_in / (args.main_in + args.spike_in)
-        )
+    # A spike-in fraction needs its main count, which a coefficient that does
+    # not use it leaves as None.
+    ratio_ip = (
+        None
+        if args.main_ip is None
+        else args.spike_ip / (args.main_ip + args.spike_ip)
+    )
+    ratio_in = (
+        None
+        if args.main_in is None
+        else args.spike_in / (args.main_in + args.spike_in)
+    )
 
-        # Additional composition warnings are non-fatal. These values are
-        # mathematically valid but often indicate a counting or main/spike-in
-        # partitioning problem.
-        for label, main, spike, frac in (
-            ("IP", args.main_ip, args.spike_ip, ratio_ip),
-            ("input", args.main_in, args.spike_in, ratio_in),
-        ):
-            if frac is None:
-                continue
+    # Additional composition warnings are non-fatal. These values are
+    # mathematically valid but often indicate a counting or main/spike-in
+    # partitioning problem.
+    for label, main, spike, frac in (
+        ("IP", args.main_ip, args.spike_ip, ratio_ip),
+        ("input", args.main_in, args.spike_in, ratio_in),
+    ):
+        if frac is None:
+            continue
 
-            if main == 0 and spike > 0:
-                print(
-                    f"Warning: '{label}' has 'main == 0' and 'spike > 0' "
-                    f"(spike-in fraction = {frac:.3f}). This is unusual and "
-                    "may indicate a counting issue, main/spike-in "
-                    "partitioning problem, etc.",
-                    file=sys.stderr,
+        if main == 0 and spike > 0:
+            print(
+                f"Warning: '{label}' has 'main == 0' and 'spike > 0' "
+                f"(spike-in fraction = {frac:.3f}). This is unusual and may "
+                "indicate a counting issue, main/spike-in partitioning "
+                "problem, etc.",
+                file=sys.stderr,
+            )
+
+        if main > 0 and spike == 0:
+            print(
+                f"Warning: '{label}' has 'spike == 0' and 'main > 0' (no "
+                "spike-in signal). This is unusual for spike-in experiments "
+                "and may indicate a counting issue, main/spike-in "
+                "partitioning problem, etc.",
+                file=sys.stderr,
+            )
+
+    for label, frac in (("IP", ratio_ip), ("input", ratio_in)):
+        if frac is None:
+            continue
+
+        if frac < 1e-6:
+            print(
+                f"Warning: '{label}' spike-in fraction may be unusually "
+                f"low ({frac:.3e}).",
+                file=sys.stderr,
+            )
+        elif frac > 0.5:
+            print(
+                f"Warning: '{label}' spike-in fraction may be unusually "
+                f"high ({frac:.3f}).",
+                file=sys.stderr,
+            )
+
+    required = COEF_ORDER if args.coef == "all" else (args.coef,)
+    factors = calculate_scaling_factors(
+        args.main_ip,
+        args.spike_ip,
+        args.main_in,
+        args.spike_in,
+        required=required,
+    )
+
+    if args.verbose:
+        with redirect_stdout(sys.stderr):
+            print("###############################################")
+            print("## Computed spike fractions and coefficients ##")
+            print("###############################################")
+            print("")
+
+            # Keep one shared value-column start for this block. Ratio labels
+            # are "IP spike-in fraction" and "input spike-in fraction".
+            base_labels = (
+                "IP spike-in fraction",
+                "input spike-in fraction",
+            )
+            coefficient_labels = (
+                COEF_ORDER if args.coef == "all" else (args.coef,)
+            )
+
+            all_labels = base_labels + tuple(coefficient_labels)
+            label_width = max(len(label) for label in all_labels)
+
+            def print_dotted(label: str, value: str) -> None:
+                dots = "." * (label_width - len(label) + 8)
+                print(f"{label} {dots} {value}")
+
+            for label, frac in (
+                ("IP spike-in fraction", ratio_ip),
+                ("input spike-in fraction", ratio_in),
+            ):
+                if frac is not None:
+                    print_dotted(label, format_value(frac, args.dp))
+
+            for key in coefficient_labels:
+                print_dotted(
+                    key,
+                    format_value(factors[key], args.dp),
                 )
 
-            if main > 0 and spike == 0:
-                print(
-                    f"Warning: '{label}' has 'spike == 0' and 'main > 0' "
-                    "(no spike-in signal). This is unusual for spike-in "
-                    "experiments and may indicate a counting issue, "
-                    "main/spike-in partitioning problem, etc.",
-                    file=sys.stderr,
-                )
+            print("")
+            print("")
 
-        for label, frac in (("IP", ratio_ip), ("input", ratio_in)):
-            if frac is None:
-                continue
-
-            if frac < 1e-6:
-                print(
-                    f"Warning: '{label}' spike-in fraction may be unusually "
-                    f"low ({frac:.3e}).",
-                    file=sys.stderr,
-                )
-            elif frac > 0.5:
-                print(
-                    f"Warning: '{label}' spike-in fraction may be unusually "
-                    f"high ({frac:.3f}).",
-                    file=sys.stderr,
-                )
-
-        required = COEF_ORDER if args.coef == "all" else (args.coef,)
-        factors = calculate_scaling_factors(
-            args.main_ip,
-            args.spike_ip,
-            args.main_in,
-            args.spike_in,
-            required=required,
-        )
-
-        if args.verbose:
-            with redirect_stdout(sys.stderr):
-                print("###############################################")
-                print("## Computed spike fractions and coefficients ##")
-                print("###############################################")
-                print("")
-
-                # Keep one shared value-column start for this block. Ratio
-                # labels are "IP spike-in fraction" and "input spike-in
-                # fraction".
-                base_labels = (
-                    "IP spike-in fraction",
-                    "input spike-in fraction",
-                )
-                coefficient_labels = (
-                    COEF_ORDER if args.coef == "all" else (args.coef,)
-                )
-
-                all_labels = base_labels + tuple(coefficient_labels)
-                label_width = max(len(label) for label in all_labels)
-
-                def print_dotted(label: str, value: str) -> None:
-                    dots = "." * (label_width - len(label) + 8)
-                    print(f"{label} {dots} {value}")
-
-                for label, frac in (
-                    ("IP spike-in fraction", ratio_ip),
-                    ("input spike-in fraction", ratio_in),
-                ):
-                    if frac is not None:
-                        print_dotted(label, format_value(frac, args.dp))
-
-                for key in coefficient_labels:
-                    print_dotted(
-                        key,
-                        format_value(factors[key], args.dp),
-                    )
-
-                print("")
-                print("")
-
-        emit_output(factors, args.coef, args.fmt, args.dp)
-        return 0
-
-    except (ValueError, TypeError, ZeroDivisionError) as e:
-        raise SystemExit(str(e)) from None
+    emit_output(factors, args.coef, args.fmt, args.dp)
+    return 0
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except BrokenPipeError:
-        with suppress(Exception):
-            sys.stdout.close()
-
-        with suppress(Exception):
-            sys.stderr.close()
-
-        raise SystemExit(0) from None
+    raise SystemExit(main())

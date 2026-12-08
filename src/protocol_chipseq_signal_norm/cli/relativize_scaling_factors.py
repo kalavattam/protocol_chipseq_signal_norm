@@ -43,6 +43,7 @@ from protocol_chipseq_signal_norm.utilities.utils_check import (
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
     add_help_cap,
+    run_cli,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
@@ -249,6 +250,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv_parse)
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Run scaling-factor relativization and return an exit status.
@@ -261,34 +263,29 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Zero on success and a stable nonzero status for anticipated failures.
+        Zero on success, or 2, through '@run_cli', for an anticipated failure.
 
     Raises
     ------
     SystemExit
-        If command-line validation terminates before computation.
+        For help or a parser rejection, which '@run_cli' passes through.
     """
 
-    try:
-        args = parse_args(argv)
-        validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
+    args = parse_args(argv)
+    validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
-        header, rows = load_tsv(args.fil_in)
-        scaling_column = determine_scaling_column(header)
+    header, rows = load_tsv(args.fil_in)
+    scaling_column = determine_scaling_column(header)
 
-        header, rows = relativize(
-            header,
-            rows,
-            scaling_column,
-            args.input,
-            args.dp,
-        )
+    header, rows = relativize(
+        header,
+        rows,
+        scaling_column,
+        args.input,
+        args.dp,
+    )
 
-        write_tsv(
-            "-", header, [[row[name] for name in header] for row in rows]
-        )
-    except (OSError, ValueError) as e:
-        raise SystemExit(str(e)) from None
+    write_tsv("-", header, [[row[name] for name in header] for row in rows])
 
     return 0
 

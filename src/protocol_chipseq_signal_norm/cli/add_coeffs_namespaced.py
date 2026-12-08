@@ -42,6 +42,7 @@ from typing import TextIO
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
     add_help_cap,
+    run_cli,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
@@ -400,6 +401,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Read coefficient rows, add namespaced columns, and return an exit status.
@@ -412,12 +414,9 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Zero after the augmented table is written successfully.
-
-    Raises
-    ------
-    ValueError
-        If the coefficient table or requested reference data are invalid.
+        Zero after the augmented table is written successfully, or 2, through
+        '@run_cli', when the coefficient table or requested reference data are
+        invalid.
     """
 
     argv_parse = sys.argv[1:] if argv is None else argv

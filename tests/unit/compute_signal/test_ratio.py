@@ -16,6 +16,7 @@
 
 import argparse
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -40,8 +41,23 @@ def test_parse_pair_accepts_single_or_pair_values() -> None:
     assert parse_pair("2", 1.0) == (2.0, 1.0)
     assert parse_pair("2:3.5", 1.0) == (2.0, 3.5)
 
-    with pytest.raises(Exception, match="Expected"):
+    with pytest.raises(ValueError, match="Expected"):
         parse_pair("2:3:4", 1.0)
+
+
+@pytest.mark.parametrize(
+    ("val", "message"),
+    (
+        ("x", "Expected number for 'A'."),
+        ("x:1", "Expected numeric 'A:B'."),
+        ("2:3:4", "Expected 'A' or 'A:B'."),
+    ),
+)
+def test_parse_pair_refuses_with_a_value_error(val: str, message: str) -> None:
+    with pytest.raises(ValueError) as caught:
+        parse_pair(val, 1.0)
+
+    assert str(caught.value) == message
 
 
 def test_calc_rat_bin_handles_scaling_and_log_reciprocal() -> None:
@@ -580,19 +596,23 @@ def test_hidden_aliases_satisfy_the_required_ratio_options() -> None:
 def test_missing_required_ratio_option_is_rejected(
     omitted: str,
     supplied: list[str],
+    run_refused: Callable[..., str],
 ) -> None:
     """
     Dropping the requirement from argparse must not drop the requirement.
     """
 
-    with pytest.raises(SystemExit) as error:
-        main(supplied)
+    error = run_refused(main, supplied)
 
-    assert omitted in str(error.value)
+    assert omitted in error
 
 
 @pytest.mark.parametrize("pseudo", ["1", "0.5", "0"])
-def test_a_bare_pseudocount_is_refused(tmp_path: Path, pseudo: str) -> None:
+def test_a_bare_pseudocount_is_refused(
+    tmp_path: Path,
+    pseudo: str,
+    run_refused: Callable[..., str],
+) -> None:
     """
     A bare 'A' would regularize file A alone, so it is refused, naming 'A:B'.
     """
@@ -601,21 +621,21 @@ def test_a_bare_pseudocount_is_refused(tmp_path: Path, pseudo: str) -> None:
     fil_b = BEDGRAPH_UNIT / "ratio" / "bare_pseudocount_B.bedGraph"
     fil_out = tmp_path / "ratio.bedGraph"
 
-    with pytest.raises(SystemExit) as error:
-        main(
-            [
-                "--fil_A",
-                str(fil_a),
-                "--fil_B",
-                str(fil_b),
-                "--fil_out",
-                str(fil_out),
-                "--pseudo",
-                pseudo,
-            ],
-        )
+    error = run_refused(
+        main,
+        [
+            "--fil_A",
+            str(fil_a),
+            "--fil_B",
+            str(fil_b),
+            "--fil_out",
+            str(fil_out),
+            "--pseudo",
+            pseudo,
+        ],
+    )
 
-    assert "'A:B'" in str(error.value)
+    assert "'A:B'" in error
     assert not fil_out.exists()
 
 

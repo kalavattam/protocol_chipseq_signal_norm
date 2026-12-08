@@ -48,6 +48,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
     check_opts_apply,
     find_supplied,
+    run_cli,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 
@@ -568,6 +569,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Calculate and print the siQ-ChIP alpha scaling factor.
@@ -583,12 +585,13 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Zero on success after printing the alpha value.
+        Zero on success after printing the alpha value, or 2, through
+        '@run_cli', for a validation or computation failure.
 
     Raises
     ------
     SystemExit
-        For help, validation failures, or computation errors.
+        For help or a parser rejection, which '@run_cli' passes through.
 
     Notes
     -----
@@ -647,41 +650,29 @@ def main(argv: list[str] | None = None) -> int:
             print("")
             print("")
 
-    try:
-        check_val_pos(args)
+    check_val_pos(args)
 
-        dep_ip = getattr(args, "dep_ip", None)
-        dep_in = getattr(args, "dep_in", None)
+    dep_ip = getattr(args, "dep_ip", None)
+    dep_in = getattr(args, "dep_in", None)
 
-        alpha = calculate_alpha(
-            args.eqn,
-            args.mass_ip,
-            args.mass_in,
-            args.vol_all,
-            args.vol_in,
-            dep_ip,
-            dep_in,
-            args.len_ip,
-            args.len_in,
-            args.lib_vol_ip,
-            args.lib_vol_in,
-        )
+    alpha = calculate_alpha(
+        args.eqn,
+        args.mass_ip,
+        args.mass_in,
+        args.vol_all,
+        args.vol_in,
+        dep_ip,
+        dep_in,
+        args.len_ip,
+        args.len_in,
+        args.lib_vol_ip,
+        args.lib_vol_in,
+    )
 
-        print(format_value(alpha, args.dp))
-    except (ValueError, TypeError, ZeroDivisionError) as e:
-        raise SystemExit(str(e)) from None
+    print(format_value(alpha, args.dp))
 
     return 0
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except BrokenPipeError:
-        with suppress(Exception):
-            sys.stdout.close()
-
-        with suppress(Exception):
-            sys.stderr.close()
-
-        raise SystemExit(0) from None
+    raise SystemExit(main())

@@ -46,6 +46,7 @@ from protocol_chipseq_signal_norm.utilities.utils_check import (
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
     add_help_cap,
+    run_cli,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
@@ -210,6 +211,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv_parse)
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Execute the primary control flow for the script.
@@ -224,27 +226,24 @@ def main(argv: list[str] | None = None) -> int:
     -------
     status : int
         Process exit code. Returns 0 on success after printing
-        "<path><tab><sum_rounded>" for each input.
-
-        Nonzero codes are produced only by early exits elsewhere (e.g.,
-        argument validation before calling this function or SystemExit raised
-        by the program entry point).
+        "<path><tab><sum_rounded>" for each input, or 2, through '@run_cli',
+        for an anticipated failure.
 
     Raises
     ------
     SystemExit
-        When invoked as a script, the module’s entry point calls raise
-        SystemExit(main()). Argparse help (no arguments) also exits.
+        For help or a parser rejection, which '@run_cli' passes through.
 
     Notes
     -----
-    - A malformed bedGraph line in an input is reported on stderr, naming the
-      path and line number, and the run exits with status 1.
+    - A missing input or a malformed bedGraph line is reported on stderr as one
+      'error(sum_bdg.py::main): ...' line, naming the path, and the run exits
+      with status 2.
     - Validates that '--dp', when given, is >= 1, and that at most one '-'
       (stdin) path is given.
     - Header prefixes are parsed once and reused for all inputs.
-    - Each input path is processed independently; results are printed in the
-      same order as provided.
+    - Inputs are summed in the order given, and each total is printed before
+      the next input is read; the first failing input ends the run.
     - With '--weight' (and equivalent flags), values are multiplied by (end -
       start) before summing; otherwise, the value column is summed as-is.
     - Printed totals are written in full, or to '--dp' significant digits.
@@ -252,17 +251,14 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parse_args(argv)
 
-    try:
-        ensure_single_stdin(args.paths)
+    ensure_single_stdin(args.paths)
 
-        for p in args.paths:
-            if p != "-":
-                check_bedgraph_path(p)
-                check_exists(p, "file", "bedGraph")
+    for p in args.paths:
+        if p != "-":
+            check_bedgraph_path(p)
+            check_exists(p, "file", "bedGraph")
 
-        validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
-    except ValueError as e:
-        raise SystemExit(str(e)) from None
+    validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
     skp_pfx = parse_skp_pfx(args.skp_pfx, default=DEF_SKP_PFX)
 
@@ -286,36 +282,16 @@ def main(argv: list[str] | None = None) -> int:
             print("")
             print("")
 
-    return_code = 0
-
     for path in args.paths:
-        try:
-            total = sum_bdg(
-                path,
-                weight=args.weight,
-                skp_pfx=skp_pfx,
-            )
-            print(f"{path}\t{format_value(total, args.dp)}")
-        except SystemExit:
-            raise
-        except Exception as error:
-            print(f"Error processing '{path}': {error}", file=sys.stderr)
-            return_code = 1
-
-    if return_code:
-        raise SystemExit(return_code)
+        total = sum_bdg(
+            path,
+            weight=args.weight,
+            skp_pfx=skp_pfx,
+        )
+        print(f"{path}\t{format_value(total, args.dp)}")
 
     return 0
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except BrokenPipeError:
-        with suppress(Exception):
-            sys.stdout.close()
-
-        with suppress(Exception):
-            sys.stderr.close()
-
-        raise SystemExit(0) from None
+    raise SystemExit(main())

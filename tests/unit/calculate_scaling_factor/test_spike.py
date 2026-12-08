@@ -26,6 +26,8 @@ from protocol_chipseq_signal_norm.cli.calculate_scaling_factor_spike import (
     calculate_scaling_factors,
     emit_output,
     normalize_coef,
+    parse_args,
+    validate_counts,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 
@@ -73,8 +75,58 @@ def test_calculate_scaling_factors_rejects_invalid_inputs() -> None:
     with pytest.raises(ValueError, match="must be >= 0"):
         calculate_scaling_factors(-1, 10, 100, 20)
 
-    with pytest.raises(ZeroDivisionError, match="spike_ip"):
+    with pytest.raises(ValueError, match="spike_ip"):
         calculate_scaling_factors(100, 0, 100, 20)
+
+
+# Each zero divisor is refused as a 'ValueError', which '@run_cli' reports as
+# one error line; none is a 'ZeroDivisionError'.
+ZERO_COUNT_CASES = (
+    pytest.param((0, 0, 100, 20), "IP totals are zero", id="total_ip"),
+    pytest.param((100, 10, 0, 0), "Input totals are zero", id="total_input"),
+    pytest.param((100, 0, 100, 20), "'spike_ip' is 0", id="spike_ip"),
+    pytest.param((100, 10, 100, 0), "'spike_in' is 0", id="spike_in"),
+)
+
+
+@pytest.mark.parametrize(("counts", "message"), ZERO_COUNT_CASES)
+def test_calculate_scaling_factors_refuses_a_zero_divisor(
+    counts: tuple[int, int, int, int],
+    message: str,
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        calculate_scaling_factors(*counts)
+
+
+@pytest.mark.parametrize(
+    ("counts", "message"),
+    (
+        pytest.param(("0", "0", "5", "5"), "IP totals are zero", id="ip"),
+        pytest.param(("5", "5", "0", "0"), "Input totals are zero", id="in"),
+    ),
+)
+def test_validate_counts_refuses_a_zero_total(
+    counts: tuple[str, str, str, str],
+    message: str,
+) -> None:
+    main_ip, spike_ip, main_in, spike_in = counts
+    args = parse_args(
+        [
+            "--coef",
+            "fractional",
+            "--main_ip",
+            main_ip,
+            "--spike_ip",
+            spike_ip,
+            "--main_in",
+            main_in,
+            "--spike_in",
+            spike_in,
+        ],
+    )
+
+    with pytest.raises(ValueError, match=message):
+        validate_counts(args)
 
 
 @pytest.mark.parametrize("dp", [None, 2])
@@ -227,5 +279,5 @@ def test_main_per_spike_rejects_a_zero_main_input() -> None:
     that has to guard against it being zero.
     """
 
-    with pytest.raises(ZeroDivisionError, match="main_in"):
+    with pytest.raises(ValueError, match="main_in"):
         calculate_scaling_factors(100, 10, 0, 20, required=("main_per_spike",))

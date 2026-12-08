@@ -53,6 +53,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
     check_opts_apply,
     find_supplied,
+    run_cli,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
@@ -1295,6 +1296,7 @@ def _run_edger(
     return 0
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Execute the primary control flow for the script.
@@ -1308,13 +1310,13 @@ def main(argv: list[str] | None = None) -> int:
     -------
     status : int
         Zero on success after printing one pseudocount, an 'A:B' pair, and
-        optionally a single-line JSON summary.
+        optionally a single-line JSON summary, or 2, through '@run_cli', for
+        invalid numeric arguments or missing and conflicting input paths.
 
     Raises
     ------
     SystemExit
-        For help, parser rejection, invalid numeric arguments, or missing and
-        conflicting input paths.
+        For help or a parser rejection, which '@run_cli' passes through.
 
     Notes
     -----
@@ -1356,81 +1358,67 @@ def main(argv: list[str] | None = None) -> int:
     )
     paths = [p for _, p, read in tracks if read and p is not None]
 
-    try:
-        ensure_single_stdin(paths)
-    except ValueError as e:
-        raise SystemExit(str(e)) from None
+    ensure_single_stdin(paths)
 
-    try:
-        for label, p, read in tracks:
-            if not read or p is None or p == "-":
-                continue
+    for label, p, read in tracks:
+        if not read or p is None or p == "-":
+            continue
 
-            check_bedgraph_path(p)
-            check_exists(p, kind="file", label=f"bedGraph {label}")
-    except (FileNotFoundError, ValueError) as e:
-        raise SystemExit(str(e)) from None
+        check_bedgraph_path(p)
+        check_exists(p, kind="file", label=f"bedGraph {label}")
 
-    try:
-        if args.method == "qntl_nz" and (
-            not math.isfinite(args.qntl_nz)
-            or not (0.0 <= args.qntl_nz <= 100.0)
+    if args.method == "qntl_nz" and (
+        not math.isfinite(args.qntl_nz) or not (0.0 <= args.qntl_nz <= 100.0)
+    ):
+        raise ValueError("'--qntl_nz' must be finite and in [0, 100].")
+
+    if args.method == "edger":
+        one_track = _is_one_track(args)
+
+        validate_comparison(
+            args.prior_count,
+            "ge",
+            0.0,
+            "prior_count",
+            allow_none=False,
+        )
+        validate_comparison(
+            args.siz_bin,
+            "gt",
+            0,
+            "siz_bin",
+            allow_none=True,
+        )
+
+        if one_track:
+            need_aln = args.n_frg_A is None
+            both_frg = "'--n_frg_A'"
+        else:
+            need_aln = args.n_frg_A is None or args.n_frg_B is None
+            both_frg = "both '--n_frg_A' and '--n_frg_B'"
+
+        if canonicalize_typ_sig(args.typ_sig) == "unadj" and (
+            args.n_ovlp_A is None or (not one_track and args.n_ovlp_B is None)
         ):
-            raise ValueError("'--qntl_nz' must be finite and in [0, 100].")
-
-        if args.method == "edger":
-            one_track = _is_one_track(args)
-
-            validate_comparison(
-                args.prior_count,
-                "ge",
-                0.0,
-                "prior_count",
-                allow_none=False,
-            )
-            validate_comparison(
-                args.siz_bin,
-                "gt",
-                0,
-                "siz_bin",
-                allow_none=True,
+            # An 'unadj' track sums to its fragment base pairs, not 'L', so
+            # inferring 'n_ovlp' from it would silently scale every prior.
+            raise ValueError(
+                "'--typ_sig unadj' entails '--n_ovlp_A' and '--n_ovlp_B'; the "
+                "track supplies its own column total, not the count of "
+                "fragment-bin overlaps that 'k' needs.",
             )
 
-            if one_track:
-                need_aln = args.n_frg_A is None
-                both_frg = "'--n_frg_A'"
-            else:
-                need_aln = args.n_frg_A is None or args.n_frg_B is None
-                both_frg = "both '--n_frg_A' and '--n_frg_B'"
+        if canonicalize_typ_sig(args.typ_sig) in SUB_FRACTIONAL and need_aln:
+            raise ValueError(
+                f"'--typ_sig {args.typ_sig}' requires {both_frg}; the "
+                "fractional signal types are denominated against the fragment "
+                "count, which their own totals cannot supply.",
+            )
 
-            if canonicalize_typ_sig(args.typ_sig) == "unadj" and (
-                args.n_ovlp_A is None
-                or (not one_track and args.n_ovlp_B is None)
-            ):
-                # An 'unadj' track sums to its fragment base pairs, not 'L', so
-                # inferring 'n_ovlp' from it would silently scale every prior.
-                raise ValueError(
-                    "'--typ_sig unadj' entails '--n_ovlp_A' and '--n_ovlp_B'; "
-                    "the track supplies its own column total, not the count "
-                    "of fragment-bin overlaps that 'k' needs.",
-                )
-
-            if (
-                canonicalize_typ_sig(args.typ_sig) in SUB_FRACTIONAL
-                and need_aln
-            ):
-                raise ValueError(
-                    f"'--typ_sig {args.typ_sig}' requires {both_frg}; the "
-                    "fractional signal types are denominated against the "
-                    "fragment count, which their own totals cannot supply.",
-                )
-
-        validate_comparison(args.coef, "ge", 0.0, "coef", allow_none=True)
-        validate_comparison(args.floor, "ge", 0.0, "floor", allow_none=False)
-        validate_comparison(args.eps, "ge", 0.0, "eps", allow_none=False)
-        validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
-    except ValueError as e:
-        raise SystemExit(str(e)) from None
+    validate_comparison(args.coef, "ge", 0.0, "coef", allow_none=True)
+    validate_comparison(args.floor, "ge", 0.0, "floor", allow_none=False)
+    validate_comparison(args.eps, "ge", 0.0, "eps", allow_none=False)
+    validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
     skp_pfx = parse_skp_pfx(args.skp_pfx, default=DEF_SKP_PFX)
 
@@ -1454,17 +1442,14 @@ def main(argv: list[str] | None = None) -> int:
         _print_pseudo_arguments(args, coef_eff, skp_pfx)
 
     # A malformed data line ends the run with its path and line number.
-    try:
-        vals_a = list(
-            iter_vals_bdg(
-                args.fil_A,
-                eps=eps,
-                mode_nz=mode_nz,
-                skp_pfx=skp_pfx,
-            ),
-        )
-    except ValueError as e:
-        raise SystemExit(str(e)) from None
+    vals_a = list(
+        iter_vals_bdg(
+            args.fil_A,
+            eps=eps,
+            mode_nz=mode_nz,
+            skp_pfx=skp_pfx,
+        ),
+    )
 
     if not vals_a:
         print(
@@ -1486,17 +1471,14 @@ def main(argv: list[str] | None = None) -> int:
     vals_b = []
 
     if getattr(args, "fil_B", None):
-        try:
-            vals_b = list(
-                iter_vals_bdg(
-                    args.fil_B,
-                    eps=eps,
-                    mode_nz=mode_nz,
-                    skp_pfx=skp_pfx,
-                ),
-            )
-        except ValueError as e:
-            raise SystemExit(str(e)) from None
+        vals_b = list(
+            iter_vals_bdg(
+                args.fil_B,
+                eps=eps,
+                mode_nz=mode_nz,
+                skp_pfx=skp_pfx,
+            ),
+        )
 
         if not vals_b:
             print(
@@ -1632,13 +1614,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except BrokenPipeError:
-        with suppress(Exception):
-            sys.stdout.close()
-
-        with suppress(Exception):
-            sys.stderr.close()
-
-        raise SystemExit(0) from None
+    raise SystemExit(main())

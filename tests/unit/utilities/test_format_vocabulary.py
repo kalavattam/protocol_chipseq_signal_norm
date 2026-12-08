@@ -166,17 +166,6 @@ def test_warn_as_note_prints_each_warning(
     assert capsys.readouterr().err == "Note: first\nNote: second\n"
 
 
-def _run(main: Callable[[list[str]], int], argv: list[str]) -> str:
-    """
-    Run a CLI expected to refuse, and return its message.
-    """
-
-    with pytest.raises(SystemExit) as error:
-        main(argv)
-
-    return str(error.value.code)
-
-
 @pytest.mark.parametrize(
     ("main", "argv"),
     (
@@ -225,8 +214,9 @@ def _run(main: Callable[[list[str]], int], argv: list[str]) -> str:
 def test_clis_refuse_short_input_suffixes(
     main: Callable[[list[str]], int],
     argv: list[str],
+    run_refused: Callable[..., str],
 ) -> None:
-    assert _run(main, argv) == (
+    assert run_refused(main, argv) == (
         "'a.bdg': '.bdg' is not accepted; the file name must end in "
         "'.bedGraph'."
     )
@@ -239,7 +229,7 @@ def test_compute_input_floor_refuses_a_short_input_suffix(
         ["--mode", "dist", "--fil_in", "a.bdg"],
     )
 
-    assert status == 1
+    assert status == 2
     assert "'a.bdg': '.bdg' is not accepted" in capsys.readouterr().err
 
 
@@ -266,8 +256,9 @@ def test_compute_input_floor_refuses_a_short_input_suffix(
 def test_clis_refuse_short_output_suffixes(
     main: Callable[[list[str]], int],
     argv: list[str],
+    run_refused: Callable[..., str],
 ) -> None:
-    assert _run(main, argv) == (
+    assert run_refused(main, argv) == (
         "'x.bdg.gz': '.bdg.gz' is not accepted; the file name must end in "
         "'.bedGraph.gz'."
     )

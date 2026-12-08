@@ -235,6 +235,7 @@ met_siq_mis="${dir_met}/measurements_siqchip_missing_required.tsv"
 met_siq_dup="${dir_met}/measurements_siqchip_duplicate_match.tsv"
 met_siq_pre="${dir_met}/measurements_siqchip_precomputed.tsv"
 cfg_map="${dir_cfg}/parse_metadata_siqchip_field_to_column.yml"
+cfg_bad="${dir_cfg}/parse_metadata_siqchip_malformed.yml"
 
 env_req="env_protocol"
 
@@ -815,6 +816,9 @@ calculator_inputs:
             lib_vol_in: lib_vol_in
             lib_vol_ip: lib_vol_ip
 EOM
+
+# An unclosed flow sequence, which YAML refuses.
+printf '%s\n' 'version: [2' > "${cfg_bad}"
 
 
 succeed "generated calculate-scaling-factor fixtures under ${dir_fix}"

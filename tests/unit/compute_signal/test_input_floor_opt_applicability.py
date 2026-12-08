@@ -23,6 +23,7 @@ were given.
 """
 
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -85,11 +86,11 @@ def test_dist_options_are_refused_in_other_modes(
     mode: str,
     option: str,
     value: str,
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as error:
-        main([*mode_args(mode, bed), option, value])
+    error = run_refused(main, [*mode_args(mode, bed), option, value])
 
-    assert str(error.value) == refusal(
+    assert error == refusal(
         option,
         "'--mode dist'",
         f"'--mode {mode}'",
@@ -97,11 +98,14 @@ def test_dist_options_are_refused_in_other_modes(
 
 
 @pytest.mark.parametrize("option", ("--siz_bin", "--siz_gen", "--siz-bin"))
-def test_dimensions_are_refused_in_dist(bed: Path, option: str) -> None:
-    with pytest.raises(SystemExit) as error:
-        main([*mode_args("dist", bed), option, "30"])
+def test_dimensions_are_refused_in_dist(
+    bed: Path,
+    option: str,
+    run_refused: Callable[..., str],
+) -> None:
+    error = run_refused(main, [*mode_args("dist", bed), option, "30"])
 
-    assert str(error.value) == refusal(
+    assert error == refusal(
         option.replace("-bin", "_bin"),
         "'--mode frag' or '--mode norm'",
         "'--mode dist'",
@@ -115,11 +119,11 @@ def test_fragment_flags_are_refused_once_outside_frag(
     capsys: pytest.CaptureFixture[str],
     mode: str,
     option: str,
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as error:
-        main([*mode_args(mode, bed), option, "99"])
+    error = run_refused(main, [*mode_args(mode, bed), option, "99"])
 
-    assert str(error.value) == refusal(
+    assert error == refusal(
         option,
         "'--mode frag'",
         f"'--mode {mode}'",
@@ -127,11 +131,13 @@ def test_fragment_flags_are_refused_once_outside_frag(
     assert capsys.readouterr().err == ""
 
 
-def test_fil_in_is_refused_in_norm(bed: Path) -> None:
-    with pytest.raises(SystemExit) as error:
-        main(["--mode", "norm", "--fil_in", str(bed)])
+def test_fil_in_is_refused_in_norm(
+    bed: Path,
+    run_refused: Callable[..., str],
+) -> None:
+    error = run_refused(main, ["--mode", "norm", "--fil_in", str(bed)])
 
-    assert str(error.value) == refusal(
+    assert error == refusal(
         "--fil_in",
         "'--mode dist' or '--mode frag'",
         "'--mode norm'",
@@ -142,11 +148,11 @@ def test_fil_in_is_refused_in_norm(bed: Path) -> None:
 def test_fragment_flags_are_refused_with_bed_input(
     bed: Path,
     option: str,
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as error:
-        main([*mode_args("frag", bed), option, "99"])
+    error = run_refused(main, [*mode_args("frag", bed), option, "99"])
 
-    assert str(error.value) == refusal(
+    assert error == refusal(
         option,
         "BAM or CRAM input",
         "BED input",
@@ -176,18 +182,22 @@ def test_method_options_are_refused_with_the_other_method(
     option: str,
     where: str,
     now: str,
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as error:
-        main([*mode_args("dist", bed), *args])
+    error = run_refused(main, [*mode_args("dist", bed), *args])
 
-    assert str(error.value) == refusal(option, where, now)
+    assert error == refusal(option, where, now)
 
 
-def test_eps_is_refused_without_zero_filtering(bed: Path) -> None:
-    with pytest.raises(SystemExit) as error:
-        main([*mode_args("dist", bed), "--mode_nz", "off", "--eps", "0.1"])
+def test_eps_is_refused_without_zero_filtering(
+    bed: Path,
+    run_refused: Callable[..., str],
+) -> None:
+    error = run_refused(
+        main, [*mode_args("dist", bed), "--mode_nz", "off", "--eps", "0.1"]
+    )
 
-    assert str(error.value) == refusal(
+    assert error == refusal(
         "--eps",
         "'--mode_nz closed' or 'open'",
         "'--mode_nz off'",
@@ -207,11 +217,11 @@ def test_eps_is_refused_without_zero_filtering(bed: Path) -> None:
 def test_a_default_given_explicitly_is_still_refused(
     bed: Path,
     args: list[str],
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as error:
-        main([*mode_args("frag", bed), *args])
+    error = run_refused(main, [*mode_args("frag", bed), *args])
 
-    assert "has no effect with '--mode frag'" in str(error.value)
+    assert "has no effect with '--mode frag'" in error
 
 
 # CLI warnings: a supporting input is ignored, not checked, and the result is

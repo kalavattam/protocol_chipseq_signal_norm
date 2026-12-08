@@ -23,6 +23,7 @@ same as without it.
 from __future__ import annotations
 
 import warnings
+from collections.abc import Callable
 
 import pytest
 
@@ -66,11 +67,11 @@ META_ARGS = [
 def test_siqchip_refuses_depths_without_depth_terms(
     eqn: str,
     flag: str,
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as error:
-        siq.main([*SIQ_ARGS, "--eqn", eqn, flag, "3"])
+    error = run_refused(siq.main, [*SIQ_ARGS, "--eqn", eqn, flag, "3"])
 
-    assert str(error.value) == (
+    assert error == (
         f"'{flag}' is for '--eqn 5' or '--eqn 6'; it has no effect with "
         f"'--eqn {eqn}'."
     )
@@ -164,13 +165,15 @@ def test_spike_requires_main_counts_a_coefficient_uses(
     coef: str,
     given: list[str],
     flag: str,
+    run_refused: Callable[..., str],
 ) -> None:
     fmt = ["--format", "tsv"] if coef == "all" else []
 
-    with pytest.raises(SystemExit) as error:
-        spike.main(["--coef", coef, *fmt, *SPIKE_ARGS, *given])
+    error = run_refused(
+        spike.main, ["--coef", coef, *fmt, *SPIKE_ARGS, *given]
+    )
 
-    assert str(error.value) == f"'{flag}' is required for '--coef {coef}'."
+    assert error == f"'{flag}' is required for '--coef {coef}'."
 
 
 def test_calculate_scaling_factors_warns_about_unused_main_counts() -> None:
@@ -253,11 +256,11 @@ def test_spike_requires_spike_counts_a_coefficient_uses(
     coef: str,
     given: list[str],
     flag: str,
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as error:
-        spike.main(["--coef", coef, *given])
+    error = run_refused(spike.main, ["--coef", coef, *given])
 
-    assert str(error.value) == f"'{flag}' is required for '--coef {coef}'."
+    assert error == f"'{flag}' is required for '--coef {coef}'."
 
 
 def test_calculate_scaling_factors_handles_spike_counts_by_use() -> None:

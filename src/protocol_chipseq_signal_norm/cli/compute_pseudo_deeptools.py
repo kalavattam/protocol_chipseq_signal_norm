@@ -52,6 +52,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
     check_opts_apply,
     find_supplied,
+    run_cli,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
@@ -806,6 +807,7 @@ def _run_edger(
     return 0
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Execute the primary control flow for the script.
@@ -819,13 +821,13 @@ def main(argv: list[str] | None = None) -> int:
     -------
     status : int
         Zero on success after printing one pseudocount, an 'A:B' pair, and
-        optionally a single-line JSON summary.
+        optionally a single-line JSON summary, or 2, through '@run_cli', for
+        invalid numeric arguments or missing and conflicting input paths.
 
     Raises
     ------
     SystemExit
-        For help, parser rejection, invalid numeric arguments, or missing and
-        conflicting input paths.
+        For help or a parser rejection, which '@run_cli' passes through.
 
     Notes
     -----
@@ -858,58 +860,49 @@ def main(argv: list[str] | None = None) -> int:
     )
     paths = [p for _, p, read in tracks if read and p is not None]
 
-    try:
-        ensure_single_stdin(paths)
-    except ValueError as e:
-        raise SystemExit(str(e)) from None
+    ensure_single_stdin(paths)
 
-    try:
-        for label, p, read in tracks:
-            if not read or p is None or p == "-":
-                continue
+    for label, p, read in tracks:
+        if not read or p is None or p == "-":
+            continue
 
-            check_bedgraph_path(p)
-            check_exists(p, kind="file", label=f"bedGraph {label}")
-    except (FileNotFoundError, ValueError) as e:
-        raise SystemExit(str(e)) from None
+        check_bedgraph_path(p)
+        check_exists(p, kind="file", label=f"bedGraph {label}")
 
-    try:
-        one_track = _is_one_track(args)
+    one_track = _is_one_track(args)
 
-        validate_comparison(
-            args.prior_count,
-            "ge",
-            0.0,
-            "prior_count",
-            allow_none=False,
+    validate_comparison(
+        args.prior_count,
+        "ge",
+        0.0,
+        "prior_count",
+        allow_none=False,
+    )
+    validate_comparison(args.siz_bin, "gt", 0, "siz_bin", allow_none=True)
+    validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
+
+    if one_track:
+        need_sf = args.sf_A is None
+        both = "'--sf_A'"
+    else:
+        need_sf = args.sf_A is None or args.sf_B is None
+        both = "both '--sf_A' and '--sf_B'"
+
+    if args.typ_sig == "RPGC" and need_sf:
+        raise ValueError(
+            f"'--typ_sig RPGC' requires {both}; read them from "
+            "'bamCoverage --verbose'.",
         )
-        validate_comparison(args.siz_bin, "gt", 0, "siz_bin", allow_none=True)
-        validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
-        if one_track:
-            need_sf = args.sf_A is None
-            both = "'--sf_A'"
-        else:
-            need_sf = args.sf_A is None or args.sf_B is None
-            both = "both '--sf_A' and '--sf_B'"
-
-        if args.typ_sig == "RPGC" and need_sf:
-            raise ValueError(
-                f"'--typ_sig RPGC' requires {both}; read them from "
-                "'bamCoverage --verbose'.",
-            )
-
-        if one_track and args.prt_arg:
-            # The two-track 'bamCompare' takes as pairs '--scaleFactors' and
-            # '--pseudocount', and 'bamCoverage --scaleFactor' takes no
-            # pseudocount at all.
-            raise ValueError(
-                "'--prt_arg' writes the two-track 'bamCompare' argument "
-                "string, which has no single-track form. Drop '--prt_arg' to "
-                "print the pseudocount, or supply track B.",
-            )
-    except ValueError as e:
-        raise SystemExit(str(e)) from None
+    if one_track and args.prt_arg:
+        # The two-track 'bamCompare' takes as pairs '--scaleFactors' and
+        # '--pseudocount', and 'bamCoverage --scaleFactor' takes no pseudocount
+        # at all.
+        raise ValueError(
+            "'--prt_arg' writes the two-track 'bamCompare' argument string, "
+            "which has no single-track form. Drop '--prt_arg' to print the "
+            "pseudocount, or supply track B.",
+        )
 
     _check_applicability(args)
 
@@ -923,13 +916,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except BrokenPipeError:
-        with suppress(Exception):
-            sys.stdout.close()
-
-        with suppress(Exception):
-            sys.stderr.close()
-
-        raise SystemExit(0) from None
+    raise SystemExit(main())

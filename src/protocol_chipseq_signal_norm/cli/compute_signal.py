@@ -70,6 +70,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
     check_opts_apply,
     find_supplied,
+    run_cli,
     warn_as_note,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
@@ -2955,6 +2956,7 @@ def _check_applicability(
         )
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Execute the primary control flow for the script.
@@ -2969,15 +2971,15 @@ def main(argv: list[str] | None = None) -> int:
     -------
     status : int
         Zero on success after writing binned bedGraph signal or processed
-        fragment coordinates to '--fil_out'.
+        fragment coordinates to '--fil_out', or 2, through '@run_cli', for
+        invalid dimensions, invalid scaling, unsupported output paths, an empty
+        column where depth normalization or the counts-per-million closure
+        needs a nonzero total, or BAM/CRAM read failures.
 
     Raises
     ------
     SystemExit
-        For help, invalid dimensions, invalid scaling, unsupported output
-        paths, an empty column where depth normalization or the
-        counts-per-million closure needs a nonzero total, or BAM/CRAM read
-        failures.
+        For help or a parser rejection, which '@run_cli' passes through.
 
     Notes
     -----
@@ -3026,57 +3028,44 @@ def main(argv: list[str] | None = None) -> int:
             "track, or a report path to count without writing one.",
         )
 
-    try:
-        check_exists(args.fil_in, kind="file", label="Alignment file")
+    check_exists(args.fil_in, kind="file", label="Alignment file")
 
-        # Only CRAM decoding reads the reference, so an ignored one is not
-        # checked.
-        if args.ref_fa is not None and args.fil_in.lower().endswith(".cram"):
-            check_exists(args.ref_fa, kind="file", label="Reference FASTA")
+    # Only CRAM decoding reads the reference, so an ignored one is not checked.
+    if args.ref_fa is not None and args.fil_in.lower().endswith(".cram"):
+        check_exists(args.ref_fa, kind="file", label="Reference FASTA")
 
-    except FileNotFoundError as error:
-        raise SystemExit(str(error)) from None
+    if report_only:
+        fil_out, fmt_out = None, None
+    else:
+        with warn_as_note():
+            fil_out, fmt_out, _ = validate_output_path(
+                args.fil_out,
+                ALLOWED_OUTPUT_FORMATS,
+            )
 
-    try:
-        if report_only:
-            fil_out, fmt_out = None, None
-        else:
-            with warn_as_note():
-                fil_out, fmt_out, _ = validate_output_path(
-                    args.fil_out,
-                    ALLOWED_OUTPUT_FORMATS,
-                )
+        check_writable(fil_out, "file")
 
-            check_writable(fil_out, "file")
+    if args.profile_json is not None:
+        check_writable(args.profile_json, "file")
 
-        if args.profile_json is not None:
-            check_writable(args.profile_json, "file")
+    # Resolve before the writability check below, so a path the user left to
+    # derivation is validated exactly like one they spelled out.
+    args.report_n_frg = resolve_report_path(
+        args.report_n_frg,
+        fil_out,
+        "n_frg",
+        "--report_n_frg",
+    )
+    args.report_n_ovlp = resolve_report_path(
+        args.report_n_ovlp,
+        fil_out,
+        "n_ovlp",
+        "--report_n_ovlp",
+    )
 
-        # Resolve before the writability check below, so a path the user left
-        # to derivation is validated exactly like one they spelled out.
-        args.report_n_frg = resolve_report_path(
-            args.report_n_frg,
-            fil_out,
-            "n_frg",
-            "--report_n_frg",
-        )
-        args.report_n_ovlp = resolve_report_path(
-            args.report_n_ovlp,
-            fil_out,
-            "n_ovlp",
-            "--report_n_ovlp",
-        )
-
-        for path_report in (args.report_n_frg, args.report_n_ovlp):
-            if path_report is not None:
-                check_writable(path_report, "file")
-    except (
-        ValueError,
-        FileNotFoundError,
-        PermissionError,
-        IsADirectoryError,
-    ) as error:
-        raise SystemExit(str(error)) from None
+    for path_report in (args.report_n_frg, args.report_n_ovlp):
+        if path_report is not None:
+            check_writable(path_report, "file")
 
     if fmt_out != "bed":
         if args.strat_writer is None:
@@ -3097,53 +3086,20 @@ def main(argv: list[str] | None = None) -> int:
 
     _check_applicability(args, fmt_out)
 
-    try:
-        validate_comparison(args.threads, "ge", 1, "threads", allow_none=False)
+    validate_comparison(args.threads, "ge", 1, "threads", allow_none=False)
 
-        if fmt_out != "bed":
-            validate_comparison(
-                args.siz_bin,
-                "gt",
-                0,
-                "siz_bin",
-                allow_none=False,
-            )
+    if fmt_out != "bed":
+        validate_comparison(
+            args.siz_bin,
+            "gt",
+            0,
+            "siz_bin",
+            allow_none=False,
+        )
 
-            # A track uses '--siz_win' only with the 'window' engine, and
-            # always uses '--dp'; a report-only run uses neither.
-            if fmt_out is not None and args.engine == "window":
-                validate_comparison(
-                    args.siz_win,
-                    "gt",
-                    0,
-                    "siz_win",
-                    allow_none=False,
-                )
-
-            validate_comparison(
-                args.wrk_writer,
-                "ge",
-                1,
-                "wrk_writer",
-                allow_none=False,
-            )
-            validate_comparison(
-                args.wrk_writer,
-                "le",
-                4,
-                "wrk_writer",
-                allow_none=False,
-            )
-
-            if fmt_out is not None:
-                validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
-
-            if args.strat_writer == "serial" and args.wrk_writer != 1:
-                raise ValueError(
-                    "'--wrk_writer' must be 1 when '--strat_writer serial'.",
-                )
-        elif args.strat_bed == "idx_win":
-            # Only the hidden windowed BED strategy uses '--siz_win'.
+        # A track uses '--siz_win' only with the 'window' engine, and always
+        # uses '--dp'; a report-only run uses neither.
+        if fmt_out is not None and args.engine == "window":
             validate_comparison(
                 args.siz_win,
                 "gt",
@@ -3152,17 +3108,46 @@ def main(argv: list[str] | None = None) -> int:
                 allow_none=False,
             )
 
-        validate_comparison(args.scl_fct, "gt", 0, "scl_fct", allow_none=True)
         validate_comparison(
-            args.usr_frg,
-            "gt",
-            0,
-            "usr_frg",
-            allow_none=True,
+            args.wrk_writer,
+            "ge",
+            1,
+            "wrk_writer",
+            allow_none=False,
+        )
+        validate_comparison(
+            args.wrk_writer,
+            "le",
+            4,
+            "wrk_writer",
+            allow_none=False,
         )
 
-    except ValueError as error:
-        raise SystemExit(str(error)) from None
+        if fmt_out is not None:
+            validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
+
+        if args.strat_writer == "serial" and args.wrk_writer != 1:
+            raise ValueError(
+                "'--wrk_writer' must be 1 when '--strat_writer serial'.",
+            )
+    elif args.strat_bed == "idx_win":
+        # Only the hidden windowed BED strategy uses '--siz_win'.
+        validate_comparison(
+            args.siz_win,
+            "gt",
+            0,
+            "siz_win",
+            allow_none=False,
+        )
+
+    validate_comparison(args.scl_fct, "gt", 0, "scl_fct", allow_none=True)
+    validate_comparison(
+        args.usr_frg,
+        "gt",
+        0,
+        "usr_frg",
+        allow_none=True,
+    )
 
     mthd_in = args.method
     args.method = METHOD_CANON[args.method]
@@ -3217,137 +3202,63 @@ def main(argv: list[str] | None = None) -> int:
             print("")
             print("")
 
-    try:
+    time_phase = time.perf_counter()
+    siz_chr_hdr = get_siz_chr(args.fil_in, args.ref_fa)
+    siz_chr = resolve_siz_chr(siz_chr_hdr)
+    record_phase(profile, "resolve_siz_chr", time_phase)
+
+    if profile is not None:
+        profile["n_chrom_sizes"] = len(siz_chr)
+
+    if args.report_n_frg is not None or args.report_n_ovlp is not None:
         time_phase = time.perf_counter()
-        siz_chr_hdr = get_siz_chr(args.fil_in, args.ref_fa)
-        siz_chr = resolve_siz_chr(siz_chr_hdr)
-        record_phase(profile, "resolve_siz_chr", time_phase)
+
+        # Counted from the same iterator the signal path consumes, with the
+        # same '--usr_frg', so 'N' here is the very number a '--method norm'
+        # run divides by rather than an estimate of it.
+        n_frg, n_ovlp = count_frgs_and_ovlps(
+            iter_aln_frg(
+                fil_aln=args.fil_in,
+                siz_chr=siz_chr,
+                usr_frg=args.usr_frg,
+                ref_fa=args.ref_fa,
+            ),
+            args.siz_bin,
+        )
+
+        record_phase(profile, "count_frgs_and_ovlps", time_phase)
 
         if profile is not None:
-            profile["n_chrom_sizes"] = len(siz_chr)
+            profile["report_n_frg"] = n_frg
+            profile["report_n_ovlp"] = n_ovlp
 
-        if args.report_n_frg is not None or args.report_n_ovlp is not None:
-            time_phase = time.perf_counter()
+        for path_report, value, label in (
+            (args.report_n_frg, n_frg, "N"),
+            (args.report_n_ovlp, n_ovlp, "L"),
+        ):
+            if path_report is None:
+                continue
 
-            # Counted from the same iterator the signal path consumes, with the
-            # same '--usr_frg', so 'N' here is the very number a
-            # '--method norm' run divides by rather than an estimate of it.
-            n_frg, n_ovlp = count_frgs_and_ovlps(
-                iter_aln_frg(
-                    fil_aln=args.fil_in,
-                    siz_chr=siz_chr,
-                    usr_frg=args.usr_frg,
-                    ref_fa=args.ref_fa,
-                ),
-                args.siz_bin,
-            )
+            with open_out(path_report) as handle:
+                handle.write(f"{value}\n")
 
-            record_phase(profile, "count_frgs_and_ovlps", time_phase)
+            if args.verbose:
+                print(
+                    f"{label} {value} -> {path_report}",
+                    file=sys.stderr,
+                )
 
-            if profile is not None:
-                profile["report_n_frg"] = n_frg
-                profile["report_n_ovlp"] = n_ovlp
-
-            for path_report, value, label in (
-                (args.report_n_frg, n_frg, "N"),
-                (args.report_n_ovlp, n_ovlp, "L"),
-            ):
-                if path_report is None:
-                    continue
-
-                with open_out(path_report) as handle:
-                    handle.write(f"{value}\n")
-
-                if args.verbose:
-                    print(
-                        f"{label} {value} -> {path_report}",
-                        file=sys.stderr,
-                    )
-
-            if report_only:
-                if args.profile_json is not None:
-                    write_profile(args.profile_json, profile)
-
-                return 0
-    except FileNotFoundError:
-        raise SystemExit(f"Alignment file not found: {args.fil_in}") from None
-    except ValueError as error:
-        raise SystemExit(str(error)) from None
-    except OSError as error:
-        raise SystemExit(
-            f"I/O error while reading BAM or CRAM: {error}",
-        ) from None
-
-    try:
-        if fmt_out == "bed":
-            _write_bed(
-                args,
-                fil_out,
-                siz_chr_hdr,
-                siz_chr,
-                profile,
-                time_tot,
-            )
+        if report_only:
+            if args.profile_json is not None:
+                write_profile(args.profile_json, profile)
 
             return 0
 
-        # Otherwise, compute and write bedGraph signal. The two public engines
-        # are 'chrom' and 'window', and both map to indexed fetch tasks.
-        results = _sig_results(
+    if fmt_out == "bed":
+        _write_bed(
             args,
-            siz_chr_hdr,
-            siz_chr,
-            is_len,
-            is_norm,
-            is_whole,
-            profile,
-        )
-
-        # Receive worker results, then merge in the parent process.
-        time_collect_merge = time.perf_counter()
-        time_phase = time.perf_counter()
-        result_list = list(results)
-        record_phase(profile, "receive_worker_results", time_phase)
-        summarize_profiles(profile)
-
-        time_phase = time.perf_counter()
-        (
-            combined_signal,
-            frg_tot,
-            n_bin_pre,
-            payload_bytes,
-        ) = merge_sig(
-            results=result_list,
-            siz_bin=args.siz_bin,
-            profile=profile,
-        )
-
-        record_phase(profile, "parent_merge_results", time_phase)
-
-        time_phase = time.perf_counter()
-        apply_sig_adj(
-            combined_signal,
-            frg_tot,
-            is_norm,
-            args.scl_fct,
-            is_cpm,
-        )
-        record_phase(profile, "apply_sig_adj", time_phase)
-
-        record_phase(profile, "collect_and_merge_results", time_collect_merge)
-
-        if profile is not None:
-            profile["fragments_total"] = frg_tot
-            profile["result_bins_before_merge"] = n_bin_pre
-            profile["result_bins_after_merge"] = n_sig_rows(
-                combined_signal,
-            )
-            profile["result_payload_bytes"] = payload_bytes
-
-        _write_bdg(
-            args,
-            combined_signal,
             fil_out,
+            siz_chr_hdr,
             siz_chr,
             profile,
             time_tot,
@@ -3355,21 +3266,70 @@ def main(argv: list[str] | None = None) -> int:
 
         return 0
 
-    except ValueError as error:
-        raise SystemExit(str(error)) from None
+    # Otherwise, compute and write bedGraph signal. The two public engines are
+    # 'chrom' and 'window', and both map to indexed fetch tasks.
+    results = _sig_results(
+        args,
+        siz_chr_hdr,
+        siz_chr,
+        is_len,
+        is_norm,
+        is_whole,
+        profile,
+    )
 
-    except OSError as error:
-        raise SystemExit(f"I/O error: {error}") from None
+    # Receive worker results, then merge in the parent process.
+    time_collect_merge = time.perf_counter()
+    time_phase = time.perf_counter()
+    result_list = list(results)
+    record_phase(profile, "receive_worker_results", time_phase)
+    summarize_profiles(profile)
+
+    time_phase = time.perf_counter()
+    (
+        combined_signal,
+        frg_tot,
+        n_bin_pre,
+        payload_bytes,
+    ) = merge_sig(
+        results=result_list,
+        siz_bin=args.siz_bin,
+        profile=profile,
+    )
+
+    record_phase(profile, "parent_merge_results", time_phase)
+
+    time_phase = time.perf_counter()
+    apply_sig_adj(
+        combined_signal,
+        frg_tot,
+        is_norm,
+        args.scl_fct,
+        is_cpm,
+    )
+    record_phase(profile, "apply_sig_adj", time_phase)
+
+    record_phase(profile, "collect_and_merge_results", time_collect_merge)
+
+    if profile is not None:
+        profile["fragments_total"] = frg_tot
+        profile["result_bins_before_merge"] = n_bin_pre
+        profile["result_bins_after_merge"] = n_sig_rows(
+            combined_signal,
+        )
+        profile["result_payload_bytes"] = payload_bytes
+
+    _write_bdg(
+        args,
+        combined_signal,
+        fil_out,
+        siz_chr,
+        profile,
+        time_tot,
+    )
+
+    return 0
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except BrokenPipeError:
-        with suppress(Exception):
-            sys.stdout.close()
-
-        with suppress(Exception):
-            sys.stderr.close()
-
-        raise SystemExit(0) from None
+    raise SystemExit(main())

@@ -199,15 +199,16 @@ then
 else
     rc_blank=$?
 
-    if [[ "${rc_blank}" -eq 1 ]]; then
-        record_pass "merge_bins_bdg.py blank line exits 1"
+    if [[ "${rc_blank}" -eq 2 ]]; then
+        record_pass "merge_bins_bdg.py blank line exits 2"
     else
-        record_fail "merge_bins_bdg.py blank line exited ${rc_blank}, not 1"
+        record_fail "merge_bins_bdg.py blank line exited ${rc_blank}, not 2"
     fi
 
+    msg_blank="line 4 in '${in_blank}' is blank; blank lines are not allowed."
     assert_file_exact_line \
         "${log_blank}" \
-        "line 4 in '${in_blank}' is blank; blank lines are not allowed." \
+        "error(merge_bins_bdg.py::main): ${msg_blank}" \
         "merge_bins_bdg.py blank line reports the approved message"
 
     # Output is written to a temporary file and renamed only on success, so a

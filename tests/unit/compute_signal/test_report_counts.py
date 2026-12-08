@@ -13,6 +13,7 @@
 # Distributed under the MIT license.
 
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -287,11 +288,14 @@ def test_report_only_mode_counts_without_writing_a_track(
         assert read_count(path_l) == 2
 
 
-def test_missing_fil_out_without_report_flags_is_rejected() -> None:
+def test_missing_fil_out_without_report_flags_is_rejected(
+    run_refused: Callable[..., str],
+) -> None:
     fil_in = FIXTURES / "bam" / "se" / "tiny_se.bam"
 
-    with pytest.raises(SystemExit, match="'--fil_out' is required"):
-        main(["--fil_in", str(fil_in)])
+    assert "'--fil_out' is required" in run_refused(
+        main, ["--fil_in", str(fil_in)]
+    )
 
 
 def test_reporting_leaves_the_written_track_byte_identical(
@@ -455,15 +459,17 @@ def test_bare_report_flags_match_explicit_paths(tmp_path: Path) -> None:
     assert bare_l == expl_l
 
 
-def test_bare_report_flag_without_fil_out_is_rejected(tmp_path: Path) -> None:
+def test_bare_report_flag_without_fil_out_is_rejected(
+    tmp_path: Path,
+    run_refused: Callable[..., str],
+) -> None:
     # Report-only mode has no output path to derive from. The bare form must
     # say so rather than guess a location beside the input alignment.
     fil_in = FIXTURES / "bam" / "se" / "tiny_se.bam"
 
-    with pytest.raises(SystemExit) as excinfo:
-        main(["--fil_in", str(fil_in), "--report_n_frg"])
+    excinfo = run_refused(main, ["--fil_in", str(fil_in), "--report_n_frg"])
 
-    message = str(excinfo.value)
+    message = excinfo
 
     assert "--report_n_frg" in message
     assert "--fil_out" in message
@@ -742,10 +748,10 @@ def test_write_profile_leaves_no_file_when_the_profile_cannot_be_written(
     "flag",
     ["--report_n_frg", "--report_n_ovlp", "--profile_json"],
 )
-def test_main_refuses_dash_for_a_file_only_output(flag: str) -> None:
-    with pytest.raises(SystemExit) as error:
-        main([flag, "-"])
+def test_main_refuses_dash_for_a_file_only_output(
+    flag: str,
+    run_refused: Callable[..., str],
+) -> None:
+    error = run_refused(main, [flag, "-"])
 
-    assert str(error.value) == (
-        f"'{flag} -' is not supported; provide an output path."
-    )
+    assert error == f"'{flag} -' is not supported; provide an output path."

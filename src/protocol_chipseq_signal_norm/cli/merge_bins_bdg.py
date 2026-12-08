@@ -56,6 +56,7 @@ from protocol_chipseq_signal_norm.utilities.utils_check import (
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
     add_help_cap,
+    run_cli,
     warn_as_note,
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
@@ -436,6 +437,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv_parse)
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Execute the primary control flow for the script.
@@ -448,34 +450,31 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Process exit code.
+        Process exit code: zero on success, or 2, through '@run_cli', for an
+        invalid path or a malformed input data line.
 
     Raises
     ------
-    ValueError
-        Propagated from 'merge_bins' when input data lines are malformed.
+    SystemExit
+        For help or a parser rejection, which '@run_cli' passes through.
     """
 
     args = parse_args(argv)
 
-    try:
-        if args.fil_in != "-":
-            check_bedgraph_path(args.fil_in)
-            check_exists(args.fil_in, "file", "bedGraph")
+    if args.fil_in != "-":
+        check_bedgraph_path(args.fil_in)
+        check_exists(args.fil_in, "file", "bedGraph")
 
-        if args.fil_out != "-":
-            with warn_as_note():
-                fil_out, _, _ = validate_output_path(
-                    args.fil_out,
-                    ("bedGraph",),
-                )
+    if args.fil_out != "-":
+        with warn_as_note():
+            fil_out, _, _ = validate_output_path(
+                args.fil_out,
+                ("bedGraph",),
+            )
 
-            check_writable(fil_out, "file")
-        else:
-            fil_out = "-"
-
-    except ValueError as e:
-        raise SystemExit(str(e)) from None
+        check_writable(fil_out, "file")
+    else:
+        fil_out = "-"
 
     skp_pfx = parse_skp_pfx(args.skp_pfx, default=DEF_SKP_PFX)
 
@@ -501,35 +500,16 @@ def main(argv: list[str] | None = None) -> int:
             print("")
             print("")
 
-    try:
-        merge_bins(
-            fil_in=args.fil_in,
-            fil_out=args.fil_out,
-            dp=args.dp,
-            eps=args.eps,
-            skp_pfx=skp_pfx,
-        )
-    except (
-        ValueError,
-        FileNotFoundError,
-        PermissionError,
-        OSError,
-    ) as error:
-        print(str(error), file=sys.stderr)
-
-        raise SystemExit(1) from None
+    merge_bins(
+        fil_in=args.fil_in,
+        fil_out=args.fil_out,
+        dp=args.dp,
+        eps=args.eps,
+        skp_pfx=skp_pfx,
+    )
 
     return 0
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except BrokenPipeError:
-        with suppress(Exception):
-            sys.stdout.close()
-
-        with suppress(Exception):
-            sys.stderr.close()
-
-        raise SystemExit(0) from None
+    raise SystemExit(main())

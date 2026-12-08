@@ -16,6 +16,7 @@
 
 import argparse
 import gzip
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -336,42 +337,46 @@ def test_compute_signal_auto_bed_falls_back_without_index(
     assert out_bed.read_text(encoding="utf-8")
 
 
-def test_compute_signal_public_engines_require_index(tmp_path: Path) -> None:
+def test_compute_signal_public_engines_require_index(
+    tmp_path: Path,
+    run_refused: Callable[..., str],
+) -> None:
     fil_in = FIXTURES / "bam" / "no_index" / "tiny_se.bam"
 
-    with pytest.raises(SystemExit, match="alignment index"):
-        main(
-            [
-                "--fil_in",
-                str(fil_in),
-                "--fil_out",
-                str(tmp_path / "out.bedGraph"),
-                "--method",
-                "unadj",
-                "--engine",
-                "chrom",
-            ],
-        )
+    assert "alignment index" in run_refused(
+        main,
+        [
+            "--fil_in",
+            str(fil_in),
+            "--fil_out",
+            str(tmp_path / "out.bedGraph"),
+            "--method",
+            "unadj",
+            "--engine",
+            "chrom",
+        ],
+    )
 
 
 def test_compute_signal_public_cram_requires_reference_fasta(
     tmp_path: Path,
+    run_refused: Callable[..., str],
 ) -> None:
     fil_in = FIXTURES / "cram" / "pe" / "tiny_pe.cram"
 
-    with pytest.raises(SystemExit, match="CRAM signal engines require"):
-        main(
-            [
-                "--fil_in",
-                str(fil_in),
-                "--fil_out",
-                str(tmp_path / "out.bedGraph"),
-                "--method",
-                "unadj",
-                "--engine",
-                "chrom",
-            ],
-        )
+    assert "CRAM signal engines require" in run_refused(
+        main,
+        [
+            "--fil_in",
+            str(fil_in),
+            "--fil_out",
+            str(tmp_path / "out.bedGraph"),
+            "--method",
+            "unadj",
+            "--engine",
+            "chrom",
+        ],
+    )
 
 
 def test_compute_signal_public_engines_and_bed_output(tmp_path: Path) -> None:
@@ -409,14 +414,19 @@ def test_compute_signal_public_engines_and_bed_output(tmp_path: Path) -> None:
     assert out_bed.read_text(encoding="utf-8")
 
 
-def test_compute_signal_rejects_dash_io(tmp_path: Path) -> None:
+def test_compute_signal_rejects_dash_io(
+    tmp_path: Path,
+    run_refused: Callable[..., str],
+) -> None:
     fil_in = FIXTURES / "bam" / "se" / "tiny_se.bam"
 
-    with pytest.raises(SystemExit, match="--fil_in -"):
-        main(["--fil_in", "-", "--fil_out", str(tmp_path / "x.bedGraph")])
+    assert "--fil_in -" in run_refused(
+        main, ["--fil_in", "-", "--fil_out", str(tmp_path / "x.bedGraph")]
+    )
 
-    with pytest.raises(SystemExit, match="--fil_out -"):
-        main(["--fil_in", str(fil_in), "--fil_out", "-"])
+    assert "--fil_out -" in run_refused(
+        main, ["--fil_in", str(fil_in), "--fil_out", "-"]
+    )
 
 
 # Hidden hyphen aliases are separate 'add_argument' calls that must restate the
@@ -558,15 +568,16 @@ def test_hidden_aliases_satisfy_the_required_input_option() -> None:
     assert args.fil_out == "output.bedGraph"
 
 
-def test_missing_input_is_still_rejected() -> None:
+def test_missing_input_is_still_rejected(
+    run_refused: Callable[..., str],
+) -> None:
     """
     Dropping the requirement from argparse must not drop the requirement.
     """
 
-    with pytest.raises(SystemExit) as error:
-        main(["--fil_out", "output.bedGraph"])
+    error = run_refused(main, ["--fil_out", "output.bedGraph"])
 
-    assert "'--fil_in' is required" in str(error.value)
+    assert "'--fil_in' is required" in error
 
 
 def test_get_siz_chr_reads_header_lengths(tmp_path: Path) -> None:

@@ -146,7 +146,6 @@ READERS_BDG: dict[str, Callable[[str, Path], object]] = {
 READERS_TSV: dict[str, Callable[[str], object]] = {
     "load_tsv": load_tsv,
     "load_table": lambda path: load_table(path, DEF_SKP_PFX),
-    "add_coeffs_namespaced": lambda path: add_coeffs_namespaced.main([path]),
 }
 
 
@@ -333,12 +332,14 @@ def test_compute_input_floor_refuses_bad_bed_lines(
     path = str(DATA_BDG / f"{case}.bed")
     argv = ["--mode", "frag", "--fil_in", path, "--siz_bin", "10"]
 
-    assert compute_input_floor.main([*argv, "--siz_gen", "100"]) == 1
+    message = build_message(path, case, "track")
+
+    assert compute_input_floor.main([*argv, "--siz_gen", "100"]) == 2
 
     captured = capsys.readouterr()
 
     assert captured.out == ""
-    assert captured.err == build_message(path, case, "track") + "\n"
+    assert captured.err == f"error(compute_input_floor.py::main): {message}\n"
 
 
 def test_compute_input_floor_skips_column_1_bed_headers(
@@ -360,6 +361,20 @@ def test_table_readers_refuse_bad_lines(reader: str, case: str) -> None:
         READERS_TSV[reader](path)
 
     assert str(caught.value) == build_message(path, case, "#")
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_add_coeffs_namespaced_refuses_bad_lines(
+    case: str,
+    run_refused: Callable[..., str],
+) -> None:
+    path = str(DATA_TSV / f"{case}.tsv")
+
+    assert run_refused(add_coeffs_namespaced.main, [path]) == build_message(
+        path,
+        case,
+        "#",
+    )
 
 
 def test_table_readers_skip_a_column_1_hash_line(

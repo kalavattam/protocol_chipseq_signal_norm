@@ -82,10 +82,10 @@ def test_check_opts_apply_refuses_warns_and_passes(
 ) -> None:
     opts = {"coef": "--coef"}
 
-    with pytest.raises(SystemExit) as caught:
+    with pytest.raises(ValueError) as caught:
         check_opts_apply({"coef"}, "refuse", opts, "'A'", "'B'")
 
-    assert str(caught.value.code) == (
+    assert str(caught.value) == (
         "'--coef' is for 'A'; it has no effect with 'B'."
     )
 
@@ -255,11 +255,11 @@ def test_pseudo_clis_refuse(
     main: Callable[[list[str]], int],
     argv: list[str],
     message: str,
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as caught:
-        main(["--fil_A", FIL_A, "--fil_B", FIL_B, *argv])
+    caught = run_refused(main, ["--fil_A", FIL_A, "--fil_B", FIL_B, *argv])
 
-    assert message in str(caught.value.code)
+    assert message in caught
 
 
 WARNED_CLI = (
@@ -520,11 +520,11 @@ def test_pseudo_clis_require_a_track_that_is_read(
     main: Callable[[list[str]], int],
     argv: list[str],
     message: str,
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as caught:
-        main(argv)
+    caught = run_refused(main, argv)
 
-    assert message in str(caught.value.code)
+    assert message in caught
 
 
 # The 'unadj' method reads both tracks for their column totals, so the tracks
@@ -551,14 +551,14 @@ UNADJ = [
 
 def test_compute_pseudo_reads_tracks_and_bin_width_for_unadj(
     capsys: pytest.CaptureFixture[str],
+    run_refused: Callable[..., str],
 ) -> None:
     assert pseudo.main([*UNADJ, "--siz_bin", "10"]) == 0
     assert "has no effect" not in capsys.readouterr().err
 
-    with pytest.raises(SystemExit) as caught:
-        pseudo.main([*UNADJ, "--siz_bin", "20"])
+    caught = run_refused(pseudo.main, [*UNADJ, "--siz_bin", "20"])
 
-    assert "disagrees with" in str(caught.value.code)
+    assert "disagrees with" in caught
 
 
 # The 'compute_signal' options that do nothing for the output being written.
@@ -574,13 +574,14 @@ def test_compute_signal_refuses_signal_options_for_bed(
     argv: list[str],
     message: str,
     tmp_path: Path,
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as caught:
-        signal.main(
-            ["--fil_in", BAM_SE, "--fil_out", str(tmp_path / "x.bed"), *argv],
-        )
+    caught = run_refused(
+        signal.main,
+        ["--fil_in", BAM_SE, "--fil_out", str(tmp_path / "x.bed"), *argv],
+    )
 
-    assert message in str(caught.value.code)
+    assert message in caught
 
 
 # A report-only run (no '--fil_out') builds no track either.
@@ -595,20 +596,21 @@ def test_compute_signal_refuses_signal_options_for_report_only(
     argv: list[str],
     message: str,
     tmp_path: Path,
+    run_refused: Callable[..., str],
 ) -> None:
-    with pytest.raises(SystemExit) as caught:
-        signal.main(
-            [
-                "--fil_in",
-                BAM_SE,
-                "--report_n_frg",
-                str(tmp_path / "x.n_frg.txt"),
-                *argv,
-            ],
-        )
+    caught = run_refused(
+        signal.main,
+        [
+            "--fil_in",
+            BAM_SE,
+            "--report_n_frg",
+            str(tmp_path / "x.n_frg.txt"),
+            *argv,
+        ],
+    )
 
-    assert message in str(caught.value.code)
-    assert "a report-only run" in str(caught.value.code)
+    assert message in caught
+    assert "a report-only run" in caught
 
 
 # An ignored value is not checked, so an invalid one still only warns.
@@ -651,17 +653,17 @@ def test_compute_signal_warns_for_report_only(
 def test_compute_signal_refuses_siz_bin_without_overlap_report(
     fil_out: str | None,
     tmp_path: Path,
+    run_refused: Callable[..., str],
 ) -> None:
     argv = ["--fil_in", BAM_SE, "--report_n_frg", str(tmp_path / "x.txt")]
 
     if fil_out is not None:
         argv += ["--fil_out", str(tmp_path / fil_out)]
 
-    with pytest.raises(SystemExit) as caught:
-        signal.main([*argv, "--siz_bin", "20"])
+    caught = run_refused(signal.main, [*argv, "--siz_bin", "20"])
 
     assert "'--siz_bin' is for bedGraph output or '--report_n_ovlp'" in str(
-        caught.value.code,
+        caught,
     )
 
 

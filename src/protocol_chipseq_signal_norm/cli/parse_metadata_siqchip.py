@@ -50,6 +50,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
     add_help_cap,
     check_opts_apply,
     find_supplied,
+    run_cli,
 )
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     iter_data_lines,
@@ -223,11 +224,20 @@ def load_config(path: str, verbose: bool = False) -> dict:
     Raises
     ------
     ValueError
-        If required sections, fields, mappings, or identifiers are invalid.
+        If the file is not valid YAML, or if required sections, fields,
+        mappings, or identifiers are invalid.
     """
 
     with open(path, encoding="utf-8") as handle:
-        configuration = yaml.safe_load(handle) or {}
+        try:
+            configuration = yaml.safe_load(handle) or {}
+        except yaml.YAMLError as error:
+            # PyYAML's message spans lines; the CLI error is one line.
+            detail = " ".join(str(error).split())
+
+            raise ValueError(
+                f"Configuration file '{path}' is not valid YAML: {detail}",
+            ) from error
 
     if not isinstance(configuration, dict):
         raise ValueError(
@@ -800,6 +810,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     """
     Run metadata lookup and return a process-style exit status.
@@ -812,18 +823,13 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Zero on success and a stable nonzero status for anticipated failures.
+        Zero on success, or 2, through '@run_cli', for an anticipated failure.
     """
 
     args = parse_args(argv)
 
-    try:
-        check_exists(args.cfg, kind="file", label="--cfg")
-        configuration = load_config(args.cfg, verbose=args.verbose)
-    except (OSError, FileNotFoundError, ValueError, yaml.YAMLError) as error:
-        print(str(error), file=sys.stderr)
-
-        return 1
+    check_exists(args.cfg, kind="file", label="--cfg")
+    configuration = load_config(args.cfg, verbose=args.verbose)
 
     if args.validate_cfg:
         print(f"Configuration OK: {args.cfg}")
@@ -831,17 +837,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.alignment == "-":
-        print("Error: '--alignment -' is not supported.", file=sys.stderr)
+        raise ValueError("'--alignment -' is not supported.")
 
-        return 1
-
-    try:
-        check_exists(args.alignment, kind="file", label="--alignment")
-        check_exists(args.tbl_met, kind="file", label="--tbl_met")
-    except (FileNotFoundError, ValueError) as error:
-        print(str(error), file=sys.stderr)
-
-        return 1
+    check_exists(args.alignment, kind="file", label="--alignment")
+    check_exists(args.tbl_met, kind="file", label="--tbl_met")
 
     skp_pfx = parse_skp_pfx(
         args.skp_pfx,
@@ -850,20 +849,15 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
 
-    try:
-        parsed = parse_filename(
-            args.alignment,
-            configuration,
-            args.verbose,
-        )
-        rows = load_table(args.tbl_met, skp_pfx=skp_pfx, verbose=args.verbose)
-        row = find_row_matching(rows, parsed, configuration)
+    parsed = parse_filename(
+        args.alignment,
+        configuration,
+        args.verbose,
+    )
+    rows = load_table(args.tbl_met, skp_pfx=skp_pfx, verbose=args.verbose)
+    row = find_row_matching(rows, parsed, configuration)
 
-        outputs = collect_outputs(row, configuration)
-    except (OSError, ValueError) as error:
-        print(str(error), file=sys.stderr)
-
-        return 1
+    outputs = collect_outputs(row, configuration)
 
     if args.verbose:
         with redirect_stdout(sys.stderr):
@@ -880,7 +874,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except BrokenPipeError:
-        raise SystemExit(0) from None
+    raise SystemExit(main())

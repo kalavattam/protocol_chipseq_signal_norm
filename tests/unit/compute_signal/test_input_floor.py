@@ -18,6 +18,7 @@ import argparse
 import hashlib
 import inspect
 import re
+from collections.abc import Callable
 from itertools import pairwise
 from pathlib import Path
 from shutil import copyfile
@@ -30,6 +31,7 @@ from protocol_chipseq_signal_norm.cli import (
 from protocol_chipseq_signal_norm.cli.compute_input_floor import (
     AlignmentReadError,
     FlagParseError,
+    InputFloorError,
     InputFloorValidationError,
     _count_alignment_records,
     _count_bed_records,
@@ -70,6 +72,10 @@ DIST_DIMENSION_CASES = (
     (101, 100),
     (51, 100),
 )
+
+# The error line from '@run_cli' starts with this.
+ERROR_PREFIX = "error(compute_input_floor.py::main): "
+
 INVALID_MODE_DIMENSION_CASES = (
     (0, 100, "Error: 'siz_bin' must be positive (got siz_bin=0).\n"),
     (10, 0, "Error: 'siz_gen' must be positive (got siz_gen=0).\n"),
@@ -100,6 +106,20 @@ def test_parse_flag_csv_rejects_invalid_token() -> None:
         match="Error: Invalid FLAG 'bad' in 'flags'",
     ):
         parse_flag_csv("99, bad", "flags")
+
+
+def test_parse_flag_csv_rejects_an_out_of_range_flag() -> None:
+    # The range check sits outside the 'try' around 'int()', whose 'except
+    # ValueError' would otherwise replace this message.
+    with pytest.raises(
+        FlagParseError,
+        match="Error: FLAG out of range \\(0..65535\\): 65536",
+    ):
+        parse_flag_csv("99, 65536", "flags")
+
+
+def test_input_floor_errors_are_value_errors() -> None:
+    assert issubclass(InputFloorError, ValueError)
 
 
 def test_parse_flag_csv_rejects_empty_list() -> None:
@@ -910,8 +930,8 @@ def test_main_preserves_flag_error_diagnostic_and_status(
         ],
     )
 
-    assert status == 1
-    assert capsys.readouterr().err == (
+    assert status == 2
+    assert capsys.readouterr().err == ERROR_PREFIX + (
         "Error: Invalid FLAG 'bad' in 'flags_pe'. Use decimal (e.g., 99) or "
         "hex (e.g., 0x63).\n"
     )
@@ -924,8 +944,8 @@ def test_main_refuses_a_malformed_bedgraph_line_with_its_diagnostic(
 
     status = main(["--mode", "dist", "--fil_in", str(bedgraph)])
 
-    assert status == 1
-    assert capsys.readouterr().err == (
+    assert status == 2
+    assert capsys.readouterr().err == ERROR_PREFIX + (
         f"Error: Malformed bedGraph line 2 in '{bedgraph}': value 'abc' is "
         "not a number.\n"
     )
@@ -936,8 +956,8 @@ def test_main_translates_data_validation_error_to_diagnostic_and_status(
 ) -> None:
     status = main(["--mode", "dist"])
 
-    assert status == 1
-    assert capsys.readouterr().err == (
+    assert status == 2
+    assert capsys.readouterr().err == ERROR_PREFIX + (
         "Error: '--fil_in' is required when '--mode dist' or '--mode frag'.\n"
     )
 
@@ -978,8 +998,8 @@ def test_main_reports_missing_cram_reference_as_anticipated_error(
         ],
     )
 
-    assert status == 1
-    assert capsys.readouterr().err == (
+    assert status == 2
+    assert capsys.readouterr().err == ERROR_PREFIX + (
         "Error: CRAM input requires '--ref_fa' for reference-backed "
         "decoding.\n"
     )
@@ -992,25 +1012,26 @@ def test_main_reports_missing_cram_reference_as_anticipated_error(
 def test_main_dist_refuses_dimension_options(
     siz_bin: int,
     siz_gen: int,
+    run_refused: Callable[..., str],
 ) -> None:
     bedgraph = BEDGRAPH_UNIT / "input_floor" / "one_bin_2.bedGraph"
 
     # Refused before the values are checked, so any pair is refused by name.
-    with pytest.raises(SystemExit) as error:
-        main(
-            [
-                "--mode",
-                "dist",
-                "--fil_in",
-                str(bedgraph),
-                "--siz_bin",
-                str(siz_bin),
-                "--siz_gen",
-                str(siz_gen),
-            ],
-        )
+    error = run_refused(
+        main,
+        [
+            "--mode",
+            "dist",
+            "--fil_in",
+            str(bedgraph),
+            "--siz_bin",
+            str(siz_bin),
+            "--siz_gen",
+            str(siz_gen),
+        ],
+    )
 
-    assert str(error.value) == (
+    assert error == (
         "'--siz_bin' is for '--mode frag' or '--mode norm'; it has no effect "
         "with '--mode dist'."
     )
@@ -1044,9 +1065,9 @@ def test_main_frag_and_norm_reject_invalid_dimensions(
     status = main(arguments)
     captured = capsys.readouterr()
 
-    assert status == 1
+    assert status == 2
     assert captured.out == ""
-    assert captured.err == error_text
+    assert captured.err == ERROR_PREFIX + error_text
 
 
 @pytest.mark.parametrize("mode", ("frag", "norm"))
