@@ -9,15 +9,18 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5).
 #
 # Distributed under the MIT license.
 
+
+from collections.abc import Callable
 
 import pytest
 
 from protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip import (
     calculate_alpha,
+    main,
     parse_args,
 )
 
@@ -85,3 +88,34 @@ def test_calculate_alpha_rejects_bad_equation_and_volume() -> None:
 
     with pytest.raises(ValueError, match="vol_all"):
         calculate_alpha("6", 1, 1, 10, 10, 1, 1, 1, 1)
+
+
+# A zero '--vol_all' is refused before the 'vol_in/vol_all' warning divides.
+ZERO_VOL_ALL_CASES = (
+    pytest.param(["--eqn", "5nd"], id="5nd"),
+    pytest.param(["--eqn", "5", "--dep_ip", "1", "--dep_in", "1"], id="5"),
+)
+
+
+@pytest.mark.parametrize("eqn_args", ZERO_VOL_ALL_CASES)
+def test_main_refuses_a_zero_total_volume(
+    eqn_args: list[str],
+    run_refused: Callable[..., str],
+) -> None:
+    argv = [
+        *eqn_args,
+        "--mass_ip",
+        "1",
+        "--mass_in",
+        "1",
+        "--vol_all",
+        "0",
+        "--vol_in",
+        "1",
+        "--len_ip",
+        "200",
+        "--len_in",
+        "200",
+    ]
+
+    assert run_refused(main, argv) == "'--vol_all' must be > 0.0."

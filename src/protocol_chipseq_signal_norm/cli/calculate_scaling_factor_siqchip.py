@@ -611,16 +611,6 @@ def main(argv: list[str] | None = None) -> int:
             f"'--eqn {args.eqn}'",
         )
 
-    if args.eqn in {"5", "5nd"}:
-        ratio = args.vol_in / args.vol_all
-
-        if ratio > 0.5:
-            print(
-                f"Warning: vol_in/vol_all = {ratio:.3f} (>0.5), which is "
-                "unusual but not necessarily invalid.",
-                file=sys.stderr,
-            )
-
     if args.verbose:
         with redirect_stdout(sys.stderr):
             print("")
@@ -650,7 +640,18 @@ def main(argv: list[str] | None = None) -> int:
             print("")
             print("")
 
+    # Validate before the ratio, so a zero '--vol_all' is refused, not divided.
     check_val_pos(args)
+
+    if args.eqn in {"5", "5nd"}:
+        ratio = args.vol_in / args.vol_all
+
+        if ratio > 0.5:
+            print(
+                f"Warning: vol_in/vol_all = {ratio:.3f} (>0.5), which is "
+                "unusual but not necessarily invalid.",
+                file=sys.stderr,
+            )
 
     dep_ip = getattr(args, "dep_ip", None)
     dep_in = getattr(args, "dep_in", None)
