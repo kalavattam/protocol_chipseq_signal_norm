@@ -52,6 +52,21 @@ class _RecordingStream(io.StringIO):
         self.close_calls += 1
 
 
+class _BrokenPipeStream(_RecordingStream):
+    """
+    Raise 'BrokenPipeError' on 'close()', as flushing into a closed pipe does.
+    """
+
+    def close(self) -> None:
+        """
+        Count the call, leave the buffer open, and raise 'BrokenPipeError'.
+        """
+
+        super().close()
+
+        raise BrokenPipeError(32, "Broken pipe")
+
+
 def test_cap_argument_parser_uses_capitalized_usage(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -240,11 +255,17 @@ def test_run_cli_passes_an_integer_or_none_system_exit_through(
     assert capsys.readouterr().err == ""
 
 
+@pytest.mark.parametrize(
+    "stream_type",
+    [_RecordingStream, _BrokenPipeStream],
+    ids=["close_succeeds", "close_raises"],
+)
 def test_run_cli_exits_0_quietly_on_a_broken_pipe(
     monkeypatch: pytest.MonkeyPatch,
+    stream_type: type[_RecordingStream],
 ) -> None:
-    stdout = _RecordingStream()
-    stderr = _RecordingStream()
+    stdout = stream_type()
+    stderr = stream_type()
     monkeypatch.setattr(sys, "stdout", stdout)
     monkeypatch.setattr(sys, "stderr", stderr)
 
