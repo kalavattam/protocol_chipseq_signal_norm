@@ -51,7 +51,8 @@ BAM_SE = str(FIXTURES / "compute_signal" / "bam" / "se" / "tiny_se.bam")
 REF_FA = str(FIXTURES / "compute_signal" / "reference" / "tiny.fa")
 
 
-# 'find_supplied' reads every spelling argparse accepts, and stops at '--'.
+# The function 'find_supplied' reads every spelling argparse accepts, and stops
+# at '--'.
 SPELLINGS = (
     (["--coef", "0.05"], {"coef"}),
     (["--coef=0.05"], {"coef"}),
@@ -155,7 +156,9 @@ RAISING = (
 
 
 @pytest.mark.parametrize("call", RAISING)
-def test_library_refuses_a_parameter_that_cannot_act(call) -> None:
+def test_library_refuses_a_parameter_that_cannot_act(
+    call: Callable[[], object],
+) -> None:
     with pytest.raises(ValueError, match="no effect|Unknown"):
         call()
 
@@ -248,7 +251,11 @@ REFUSED_CLI = (
 
 
 @pytest.mark.parametrize(("main", "argv", "message"), REFUSED_CLI)
-def test_pseudo_clis_refuse(main, argv: list[str], message: str) -> None:
+def test_pseudo_clis_refuse(
+    main: Callable[[list[str]], int],
+    argv: list[str],
+    message: str,
+) -> None:
     with pytest.raises(SystemExit) as caught:
         main(["--fil_A", FIL_A, "--fil_B", FIL_B, *argv])
 
@@ -315,7 +322,7 @@ WARNED_CLI = (
 
 @pytest.mark.parametrize(("main", "argv", "message"), WARNED_CLI)
 def test_pseudo_clis_warn_when_no_track_is_read(
-    main,
+    main: Callable[[list[str]], int],
     argv: list[str],
     message: str,
     capsys: pytest.CaptureFixture[str],
@@ -441,12 +448,14 @@ COUNT_ONLY = (
 
 @pytest.mark.parametrize(("main", "argv"), COUNT_ONLY)
 def test_pseudo_clis_neither_need_nor_check_an_unread_track(
-    main,
+    main: Callable[[list[str]], int],
     argv: list[str],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     assert main([*argv, "--n_ovlp_A", "6"]) == 0
+
     expected = capsys.readouterr()
+
     assert "has no effect" not in expected.err
 
     status = main([*argv, "--n_ovlp_A", "6", "--fil_A", "missing.bedGraph"])
@@ -461,6 +470,7 @@ def test_compute_pseudo_summary_does_not_record_an_unread_track(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     argv = ["--method", "edger", "--typ_sig", "count", "--prt_jsn"]
+
     status = pseudo.main([*argv, "--fil_A", FIL_A, "--n_ovlp_A", "6"])
     summary = json.loads(capsys.readouterr().out.splitlines()[-1])
 
@@ -507,7 +517,7 @@ REQUIRED_TRACK = (
 
 @pytest.mark.parametrize(("main", "argv", "message"), REQUIRED_TRACK)
 def test_pseudo_clis_require_a_track_that_is_read(
-    main,
+    main: Callable[[list[str]], int],
     argv: list[str],
     message: str,
 ) -> None:
@@ -517,8 +527,8 @@ def test_pseudo_clis_require_a_track_that_is_read(
     assert message in str(caught.value.code)
 
 
-# 'unadj' reads both tracks for their column totals, so the tracks and the bin
-# width that checks them act even with both overlap counts given.
+# The 'unadj' method reads both tracks for their column totals, so the tracks
+# and the bin width that checks them act even with both overlap counts given.
 UNADJ = [
     "--method",
     "edger",
@@ -551,7 +561,7 @@ def test_compute_pseudo_reads_tracks_and_bin_width_for_unadj(
     assert "disagrees with" in str(caught.value.code)
 
 
-# 'compute_signal' options that do nothing for the output being written.
+# The 'compute_signal' options that do nothing for the output being written.
 SIGNAL_REFUSED = (
     (["--method", "unadj"], "'--method' is for bedGraph output"),
     (["--scl_fct", "2"], "'--scl_fct' is for bedGraph output"),
@@ -627,16 +637,14 @@ def test_compute_signal_warns_for_report_only(
             *argv,
         ],
     )
+    err = capsys.readouterr().err
 
     assert status == 0
     assert (tmp_path / "x.n_frg.txt").exists()
-    assert (
-        f"Note: '{argv[0]}' has no effect with a report-only run"
-        in capsys.readouterr().err
-    )
+    assert f"Note: '{argv[0]}' has no effect with a report-only run" in err
 
 
-# '--siz_bin' sizes only the track and the overlap report.
+# The flag '--siz_bin' sizes only the track and the overlap report.
 @pytest.mark.parametrize(
     "fil_out", [None, "x.bed"], ids=["report-only", "bed"]
 )
@@ -692,7 +700,10 @@ SIGNAL_WARNED = (
         id="BAM missing ref_fa",
     ),
     pytest.param(
-        "x.bedGraph", ["--siz_win", "0"], "'--siz_win'", id="chrom invalid siz_win"
+        "x.bedGraph",
+        ["--siz_win", "0"],
+        "'--siz_win'",
+        id="chrom invalid siz_win",
     ),
     pytest.param(
         "x.bed", ["--siz_win", "0"], "'--siz_win'", id="bed invalid siz_win"

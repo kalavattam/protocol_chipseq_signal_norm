@@ -56,7 +56,9 @@ def bed() -> Path:
 
 
 def mode_args(mode: str, bed: Path) -> list[str]:
-    """Return a minimal valid command line for one mode."""
+    """
+    Return a minimal valid command line for one mode.
+    """
 
     if mode == "dist":
         return ["--mode", "dist", "--fil_in", str(BDG)]
@@ -239,12 +241,14 @@ def test_supporting_options_warn_and_leave_the_result(
     now: str,
 ) -> None:
     assert main(mode_args(mode, bed)) == 0
+
     baseline = capsys.readouterr().out
 
     # The CLI drops an ignored option, so the library raises no warning of its
     # own about it.
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+
         assert main([*mode_args(mode, bed), *args]) == 0
 
     captured = capsys.readouterr()

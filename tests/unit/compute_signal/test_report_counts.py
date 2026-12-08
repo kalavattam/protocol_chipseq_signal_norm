@@ -264,7 +264,8 @@ def test_report_only_mode_counts_without_writing_a_track(
     if with_n:
         arguments.extend(["--report_n_frg", str(path_n)])
 
-    # '--siz_bin' sizes only the overlap report, so it is refused without one.
+    # The flag '--siz_bin' sizes only the overlap report, so it is refused
+    # without one.
     if with_l:
         arguments.extend(["--report_n_ovlp", str(path_l), "--siz_bin", "10"])
 

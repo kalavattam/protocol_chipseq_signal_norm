@@ -35,15 +35,29 @@ from protocol_chipseq_signal_norm.cli import (
 from protocol_chipseq_signal_norm.cli import parse_metadata_siqchip as meta
 
 SIQ_ARGS = [
-    "--mass_ip", "2", "--mass_in", "4", "--vol_all", "300", "--vol_in", "20",
-    "--len_ip", "200", "--len_in", "180",
-]  # fmt: skip
+    "--mass_ip",
+    "2",
+    "--mass_in",
+    "4",
+    "--vol_all",
+    "300",
+    "--vol_in",
+    "20",
+    "--len_ip",
+    "200",
+    "--len_in",
+    "180",
+]
 SPIKE_ARGS = ["--spike_ip", "10", "--spike_in", "20"]
 MAINS = ["--main_ip", "100", "--main_in", "100"]
 META_ARGS = [
-    "--cfg", "parser.yml", "--alignment", "sample.bam",
-    "--tbl_met", "metadata.tsv",
-]  # fmt: skip
+    "--cfg",
+    "parser.yml",
+    "--alignment",
+    "sample.bam",
+    "--tbl_met",
+    "metadata.tsv",
+]
 
 
 # Depths have no effect with an equation that has no depth terms.
@@ -67,10 +81,9 @@ def test_siqchip_accepts_depths_with_depth_terms(
     eqn: str,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert (
-        siq.main([*SIQ_ARGS, "--eqn", eqn, "--dep_ip", "3", "--dep_in", "5"])
-        == 0
-    )
+    argv = [*SIQ_ARGS, "--eqn", eqn, "--dep_ip", "3", "--dep_in", "5"]
+
+    assert siq.main(argv) == 0
     assert capsys.readouterr().err == ""
 
 
@@ -104,10 +117,13 @@ def test_spike_warns_about_unused_main_counts(
     spikes = SPIKES_USED.get(coef, SPIKE_ARGS)
 
     assert spike.main(["--coef", coef, *spikes, *needed]) == 0
+
     bare = capsys.readouterr()
+
     assert bare.err == ""
 
     assert spike.main(["--coef", coef, *spikes, *MAINS]) == 0
+
     full = capsys.readouterr()
 
     assert full.out == bare.out
@@ -128,6 +144,7 @@ def test_spike_does_not_check_or_pass_on_an_unused_main_count(
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+
         assert spike.main(argv) == 0
 
     assert capsys.readouterr().out == "2\n"
@@ -166,6 +183,7 @@ def test_calculate_scaling_factors_warns_about_unused_main_counts() -> None:
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+
         assert spike.calculate_scaling_factors(
             None, 10, None, 20, required=("chiprx_alpha_ratio",)
         ) == {"chiprx_alpha_ratio": 2.0}
@@ -199,16 +217,20 @@ def test_spike_warns_about_an_unused_spike_count(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     assert spike.main(["--coef", coef, used, count]) == 0
+
     bare = capsys.readouterr()
+
     assert bare.out == f"{out}\n"
     assert bare.err == ""
 
     # The ignored count is not validated, and the library never sees it.
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+
         assert spike.main(["--coef", coef, used, count, unused, "-1"]) == 0
 
     full = capsys.readouterr()
+
     assert full.out == bare.out
     assert full.err == (
         f"Note: '{unused}' has no effect with '--coef {coef}' and is "
@@ -256,6 +278,7 @@ def test_calculate_scaling_factors_handles_spike_counts_by_use() -> None:
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+
         assert spike.calculate_scaling_factors(
             None, None, None, 20, required=("chiprx_alpha_in",)
         ) == {"chiprx_alpha_in": 50000.0}
@@ -326,6 +349,7 @@ def test_hidden_hyphen_spellings_parse_and_stay_out_of_help(
 ) -> None:
     # Drop the visible spelling and its value, if the base gives them.
     base = list(BASE[module])
+
     if f"--{dest}" in base:
         i = base.index(f"--{dest}")
         del base[i : i + 2]
