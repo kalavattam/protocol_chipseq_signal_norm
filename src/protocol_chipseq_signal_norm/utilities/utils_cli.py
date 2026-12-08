@@ -21,26 +21,39 @@ Notes
 -----
 'CapArgumentParser' and 'add_help_cap()' provide shared parser behavior for
 user-facing Python CLIs. 'find_supplied()' and 'check_opts_apply()' realize
-'HELP.PARAMETER.APPLICABILITY' for them.
+'HELP.PARAMETER.APPLICABILITY' for them. '@run_cli' and 'CLI_ERRORS' give every
+console-script 'main' one error line and exit status for anticipated failures,
+under 'PY.ERROR.EXIT'.
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
+import inspect
 import sys
 import warnings
-from collections.abc import Collection, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
+from pathlib import Path
+from typing import ParamSpec
 
 __all__ = [
+    "CLI_ERRORS",
     "CapArgumentParser",
     "CapHelpFormatter",
     "add_help_cap",
     "check_opts_apply",
     "find_supplied",
+    "run_cli",
     "warn_as_note",
 ]
+
+# Exceptions that '@run_cli' reports as anticipated input failures.
+CLI_ERRORS = (OSError, ValueError, EOFError)
+
+P = ParamSpec("P")
 
 
 @dataclass(frozen=True)
@@ -461,3 +474,62 @@ def warn_as_note() -> Iterator[None]:
 
     for item in caught:
         print(f"Note: {item.message}", file=sys.stderr)
+
+
+def run_cli(main: Callable[P, int]) -> Callable[P, int]:
+    """
+    Guard a CLI 'main' so an anticipated failure exits with one error line.
+
+    The guarded function returns what 'main' returns. For an exception in
+    'CLI_ERRORS', or a 'SystemExit' whose code is a string, it prints
+    'error(<stem>.py::<function>): <message>' on stderr and returns 2. A
+    'SystemExit' whose code is an integer or None passes through unchanged. A
+    'BrokenPipeError' closes stdout and stderr and returns 0 without a message.
+    'KeyboardInterrupt' and every other exception propagate, so a programmer
+    error keeps its traceback.
+
+    Parameters
+    ----------
+    main : Callable[P, int]
+        CLI entry function, 'main(argv) -> int'.
+
+    Returns
+    -------
+    guarded : Callable[P, int]
+        'main' with the handling above, keeping its name and docstring.
+
+    Notes
+    -----
+    '<stem>' is the name of the file that defines 'main', so the line is the
+    same under the console command and 'python -m'. Neither module name serves
+    both: '__main__.__spec__' is None under a console-script wrapper, and
+    'main.__module__' is '__main__' under 'python -m'.
+    """
+
+    label = f"{Path(inspect.getfile(main)).stem}.py::{main.__name__}"
+
+    @functools.wraps(main)
+    def guarded(*args: P.args, **kwargs: P.kwargs) -> int:
+        try:
+            return main(*args, **kwargs)
+        except BrokenPipeError:
+            with suppress(Exception):
+                sys.stdout.close()
+
+            with suppress(Exception):
+                sys.stderr.close()
+
+            return 0
+        except CLI_ERRORS as error:
+            message = str(error)
+        except SystemExit as error:
+            if not isinstance(error.code, str):
+                raise
+
+            message = error.code
+
+        print(f"error({label}): {message}", file=sys.stderr)
+
+        return 2
+
+    return guarded

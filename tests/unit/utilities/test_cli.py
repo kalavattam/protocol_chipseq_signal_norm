@@ -6,19 +6,50 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# OpenAI ChatGPT and Codex (GPT-5.6) were used in design, development, and
-# documentation, with all output reviewed, edited, and approved by the author.
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-5.6);
+# - Anthropic Claude Code (Opus 5.5).
 #
 # Distributed under the MIT license.
 
+
+import builtins
+import importlib.machinery
+import io
+import sys
+import types
 
 import pytest
 
 from protocol_chipseq_signal_norm.utilities import utils_cli
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
+    CLI_ERRORS,
     CapArgumentParser,
     add_help_cap,
+    run_cli,
 )
+
+
+class _RecordingStream(io.StringIO):
+    """
+    Keep written text readable after 'close()', and count the calls.
+    """
+
+    def __init__(self) -> None:
+        """
+        Start with no text and no 'close()' calls.
+        """
+
+        super().__init__()
+        self.close_calls = 0
+
+    def close(self) -> None:
+        """
+        Count the call and leave the buffer open.
+        """
+
+        self.close_calls += 1
 
 
 def test_cap_argument_parser_uses_capitalized_usage(
@@ -130,3 +161,158 @@ def test_private_sectioned_help_preserves_semantic_lines() -> None:
         "    tool --value example\n"
         "    '''\n"
     )
+
+
+def test_cli_errors_are_the_anticipated_input_failures() -> None:
+    assert (OSError, ValueError, EOFError) == CLI_ERRORS
+
+
+def test_run_cli_returns_what_main_returns(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    @run_cli
+    def main(argv: list[str] | None = None) -> int:
+        return int(argv[0])
+
+    assert main(["0"]) == 0
+    assert main(["3"]) == 3
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize(
+    ("error", "message"),
+    [
+        (
+            FileNotFoundError(2, "No such file or directory", "in.bedGraph"),
+            "[Errno 2] No such file or directory: 'in.bedGraph'",
+        ),
+        (
+            ValueError("'--siz_bin' must be positive"),
+            "'--siz_bin' must be positive",
+        ),
+        (EOFError("input ended early"), "input ended early"),
+    ],
+    ids=["OSError", "ValueError", "EOFError"],
+)
+def test_run_cli_reports_an_anticipated_error_with_status_2(
+    capsys: pytest.CaptureFixture[str],
+    error: Exception,
+    message: str,
+) -> None:
+    @run_cli
+    def main(argv: list[str] | None = None) -> int:
+        raise error
+
+    status = main([])
+
+    assert status == 2
+    assert capsys.readouterr().err == f"error(test_cli.py::main): {message}\n"
+
+
+def test_run_cli_reports_a_string_system_exit_with_status_2(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    @run_cli
+    def main(argv: list[str] | None = None) -> int:
+        raise SystemExit("'--coef' has no effect")
+
+    status = main([])
+
+    assert status == 2
+    assert capsys.readouterr().err == (
+        "error(test_cli.py::main): '--coef' has no effect\n"
+    )
+
+
+@pytest.mark.parametrize("code", [0, 3, None])
+def test_run_cli_passes_an_integer_or_none_system_exit_through(
+    capsys: pytest.CaptureFixture[str],
+    code: int | None,
+) -> None:
+    @run_cli
+    def main(argv: list[str] | None = None) -> int:
+        raise SystemExit(code)
+
+    with pytest.raises(SystemExit) as excinfo:
+        main([])
+
+    assert excinfo.value.code == code
+    assert capsys.readouterr().err == ""
+
+
+def test_run_cli_exits_0_quietly_on_a_broken_pipe(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stdout = _RecordingStream()
+    stderr = _RecordingStream()
+    monkeypatch.setattr(sys, "stdout", stdout)
+    monkeypatch.setattr(sys, "stderr", stderr)
+
+    @run_cli
+    def main(argv: list[str] | None = None) -> int:
+        raise BrokenPipeError(32, "Broken pipe")
+
+    status = main([])
+
+    assert status == 0
+    assert stderr.getvalue() == ""
+    assert stdout.close_calls == 1
+    assert stderr.close_calls == 1
+
+
+@pytest.mark.parametrize(
+    "error",
+    [KeyboardInterrupt(), RuntimeError("programmer error")],
+    ids=["KeyboardInterrupt", "RuntimeError"],
+)
+def test_run_cli_lets_other_exceptions_propagate(
+    capsys: pytest.CaptureFixture[str],
+    error: BaseException,
+) -> None:
+    @run_cli
+    def main(argv: list[str] | None = None) -> int:
+        raise error
+
+    with pytest.raises(type(error)):
+        main([])
+
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize(
+    "entry",
+    ["console_script", "python_m"],
+)
+def test_run_cli_names_the_same_stem_under_both_entry_points(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    entry: str,
+) -> None:
+    def main(argv: list[str] | None = None) -> int:
+        raise ValueError("bad input")
+
+    # A console-script wrapper runs as '__main__' with no spec and imports
+    # 'main' from its module; 'python -m' runs the module itself as '__main__',
+    # with a spec that names it.
+    entry_module = types.ModuleType("__main__")
+
+    if entry == "console_script":
+        entry_module.__spec__ = None
+        module_name = __name__
+    else:
+        entry_module.__spec__ = importlib.machinery.ModuleSpec(__name__, None)
+        module_name = "__main__"
+
+    monkeypatch.setitem(sys.modules, "__main__", entry_module)
+    entry_main = types.FunctionType(
+        main.__code__,
+        {"__name__": module_name, "__builtins__": builtins},
+        "main",
+        main.__defaults__,
+    )
+
+    status = run_cli(entry_main)([])
+
+    assert entry_main.__module__ == module_name
+    assert status == 2
+    assert capsys.readouterr().err == "error(test_cli.py::main): bad input\n"
