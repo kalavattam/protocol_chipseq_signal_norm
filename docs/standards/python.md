@@ -90,6 +90,10 @@ Register every maintained CLI in `[project.scripts]` using an underscore-named c
 
 Provide this contract:
 ```python
+from protocol_chipseq_signal_norm.utilities.utils_cli import run_cli
+
+
+@run_cli
 def main(argv: list[str] | None = None) -> int:
     ...
 
@@ -97,9 +101,9 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     raise SystemExit(main())
 ```
-`main()` owns orchestration and returns an explicit integer, including zero on success. Parser construction and reusable domain work remain in testable helpers.
+`main()` owns orchestration and returns an explicit integer, including zero on success. Parser construction and reusable domain work remain in testable helpers. [`PY.ERROR.EXIT`](#error-and-status-ownership-pyerrorexit) owns the `@run_cli` line: it requires the line and defines what it does. It appears here so that the contract reads whole.
 
-**Automation:** Python CLI contracts parse maintained modules and execute selected status paths with `subset` coverage.
+**Automation:** Python CLI contracts parse maintained modules and execute selected status paths with `subset` coverage. They do not check `@run_cli`; the checker registered under `PY.ERROR.EXIT` does.
 
 **Semantic remainder:** Review whether orchestration has leaked into parser or reusable helpers.
 
@@ -152,17 +156,33 @@ Reflowing source literals must not change the rendered help value. Use one-line 
 <br />
 
 ## Error and status ownership (`PY.ERROR.EXIT`)
-**Classification:** `advisory` with deterministic selected-path evidence.
+**Classification:** `advisory` with a deterministic console-script guard portion and deterministic selected-path evidence.
 
-**Scope:** Anticipated CLI failures, reusable exceptions, diagnostics, and exit status.
+**Scope:** Anticipated CLI failures, reusable exceptions, diagnostics, and exit status. The guard requirement covers each console-script `main` named in `[project.scripts]` of `pyproject.toml`. Python under `dev/` and `tests/` is outside the guard requirement.
 
 The CLI layer translates anticipated user or input failures into diagnostics and stable nonzero statuses. Reusable functions raise specific exceptions instead of exiting. Do not catch exceptions merely to discard context; unexpected programmer errors remain visible during tests.
 
-**Automation:** CLI tests cover selected parsing, validation, diagnostic, and status paths with `subset` coverage.
+Every console-script `main` carries the `@run_cli` decorator from `utilities/utils_cli`. The contract in [`PY.CLI.MAIN`](#typed-cli-main-pyclimain) shows it. Apart from the parser’s own usage errors, the decorator is the one place where a failure becomes an error line and an exit status. It handles what `main` raises as follows:
 
-**Semantic remainder:** Classify anticipated user errors versus programmer defects and choose stable diagnostic context.
+| Raised by `main`                                      | Standard error                      | Exit status      |
+| :---                                                  | :---                                | :---             |
+| `OSError`, `ValueError`, or `EOFError` (`CLI_ERRORS`) | `error(<stem>.py::main): <message>` | 2                |
+| `SystemExit` whose code is a string                   | `error(<stem>.py::main): <code>`    | 2                |
+| `SystemExit` whose code is an integer or `None`       | unchanged                           | unchanged        |
+| `BrokenPipeError`                                     | nothing                             | 0                |
+| `KeyboardInterrupt` or any other exception            | the traceback                       | Python’s default |
 
-**Exceptions:** None permit a reusable utility to terminate the process for an ordinary validation failure.
+`<stem>` is the name of the file that defines `main`. The console command and `python -m` therefore print the same line. [`PY.CLI.ENTRYPOINT`](#cli-registration-pyclientrypoint) requires this parity. Status 2 is also the status `argparse` gives a usage error. Every refusal of a user’s input therefore exits 2.
+
+Neither `main` nor its `__main__` block repeats the decorator’s work. Neither catches a `CLI_ERRORS` exception only to print it and exit. Neither catches `BrokenPipeError`. A handler that recovers and lets the run continue stays; a fallback note when strict JSON refuses a nonfinite value is one.
+
+A reusable function that refuses bad input raises `ValueError`. When it cannot read or write a file, it lets the `OSError` propagate. It does not signal bad input with `TypeError`, `KeyError`, or `ZeroDivisionError`. It re-raises a YAML or other parser error as `ValueError`.
+
+**Automation:** `dev/audit/python_source_policy.py` checks the guard portion under `--rule PY.ERROR.EXIT`. It reads `[project.scripts]` and reports each console-script `main` that lacks `@run_cli`. Its findings block through `tests/contract/repository/test_python_source_policy_gate.sh`. `tests/unit/utilities/test_cli.py` proves each row of the table above. `tests/contract/interfaces/test_cli_error_line.sh` runs every console script with a missing input and checks for one error line and status 2. Other CLI tests cover selected parsing, validation, diagnostic, and status paths. The registered coverage is `subset`. No checker decides which exception a reusable function raises.
+
+**Semantic remainder:** Classify anticipated user errors versus programmer defects, choose the exception a reusable function raises for bad input, and decide whether a handler in `main` recovers or only translates.
+
+**Exceptions:** None permit a reusable utility to terminate the process for an ordinary validation failure. None permit a console-script `main` without `@run_cli`.
 
 <br />
 

@@ -2246,28 +2246,29 @@ current_exclusions_or_allowlists = []
 
 [[rule]]
 rule_id = "PY.ERROR.EXIT"
-description = "Exercise selected Python CLI diagnostic and exit-status paths."
+description = "Report a console-script main named in [project.scripts] that is not decorated with run_cli."
 normative_document = "docs/standards/python.md"
 normative_section = "Error and status ownership (`PY.ERROR.EXIT`)"
 owner_classification = "advisory"
-source_checker = "tests/contract/repository/test_python_style.sh"
+source_checker = "dev/audit/python_source_policy.py"
 execution_kind = "original"
 execution_role = "checker"
 coverage_relation = "subset"
-covered_scope = "Selected parser, validation, diagnostic, and status paths."
-remaining_scope = "Classification of anticipated user errors and programmer defects remains review-owned."
-parity_test = "tests/contract/repository/test_python_style.sh"
+covered_scope = "Each main named by an entry in [project.scripts] of pyproject.toml, which must carry the run_cli decorator from protocol_chipseq_signal_norm.utilities.utils_cli."
+remaining_scope = "Classification of anticipated user errors and programmer defects, the exception a reusable function raises for bad input, and whether a handler in main recovers or only translates remain review-owned. The decorator's behavior is proved by tests/unit/utilities/test_cli.py and the console-script probe tests/contract/interfaces/test_cli_error_line.sh."
+parity_test = "tests/unit/dev_audit/test_python_source_policy.py"
+gate = "tests/contract/repository/test_python_source_policy_gate.sh"
 scope = "repository"
-command = ["bash", "tests/contract/repository/test_python_style.sh"]
+command = ["python3", "-m", "dev.audit.python_source_policy", "--root", ".", "--all-maintained", "--rule", "PY.ERROR.EXIT"]
 applicable_paths = ["src/**/*.py", "pyproject.toml"]
-default_severity = "advisory"
-blocking = false
+default_severity = "error"
+blocking = true
 semantic_review = true
-required_environment = "env_protocol"
-required_commands = ["bash", "conda"]
-known_side_effects = ["writes external TEST_ARTIFACT_ROOT when supplied"]
+required_environment = "python>=3.11"
+required_commands = ["python3"]
+known_side_effects = ["none"]
 output_paths = []
-output_parser = "smoke_summary"
+output_parser = "generic"
 strict_availability = "unavailable"
 current_exclusions_or_allowlists = []
 
