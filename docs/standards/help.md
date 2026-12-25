@@ -286,7 +286,7 @@ A help description that states a condition, as [`HELP.SOURCE_STYLE`](#source-hel
 
 Language realizations:
 - **Shell:** refusals use the role-appropriate error helper and return or exit with status 1; warnings use the warning helper. Both write to stderr, following [`SHELL.PARSER.UNKNOWN_OPTION`](shell.md#unknown-option-diagnostics-shellparserunknown_option) for helper role and identification. A parameter with a non-empty default records that it was supplied with a `<name>_set` flag set during parsing.
-- **Python:** a CLI refuses with a diagnostic and nonzero status, and warns with a `Note:` line on stderr. A reusable function raises `ValueError` to refuse and calls `warnings.warn` to warn, following [`PY.ERROR.EXIT`](python.md#error-and-status-ownership-pyerrorexit). A CLI detects an explicitly supplied option from the command-line tokens, since parsed defaults hide it.
+- **Python:** a CLI refuses with a diagnostic and nonzero status, and warns with a `Note:` line on stderr. A reusable function refuses with the exception that [`PY.ERROR.EXIT`](python.md#error-and-status-ownership-pyerrorexit) assigns, and calls `warnings.warn` to warn. A CLI detects an explicitly supplied option from the command-line tokens, since parsed defaults hide it.
 
 **Automation:** Focused interface tests prove each recognized refuse or warn path for the drivers and CLIs that realize this rule, with `subset` coverage. No checker inventories conditional parameters.
 

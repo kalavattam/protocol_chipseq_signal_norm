@@ -164,23 +164,29 @@ The CLI layer translates anticipated user or input failures into diagnostics and
 
 Every console-script `main` carries the `@run_cli` decorator from `utilities/utils_cli`. The contract in [`PY.CLI.MAIN`](#typed-cli-main-pyclimain) shows it. Apart from the parser’s own usage errors, the decorator is the one place where a failure becomes an error line and an exit status. It handles what `main` raises as follows:
 
-| Raised by `main`                                      | Standard error                      | Exit status      |
-| :---                                                  | :---                                | :---             |
-| `OSError`, `ValueError`, or `EOFError` (`CLI_ERRORS`) | `error(<stem>.py::main): <message>` | 2                |
-| `SystemExit` whose code is a string                   | `error(<stem>.py::main): <code>`    | 2                |
-| `SystemExit` whose code is an integer or `None`       | unchanged                           | unchanged        |
-| `BrokenPipeError`                                     | nothing                             | 0                |
-| `KeyboardInterrupt` or any other exception            | the traceback                       | Python’s default |
+| Raised by `main`                                                  | Standard error                      | Exit status      |
+| :---                                                              | :---                                | :---             |
+| `OSError`, `EOFError`, or `InputError` (`CLI_ERRORS`)             | `error(<stem>.py::main): <message>` | 2                |
+| `SystemExit` whose code is a string                               | `error(<stem>.py::main): <code>`    | 2                |
+| `SystemExit` whose code is an integer or `None`                   | unchanged                           | unchanged        |
+| `BrokenPipeError`                                                 | nothing                             | 0                |
+| `KeyboardInterrupt` or any other exception, `ValueError` included | the traceback                       | Python’s default |
 
-`<stem>` is the name of the file that defines `main`. The console command and `python -m` therefore print the same line. [`PY.CLI.ENTRYPOINT`](#cli-registration-pyclientrypoint) requires this parity. Status 2 is also the status `argparse` gives a usage error. Every refusal of a user’s input therefore exits 2.
+`<stem>` is the name of the file that defines `main`, so the console command and `python -m` print the same line, as [`PY.CLI.ENTRYPOINT`](#cli-registration-pyclientrypoint) requires. `argparse` also exits 2 on a usage error, so every refusal of a user’s input exits 2.
 
-Neither `main` nor its `__main__` block repeats the decorator’s work. Neither catches a `CLI_ERRORS` exception only to print it and exit. Neither catches `BrokenPipeError`. A handler in `main` stays only when it recovers. It replaces the failed step with a defined alternative, such as a default value or a fallback output, and the run goes on to its normal result. A handler that only reports the failure and ends the run is a redundant translation. It prints and exits, or it raises `SystemExit` or another exception with the same message. The decorator already does that, so such a handler does not stay.
+`InputError`, in `utilities/utils_check`, is a `ValueError` which means that something from outside the package is bad: a file’s content, an option’s value, or a stream. Choose between the two by who can cause the failure:
+- **`InputError`:** a user’s input can reach the check, even if the package’s own code calls the same check elsewhere.
+- **`ValueError`:** only a mistake in the package can reach it, because every caller has already excluded the value.
 
-Classify an exception by what it represents, not by its class. A reusable function that refuses an anticipated user or input failure raises `ValueError`. When it cannot read or write a file, it lets the `OSError` propagate. It does not signal bad input with `TypeError`, `KeyError`, or `ZeroDivisionError`. External input is anything the program reads from outside the package: a file, an option value, or a stream. When a YAML or other parser rejects external input, the function re-raises the parser’s error as `ValueError`. It chains the original with `raise ... from error`, so the original exception stays as its `__cause__`, and it never re-raises with `from None`. Text or configuration that the package itself builds or ships is internal. A parser error from internal text is a programmer or configuration defect. It is not converted, and it propagates unchanged like any other programmer error.
+A function does not signal bad input with `TypeError`, `KeyError`, or `ZeroDivisionError`. When it cannot read or write a file, it lets the `OSError` propagate.
+
+A library or a conversion may reject external input with an exception of its own, as a YAML parser, `pysam`, text decoding, and `float()` do. The function that reads the input re-raises that exception as `InputError`. It chains the original with `raise ... from error`, never `from None`. Text or configuration that the package itself builds or ships is internal, so an error from parsing it is a defect and propagates unchanged.
+
+A handler in `main` stays only when it recovers: it replaces the failed step with a defined alternative, such as a default value or a fallback output, and the run goes on to its normal result. Neither `main` nor its `__main__` block catches `BrokenPipeError`, or catches an exception only to report it, whether it prints and exits or raises again with the same message. Elsewhere, a handler that passes on a refusal catches `InputError`. It catches `ValueError` only around a conversion or library call that raises one itself.
 
 **Automation:** `dev/audit/python_source_policy.py` checks the guard portion under `--rule PY.ERROR.EXIT`. It reads `[project.scripts]` and reports each console-script `main` that lacks `@run_cli`. Its findings block through `tests/contract/repository/test_python_source_policy_gate.sh`. `tests/unit/utilities/test_cli.py` proves each row of the table above. `tests/contract/interfaces/test_cli_error_line.sh` runs every console script with a missing input and checks for one error line and status 2. Other CLI tests cover selected parsing, validation, diagnostic, and status paths. The registered coverage is `subset`. No checker decides which exception a reusable function raises.
 
-**Semantic remainder:** Classify anticipated user errors versus programmer defects, choose the exception a reusable function raises for bad input, and decide whether a handler in `main` recovers or only translates.
+**Semantic remainder:** Classify anticipated user errors versus programmer defects, which decides between `InputError` and `ValueError`, and decide whether a handler in `main` recovers or only translates.
 
 **Exceptions:** None permit a reusable utility to terminate the process for an ordinary validation failure. None permit a console-script `main` without `@run_cli`.
 
