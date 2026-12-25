@@ -9,17 +9,19 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5.5).
+# - Anthropic Claude Code (Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
 
+import pickle
 import warnings
 from pathlib import Path
 
 import pytest
 
 from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
     as_tuple,
     check_exists,
     check_writable,
@@ -32,6 +34,15 @@ ROOT = Path(__file__).resolve().parents[3]
 
 # Any existing file serves these checks; this one is a recipe-built fixture.
 SAMPLE = ROOT / "tests" / "fixtures" / "utilities" / "text" / "sample.txt"
+
+
+def test_input_error_is_a_value_error_that_survives_pickling() -> None:
+    # A worker process sends its error to the parent as a pickle.
+    error = pickle.loads(pickle.dumps(InputError("line 3 is bad")))
+
+    assert type(error) is InputError
+    assert isinstance(error, ValueError)
+    assert str(error) == "line 3 is bad"
 
 
 def test_as_tuple_treats_strings_and_paths_as_scalars() -> None:

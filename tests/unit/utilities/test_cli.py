@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5.5).
+# - Anthropic Claude Code (Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -23,6 +23,7 @@ import types
 import pytest
 
 from protocol_chipseq_signal_norm.utilities import utils_cli
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CLI_ERRORS,
     CapArgumentParser,
@@ -203,12 +204,12 @@ def test_run_cli_returns_what_main_returns(
             "[Errno 2] No such file or directory: 'in.bedGraph'",
         ),
         (
-            ValueError("'--siz_bin' must be positive"),
+            InputError("'--siz_bin' must be positive"),
             "'--siz_bin' must be positive",
         ),
         (EOFError("input ended early"), "input ended early"),
     ],
-    ids=["OSError", "ValueError", "EOFError"],
+    ids=["OSError", "InputError", "EOFError"],
 )
 def test_run_cli_reports_an_anticipated_error_with_status_2(
     capsys: pytest.CaptureFixture[str],
@@ -256,14 +257,21 @@ def test_run_cli_passes_an_integer_or_none_system_exit_through(
     assert capsys.readouterr().err == ""
 
 
-def test_check_opts_apply_refuses_with_a_value_error() -> None:
+def test_check_opts_apply_refuses_with_an_input_error() -> None:
     # A 'SystemExit' here would escape 'pytest.raises' and fail the test.
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         check_opts_apply({"coef"}, "refuse", {"coef": "--coef"}, "'A'", "'B'")
 
     assert str(caught.value) == (
         "'--coef' is for 'A'; it has no effect with 'B'."
     )
+
+
+def test_check_opts_apply_treats_an_unknown_act_as_a_bug() -> None:
+    with pytest.raises(ValueError, match="'act' must be") as caught:
+        check_opts_apply(set(), "stop", {}, "'A'", "'B'")
+
+    assert not isinstance(caught.value, InputError)
 
 
 @pytest.mark.parametrize(
@@ -321,7 +329,7 @@ def test_run_cli_names_the_same_stem_under_both_entry_points(
     entry: str,
 ) -> None:
     def main(argv: list[str] | None = None) -> int:
-        raise ValueError("bad input")
+        raise InputError("bad input")
 
     # A console-script wrapper runs as '__main__' with no spec and imports
     # 'main' from its module; 'python -m' runs the module itself as '__main__',
@@ -338,7 +346,11 @@ def test_run_cli_names_the_same_stem_under_both_entry_points(
     monkeypatch.setitem(sys.modules, "__main__", entry_module)
     entry_main = types.FunctionType(
         main.__code__,
-        {"__name__": module_name, "__builtins__": builtins},
+        {
+            "__name__": module_name,
+            "__builtins__": builtins,
+            "InputError": InputError,
+        },
         "main",
         main.__defaults__,
     )

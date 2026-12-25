@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
-# - Anthropic Claude Code (Opus 5.5).
+# - Anthropic Claude Code (Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -38,6 +38,8 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ParamSpec
+
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 
 __all__ = [
     "CLI_ERRORS",
@@ -422,15 +424,16 @@ def check_opts_apply(
 
     Raises
     ------
+    InputError
+        For the first supplied option when 'act' is 'refuse'.
     ValueError
-        For the first supplied option when 'act' is 'refuse', or if 'act' is
-        not 'refuse' or 'warn'.
+        If 'act' is not 'refuse' or 'warn'.
 
     Notes
     -----
     This realizes 'HELP.PARAMETER.APPLICABILITY' for CLIs: a warning is a
     'Note:' line on stderr. The caller decides that the options do not apply. A
-    refusal is a 'ValueError', so '@run_cli' reports it, per 'PY.ERROR.EXIT'.
+    refusal is an 'InputError', so '@run_cli' reports it, per 'PY.ERROR.EXIT'.
     """
 
     if act not in {"refuse", "warn"}:
@@ -441,7 +444,7 @@ def check_opts_apply(
             continue
 
         if act == "refuse":
-            raise ValueError(
+            raise InputError(
                 f"'{flag}' is for {where}; it has no effect with {now}.",
             )
 

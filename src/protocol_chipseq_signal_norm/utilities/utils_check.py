@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -20,7 +20,8 @@ Validation helpers shared by Python command-line scripts.
 Notes
 -----
 Helpers raise or report argument and file validation errors consistently across
-user-facing Python CLIs.
+user-facing Python CLIs. 'InputError' marks the errors that a user's input can
+cause, under 'PY.ERROR.EXIT'.
 """
 
 from __future__ import annotations
@@ -56,6 +57,16 @@ BEDGRAPH_SHORT: frozenset[str] = frozenset({"bdg", "bg"})
 ALLOWED_OUTPUT_FORMATS: tuple[str, ...] = ("bedGraph", "bed")
 
 _FORMAT_CANON = {name.casefold(): name for name in FORMATS}
+
+
+class InputError(ValueError):
+    """
+    Represent bad input from outside the package.
+
+    The input is a file's content, an option's value, or a stream. '@run_cli'
+    reports this error as one line; a plain 'ValueError' means a mistake in the
+    package and keeps its traceback.
+    """
 
 
 def format_label(label: str) -> str:
