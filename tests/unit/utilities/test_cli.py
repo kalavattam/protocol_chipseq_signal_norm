@@ -181,7 +181,7 @@ def test_private_sectioned_help_preserves_semantic_lines() -> None:
 
 
 def test_cli_errors_are_the_anticipated_input_failures() -> None:
-    assert (OSError, ValueError, EOFError) == CLI_ERRORS
+    assert (OSError, EOFError, InputError) == CLI_ERRORS
 
 
 def test_run_cli_returns_what_main_returns(
@@ -302,8 +302,12 @@ def test_run_cli_exits_0_quietly_on_a_broken_pipe(
 
 @pytest.mark.parametrize(
     "error",
-    [KeyboardInterrupt(), RuntimeError("programmer error")],
-    ids=["KeyboardInterrupt", "RuntimeError"],
+    [
+        KeyboardInterrupt(),
+        RuntimeError("programmer error"),
+        ValueError("programmer error"),
+    ],
+    ids=["KeyboardInterrupt", "RuntimeError", "ValueError"],
 )
 def test_run_cli_lets_other_exceptions_propagate(
     capsys: pytest.CaptureFixture[str],

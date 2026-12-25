@@ -53,7 +53,7 @@ __all__ = [
 ]
 
 # Exceptions that '@run_cli' reports as anticipated input failures.
-CLI_ERRORS = (OSError, ValueError, EOFError)
+CLI_ERRORS = (OSError, EOFError, InputError)
 
 P = ParamSpec("P")
 
@@ -488,8 +488,8 @@ def run_cli(main: Callable[P, int]) -> Callable[P, int]:
     'error(<stem>.py::<function>): <message>' on stderr and returns 2. A
     'SystemExit' whose code is an integer or None passes through unchanged. A
     'BrokenPipeError' closes stdout and stderr and returns 0 without a message.
-    'KeyboardInterrupt' and every other exception propagate, so a programmer
-    error keeps its traceback.
+    'KeyboardInterrupt' and every other exception propagate, a plain
+    'ValueError' included, so a programmer error keeps its traceback.
 
     Parameters
     ----------
