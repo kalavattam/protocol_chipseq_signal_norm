@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -35,6 +35,7 @@ from protocol_chipseq_signal_norm.cli.compute_signal import (
     read_to_frg,
     resolve_siz_chr,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
 )
@@ -79,7 +80,7 @@ def test_resolve_siz_chr_rejects_an_empty_header() -> None:
 
     assert resolve_siz_chr({"chrI": 80}) == {"chrI": 80}
 
-    with pytest.raises(ValueError, match="usable sequence lengths"):
+    with pytest.raises(InputError, match="usable sequence lengths"):
         resolve_siz_chr({})
 
 
@@ -629,7 +630,7 @@ def test_read_to_frg_rejects_a_chromosome_absent_from_sizes() -> None:
     read.query_sequence = "A" * 10
     read.cigarstring = "10M"
 
-    with pytest.raises(ValueError, match="usable sequence lengths"):
+    with pytest.raises(InputError, match="usable sequence lengths"):
         read_to_frg(read, lambda _: "absent", {"I": 80})
 
 
@@ -753,13 +754,15 @@ def test_whole_count_refuses_fragment_length_weighting() -> None:
     choice.
     """
 
-    with pytest.raises(ValueError, match="no fragment-length weighting"):
+    with pytest.raises(ValueError, match="no fragment-length weighting") as caught:
         calc_sig_chrom_direct_sparse_np(
             chrom="I",
             **PARTIAL_FRAGMENT,
             is_len=True,
             is_whole=True,
         )
+
+    assert not isinstance(caught.value, InputError)
 
 
 def test_count_and_frag_disagree_on_a_partly_covered_bin(

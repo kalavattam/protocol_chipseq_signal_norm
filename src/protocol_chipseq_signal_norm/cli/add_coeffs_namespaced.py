@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.4, GPT-5.5, GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -37,8 +37,11 @@ import argparse
 import gzip
 import math
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import TextIO
 
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
     add_help_cap,
@@ -61,15 +64,21 @@ COEFFICIENT_NAMES = (
 
 # TODO: Integrate this script with the shared table/formatting modules where
 # possible, then delete or move duplicated helper functions below.
-def open_maybe_gzip_input(path: str) -> TextIO:
+@contextmanager
+def open_maybe_gzip_input(path: str) -> Iterator[TextIO]:
     """
     Open a text input file, transparently handling .gz paths.
+
+    Text that is not UTF-8 is refused with an 'InputError'.
     """
 
-    if path.endswith(".gz"):
-        return gzip.open(path, "rt", encoding="utf-8", newline="")
+    opener = gzip.open if path.endswith(".gz") else open
 
-    return open(path, encoding="utf-8", newline="")
+    with opener(path, "rt", encoding="utf-8", newline="") as handle:
+        try:
+            yield handle
+        except UnicodeDecodeError as error:
+            raise InputError(str(error)) from error
 
 
 def median(values: list[float]) -> float:
@@ -95,7 +104,7 @@ def gmean(values: list[float]) -> float:
     """
 
     if any(value <= 0 for value in values):
-        raise ValueError("gmean() requires all values > 0")
+        raise InputError("gmean() requires all values > 0")
 
     return math.exp(
         sum(math.log(value) for value in values) / len(values),
@@ -108,7 +117,7 @@ def hmean(values: list[float]) -> float:
     """
 
     if any(value <= 0 for value in values):
-        raise ValueError("hmean() requires all values > 0")
+        raise InputError("hmean() requires all values > 0")
 
     return len(values) / sum(1.0 / value for value in values)
 
@@ -161,7 +170,7 @@ def _parse_tsv_rows(
 
     Raises
     ------
-    ValueError
+    InputError
         If the header is absent or a data row has the wrong field count, or as
         'check_data_line' does, for a blank line or an indented header.
     """
@@ -170,13 +179,13 @@ def _parse_tsv_rows(
     first = next(lines, None)
 
     if first is None:
-        raise ValueError("Input has no header.")
+        raise InputError("Input has no header.")
 
     header_line = first[1].rstrip("\r")
     fields = header_line.split("\t")
 
     if not fields or any(field == "" for field in fields):
-        raise ValueError("Invalid header: empty field name found.")
+        raise InputError("Invalid header: empty field name found.")
 
     rows: list[dict[str, str]] = []
 
@@ -185,7 +194,7 @@ def _parse_tsv_rows(
         parts = line.split("\t")
 
         if len(parts) != len(fields):
-            raise ValueError(
+            raise InputError(
                 f"Malformed TSV row: expected {len(fields)} fileds, but "
                 f"got {len(parts)}: {line!r}.",
             )
@@ -203,7 +212,7 @@ def _coefficient_columns(fields: list[str]) -> dict[str, str]:
     field_names = set(fields)
 
     if "sample" not in field_names:
-        raise ValueError("Missing required column: 'sample'.")
+        raise InputError("Missing required column: 'sample'.")
 
     columns = {
         "pair_s": "pair_s" if "pair_s" in field_names else "s",
@@ -222,7 +231,7 @@ def _coefficient_columns(fields: list[str]) -> dict[str, str]:
 
     for column in columns.values():
         if column not in field_names:
-            raise ValueError(f"Missing required column: '{column}'.")
+            raise InputError(f"Missing required column: '{column}'.")
 
     return columns
 
@@ -235,7 +244,10 @@ def _column_as_floats(
     Return one whitespace-trimmed input column as floats.
     """
 
-    return [float(row[column].strip()) for row in rows]
+    try:
+        return [float(row[column].strip()) for row in rows]
+    except ValueError as error:
+        raise InputError(str(error)) from error
 
 
 def _reference_statistics(
@@ -429,17 +441,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv_parse)
 
     if args.dp is not None and args.dp < 1:
-        raise ValueError("'--dp' must be >= 1.")
+        raise InputError("'--dp' must be >= 1.")
 
     in_path = args.fil_in
 
     if args.in_place and args.fil_out is not None:
-        raise ValueError("Use either '--in_place' or '--fil_out', not both.")
+        raise InputError("Use either '--in_place' or '--fil_out', not both.")
 
     with open_maybe_gzip_input(in_path) as handle:
         input_fields, rows = _parse_tsv_rows(handle, in_path)
 
     columns = _coefficient_columns(input_fields)
+
+    if not rows:
+        raise InputError("Input has a header but no data rows.")
+
     references = _reference_statistics(rows, columns)
 
     output_fields = _output_fields()

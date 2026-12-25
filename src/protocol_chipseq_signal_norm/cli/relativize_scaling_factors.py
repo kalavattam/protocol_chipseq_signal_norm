@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -38,6 +38,7 @@ import argparse
 import sys
 
 from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
     validate_comparison,
 )
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
@@ -61,7 +62,7 @@ def determine_scaling_column(header: list[str]) -> str:
         if column in header:
             return column
 
-    raise ValueError(
+    raise InputError(
         "No supported scaling-factor column is present in the file: "
         "'siq' or 'spike'.",
     )
@@ -103,12 +104,12 @@ def relativize(
 
     Raises
     ------
-    ValueError
+    InputError
         If required values are absent, nonnumeric, or cannot define a scale.
     """
 
     if "sample" not in header:
-        raise ValueError("Input TSV is missing required column 'sample'.")
+        raise InputError("Input TSV is missing required column 'sample'.")
 
     ip_values = []
     has_input = False
@@ -125,17 +126,17 @@ def relativize(
         try:
             ip_values.append(float(raw_value))
         except ValueError as error:
-            raise ValueError(
+            raise InputError(
                 f"Non-numeric '{scaling_column}' value on row {row_number}: "
                 f"'{raw_value}'.",
             ) from error
 
     if not ip_values:
-        raise ValueError("Input TSV contains no IP samples to define scaling.")
+        raise InputError("Input TSV contains no IP samples to define scaling.")
 
     max_value = max(ip_values)
     if max_value == 0:
-        raise ValueError(
+        raise InputError(
             "Maximum IP scaling value is zero; cannot relativize.",
         )
 
@@ -157,7 +158,7 @@ def relativize(
         try:
             scaled_value = float(raw_value) / max_value
         except ValueError as error:
-            raise ValueError(
+            raise InputError(
                 f"Non-numeric '{scaling_column}' value on row {row_number}: "
                 f"'{raw_value}'.",
             ) from error

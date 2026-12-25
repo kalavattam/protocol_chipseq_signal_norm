@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -29,6 +29,7 @@ from protocol_chipseq_signal_norm.cli.calculate_scaling_factor_spike import (
     parse_args,
     validate_counts,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 
 
@@ -72,15 +73,17 @@ def test_calculate_scaling_factors_computes_core_coefficients() -> None:
 
 
 def test_calculate_scaling_factors_rejects_invalid_inputs() -> None:
-    with pytest.raises(ValueError, match="must be >= 0"):
+    with pytest.raises(ValueError, match="must be >= 0") as caught:
         calculate_scaling_factors(-1, 10, 100, 20)
 
-    with pytest.raises(ValueError, match="spike_ip"):
+    assert not isinstance(caught.value, InputError)
+
+    with pytest.raises(InputError, match="spike_ip"):
         calculate_scaling_factors(100, 0, 100, 20)
 
 
-# Each zero divisor is refused as a 'ValueError', which '@run_cli' reports as
-# one error line; none is a 'ZeroDivisionError'.
+# Each zero divisor is refused; none is a 'ZeroDivisionError'. A zero total is
+# refused earlier, by 'validate_counts', so only our own code can bring one.
 ZERO_COUNT_CASES = (
     pytest.param((0, 0, 100, 20), "IP totals are zero", id="total_ip"),
     pytest.param((100, 10, 0, 0), "Input totals are zero", id="total_input"),
@@ -94,8 +97,12 @@ def test_calculate_scaling_factors_refuses_a_zero_divisor(
     counts: tuple[int, int, int, int],
     message: str,
 ) -> None:
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(ValueError, match=message) as caught:
         calculate_scaling_factors(*counts)
+
+    is_bug = "totals are zero" in message
+
+    assert isinstance(caught.value, InputError) is not is_bug
 
 
 @pytest.mark.parametrize(
@@ -125,7 +132,7 @@ def test_validate_counts_refuses_a_zero_total(
         ],
     )
 
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(InputError, match=message):
         validate_counts(args)
 
 
@@ -279,5 +286,5 @@ def test_main_per_spike_rejects_a_zero_main_input() -> None:
     that has to guard against it being zero.
     """
 
-    with pytest.raises(ValueError, match="main_in"):
+    with pytest.raises(InputError, match="main_in"):
         calculate_scaling_factors(100, 10, 0, 20, required=("main_per_spike",))

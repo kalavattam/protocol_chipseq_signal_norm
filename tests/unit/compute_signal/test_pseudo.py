@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -29,6 +29,7 @@ from protocol_chipseq_signal_norm.cli.compute_pseudo import (
     main,
     parse_args,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 
 ROOT = Path(__file__).resolve().parents[3]
 BEDGRAPH = ROOT / "tests" / "fixtures" / "compute_pseudo" / "bedgraph"
@@ -111,8 +112,10 @@ def test_combine_pseudo_sym_nonfinite_paths_do_not_validate_mode(
 
 
 def test_combine_pseudo_sym_rejects_unknown_mode() -> None:
-    with pytest.raises(ValueError, match="Unknown"):
+    with pytest.raises(ValueError, match="Unknown") as caught:
         combine_pseudo_sym(1.0, 2.0, "bad")
+
+    assert not isinstance(caught.value, InputError)
 
 
 def test_parser_preserves_complete_action_contract(

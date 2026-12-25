@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5, Opus 5.5) was used in design, development, and
+# Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -41,6 +41,7 @@ from contextlib import redirect_stdout, suppress
 
 from protocol_chipseq_signal_norm.utilities.utils_bdg import sum_counts_bdg
 from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
     check_bedgraph_path,
     check_exists,
     validate_comparison,
@@ -691,7 +692,7 @@ def _run_edger(
         elif n_ovlp_b is None:
             counts_b = sum_counts_bdg(args.fil_B, siz_bin, skp_pfx)
             n_ovlp_b, siz_bin = counts_b.total, counts_b.siz_bin
-    except (OSError, ValueError) as e:
+    except (OSError, InputError) as e:
         if args.verbose:
             _print_pseudo_arguments(args, skp_pfx, siz_bin)
 
@@ -719,7 +720,7 @@ def _run_edger(
             scale_a=sf_a,
             scale_b=sf_b,
         )
-    except ValueError as e:
+    except InputError as e:
         raise SystemExit(str(e)) from None
 
     if not result["is_edger"]:
@@ -889,7 +890,7 @@ def main(argv: list[str] | None = None) -> int:
         both = "both '--sf_A' and '--sf_B'"
 
     if args.typ_sig == "RPGC" and need_sf:
-        raise ValueError(
+        raise InputError(
             f"'--typ_sig RPGC' requires {both}; read them from "
             "'bamCoverage --verbose'.",
         )
@@ -898,7 +899,7 @@ def main(argv: list[str] | None = None) -> int:
         # The two-track 'bamCompare' takes as pairs '--scaleFactors' and
         # '--pseudocount', and 'bamCoverage --scaleFactor' takes no pseudocount
         # at all.
-        raise ValueError(
+        raise InputError(
             "'--prt_arg' writes the two-track 'bamCompare' argument string, "
             "which has no single-track form. Drop '--prt_arg' to print the "
             "pseudocount, or supply track B.",

@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5.5) was used in design, development, and
+# Anthropic Claude Code (Opus 5.5, Opus 5.6) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -34,6 +34,7 @@ from protocol_chipseq_signal_norm.cli import (
     calculate_scaling_factor_spike as spike,
 )
 from protocol_chipseq_signal_norm.cli import parse_metadata_siqchip as meta
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 
 SIQ_ARGS = [
     "--mass_ip",
@@ -90,8 +91,10 @@ def test_siqchip_accepts_depths_with_depth_terms(
 
 @pytest.mark.parametrize("eqn", ["5nd", "6nd"])
 def test_calculate_alpha_refuses_depths_without_depth_terms(eqn: str) -> None:
-    with pytest.raises(ValueError, match="have no effect with 'eqn'"):
+    with pytest.raises(ValueError, match="have no effect with 'eqn'") as caught:
         siq.calculate_alpha(eqn, 2, 4, 300, 20, 3, None, 200, 180)
+
+    assert not isinstance(caught.value, InputError)
 
 
 # A main count a coefficient does not use is ignored with a note, and the
@@ -193,10 +196,12 @@ def test_calculate_scaling_factors_warns_about_unused_main_counts() -> None:
 
 
 def test_calculate_scaling_factors_requires_used_main_counts() -> None:
-    with pytest.raises(ValueError, match="'main_in' is required"):
+    with pytest.raises(ValueError, match="'main_in' is required") as caught:
         spike.calculate_scaling_factors(
             None, 10, None, 20, required=("rxinput_alpha",)
         )
+
+    assert not isinstance(caught.value, InputError)
 
 
 # A spike count a coefficient does not use is ignored with a note, and the
@@ -286,10 +291,12 @@ def test_calculate_scaling_factors_handles_spike_counts_by_use() -> None:
             None, None, None, 20, required=("chiprx_alpha_in",)
         ) == {"chiprx_alpha_in": 50000.0}
 
-    with pytest.raises(ValueError, match="'spike_ip' is required"):
+    with pytest.raises(ValueError, match="'spike_ip' is required") as caught:
         spike.calculate_scaling_factors(
             None, None, None, 20, required=("chiprx_alpha_ratio",)
         )
+
+    assert not isinstance(caught.value, InputError)
 
 
 # A validation run reads only the configuration.

@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -47,6 +47,7 @@ from protocol_chipseq_signal_norm.utilities.utils_bdg import (
     try_float,
 )
 from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
     check_bedgraph_path,
     check_exists,
     check_writable,
@@ -195,7 +196,7 @@ def merge_bins(
 
     Raises
     ------
-    ValueError
+    InputError
         If '--dp' < 1, if '--eps' < 0, or on malformed data lines (non-integer
         coords, non-positive width, or < 4 fields), or as 'check_data_line'
         does, for a blank line or an indented header. Column-1 headers pass
@@ -273,7 +274,7 @@ def merge_bins(
             parts = raw.rstrip("\n").split()
 
             if len(parts) < 4:
-                raise ValueError(
+                raise InputError(
                     f"Malformed bedGraph line; needs >=4 fields: {raw!r}",
                 )
 
@@ -283,10 +284,10 @@ def merge_bins(
                 start = int(start_text)
                 end = int(end_text)
             except ValueError as error:
-                raise ValueError(f"Non-integer start/end: {raw!r}") from error
+                raise InputError(f"Non-integer start/end: {raw!r}") from error
 
             if end <= start:
-                raise ValueError(f"Non-positive interval width: {raw!r}")
+                raise InputError(f"Non-positive interval width: {raw!r}")
 
             compared = _comparison_value(
                 value_text,

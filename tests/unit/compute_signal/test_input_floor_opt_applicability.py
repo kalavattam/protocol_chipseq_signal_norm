@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5.5) was used in design, development, and
+# Anthropic Claude Code (Opus 5.5, Opus 5.6) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -32,6 +32,7 @@ from protocol_chipseq_signal_norm.cli.compute_input_floor import (
     compute_input_floor,
     main,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures" / "compute_signal"
@@ -376,6 +377,7 @@ def test_library_refuses_flags_with_bed_input(bed: Path) -> None:
         "'paired_flags' and 'single_flags' are for BAM or CRAM input; they "
         "have no effect with BED input."
     )
+    assert not isinstance(error.value, InputError)
 
 
 @pytest.mark.parametrize(
@@ -416,6 +418,7 @@ def test_library_refuses_given_parameters_that_cannot_act(
         compute_input_floor(fil_in, 10, 100, **kwargs)
 
     assert str(error.value) == message
+    assert not isinstance(error.value, InputError)
 
 
 @pytest.mark.parametrize(

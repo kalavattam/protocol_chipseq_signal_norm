@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
-# - Anthropic Claude Code (Opus 5.5).
+# - Anthropic Claude Code (Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -22,6 +22,7 @@ from protocol_chipseq_signal_norm.cli.merge_bins_bdg import (
     merge_bins,
     validate_merge_options,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_io import DEF_SKP_PFX
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -137,12 +138,12 @@ def test_merge_bins_never_merges_nonfinite_values(tmp_path: Path) -> None:
 
 
 def test_merge_bins_rejects_malformed_rows(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="Malformed bedGraph line"):
+    with pytest.raises(InputError, match="Malformed bedGraph line"):
         run_merge(tmp_path, "malformed.bedGraph")
 
 
 def test_merge_bins_rejects_nonpositive_intervals(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="Non-positive interval width"):
+    with pytest.raises(InputError, match="Non-positive interval width"):
         run_merge(tmp_path, "zero_width.bedGraph")
 
 
@@ -151,10 +152,10 @@ def test_merge_bins_rejects_fewer_than_one_digit(
     tmp_path: Path,
     dp: int,
 ) -> None:
-    with pytest.raises(ValueError, match="'--dp' must be >= 1"):
+    with pytest.raises(InputError, match="'--dp' must be >= 1"):
         run_merge(tmp_path, "one_row.bedGraph", dp=dp)
 
 
 def test_merge_bins_rejects_negative_epsilon(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="'--eps' must be >= 0"):
+    with pytest.raises(InputError, match="'--eps' must be >= 0"):
         run_merge(tmp_path, "one_row.bedGraph", eps=-0.1)

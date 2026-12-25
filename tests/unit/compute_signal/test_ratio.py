@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -29,6 +29,7 @@ from protocol_chipseq_signal_norm.cli.compute_signal_ratio import (
     parse_args,
     parse_pair,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
 )
@@ -41,7 +42,7 @@ def test_parse_pair_accepts_single_or_pair_values() -> None:
     assert parse_pair("2", 1.0) == (2.0, 1.0)
     assert parse_pair("2:3.5", 1.0) == (2.0, 3.5)
 
-    with pytest.raises(ValueError, match="Expected"):
+    with pytest.raises(InputError, match="Expected"):
         parse_pair("2:3:4", 1.0)
 
 
@@ -53,8 +54,11 @@ def test_parse_pair_accepts_single_or_pair_values() -> None:
         ("2:3:4", "Expected 'A' or 'A:B'."),
     ),
 )
-def test_parse_pair_refuses_with_a_value_error(val: str, message: str) -> None:
-    with pytest.raises(ValueError) as caught:
+def test_parse_pair_refuses_with_an_input_error(
+    val: str,
+    message: str,
+) -> None:
+    with pytest.raises(InputError) as caught:
         parse_pair(val, 1.0)
 
     assert str(caught.value) == message
@@ -363,7 +367,7 @@ def test_comp_sig_rat_strict_bins_rejects_end_mismatch(tmp_path: Path) -> None:
     fil_b = BEDGRAPH_UNIT / "ratio" / "end_mismatch_B.bedGraph"
     fil_out = tmp_path / "ratio.bedGraph"
 
-    with pytest.raises(ValueError, match="Mismatched bedGraph grids"):
+    with pytest.raises(InputError, match="Mismatched bedGraph grids"):
         comp_sig_rat(
             str(fil_a),
             str(fil_b),
@@ -391,7 +395,7 @@ def test_comp_sig_rat_chr_sizes_rejects_out_of_bounds_input(
     fil_b = BEDGRAPH_UNIT / "ratio" / "out_of_bounds_B.bedGraph"
     fil_out = tmp_path / "ratio.bedGraph"
 
-    with pytest.raises(ValueError, match="extends beyond"):
+    with pytest.raises(InputError, match="extends beyond"):
         comp_sig_rat(
             str(fil_a),
             str(fil_b),
@@ -416,7 +420,7 @@ def test_comp_sig_rat_rejects_dash_io(tmp_path: Path) -> None:
     fil_b = BEDGRAPH_UNIT / "ratio" / "dash_io_B.bedGraph"
     fil_out = tmp_path / "ratio.bedGraph"
 
-    with pytest.raises(ValueError, match="Dash input/output"):
+    with pytest.raises(ValueError, match="Dash input/output") as caught:
         comp_sig_rat(
             "-",
             str(fil_b),
@@ -434,6 +438,8 @@ def test_comp_sig_rat_rejects_dash_io(tmp_path: Path) -> None:
             track=False,
             drp_nan=False,
         )
+
+    assert not isinstance(caught.value, InputError)
 
 
 # Each hidden hyphen alias must restate its primary's 'type', 'choices', and

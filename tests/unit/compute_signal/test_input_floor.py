@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -42,6 +42,7 @@ from protocol_chipseq_signal_norm.cli.compute_input_floor import (
     parse_args,
     parse_flag_csv,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
 )
@@ -118,8 +119,8 @@ def test_parse_flag_csv_rejects_an_out_of_range_flag() -> None:
         parse_flag_csv("99, 65536", "flags")
 
 
-def test_input_floor_errors_are_value_errors() -> None:
-    assert issubclass(InputFloorError, ValueError)
+def test_input_floor_errors_are_input_errors() -> None:
+    assert issubclass(InputFloorError, InputError)
 
 
 def test_parse_flag_csv_rejects_empty_list() -> None:
@@ -171,7 +172,7 @@ def test_short_bedgraph_hints_are_refused(
 ) -> None:
     message = f"Format '{hint}' is not accepted; use 'bedGraph'."
 
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(InputError, match=message):
         infer_input_format("-", hint)
 
     with pytest.raises(SystemExit) as error:
@@ -191,7 +192,7 @@ def test_short_bedgraph_hints_are_refused(
     ),
 )
 def test_short_bedgraph_suffixes_are_refused(path: str, want: str) -> None:
-    with pytest.raises(ValueError, match=f"must end in '{want}'"):
+    with pytest.raises(InputError, match=f"must end in '{want}'"):
         infer_input_format(path)
 
 
@@ -586,7 +587,7 @@ def test_callable_docstring_summary_matches_signature() -> None:
             description = []
 
     assert not description
-    assert len(prose_paragraphs) == 20
+    assert len(prose_paragraphs) == 21
 
     for paragraph in prose_paragraphs:
         assert all(len(line) <= 79 for line in paragraph)
@@ -606,17 +607,17 @@ def test_callable_docstring_summary_matches_signature() -> None:
         "        'dist' and 'frag', '-' reads standard input and requires "
         "'fmt_in'."
     ) in source_docstring
-    assert len(docstring.encode()) == 3530
+    assert len(docstring.encode()) == 3627
     assert hashlib.sha256(docstring.encode()).hexdigest() == (
-        "3b10dbd07aaceccd8a20500a6bea570656a74f6b8fc94b27e0e3bfed431d3859"
+        "2dc17008d141c41857d4cfa197ac0f3ed771fe148ed968886d3e3f1bf99b0125"
     )
     assert hashlib.sha256(
         " ".join(docstring.split()).encode(),
     ).hexdigest() == (
-        "23e836f070469d07ffe33d744aa63b3c55ad0a03f3f6038c4b6e0adbbf7b1786"
+        "f792779b527a25e6f3580f97bd16c6717de8e3a3b4600415d57f06c0834eb903"
     )
     assert hashlib.sha256((source_docstring + "\n").encode()).hexdigest() == (
-        "dc0217d6e4dc2278398b19116dda8467e2c14ae98b4ad86210c404e47c5bfbfa"
+        "4031aa9162254cf39b2ebbe06d014f1dc3bca3ac41037dcc6d3db84d749854ad"
     )
 
 

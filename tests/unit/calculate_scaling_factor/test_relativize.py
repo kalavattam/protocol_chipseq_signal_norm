@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5.5).
+# - Anthropic Claude Code (Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -20,6 +20,7 @@ from protocol_chipseq_signal_norm.cli.relativize_scaling_factors import (
     determine_scaling_column,
     relativize,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 
 
@@ -60,5 +61,5 @@ def test_relativize_scales_ip_and_optionally_input() -> None:
 
 
 def test_relativize_rejects_missing_sample_column() -> None:
-    with pytest.raises(ValueError, match="sample"):
+    with pytest.raises(InputError, match="sample"):
         relativize(["spike"], [{"spike": "1"}], "spike", False, 3)

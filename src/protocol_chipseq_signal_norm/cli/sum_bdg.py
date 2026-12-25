@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -85,7 +85,7 @@ def sum_bdg(path: str, *, weight: bool, skp_pfx: tuple[str, ...]) -> float:
 
     Raises
     ------
-    ValueError
+    InputError
         If a line is blank or an indented header, or if a data line has fewer
         than four fields, non-integer coordinates, an end at or before its
         start, or a value that is not a number.

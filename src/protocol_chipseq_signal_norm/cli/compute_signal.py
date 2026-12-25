@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -59,6 +59,7 @@ import pysam
 
 from protocol_chipseq_signal_norm.utilities.utils_check import (
     ALLOWED_OUTPUT_FORMATS,
+    InputError,
     check_exists,
     check_writable,
     validate_comparison,
@@ -157,7 +158,12 @@ def get_siz_chr(
     if ref_fa is not None:
         kwargs["reference_filename"] = ref_fa
 
-    with pysam.AlignmentFile(fil_aln, "rb", **kwargs) as alignment_file:
+    try:
+        handle = pysam.AlignmentFile(fil_aln, "rb", **kwargs)
+    except ValueError as error:
+        raise InputError(str(error)) from error
+
+    with handle as alignment_file:
         return {
             chrom: size
             for chrom, size in zip(
@@ -175,7 +181,7 @@ def resolve_siz_chr(siz_chr_hdr: dict[str, int]) -> dict[str, int]:
     """
 
     if not siz_chr_hdr:
-        raise ValueError(
+        raise InputError(
             "Chromosome sizes are required to trim bedGraph bins. Provide a "
             "BAM/CRAM whose header carries usable sequence lengths ('LN' "
             "tags).",
@@ -211,7 +217,7 @@ def resolve_report_path(
 
     Raises
     ------
-    ValueError
+    InputError
         If a bare flag is given without an output path to derive from.
     """
 
@@ -219,7 +225,7 @@ def resolve_report_path(
         return value
 
     if fil_out is None:
-        raise ValueError(
+        raise InputError(
             f"'{flag}' was given without a path, so the report path is "
             f"derived from '--fil_out', but no '--fil_out' was given. Supply "
             f"a path to '{flag}' or an output path to '--fil_out'.",
@@ -356,8 +362,10 @@ def check_idx_aln(
 
     Raises
     ------
+    InputError
+        If the index or required CRAM reference is absent.
     ValueError
-        If the path, index, or required CRAM reference is absent.
+        If the path is '-'.
     """
 
     if fil_aln == "-":
@@ -366,7 +374,7 @@ def check_idx_aln(
         )
 
     if fil_aln.lower().endswith(".cram") and ref_fa is None:
-        raise ValueError(
+        raise InputError(
             "Indexed CRAM signal engines require '--ref_fa' so every worker "
             "can open the CRAM deterministically.",
         )
@@ -378,7 +386,7 @@ def check_idx_aln(
 
     with pysam.AlignmentFile(fil_aln, "rb", **kwargs) as alignment_file:
         if not alignment_file.has_index():
-            raise ValueError(
+            raise InputError(
                 "Indexed signal engines require an alignment index (.bai for "
                 "BAM or .crai for CRAM).",
             )
@@ -458,14 +466,16 @@ def read_to_frg(
 
     Raises
     ------
+    InputError
+        If the header has no usable length for the read's chromosome.
     ValueError
-        If extension length or chromosome-size data is invalid.
+        If the extension length is not positive.
     """
 
     chrom = get_reference_name(read.reference_id)
     chrom_len = siz_chr.get(chrom)
     if chrom_len is None:
-        raise ValueError(
+        raise InputError(
             f"Chromosome {chrom!r} is missing from the alignment header's "
             "usable sequence lengths; fix the header before rerunning.",
         )
@@ -1519,7 +1529,7 @@ def apply_sig_adj(
 
     Raises
     ------
-    ValueError
+    InputError
         If normalization is requested with no accepted fragments, or if the
         counts-per-million closure is requested on an empty track.
 
@@ -1540,7 +1550,7 @@ def apply_sig_adj(
 
     if is_norm:
         if frg_tot <= 0:
-            raise ValueError(
+            raise InputError(
                 "Normalization requires non-zero total fragments.",
             )
 
@@ -1551,7 +1561,7 @@ def apply_sig_adj(
         bin_tot = sum(float(values.sum()) for values in iter_sig_arr(sig_bin))
 
         if bin_tot <= 0:
-            raise ValueError(
+            raise InputError(
                 "Counts per million requires non-zero total bin counts.",
             )
 
@@ -2805,7 +2815,7 @@ def _sig_results(
 
     Raises
     ------
-    ValueError
+    InputError
         If the alignment lacks the index the engines require.
     """
 
@@ -3127,7 +3137,7 @@ def main(argv: list[str] | None = None) -> int:
             validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
         if args.strat_writer == "serial" and args.wrk_writer != 1:
-            raise ValueError(
+            raise InputError(
                 "'--wrk_writer' must be 1 when '--strat_writer serial'.",
             )
     elif args.strat_bed == "idx_win":

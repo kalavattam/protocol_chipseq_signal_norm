@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -41,6 +41,7 @@ import sys
 from contextlib import redirect_stdout, suppress
 
 from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
     validate_comparison,
 )
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
@@ -72,14 +73,14 @@ def check_val_pos(args: argparse.Namespace) -> None:
 
     Raises
     ------
-    ValueError
+    InputError
         If any required numeric argument (mass_ip, mass_in, vol_all, vol_in,
         len_ip, len_in) is <= 0.
-    ValueError
+    InputError
         If 'vol_all <= vol_in'.
-    ValueError
+    InputError
         If 'dp < 1'.
-    ValueError
+    InputError
         If eqn ∈ {'5', '6'} and 'dep_ip' or 'dep_in' is missing or <= 0.
     """
 
@@ -101,7 +102,7 @@ def check_val_pos(args: argparse.Namespace) -> None:
 
     # Input is taken from the whole, so the input fraction cannot exceed 1.
     if args.vol_all <= args.vol_in:
-        raise ValueError(
+        raise InputError(
             "Invalid volumes: 'vol_all' must be greater than 'vol_in', but "
             f"got 'vol_all={args.vol_all}' and 'vol_in={args.vol_in}'.",
         )
@@ -117,7 +118,7 @@ def check_val_pos(args: argparse.Namespace) -> None:
     lib_vol_in = getattr(args, "lib_vol_in", None)
 
     if (lib_vol_ip is None) != (lib_vol_in is None):
-        raise ValueError(
+        raise InputError(
             "Library-loading volume correction requires both '--lib_vol_ip' "
             "and '--lib_vol_in', or neither.",
         )
@@ -143,7 +144,7 @@ def check_val_pos(args: argparse.Namespace) -> None:
         dep_in = getattr(args, "dep_in", None)
 
         if dep_ip is None or dep_in is None:
-            raise ValueError(
+            raise InputError(
                 "Equations '5' and '6' include explicit sequencing-depth "
                 "terms and require both '--dep_ip' and '--dep_in'. If the "
                 "ratio is built from tracks already normalized by depth "

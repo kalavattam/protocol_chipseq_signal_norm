@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -23,6 +23,7 @@ from protocol_chipseq_signal_norm.cli.calculate_scaling_factor_siqchip import (
     main,
     parse_args,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 
 # The six mass, volume, and length options are required; the depths are not.
 REQUIRED_SIQCHIP = (
@@ -83,11 +84,15 @@ def test_calculate_alpha_applies_library_volume_ratio() -> None:
 
 
 def test_calculate_alpha_rejects_bad_equation_and_volume() -> None:
-    with pytest.raises(ValueError, match="Unsupported equation"):
+    with pytest.raises(ValueError, match="Unsupported equation") as caught:
         calculate_alpha("bad", 1, 1, 10, 1, 1, 1, 1, 1)
 
-    with pytest.raises(ValueError, match="vol_all"):
+    assert not isinstance(caught.value, InputError)
+
+    with pytest.raises(ValueError, match="vol_all") as caught:
         calculate_alpha("6", 1, 1, 10, 10, 1, 1, 1, 1)
+
+    assert not isinstance(caught.value, InputError)
 
 
 # A zero '--vol_all' is refused before the 'vol_in/vol_all' warning divides.

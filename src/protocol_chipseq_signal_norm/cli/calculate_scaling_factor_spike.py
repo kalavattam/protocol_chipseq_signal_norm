@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -39,6 +39,7 @@ import warnings
 from contextlib import redirect_stdout, suppress
 
 from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
     validate_comparison,
 )
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
@@ -155,7 +156,7 @@ def normalize_coef(raw: str) -> str:
         "    - all\n"
     )
 
-    raise ValueError(message)
+    raise InputError(message)
 
 
 def emit_output(
@@ -252,9 +253,11 @@ def validate_counts(args: argparse.Namespace) -> None:
 
     Raises
     ------
-    ValueError
+    InputError
         If any count < 0, if dp < 1, if a count the coefficient uses is
         missing, or if a per-sample total is zero.
+    ValueError
+        If the output format is unknown.
 
     Notes
     -----
@@ -272,7 +275,7 @@ def validate_counts(args: argparse.Namespace) -> None:
 
         if coefs & uses:
             if getattr(args, name) is None:
-                raise ValueError(
+                raise InputError(
                     f"'{flag}' is required for '--coef {args.coef}'.",
                 )
         else:
@@ -301,18 +304,18 @@ def validate_counts(args: argparse.Namespace) -> None:
         raise ValueError(f"Invalid --format '{args.fmt}'.")
 
     if args.fmt == "plain" and args.coef == "all":
-        raise ValueError(
+        raise InputError(
             "Format 'plain' requires a single coefficient; use "
             "'--format tsv|json' or a specific '--coef' value.",
         )
 
     if args.main_ip is not None and (args.main_ip + args.spike_ip) == 0:
-        raise ValueError(
+        raise InputError(
             "IP totals are zero ('main_ip' + 'spike_ip' = 0).",
         )
 
     if args.main_in is not None and (args.main_in + args.spike_in) == 0:
-        raise ValueError(
+        raise InputError(
             "Input totals are zero ('main_in' + 'spike_in' = 0).",
         )
 
@@ -353,10 +356,11 @@ def calculate_scaling_factors(
     ------
     TypeError
         If a count is not an integer.
+    InputError
+        If a requested coefficient has a zero denominator.
     ValueError
         If a count is negative, a requested coefficient is unknown, a count a
-        requested coefficient uses is None, or a requested coefficient has a
-        zero denominator.
+        requested coefficient uses is None, or a per-sample total is zero.
 
     Warns
     -----
@@ -441,7 +445,7 @@ def calculate_scaling_factors(
     requires_spike_ip = bool(requested_names & spike_ip_coefficients)
 
     if requires_spike_ip and spike_ip == 0:
-        raise ValueError(
+        raise InputError(
             "'spike_ip' is 0; cannot compute requested coefficient(s) that "
             "require division by N_s^IP.",
         )
@@ -450,7 +454,7 @@ def calculate_scaling_factors(
     requires_main_input = bool(requested_names & main_input_coefficients)
 
     if requires_main_input and main_in == 0:
-        raise ValueError(
+        raise InputError(
             "'main_in' is 0; cannot compute requested coefficient(s) that "
             "require division by N_m^in.",
         )
@@ -463,7 +467,7 @@ def calculate_scaling_factors(
     requires_spike_input = bool(requested_names & spike_input_coefficients)
 
     if requires_spike_input and spike_in == 0:
-        raise ValueError(
+        raise InputError(
             "'spike_in' is 0; cannot compute requested coefficient(s) that "
             "require division by N_s^in.",
         )

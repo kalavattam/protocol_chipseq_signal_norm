@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -42,6 +42,7 @@ from contextlib import redirect_stdout, suppress
 
 from protocol_chipseq_signal_norm.utilities.utils_bdg import sum_counts_bdg
 from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
     check_bedgraph_path,
     check_exists,
     validate_comparison,
@@ -1152,7 +1153,7 @@ def _run_edger(
         elif n_ovlp_b is None:
             counts_b = sum_counts_bdg(args.fil_B, siz_bin, skp_pfx)
             n_ovlp_b, siz_bin = counts_b.total, counts_b.siz_bin
-    except (OSError, ValueError) as e:
+    except (OSError, InputError) as e:
         if args.verbose:
             _print_pseudo_arguments(args, None, skp_pfx, siz_bin)
 
@@ -1189,7 +1190,7 @@ def _run_edger(
                 if one_track
                 else sum_counts_bdg(args.fil_B, siz_bin, skp_pfx).total
             )
-        except (OSError, ValueError) as e:
+        except (OSError, InputError) as e:
             raise SystemExit(str(e)) from None
 
     try:
@@ -1203,7 +1204,7 @@ def _run_edger(
             n_frg_a=n_frg_a if fractional else None,
             n_frg_b=n_frg_b if fractional else None,
         )
-    except ValueError as e:
+    except InputError as e:
         raise SystemExit(str(e)) from None
 
     if not result["is_edger"]:
@@ -1370,7 +1371,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.method == "qntl_nz" and (
         not math.isfinite(args.qntl_nz) or not (0.0 <= args.qntl_nz <= 100.0)
     ):
-        raise ValueError("'--qntl_nz' must be finite and in [0, 100].")
+        raise InputError("'--qntl_nz' must be finite and in [0, 100].")
 
     if args.method == "edger":
         one_track = _is_one_track(args)
@@ -1402,14 +1403,14 @@ def main(argv: list[str] | None = None) -> int:
         ):
             # An 'unadj' track sums to its fragment base pairs, not 'L', so
             # inferring 'n_ovlp' from it would silently scale every prior.
-            raise ValueError(
+            raise InputError(
                 "'--typ_sig unadj' entails '--n_ovlp_A' and '--n_ovlp_B'; the "
                 "track supplies its own column total, not the count of "
                 "fragment-bin overlaps that 'k' needs.",
             )
 
         if canonicalize_typ_sig(args.typ_sig) in SUB_FRACTIONAL and need_aln:
-            raise ValueError(
+            raise InputError(
                 f"'--typ_sig {args.typ_sig}' requires {both_frg}; the "
                 "fractional signal types are denominated against the fragment "
                 "count, which their own totals cannot supply.",

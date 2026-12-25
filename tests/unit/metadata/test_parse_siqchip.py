@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -33,6 +33,7 @@ from protocol_chipseq_signal_norm.cli.parse_metadata_siqchip import (
     parse_filename,
     validate_id,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 
 ROOT = Path(__file__).resolve().parents[3]
 DIR_FIX = ROOT / "tests" / "fixtures" / "calculate_scaling_factor"
@@ -100,7 +101,7 @@ def test_find_row_matching_returns_unique_match() -> None:
 def test_collect_outputs_requires_paired_optional_fields() -> None:
     configuration = minimal_configuration()
 
-    with pytest.raises(ValueError, match="provided together"):
+    with pytest.raises(InputError, match="provided together"):
         collect_outputs(
             {
                 "mass_ip": "2",
@@ -117,7 +118,7 @@ def test_normalize_input_map_and_validate_id_reject_bad_names() -> None:
         "mass_ip": "mass_ip",
     }
 
-    with pytest.raises(ValueError, match="Shell-safe"):
+    with pytest.raises(InputError, match="Shell-safe"):
         validate_id("bad-name", "field")
 
 
@@ -153,8 +154,8 @@ def test_parse_args_reports_a_conditionally_required_option(
     assert expected in " ".join(note.split())
 
 
-def test_load_config_refuses_malformed_yaml_with_a_value_error() -> None:
-    with pytest.raises(ValueError, match="is not valid YAML: "):
+def test_load_config_refuses_malformed_yaml_with_an_input_error() -> None:
+    with pytest.raises(InputError, match="is not valid YAML: "):
         load_config(str(FIL_CFG_BAD))
 
 

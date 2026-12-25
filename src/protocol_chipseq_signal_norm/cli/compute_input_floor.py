@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -41,6 +41,7 @@ from contextlib import redirect_stdout, suppress
 
 from protocol_chipseq_signal_norm.utilities.utils_check import (
     FORMATS,
+    InputError,
     canonicalize_format,
     check_exists,
     format_from_path,
@@ -82,6 +83,7 @@ _FORMAT_LABELS = {
     "cram": "CRAM",
     "bed": "BED",
     "bedGraph": "bedGraph",
+    "other": "unrecognized",
 }
 
 # Options that act only in one mode, by destination and spelling.
@@ -102,11 +104,11 @@ _OPTS_INPUT = {
 }
 
 
-class InputFloorError(ValueError):
+class InputFloorError(InputError):
     """
     Represent an anticipated input-floor failure.
 
-    It is a 'ValueError', so '@run_cli' reports it as one error line.
+    It is an 'InputError', so '@run_cli' reports it as one error line.
     """
 
 
@@ -226,24 +228,21 @@ def _count_alignment_records(
     Raises
     ------
     AlignmentReadError
-        If 'pysam' is unavailable or the input cannot be opened or read.
+        If the input cannot be opened or read.
+    ValueError
+        If the format is neither 'bam' nor 'cram', or CRAM has no reference.
     """
 
-    try:
-        import pysam
-    except ImportError as error:
-        raise AlignmentReadError(
-            "Error: 'pysam' is required for alignment input.",
-        ) from error
+    import pysam
 
     if alignment_format not in {"bam", "cram"}:
-        raise AlignmentReadError(
+        raise ValueError(
             "Error: Alignment format must be 'bam' or 'cram' "
             f"(got '{alignment_format}').",
         )
 
     if alignment_format == "cram" and not ref_fa:
-        raise AlignmentReadError(
+        raise ValueError(
             "Error: CRAM input requires a reference FASTA.",
         )
 
@@ -319,7 +318,7 @@ def _count_bed_records(bed_path: str, skp_pfx: tuple[str, ...]) -> int:
         raise AlignmentReadError(
             f"Error: Cannot open bed file '{bed_path}': {error}",
         ) from error
-    except ValueError as error:
+    except InputError as error:
         raise AlignmentReadError(str(error)) from error
     except Exception as error:
         raise AlignmentReadError(
@@ -349,7 +348,7 @@ def _format_hint(value: str) -> str:
 
     try:
         return canonicalize_format(value)
-    except ValueError as error:
+    except InputError as error:
         raise argparse.ArgumentTypeError(str(error)) from None
 
 
@@ -373,7 +372,7 @@ def infer_input_format(path: str, hint: str | None = None) -> str:
 
     Raises
     ------
-    ValueError
+    InputError
         If the hint or the path's suffix is a short bedGraph spelling, or the
         hint names no format.
     """
@@ -683,14 +682,17 @@ def compute_input_floor(
     Raises
     ------
     InputFloorValidationError
-        If the mode, 'frag'/'norm' dimensions, input format, a bedGraph data
-        line, filtered values, or computed floor are invalid.
+        If the 'frag'/'norm' dimensions, a bedGraph data line, filtered values,
+        or computed floor are invalid.
     AlignmentReadError
         If an alignment input cannot be read.
+    ValueError
+        If the mode is unknown, the input format is not one the mode reads, or
+        a parameter has no effect.
     """
 
     if mode not in {"dist", "frag", "norm"}:
-        raise InputFloorValidationError(
+        raise ValueError(
             f"Error: Invalid mode '{mode}'. Use 'dist', 'frag', or 'norm'.",
         )
 
@@ -710,7 +712,7 @@ def compute_input_floor(
         fmt_nam = infer_input_format(fil_in, fmt_in)
         _warn_ref_fa(fmt_nam, ref_fa)
         if fmt_nam != "bedGraph":
-            raise InputFloorValidationError(
+            raise ValueError(
                 "Error: '--mode dist' requires a bedGraph input file "
                 "('.bedGraph', optionally with '.gz').",
             )
@@ -729,7 +731,7 @@ def compute_input_floor(
                     nz_policy="pos",
                 ),
             )
-        except ValueError as error:
+        except InputError as error:
             raise InputFloorValidationError(f"Error: {error}") from error
 
         vals = [v for v in vals if v > 0.0]
@@ -790,12 +792,12 @@ def compute_input_floor(
     elif fmt_nam == "bed":
         n_in = _count_bed_records(fil_in, skp_pfx)
     elif fmt_nam == "bedGraph":
-        raise InputFloorValidationError(
+        raise ValueError(
             "Error: '--mode frag' expects bam, cram, or bed/bed.gz (alignment "
             "records), not bedGraph.",
         )
     else:
-        raise InputFloorValidationError(
+        raise ValueError(
             f"Error: Unsupported file type: {fil_in}. Provide a bam, cram, or "
             "bed/bed.gz file.",
         )
@@ -1295,7 +1297,7 @@ def _validate_data_arguments(args: argparse.Namespace) -> str:
         If a named input path does not exist.
     InputFloorValidationError
         If the required input or its format is invalid.
-    ValueError
+    InputError
         If a numeric distance-mode argument is invalid.
     """
 

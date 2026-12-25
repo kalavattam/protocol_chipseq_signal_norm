@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -48,6 +48,7 @@ from protocol_chipseq_signal_norm.utilities.utils_bdg import (
     validate_bounds_bdg,
 )
 from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
     check_bedgraph_path,
     check_exists,
     check_writable,
@@ -124,7 +125,7 @@ def parse_pair(val: str, def_sec: float) -> tuple[float, float]:
 
     Raises
     ------
-    ValueError
+    InputError
         If the string is not of the form 'A' or 'A:B' with numeric parts.
     """
 
@@ -134,15 +135,15 @@ def parse_pair(val: str, def_sec: float) -> tuple[float, float]:
         try:
             return float(parts[0]), def_sec
         except ValueError as e:
-            raise ValueError("Expected number for 'A'.") from e
+            raise InputError("Expected number for 'A'.") from e
 
     if len(parts) == 2:
         try:
             return float(parts[0]), float(parts[1])
         except ValueError as e:
-            raise ValueError("Expected numeric 'A:B'.") from e
+            raise InputError("Expected numeric 'A:B'.") from e
 
-    raise ValueError("Expected 'A' or 'A:B'.")
+    raise InputError("Expected 'A' or 'A:B'.")
 
 
 def calc_rat_bin(
@@ -395,7 +396,7 @@ def _parse_ratio_row(
 
     Raises
     ------
-    ValueError
+    InputError
         If the row is incomplete, nonnumeric, or non-positive width.
     """
 
@@ -404,7 +405,7 @@ def _parse_ratio_row(
 
     fields = line.split()
     if len(fields) < 4:
-        raise ValueError(
+        raise InputError(
             f"Malformed bedGraph line in {ordinal} file (e.g., {example}): "
             f"{line!r}",
         )
@@ -415,7 +416,7 @@ def _parse_ratio_row(
         end = int(fields[2])
         value = float(fields[3])
     except ValueError as exc:
-        raise ValueError(
+        raise InputError(
             (
                 f"Non-numeric start/end/signal in {ordinal}-file "
                 f"(e.g., {example}) line: {line!r}"
@@ -423,7 +424,7 @@ def _parse_ratio_row(
         ) from exc
 
     if start >= end:
-        raise ValueError(
+        raise InputError(
             f"Non-positive width in {ordinal}-file (e.g., {example}) line: "
             f"{line!r}",
         )
@@ -521,9 +522,11 @@ def comp_sig_rat(
         If an input file or the output directory is missing.
     PermissionError
         If the output directory is not writable.
+    InputError
+        On malformed bedGraph lines, inconsistent bin sizes or grids, or bins
+        outside the given chromosome sizes.
     ValueError
-        On malformed bedGraph lines, inconsistent bin sizes, invalid numeric
-        arguments, or non-finite formatting issues.
+        If a path is '-' or 'dp' is below 1.
     OSError
         On I/O errors opening, reading, and/or writing files.
 
@@ -1181,7 +1184,7 @@ def main(argv: list[str] | None = None) -> int:
     # A bare 'A' would regularize file A alone and leave file B's zero bins
     # undefined, so it is refused rather than read as 'A:0'.
     if ":" not in args.pseudo:
-        raise ValueError(
+        raise InputError(
             "'--pseudo' needs 'A:B'; use 'A:A' for the same pseudocount on "
             "both tracks.",
         )

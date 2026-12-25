@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -44,7 +44,10 @@ import shlex
 import sys
 from contextlib import redirect_stdout
 
-from protocol_chipseq_signal_norm.utilities.utils_check import check_exists
+from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
+    check_exists,
+)
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
     add_help_cap,
@@ -84,7 +87,7 @@ def validate_id(name: str, label: str) -> None:
     """
 
     if not isinstance(name, str) or not IDENTIFIER_PATTERN.fullmatch(name):
-        raise ValueError(f"'{label}' must be a Shell-safe identifier.")
+        raise InputError(f"'{label}' must be a Shell-safe identifier.")
 
 
 def require_mapping(obj: object, label: str) -> dict[object, object]:
@@ -93,7 +96,7 @@ def require_mapping(obj: object, label: str) -> dict[object, object]:
     """
 
     if not isinstance(obj, dict):
-        raise ValueError(f"Configuration section '{label}' must be a mapping.")
+        raise InputError(f"Configuration section '{label}' must be a mapping.")
 
     return obj
 
@@ -122,15 +125,15 @@ def require_list_string(
 
     Raises
     ------
-    ValueError
+    InputError
         If the value is not a permitted list of nonempty strings.
     """
 
     if not isinstance(obj, list):
-        raise ValueError(f"Configuration key '{label}' must be a YAML list.")
+        raise InputError(f"Configuration key '{label}' must be a YAML list.")
 
     if not allow_empty and not obj:
-        raise ValueError(
+        raise InputError(
             f"Configuration key '{label}' must be a non-empty list.",
         )
 
@@ -140,7 +143,7 @@ def require_list_string(
         if not isinstance(value, str) or not value:
             item_description = f"Configuration key '{label}' item {index}"
 
-            raise ValueError(
+            raise InputError(
                 f"{item_description} must be a non-empty string.",
             )
 
@@ -169,7 +172,7 @@ def normalize_input_map(spec: object, label: str) -> dict[str, str]:
 
     Raises
     ------
-    ValueError
+    InputError
         If the declaration shape, identifier, or column name is invalid.
     """
 
@@ -191,7 +194,7 @@ def normalize_input_map(spec: object, label: str) -> dict[str, str]:
             validate_id(str(key), f"{label}.{key}")
 
             if not isinstance(column, str) or not column:
-                raise ValueError(
+                raise InputError(
                     f"Configuration key '{label}.{key}' must name one "
                     "metadata column.",
                 )
@@ -200,7 +203,7 @@ def normalize_input_map(spec: object, label: str) -> dict[str, str]:
 
         return inputs
 
-    raise ValueError(
+    raise InputError(
         f"Configuration key '{label}' must be a YAML list or mapping.",
     )
 
@@ -223,7 +226,7 @@ def load_config(path: str, verbose: bool = False) -> dict:
 
     Raises
     ------
-    ValueError
+    InputError
         If the file is not valid YAML, or if required sections, fields,
         mappings, or identifiers are invalid.
     """
@@ -231,22 +234,23 @@ def load_config(path: str, verbose: bool = False) -> dict:
     with open(path, encoding="utf-8") as handle:
         try:
             configuration = yaml.safe_load(handle) or {}
-        except yaml.YAMLError as error:
-            # PyYAML's message spans lines; the CLI error is one line.
+        except (yaml.YAMLError, ValueError) as error:
+            # PyYAML's message spans lines; the CLI error is one line. A
+            # 'ValueError' is an impossible date or text that is not UTF-8.
             detail = " ".join(str(error).split())
 
-            raise ValueError(
+            raise InputError(
                 f"Configuration file '{path}' is not valid YAML: {detail}",
             ) from error
 
     if not isinstance(configuration, dict):
-        raise ValueError(
+        raise InputError(
             f"Configuration file '{path}' must contain a YAML mapping.",
         )
 
     for section in ("filename", "matching", "calculator_inputs"):
         if section not in configuration:
-            raise ValueError(
+            raise InputError(
                 "Configuration file is missing required top-level section "
                 f"'{section}'.",
             )
@@ -271,7 +275,7 @@ def load_config(path: str, verbose: bool = False) -> dict:
     delimiter = filename_config.get("delimiter", "_")
 
     if not isinstance(delimiter, str) or delimiter == "":
-        raise ValueError(
+        raise InputError(
             "Configuration key 'filename.delimiter' must be a string.",
         )
 
@@ -297,7 +301,7 @@ def load_config(path: str, verbose: bool = False) -> dict:
         validate_id(field, f"filename.fields.{field}")
 
         if field in seen:
-            raise ValueError(
+            raise InputError(
                 f"Configuration key 'filename.fields' repeats '{field}'.",
             )
 
@@ -314,7 +318,7 @@ def load_config(path: str, verbose: bool = False) -> dict:
         validate_id(field, f"matching.fields.{field}")
 
         if field not in filename_fields:
-            raise ValueError(
+            raise InputError(
                 f"Configuration key 'matching.fields' references '{field}', "
                 "which is not declared in 'filename.fields'.",
             )
@@ -332,13 +336,13 @@ def load_config(path: str, verbose: bool = False) -> dict:
         validate_id(str(field), f"field_to_column.{field}")
 
         if field not in filename_fields:
-            raise ValueError(
+            raise InputError(
                 f"Configuration key 'field_to_column.{field}' references a "
                 "field not declared in 'filename.fields'.",
             )
 
         if not isinstance(column, str) or not column:
-            raise ValueError(
+            raise InputError(
                 f"Configuration key 'field_to_column.{field}' must name one "
                 "column.",
             )
@@ -356,7 +360,7 @@ def load_config(path: str, verbose: bool = False) -> dict:
     overlap = sorted(set(required_inputs) & set(optional_inputs))
 
     if overlap:
-        raise ValueError(
+        raise InputError(
             "Calculator input(s) listed as both required and optional: "
             + ", ".join(overlap),
         )
@@ -420,7 +424,7 @@ def parse_filename(
     tokens = stem.split(delimiter)
 
     if len(tokens) != len(filename_fields):
-        raise ValueError(
+        raise InputError(
             f"Filename stem '{stem}' split into {len(tokens)} token(s), but "
             f"configuration declares {len(filename_fields)} field(s): "
             f"{', '.join(filename_fields)}.",
@@ -461,7 +465,7 @@ def load_table(
 
     Raises
     ------
-    ValueError
+    InputError
         If the header is missing or duplicated, or no data rows remain, or as
         'check_data_line' does, for a blank line or an indented header.
     """
@@ -472,7 +476,7 @@ def load_table(
         ]
 
     if not lines:
-        raise ValueError("No non-header rows found in metadata table.")
+        raise InputError("No non-header rows found in metadata table.")
 
     first_line = lines[0]
     delimiter = "\t" if "\t" in first_line else ","
@@ -483,10 +487,10 @@ def load_table(
     header = reader.fieldnames or []
 
     if not header:
-        raise ValueError("Metadata table is missing a header row.")
+        raise InputError("Metadata table is missing a header row.")
 
     if len(set(header)) != len(header):
-        raise ValueError("Metadata table contains duplicate header names.")
+        raise InputError("Metadata table contains duplicate header names.")
 
     rows = [
         {
@@ -528,7 +532,7 @@ def find_row_matching(
 
     Raises
     ------
-    ValueError
+    InputError
         If columns are missing or the match count is not exactly one.
     """
 
@@ -544,7 +548,7 @@ def find_row_matching(
     )
 
     if missing_columns:
-        raise ValueError(
+        raise InputError(
             "Metadata table is missing matching column(s): "
             + ", ".join(missing_columns),
         )
@@ -566,11 +570,11 @@ def find_row_matching(
         return matches[0]
 
     if not matches:
-        raise ValueError(
+        raise InputError(
             f"No metadata row matched criteria: {description}.",
         )
 
-    raise ValueError(
+    raise InputError(
         f"Multiple metadata rows matched criteria: {description}.",
     )
 
@@ -601,7 +605,7 @@ def collect_outputs(row: dict, configuration: dict) -> dict[str, str]:
 
     Raises
     ------
-    ValueError
+    InputError
         If required values are absent or paired positive values are invalid.
     """
 
@@ -612,7 +616,7 @@ def collect_outputs(row: dict, configuration: dict) -> dict[str, str]:
 
     for key, column in required_inputs.items():
         if column not in row or is_missing(row.get(column)):
-            raise ValueError(
+            raise InputError(
                 f"Matched metadata row is missing required calculator input "
                 f"'{key}' from column '{column}'.",
             )
@@ -631,7 +635,7 @@ def collect_outputs(row: dict, configuration: dict) -> dict[str, str]:
             missing_b = is_missing(outputs.get(key_b))
 
             if missing_a != missing_b:
-                raise ValueError(
+                raise InputError(
                     f"Optional metadata fields '{key_a}' and '{key_b}' must "
                     "be provided together or omitted together.",
                 )
@@ -641,14 +645,14 @@ def collect_outputs(row: dict, configuration: dict) -> dict[str, str]:
                     try:
                         number = float(outputs[key])
                     except ValueError as error:
-                        raise ValueError(
+                        raise InputError(
                             f"Optional metadata field '{key}' must be a "
                             "positive number when supplied, but got "
                             f"'{outputs[key]}'.",
                         ) from error
 
                     if number <= 0:
-                        raise ValueError(
+                        raise InputError(
                             f"Optional metadata field '{key}' must be > 0 "
                             f"when supplied, but got '{outputs[key]}'.",
                         )
@@ -837,7 +841,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.alignment == "-":
-        raise ValueError("'--alignment -' is not supported.")
+        raise InputError("'--alignment -' is not supported.")
 
     check_exists(args.alignment, kind="file", label="--alignment")
     check_exists(args.tbl_met, kind="file", label="--tbl_met")
