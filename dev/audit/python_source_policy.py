@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -28,6 +28,7 @@ import io
 import json
 import re
 import tokenize
+import tomllib
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from itertools import pairwise
@@ -36,7 +37,7 @@ from pathlib import Path
 from dev.audit.python_naming_vocabulary import prohibited_internal_segments
 from dev.audit.python_version_policy import maintained_python_paths
 
-VERSION = "1.10"
+VERSION = "1.11"
 DEFAULT_CONFIG = (
     Path(__file__).resolve().parents[1]
     / "config"
@@ -57,6 +58,7 @@ RULE_MULTILINE = "SOURCE.DELIMITED.MULTILINE"
 RULE_PROSE_WRAP = "SOURCE.PROSE.WRAP"
 RULE_LINE_LENGTH = "PY.FORMAT.LINE_LENGTH"
 RULE_ATOMIC_OUTPUT = "OUTPUT.FILE.ATOMIC"
+RULE_ERROR_GUARD = "PY.ERROR.EXIT"
 RULE_IDS = (
     RULE_DOC_LAYOUT,
     RULE_DOC_NUMPY,
@@ -70,9 +72,11 @@ RULE_IDS = (
     RULE_MULTILINE,
     RULE_PROSE_WRAP,
     RULE_ATOMIC_OUTPUT,
+    RULE_ERROR_GUARD,
 )
 
 ATOMIC_OUTPUT_HOME = "src/protocol_chipseq_signal_norm/utilities/utils_io.py"
+ERROR_GUARD_MODULE = "protocol_chipseq_signal_norm.utilities.utils_cli"
 OPEN_MODULES = frozenset({"bz2", "codecs", "gzip", "io", "lzma"})
 WRITE_METHODS = frozenset({"write_bytes", "write_text"})
 WRITE_MODE_CHARS = frozenset("wx+")
@@ -5126,7 +5130,82 @@ def _check_atomic_output(
         )
 
 
-def analyze_text(text: str, path: str = "<memory>") -> Analysis:
+def load_script_mains(root: Path) -> frozenset[tuple[str, str]]:
+    """
+    Return each console script's source path and function name.
+    """
+
+    project = root / "pyproject.toml"
+    if not project.is_file():
+        return frozenset()
+
+    value = tomllib.loads(project.read_text(encoding="utf-8"))
+    entries = value.get("project", {}).get("scripts", {}).values()
+    targets = (entry.partition(":") for entry in entries)
+
+    return frozenset(
+        (f"src/{module.strip().replace('.', '/')}.py", name.strip())
+        for module, _, name in targets
+    )
+
+
+def _check_error_guard(
+    tree: ast.Module,
+    path: str,
+    script_mains: frozenset[tuple[str, str]],
+    findings: list[Finding],
+) -> None:
+    """
+    Report a console-script main that lacks the shared 'run_cli' decorator.
+    """
+
+    names = sorted(name for target, name in script_mains if target == path)
+    if not names:
+        return
+
+    guards = {
+        alias.asname or alias.name
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom)
+        and node.module == ERROR_GUARD_MODULE
+        for alias in node.names
+        if alias.name == "run_cli"
+    }
+    functions = {
+        node.name: node for node in tree.body if isinstance(node, CALLABLE)
+    }
+
+    for name in names:
+        node = functions.get(name)
+
+        if node is None:
+            line, column = 1, 1
+            message = (
+                f"'[project.scripts]' names '{name}', which this module does "
+                "not define."
+            )
+        elif any(
+            isinstance(item, ast.Name) and item.id in guards
+            for item in node.decorator_list
+        ):
+            continue
+        else:
+            line, column = node.lineno, node.col_offset + 1
+            message = (
+                f"console-script '{name}' lacks the 'run_cli' decorator from "
+                "'utilities/utils_cli'."
+            )
+
+        findings.append(
+            Finding(path, line, column, RULE_ERROR_GUARD, message),
+        )
+
+
+def analyze_text(
+    text: str,
+    path: str = "<memory>",
+    script_mains: frozenset[tuple[str, str]] = frozenset(),
+) -> Analysis:
     """
     Analyze one Python source string without changing it.
     """
@@ -5151,6 +5230,7 @@ def analyze_text(text: str, path: str = "<memory>") -> Analysis:
         findings,
     )
     _check_atomic_output(tree, path, findings)
+    _check_error_guard(tree, path, script_mains, findings)
 
     facts = {
         "path": path,
@@ -5264,6 +5344,7 @@ def scan(
             for path in maintained_python_paths(root)
         ]
     )
+    script_mains = load_script_mains(root)
     findings: list[Finding] = []
     facts: list[dict[str, object]] = []
 
@@ -5272,7 +5353,11 @@ def scan(
         if not target.is_file():
             raise FileNotFoundError(path)
 
-        analysis = analyze_text(target.read_text(encoding="utf-8"), path)
+        analysis = analyze_text(
+            target.read_text(encoding="utf-8"),
+            path,
+            script_mains,
+        )
         findings.extend(analysis.findings)
         facts.append(analysis.facts)
 

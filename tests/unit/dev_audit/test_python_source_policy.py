@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -26,6 +26,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from dev.audit import python_source_policy
 from dev.audit.python_naming_vocabulary import (
     CONTEXTS,
     MATCH_KINDS,
@@ -44,6 +45,7 @@ from dev.audit.python_source_policy import (
     RULE_COMMENTS,
     RULE_DOC_LAYOUT,
     RULE_DOC_NUMPY,
+    RULE_ERROR_GUARD,
     RULE_HELP_SENTENCES,
     RULE_MULTILINE,
     RULE_NAMING,
@@ -51,7 +53,9 @@ from dev.audit.python_source_policy import (
     RULE_STRINGS,
     RULE_TOPOLOGY,
     analyze_text,
+    load_script_mains,
     parse_args,
+    report,
 )
 from dev.tools.markdown_format import _rebase_details
 from dev.tools.python_help_format import format_source
@@ -2892,3 +2896,163 @@ def test_atomic_output_reaches_only_src_outside_utils_io(path: str) -> None:
     findings = analyze_text(writer_source('open(path, "w")'), path).findings
 
     assert [item.rule_id for item in findings] == []
+
+
+CLI_FOLDER = "src/protocol_chipseq_signal_norm/cli"
+SCRIPT_NAMES = (
+    "add_coeffs_namespaced",
+    "calculate_scaling_factor_siqchip",
+    "calculate_scaling_factor_spike",
+    "compute_input_floor",
+    "compute_pseudo",
+    "compute_pseudo_deeptools",
+    "compute_signal",
+    "compute_signal_ratio",
+    "merge_bins_bdg",
+    "parse_metadata_siqchip",
+    "relativize_scaling_factors",
+    "sum_bdg",
+)
+IMPORT_RUN_CLI = (
+    "from protocol_chipseq_signal_norm.utilities.utils_cli import run_cli"
+)
+
+
+def script_source(line_import: str, decorator: str, name: str = "main") -> str:
+    """
+    Build one console-script module with the given import and decorator.
+    """
+
+    return f'''
+"""
+Provide one console-script fixture.
+"""
+
+{line_import}
+
+
+{decorator}
+def {name}() -> int:
+    """
+    Return success.
+    """
+
+    return 0
+'''
+
+
+def find_unguarded(source: str) -> list[str]:
+    """
+    Return the messages of the guard findings on one console-script module.
+    """
+
+    path = f"{CLI_FOLDER}/example.py"
+    findings = analyze_text(source, path, frozenset({(path, "main")})).findings
+
+    assert {item.rule_id for item in findings} <= {RULE_ERROR_GUARD}
+
+    return [item.message for item in findings]
+
+
+def test_script_mains_are_read_from_the_project_scripts() -> None:
+    assert load_script_mains(ROOT) == {
+        (f"{CLI_FOLDER}/{name}.py", "main") for name in SCRIPT_NAMES
+    }
+
+
+def test_script_mains_are_empty_without_a_project_file() -> None:
+    assert load_script_mains(FIXTURES / "absent") == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("line_import", "decorator"),
+    [
+        (IMPORT_RUN_CLI, "@run_cli"),
+        (f"{IMPORT_RUN_CLI} as guard", "@guard"),
+    ],
+    ids=["plain", "renamed"],
+)
+def test_error_guard_passes_a_wrapped_main(
+    line_import: str,
+    decorator: str,
+) -> None:
+    assert find_unguarded(script_source(line_import, decorator)) == []
+
+
+@pytest.mark.parametrize(
+    ("line_import", "decorator"),
+    [
+        (IMPORT_RUN_CLI, "# No decorator."),
+        ("from functools import cache", "@cache"),
+        ("from elsewhere import run_cli", "@run_cli"),
+        (f"{IMPORT_RUN_CLI} as guard", "@run_cli"),
+        (IMPORT_RUN_CLI.replace("run_cli", "warn_as_note"), "@warn_as_note"),
+    ],
+    ids=["bare", "decorator", "module", "unbound name", "other name"],
+)
+def test_error_guard_reports_an_unwrapped_main(
+    line_import: str,
+    decorator: str,
+) -> None:
+    messages = find_unguarded(script_source(line_import, decorator))
+
+    assert messages == [
+        "console-script 'main' lacks the 'run_cli' decorator from "
+        "'utilities/utils_cli'.",
+    ]
+
+
+def test_error_guard_reports_a_main_the_module_does_not_define() -> None:
+    source = script_source(IMPORT_RUN_CLI, "@run_cli", name="run")
+
+    assert find_unguarded(source) == [
+        "'[project.scripts]' names 'main', which this module does not define.",
+    ]
+
+
+def test_error_guard_reaches_only_a_console_script_main() -> None:
+    source = script_source(IMPORT_RUN_CLI, "# No decorator.")
+
+    findings = analyze_text(source, f"{CLI_FOLDER}/example.py").findings
+
+    assert findings == ()
+
+
+@pytest.mark.parametrize("name", SCRIPT_NAMES)
+def test_error_guard_fails_when_a_real_main_loses_its_decorator(
+    name: str,
+) -> None:
+    path = f"{CLI_FOLDER}/{name}.py"
+    source = (ROOT / path).read_text(encoding="utf-8")
+
+    assert find_unguarded(source) == []
+
+    unwrapped = source.replace("@run_cli\ndef main(", "def main(")
+
+    messages = find_unguarded(unwrapped)
+
+    assert unwrapped != source
+    assert len(messages) == 1
+
+
+def test_error_guard_reports_nothing_on_the_tree() -> None:
+    assert report(ROOT, rule_id=RULE_ERROR_GUARD)["findings"] == []
+
+
+def test_error_guard_reaches_the_command_line_report(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = "dev/audit/help_examples.py"
+    monkeypatch.setattr(
+        python_source_policy,
+        "load_script_mains",
+        lambda _: frozenset({(path, "main")}),
+    )
+
+    status = python_source_policy.main(
+        ["--root", str(ROOT), "--rule", "PY.ERROR.EXIT", path],
+    )
+
+    assert status == 1
+    assert "'main' lacks the 'run_cli' decorator" in capsys.readouterr().out

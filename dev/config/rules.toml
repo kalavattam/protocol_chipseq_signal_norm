@@ -2269,7 +2269,7 @@ required_commands = ["python3"]
 known_side_effects = ["none"]
 output_paths = []
 output_parser = "generic"
-strict_availability = "unavailable"
+strict_availability = "safe_adapter"
 current_exclusions_or_allowlists = []
 
 [[rule]]
