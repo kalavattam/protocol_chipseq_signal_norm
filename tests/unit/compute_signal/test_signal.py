@@ -754,7 +754,9 @@ def test_whole_count_refuses_fragment_length_weighting() -> None:
     choice.
     """
 
-    with pytest.raises(ValueError, match="no fragment-length weighting") as caught:
+    with pytest.raises(
+        ValueError, match="no fragment-length weighting"
+    ) as caught:
         calc_sig_chrom_direct_sparse_np(
             chrom="I",
             **PARTIAL_FRAGMENT,

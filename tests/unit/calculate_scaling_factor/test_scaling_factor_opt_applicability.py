@@ -91,7 +91,9 @@ def test_siqchip_accepts_depths_with_depth_terms(
 
 @pytest.mark.parametrize("eqn", ["5nd", "6nd"])
 def test_calculate_alpha_refuses_depths_without_depth_terms(eqn: str) -> None:
-    with pytest.raises(ValueError, match="have no effect with 'eqn'") as caught:
+    with pytest.raises(
+        ValueError, match="have no effect with 'eqn'"
+    ) as caught:
         siq.calculate_alpha(eqn, 2, 4, 300, 20, 3, None, 200, 180)
 
     assert not isinstance(caught.value, InputError)
