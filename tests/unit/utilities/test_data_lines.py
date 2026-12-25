@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5.5) was used in design, development, and
+# Anthropic Claude Code (Opus 5.5, Opus 5.6) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -40,6 +40,7 @@ from protocol_chipseq_signal_norm.utilities.utils_bdg import (
     sum_counts_bdg,
     validate_bounds_bdg,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
     check_data_line,
@@ -199,7 +200,7 @@ def test_check_data_line_refuses_blank_lines_and_indented_headers(
     line: str,
     message: str,
 ) -> None:
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         check_data_line(line, 4, "in.bedGraph")
 
     assert str(caught.value) == message
@@ -209,7 +210,7 @@ def test_check_data_line_without_prefixes_still_refuses_blank_lines() -> None:
     assert check_data_line("# note\n", 1, "in.tsv", ())
     assert check_data_line("  track name=x\n", 2, "in.tsv", ())
 
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         check_data_line(" \n", 3, "in.tsv", ())
 
     assert str(caught.value) == (
@@ -221,7 +222,7 @@ def test_check_data_line_uses_the_given_prefixes() -> None:
     assert check_data_line("track name=x\n", 1, "in.tsv", ("#",))
     assert not check_data_line("@meta\n", 2, "in.tsv", ("@",))
 
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         check_data_line(" @meta\n", 3, "in.tsv", ("@",))
 
     assert str(caught.value) == (
@@ -245,7 +246,7 @@ def test_iter_data_lines_stops_at_a_bad_line() -> None:
 
     assert next(rows) == (1, "chrI 0 10 1")
 
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         next(rows)
 
     assert str(caught.value) == (
@@ -262,7 +263,7 @@ def test_bedgraph_readers_refuse_bad_lines(
 ) -> None:
     path = str(DATA_BDG / f"{case}.bedGraph")
 
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         READERS_BDG[reader](path, tmp_path)
 
     assert str(caught.value) == build_message(path, case, "track")
@@ -279,7 +280,7 @@ def test_comp_sig_rat_refuses_bad_lines_in_its_own_loop(
     clean = str(DATA_BDG / "late_clean.bedGraph")
     pair = (path, clean) if side == "a" else (clean, path)
 
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         read_ratio(*pair, tmp_path)
 
     assert str(caught.value) == build_message(path, case, "track", 8)
@@ -312,7 +313,7 @@ def test_bedgraph_readers_read_the_clean_rows(tmp_path: Path) -> None:
 def test_load_chromosome_sizes_refuses_bad_lines(case: str) -> None:
     path = str(DATA_BDG / f"sizes_{case}.tsv")
 
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         load_chromosome_sizes(path)
 
     assert str(caught.value) == build_message(path, case, "track")
@@ -357,7 +358,7 @@ def test_compute_input_floor_skips_column_1_bed_headers(
 def test_table_readers_refuse_bad_lines(reader: str, case: str) -> None:
     path = str(DATA_TSV / f"{case}.tsv")
 
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         READERS_TSV[reader](path)
 
     assert str(caught.value) == build_message(path, case, "#")

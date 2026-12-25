@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5.5) was used in design, development, and
+# Anthropic Claude Code (Opus 5.5, Opus 5.6) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -32,6 +32,7 @@ from protocol_chipseq_signal_norm.cli import compute_pseudo as pseudo
 from protocol_chipseq_signal_norm.cli import compute_pseudo_deeptools as dtools
 from protocol_chipseq_signal_norm.cli import compute_signal as signal
 from protocol_chipseq_signal_norm.cli import compute_signal_ratio as ratio
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     check_opts_apply,
     find_supplied,
@@ -82,7 +83,7 @@ def test_check_opts_apply_refuses_warns_and_passes(
 ) -> None:
     opts = {"coef": "--coef"}
 
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         check_opts_apply({"coef"}, "refuse", opts, "'A'", "'B'")
 
     assert str(caught.value) == (
@@ -159,8 +160,10 @@ RAISING = (
 def test_library_refuses_a_parameter_that_cannot_act(
     call: Callable[[], object],
 ) -> None:
-    with pytest.raises(ValueError, match="no effect|Unknown"):
+    with pytest.raises(ValueError, match="no effect|Unknown") as caught:
         call()
+
+    assert not isinstance(caught.value, InputError)
 
 
 def test_library_warns_about_an_unused_bin_width() -> None:

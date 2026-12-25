@@ -16,6 +16,7 @@
 
 import pickle
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -58,8 +59,31 @@ def test_pair_values_and_thresholds_broadcasts_scalar_threshold() -> None:
 def test_validate_comparison_validates_scalars_and_iterables() -> None:
     validate_comparison([1, 2, None], "gt", 0, "value")
 
-    with pytest.raises(ValueError, match="'--value' must be > 0"):
+    with pytest.raises(InputError, match="'--value' must be > 0"):
         validate_comparison(0, "gt", 0, "value")
+
+
+@pytest.mark.parametrize(
+    ("call", "message"),
+    [
+        (lambda: validate_comparison(1, "above", 0, "n"), "Unknown compar"),
+        (lambda: validate_comparison([1, 2], "gt", [0] * 3, "n"), "Length"),
+        (
+            lambda: validate_comparison(None, "gt", 0, "n", allow_none=False),
+            "'--n' must be > 0",
+        ),
+        (lambda: check_exists(SAMPLE, kind="folder"), "Unknown kind"),
+    ],
+    ids=["comparison", "lengths", "none", "kind"],
+)
+def test_checks_treat_a_wrong_call_as_a_bug(
+    call: Callable[[], object],
+    message: str,
+) -> None:
+    with pytest.raises(ValueError, match=message) as caught:
+        call()
+
+    assert not isinstance(caught.value, InputError)
 
 
 def test_validate_output_path_preserves_extension_and_gzip() -> None:
@@ -69,7 +93,7 @@ def test_validate_output_path_preserves_extension_and_gzip() -> None:
         True,
     )
 
-    with pytest.raises(ValueError, match="Invalid extension"):
+    with pytest.raises(InputError, match="Invalid extension"):
         validate_output_path("signal.txt")
 
 
@@ -100,3 +124,10 @@ def test_check_writable_does_not_warn_about_must_exist_for_files(
         warnings.simplefilter("error")
         check_writable(SAMPLE, kind="file", must_exist=True)
         check_writable(tmp_path, kind="dir")
+
+
+def test_validate_comparison_chains_the_failed_lookup() -> None:
+    with pytest.raises(ValueError) as caught:
+        validate_comparison(1, "above", 0, "n")
+
+    assert isinstance(caught.value.__cause__, KeyError)

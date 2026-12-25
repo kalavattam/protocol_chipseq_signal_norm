@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5.5).
+# - Anthropic Claude Code (Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -27,6 +27,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
     atomic_path,
@@ -41,6 +42,7 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLE = ROOT / "tests" / "fixtures" / "utilities" / "table"
+BAM = ROOT / "tests" / "fixtures" / "compute_signal" / "bam" / "se"
 
 
 def test_parse_skp_pfx_special_cases() -> None:
@@ -68,6 +70,34 @@ def test_open_in_and_open_out_handle_gzip(tmp_path: Path) -> None:
 
     with open_in(str(path)) as handle:
         assert handle.read() == "hello\n"
+
+
+@pytest.mark.parametrize("path", ["-", str(BAM / "tiny_se.bam")])
+def test_open_in_refuses_text_that_is_not_utf_8(
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+) -> None:
+    raw = io.BytesIO(b"chrI\t0\t10\t1\n\xff\n")
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(raw, encoding="utf-8"))
+
+    with (
+        pytest.raises(InputError, match="codec can't decode") as caught,
+        open_in(path) as handle,
+    ):
+        handle.read()
+
+    assert isinstance(caught.value.__cause__, UnicodeDecodeError)
+
+
+def test_open_in_leaves_standard_input_open(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("a\n"))
+
+    with open_in("-") as handle:
+        assert handle.read() == "a\n"
+
+    assert not sys.stdin.closed
 
 
 def test_open_out_gzip_writes_same_bytes_for_same_text(tmp_path: Path) -> None:
@@ -257,10 +287,12 @@ def test_atomic_path_deletes_the_temporary_path_on_failure(
 
 def test_atomic_path_refuses_dash() -> None:
     with (
-        pytest.raises(ValueError, match="needs a file path"),
+        pytest.raises(ValueError, match="needs a file path") as caught,
         atomic_path("-"),
     ):
         pass
+
+    assert not isinstance(caught.value, InputError)
 
 
 def test_atomic_path_deletes_the_temporary_path_on_interrupt(
@@ -404,7 +436,7 @@ def test_atomic_path_reports_a_failed_folder_sync_after_the_rename(
 
 
 def test_ensure_single_stdin_rejects_multiple_stdin_paths() -> None:
-    with pytest.raises(ValueError, match="At most one"):
+    with pytest.raises(InputError, match="At most one"):
         ensure_single_stdin(["-", "file.bedGraph", "-"])
 
 
@@ -468,7 +500,7 @@ def test_load_tsv_refuses_a_ragged_or_empty_table(
 ) -> None:
     path = str(TABLE / name)
 
-    with pytest.raises(ValueError, match=re.escape(message.format(path=path))):
+    with pytest.raises(InputError, match=re.escape(message.format(path=path))):
         load_tsv(path)
 
 
@@ -495,7 +527,7 @@ def test_load_tsv_rejects_bad_header(
 ) -> None:
     monkeypatch.setattr(sys, "stdin", io.StringIO(text))
 
-    with pytest.raises(ValueError, match=re.escape(message)):
+    with pytest.raises(InputError, match=re.escape(message)):
         load_tsv("-")
 
 
@@ -652,8 +684,15 @@ def test_write_tsv_refuses_what_load_tsv_cannot_read_back(
 ) -> None:
     path = str(tmp_path / "out.tsv")
 
-    with pytest.raises(ValueError, match=re.escape(message.format(path=path))):
+    with pytest.raises(ValueError) as caught:
         write_tsv(path, header, rows)
+
+    assert str(caught.value) == message.format(path=path)
+
+    # Only our own code can put a tab or a line break in a cell.
+    is_bug = "has a tab or line break" in message
+
+    assert isinstance(caught.value, InputError) is not is_bug
 
     assert os.listdir(tmp_path) == []
 

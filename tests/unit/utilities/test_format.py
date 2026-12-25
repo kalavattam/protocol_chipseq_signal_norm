@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5.5).
+# - Anthropic Claude Code (Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_format import (
     format_cell,
     format_value,
@@ -86,8 +87,10 @@ def test_format_value_spells_nonfinite_values_once() -> None:
 
 @pytest.mark.parametrize("digits", [0, -1])
 def test_format_value_refuses_fewer_than_one_digit(digits: int) -> None:
-    with pytest.raises(ValueError, match="'digits' must be >= 1"):
+    with pytest.raises(ValueError, match="'digits' must be >= 1") as caught:
         format_value(1.0, digits)
+
+    assert not isinstance(caught.value, InputError)
 
 
 @pytest.mark.parametrize(

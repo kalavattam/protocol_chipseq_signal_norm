@@ -360,3 +360,10 @@ def test_run_cli_names_the_same_stem_under_both_entry_points(
     assert entry_main.__module__ == module_name
     assert status == 2
     assert capsys.readouterr().err == "error(test_cli.py::main): bad input\n"
+
+
+def test_sectioned_help_treats_an_unknown_action_as_a_bug() -> None:
+    with pytest.raises(ValueError, match="exactly one visible") as caught:
+        CapArgumentParser()._action_by_destination("absent")
+
+    assert not isinstance(caught.value, InputError)

@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -41,6 +41,7 @@ from contextlib import (
 )
 from typing import TextIO
 
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_format import format_cell
 
 assert sys.version_info >= (3, 11), "Python >= 3.11 required."
@@ -54,7 +55,8 @@ ERRNO_SYNC_UNSUPPORTED = frozenset(
 DEF_SKP_PFX: tuple[str, ...] = ("#", "track", "browser")
 
 
-def open_in(path: str) -> AbstractContextManager[TextIO]:
+@contextmanager
+def open_in(path: str) -> Iterator[TextIO]:
     """
     Open a text input stream.
 
@@ -64,20 +66,31 @@ def open_in(path: str) -> AbstractContextManager[TextIO]:
         File path or '-' for standard input. A '.gz' suffix is detected
         automatically. A file's line endings are translated to '\\n'.
 
-    Returns
-    -------
-    manager : AbstractContextManager[TextIO]
-        Context manager yielding a readable text stream. For '-', the manager
-        wraps 'sys.stdin' without closing it on exit.
+    Yields
+    ------
+    handle : TextIO
+        Readable text stream. For '-', it is 'sys.stdin', which stays open on
+        exit.
+
+    Raises
+    ------
+    InputError
+        If the text read inside the 'with' block is not valid UTF-8.
+    OSError
+        If the file cannot be opened or read.
     """
 
-    if path == "-":
-        return nullcontext(sys.stdin)
-
-    if path.lower().endswith(".gz"):
-        return gzip.open(path, "rt", encoding="utf-8")
-
-    return open(path, encoding="utf-8")
+    try:
+        if path == "-":
+            yield sys.stdin
+        elif path.lower().endswith(".gz"):
+            with gzip.open(path, "rt", encoding="utf-8") as handle:
+                yield handle
+        else:
+            with open(path, encoding="utf-8") as handle:
+                yield handle
+    except UnicodeDecodeError as error:
+        raise InputError(str(error)) from error
 
 
 def _check_table_shape(
@@ -102,15 +115,15 @@ def _check_table_shape(
 
     Raises
     ------
-    ValueError
+    InputError
         If a column name repeats, or if there are no rows.
     """
 
     if len(set(header)) != len(header):
-        raise ValueError(f"{kind} TSV has duplicate column names: '{path}'.")
+        raise InputError(f"{kind} TSV has duplicate column names: '{path}'.")
 
     if n_rows == 0:
-        raise ValueError(f"{kind} TSV has a header but no rows: '{path}'.")
+        raise InputError(f"{kind} TSV has a header but no rows: '{path}'.")
 
 
 def _check_row_length(
@@ -135,14 +148,14 @@ def _check_row_length(
 
     Raises
     ------
-    ValueError
+    InputError
         If the row has more or fewer fields than the header.
     """
 
     if len(fields) != len(header):
         noun = "field" if len(fields) == 1 else "fields"
 
-        raise ValueError(
+        raise InputError(
             f"line {number} in '{path}' has {len(fields)} {noun}; the header "
             f"has {len(header)}.",
         )
@@ -170,7 +183,7 @@ def load_tsv(path: str) -> tuple[list[str], list[dict[str, str]]]:
 
     Raises
     ------
-    ValueError
+    InputError
         If the table has no header, repeats a column name, or has no rows; if a
         row's field count differs from the header's, naming its line; or as
         'check_data_line' does, for a blank line or an indented header.
@@ -184,7 +197,7 @@ def load_tsv(path: str) -> tuple[list[str], list[dict[str, str]]]:
         ]
 
     if not lines:
-        raise ValueError(f"Input TSV has no header: '{path}'.")
+        raise InputError(f"Input TSV has no header: '{path}'.")
 
     header = lines[0][1]
     _check_table_shape(header, len(lines) - 1, path, "Input")
@@ -224,11 +237,12 @@ def write_tsv(
 
     Raises
     ------
-    ValueError
+    InputError
         As 'load_tsv' would refuse the text: if a column name repeats, there
         are no rows, a row's length differs from the header's, a line is blank
-        or starts with '#', or whitespace comes before a '#'; and if a cell
-        holds a tab or a line break, naming its line and field.
+        or starts with '#', or whitespace comes before a '#'.
+    ValueError
+        If a cell holds a tab or a line break, naming its line and field.
     TypeError
         As 'format_cell' does, for a value it cannot spell.
     """
@@ -253,7 +267,7 @@ def write_tsv(
 
         line = "\t".join(cells) + "\n"
         if not check_data_line(line, number, path, ("#",)):
-            raise ValueError(
+            raise InputError(
                 f"line {number} in '{path}' starts with '#', which a reader "
                 "skips as a comment.",
             )
@@ -602,7 +616,7 @@ def check_data_line(
 
     Raises
     ------
-    ValueError
+    InputError
         If the line is blank or holds only whitespace, or if whitespace comes
         before a configured prefix.
     """
@@ -610,7 +624,7 @@ def check_data_line(
     text = line.rstrip("\n")
 
     if not text.strip():
-        raise ValueError(
+        raise InputError(
             f"line {number} in '{path}' is blank; blank lines are not "
             "allowed.",
         )
@@ -622,7 +636,7 @@ def check_data_line(
 
     for prefix in skp_pfx:
         if stripped.startswith(prefix):
-            raise ValueError(
+            raise InputError(
                 f"line {number} in '{path}' starts with whitespace before "
                 f"'{prefix}'; header lines must start at column 1.",
             )
@@ -654,7 +668,7 @@ def iter_data_lines(
 
     Raises
     ------
-    ValueError
+    InputError
         As 'check_data_line' does, for a blank line or an indented header.
     """
 
@@ -674,9 +688,9 @@ def ensure_single_stdin(paths: list[str]) -> None:
 
     Raises
     ------
-    ValueError
+    InputError
         If more than one '-' is present.
     """
 
     if paths.count("-") > 1:
-        raise ValueError("At most one '-' (stdin) path is allowed.")
+        raise InputError("At most one '-' (stdin) path is allowed.")

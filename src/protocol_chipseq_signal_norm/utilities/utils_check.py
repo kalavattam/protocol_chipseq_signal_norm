@@ -215,9 +215,11 @@ def validate_comparison(
 
     Raises
     ------
+    InputError
+        If a value violates the comparison.
     ValueError
-        If any value violates the comparison or if the comparison itself is
-        invalid.
+        If the comparison is unknown, if the values and thresholds differ in
+        number, or if a value is None and 'allow_none' is False.
     """
 
     try:
@@ -243,7 +245,7 @@ def validate_comparison(
             )
 
         if not operation(candidate_value, threshold_value):
-            raise ValueError(
+            raise InputError(
                 f"'{formatted_label}' must be {symbol} {threshold_value}.",
             )
 
@@ -266,7 +268,7 @@ def canonicalize_format(name: str, allowed: Iterable[str] = FORMATS) -> str:
 
     Raises
     ------
-    ValueError
+    InputError
         If 'name' is a short bedGraph spelling ('bdg', 'bg') or not one of
         'allowed'.
     """
@@ -275,7 +277,7 @@ def canonicalize_format(name: str, allowed: Iterable[str] = FORMATS) -> str:
     key = name.strip().casefold()
 
     if key in BEDGRAPH_SHORT:
-        raise ValueError(f"Format '{name}' is not accepted; use 'bedGraph'.")
+        raise InputError(f"Format '{name}' is not accepted; use 'bedGraph'.")
 
     fmt = _FORMAT_CANON.get(key)
 
@@ -287,7 +289,7 @@ def canonicalize_format(name: str, allowed: Iterable[str] = FORMATS) -> str:
             else f"{', '.join(quoted[:-1])}, or {quoted[-1]}"
         )
 
-        raise ValueError(f"Invalid format '{name}'; choose {choices}.")
+        raise InputError(f"Invalid format '{name}'; choose {choices}.")
 
     return fmt
 
@@ -329,14 +331,14 @@ def _refuse_short(path: os.PathLike[str] | str, ext: str, gz: str) -> None:
 
     Raises
     ------
-    ValueError
+    InputError
         If 'ext' is a short bedGraph spelling ('bdg', 'bg').
     """
 
     if ext.casefold() in BEDGRAPH_SHORT:
         want = ".bedGraph.gz" if gz else ".bedGraph"
 
-        raise ValueError(
+        raise InputError(
             f"'{os.fspath(path)}': '.{ext}{gz}' is not accepted; the file "
             f"name must end in '{want}'.",
         )
@@ -359,7 +361,7 @@ def format_from_path(path: os.PathLike[str] | str) -> str | None:
 
     Raises
     ------
-    ValueError
+    InputError
         If the suffix is a short bedGraph spelling ('.bdg', '.bg').
 
     Notes
@@ -388,7 +390,7 @@ def check_bedgraph_path(path: os.PathLike[str] | str) -> None:
 
     Raises
     ------
-    ValueError
+    InputError
         If the path ends in '.bdg' or '.bg', with or without '.gz'.
 
     Notes
@@ -424,7 +426,7 @@ def validate_output_path(
 
     Raises
     ------
-    ValueError
+    InputError
         If the suffix is a short bedGraph spelling, or names no format in
         'allowed'.
 
@@ -444,7 +446,7 @@ def validate_output_path(
     if fmt is None or fmt not in allowed or (gz and fmt not in FORMATS_GZIP):
         allowed_text = ", ".join(f"'.{entry}'" for entry in allowed)
 
-        raise ValueError(
+        raise InputError(
             f"Invalid extension '.{ext}'; allowed: {allowed_text}, each "
             "optionally followed by '.gz'.",
         )

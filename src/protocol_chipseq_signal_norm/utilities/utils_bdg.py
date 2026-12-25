@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -32,6 +32,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TextIO
 
+from .utils_check import InputError
 from .utils_chrom import sort_chrom
 from .utils_format import format_value
 from .utils_io import (
@@ -100,7 +101,7 @@ def try_float(token: str) -> float | None:
         return None
 
 
-def _build_error_line_bdg(path: str, number: int, reason: str) -> ValueError:
+def _build_error_line_bdg(path: str, number: int, reason: str) -> InputError:
     """
     Build the error for one malformed bedGraph data line.
 
@@ -115,11 +116,11 @@ def _build_error_line_bdg(path: str, number: int, reason: str) -> ValueError:
 
     Returns
     -------
-    error : ValueError
+    error : InputError
         An error naming the path, the line number, and the reason.
     """
 
-    return ValueError(
+    return InputError(
         f"Malformed bedGraph line {number} in '{path}': {reason}.",
     )
 
@@ -151,7 +152,7 @@ def iter_rows_bdg(
 
     Raises
     ------
-    ValueError
+    InputError
         As 'check_data_line' does, for a blank line or an indented header, or
         if a data line has fewer than four fields, non-integer coordinates, an
         end at or before its start, or a value token that is not a number. The
@@ -182,12 +183,12 @@ def iter_rows_bdg(
         try:
             start = int(start_text)
             end = int(end_text)
-        except ValueError:
+        except ValueError as error:
             raise _build_error_line_bdg(
                 path,
                 number,
                 f"start '{start_text}' and end '{end_text}' must be integers",
-            ) from None
+            ) from error
 
         if end <= start:
             raise _build_error_line_bdg(
@@ -252,11 +253,12 @@ def sum_counts_bdg(
 
     Raises
     ------
+    InputError
+        If a data line is malformed (see 'iter_rows_bdg'), if the track holds
+        no usable interval or implies no bin width, or if a supplied 'siz_bin'
+        disagrees with the width the track implies.
     ValueError
-        If 'siz_bin' is supplied and is not a positive integer, if a data line
-        is malformed (see 'iter_rows_bdg'), if the track holds no usable
-        interval, or if a supplied 'siz_bin' disagrees with the width the track
-        implies.
+        If 'siz_bin' is supplied and is not a positive integer.
 
     Notes
     -----
@@ -323,7 +325,7 @@ def sum_counts_bdg(
             final[chrom] = (value, width)
 
     if not order:
-        raise ValueError(f"no usable bedGraph interval in '{path}'.")
+        raise InputError(f"no usable bedGraph interval in '{path}'.")
 
     if grain <= 0:
         # A single-interval track starting at zero resolves nothing.
@@ -331,13 +333,13 @@ def sum_counts_bdg(
 
     if siz_bin is None:
         if grain <= 0:
-            raise ValueError(
+            raise InputError(
                 f"cannot infer a bin width from '{path}'; pass '--siz_bin'.",
             )
 
         siz_bin = grain
     elif grain > 0 and grain % siz_bin:
-        raise ValueError(
+        raise InputError(
             f"'siz_bin' {siz_bin} disagrees with '{path}', whose intervals "
             f"imply a bin width of {grain}.",
         )
@@ -379,10 +381,12 @@ def check_size_bin(
 
     Raises
     ------
-    ValueError
+    InputError
         If the bin sizes differ, if lines are malformed, or if positions are
         not parseable as integers, or as 'check_data_line' does, for a blank
         line or an indented header.
+    ValueError
+        If 'max_records' is negative.
 
     Notes
     -----
@@ -410,13 +414,13 @@ def check_size_bin(
             fields_b = lin_b.split()
 
             if len(fields_a) < 3:
-                raise ValueError(
+                raise InputError(
                     "Malformed BED or bedGraph line in first file (file A; "
                     f"e.g., IP) during bin-size check: {lin_a!r}",
                 )
 
             if len(fields_b) < 3:
-                raise ValueError(
+                raise InputError(
                     "Malformed BED or bedGraph line in second file (file B; "
                     f"e.g., input) during bin-size check: {lin_b!r}",
                 )
@@ -425,7 +429,7 @@ def check_size_bin(
                 bin_a = int(fields_a[2]) - int(fields_a[1])
                 bin_b = int(fields_b[2]) - int(fields_b[1])
             except ValueError as error:
-                raise ValueError(
+                raise InputError(
                     "Non-integer start/end encountered during bin-size "
                     "check:\n"
                     f"  First file (file A; e.g., IP):     {lin_a!r}\n"
@@ -433,7 +437,7 @@ def check_size_bin(
                 ) from error
 
             if bin_a != bin_b:
-                raise ValueError(
+                raise InputError(
                     f"Error: Mismatched bin sizes detected.\n"
                     f"  - {fil_a}: {bin_a}-bp bins\n"
                     f"  - {fil_b}: {bin_b}-bp bins\n\n"
@@ -461,13 +465,13 @@ def _parse_coords_bdg(line: str, label: str) -> tuple[str, int, int]:
 
     Raises
     ------
-    ValueError
+    InputError
         If fields are missing, nonnumeric, negative, or non-increasing.
     """
 
     fields = line.split()
     if len(fields) < 3:
-        raise ValueError(
+        raise InputError(
             f"Malformed BED or bedGraph line in {label}: {line!r}",
         )
 
@@ -476,15 +480,15 @@ def _parse_coords_bdg(line: str, label: str) -> tuple[str, int, int]:
         start = int(fields[1])
         end = int(fields[2])
     except ValueError as e:
-        raise ValueError(
+        raise InputError(
             f"Non-integer start/end encountered in {label}: {line!r}",
         ) from e
 
     if start < 0:
-        raise ValueError(f"Negative start coordinate in {label}: {line!r}")
+        raise InputError(f"Negative start coordinate in {label}: {line!r}")
 
     if end <= start:
-        raise ValueError(f"Non-positive interval width in {label}: {line!r}")
+        raise InputError(f"Non-positive interval width in {label}: {line!r}")
 
     return chrom, start, end
 
@@ -508,7 +512,7 @@ def check_grid_bin(
 
     Raises
     ------
-    ValueError
+    InputError
         If either file has malformed coordinate rows, the ordered
         '(chrom, start, end)' grids differ, or one file has extra rows, or as
         'check_data_line' does, for a blank line or an indented header.
@@ -529,7 +533,7 @@ def check_grid_bin(
                 return
 
             if not lin_a or not lin_b:
-                raise ValueError(
+                raise InputError(
                     "Mismatched bedGraph grids: one file has additional data "
                     f"rows after row {idx}.",
                 )
@@ -538,7 +542,7 @@ def check_grid_bin(
             row_b = _parse_coords_bdg(lin_b, "second file (file B)")
 
             if row_a != row_b:
-                raise ValueError(
+                raise InputError(
                     "Mismatched bedGraph grids at paired data row "
                     f"{idx + 1}:\n"
                     f"  First file (file A):  {row_a}\n"
@@ -566,7 +570,7 @@ def load_chromosome_sizes(path: str) -> dict[str, int]:
 
     Raises
     ------
-    ValueError
+    InputError
         If the file is empty, malformed, contains duplicate chromosome names,
         or contains non-positive sizes, or as 'check_data_line' does, for a
         blank line or an indented header.
@@ -581,7 +585,7 @@ def load_chromosome_sizes(path: str) -> dict[str, int]:
             fields = raw_line.split()
 
             if len(fields) < 2:
-                raise ValueError(
+                raise InputError(
                     f"Malformed chr.sizes line {row_number}: expected at "
                     f"least two columns, got {raw_line.rstrip()!r}.",
                 )
@@ -589,7 +593,7 @@ def load_chromosome_sizes(path: str) -> dict[str, int]:
             chrom, size_raw = fields[:2]
 
             if chrom in chromosome_sizes:
-                raise ValueError(
+                raise InputError(
                     f"Duplicate chromosome in chr.sizes line {row_number}: "
                     f"{chrom!r}.",
                 )
@@ -597,13 +601,13 @@ def load_chromosome_sizes(path: str) -> dict[str, int]:
             try:
                 size = int(size_raw)
             except ValueError as error:
-                raise ValueError(
+                raise InputError(
                     f"Non-integer chromosome size in chr.sizes line "
                     f"{row_number}: {raw_line.rstrip()!r}.",
                 ) from error
 
             if size <= 0:
-                raise ValueError(
+                raise InputError(
                     f"Chromosome size must be > 0 in chr.sizes line "
                     f"{row_number}: {raw_line.rstrip()!r}.",
                 )
@@ -611,7 +615,7 @@ def load_chromosome_sizes(path: str) -> dict[str, int]:
             chromosome_sizes[chrom] = size
 
     if not chromosome_sizes:
-        raise ValueError(f"No chromosome sizes found in {path!r}.")
+        raise InputError(f"No chromosome sizes found in {path!r}.")
 
     return chromosome_sizes
 
@@ -638,7 +642,7 @@ def validate_bounds_bdg(
 
     Raises
     ------
-    ValueError
+    InputError
         If a data row is malformed, uses an unknown chromosome, has invalid
         coordinates, or extends beyond the declared chromosome size, or as
         'check_data_line' does, for a blank line or an indented header.
@@ -653,20 +657,20 @@ def validate_bounds_bdg(
 
             chrom_size = chrom_sizes.get(chrom)
             if chrom_size is None:
-                raise ValueError(
+                raise InputError(
                     f"Chromosome {chrom!r} in {label} line {idx} is absent "
                     "from the chr.sizes file.",
                 )
 
             if start >= chrom_size:
-                raise ValueError(
+                raise InputError(
                     f"Start coordinate in {label} line {idx} is outside "
                     f"chromosome {chrom!r} (size {chrom_size}): "
                     f"{raw.rstrip()!r}",
                 )
 
             if end > chrom_size:
-                raise ValueError(
+                raise InputError(
                     f"End coordinate in {label} line {idx} extends beyond "
                     f"chromosome {chrom!r} (size {chrom_size}): "
                     f"{raw.rstrip()!r}",

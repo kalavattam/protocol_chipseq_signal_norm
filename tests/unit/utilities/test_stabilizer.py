@@ -9,16 +9,18 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
 
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_stabilizer import (
     TYP_SIG_CANON,
     canonicalize_typ_sig,
@@ -31,9 +33,9 @@ from protocol_chipseq_signal_norm.utilities.utils_stabilizer import (
 )
 
 # Verified against edgeR 4.4.0 to 1.589e-12 over 4,000 bins, 4.4e-16 in
-# process. The pair's scale factors and pseudocount were re-derived under
-# edgeR 4.8.2 on 2026-09-19 and are unchanged to all ten pinned digits. The
-# same pair makes the 'float64' asymmetry visible.
+# process. The pair's scale factors and pseudocount were re-derived under edgeR
+# 4.8.2 on 2026-09-19 and are unchanged to all ten pinned digits. The same pair
+# makes the 'float64' asymmetry visible.
 OVLP_A = 24495.0
 OVLP_B = 13605.0
 
@@ -111,8 +113,10 @@ def test_pick_stabilizer_quantile_and_floor() -> None:
 
 
 def test_pick_stabilizer_rejects_bad_quantile() -> None:
-    with pytest.raises(ValueError, match="qntl_pct"):
+    with pytest.raises(ValueError, match="qntl_pct") as caught:
         pick_stabilizer([1.0], "qntl_nz", qntl_pct=101)
+
+    assert not isinstance(caught.value, InputError)
 
 
 def test_iter_vals_bdg_filters_by_positive_policy(tmp_path: Path) -> None:
@@ -427,8 +431,13 @@ def test_compute_pseudo_edger_rejects_unusable_inputs(
     kwargs: dict[str, float],
     fragment: str,
 ) -> None:
-    with pytest.raises(ValueError, match=fragment):
+    with pytest.raises(ValueError, match=fragment) as caught:
         compute_pseudo_edger(**kwargs)
+
+    # The mains refuse a missing width, scale factor, or known type first.
+    is_bug = fragment in {"siz_bin", "RPGC", "Unknown"}
+
+    assert isinstance(caught.value, InputError) is not is_bug
 
 
 @pytest.mark.parametrize(
@@ -563,7 +572,7 @@ def test_unadj_requires_its_column_total() -> None:
     Check that the one signal type needing a third quantity says so.
     """
 
-    with pytest.raises(ValueError, match="total_a"):
+    with pytest.raises(InputError, match="total_a"):
         compute_pseudo_edger(
             n_ovlp_a=6.0,
             n_ovlp_b=18.0,
@@ -595,10 +604,10 @@ def test_unadj_refuses_a_total_that_cannot_be_base_pairs() -> None:
         "n_frg_b": 6.0,
     }
 
-    with pytest.raises(ValueError, match="total_a"):
+    with pytest.raises(InputError, match="total_a"):
         compute_pseudo_edger(total_a=1.0, total_b=150.0, **kwargs)
 
-    with pytest.raises(ValueError, match="total_b"):
+    with pytest.raises(InputError, match="total_b"):
         compute_pseudo_edger(total_a=150.0, total_b=1.0, **kwargs)
 
     # The boundary a one-base fragment set reaches is 'total == n_frg', so it
@@ -720,8 +729,10 @@ def test_canonicalize_typ_sig_rejects_an_unregistered_name() -> None:
     # Not a spelling of anything: 'cpm' was this case until the whole-count
     # family registered it, and the retired aliases are the live regression.
     for unregistered in ("tpm", "n", "nrm", "normalized", "cnt", "ct", "cp"):
-        with pytest.raises(ValueError, match="Unknown"):
+        with pytest.raises(ValueError, match="Unknown") as caught:
             canonicalize_typ_sig(unregistered)
+
+        assert not isinstance(caught.value, InputError)
 
 
 NC_PUBLISHED = (
@@ -880,3 +891,37 @@ def test_compute_pseudo_edger_keeps_cpm_ratios_under_rpkm(
     assert math.isclose(
         rpkm["scale_A"], cpm["scale_A"] * per_kilobase, rel_tol=1e-12
     )
+
+
+ROOT = Path(__file__).resolve().parents[3]
+DIR_PSEUDO = ROOT / "tests" / "fixtures" / "compute_pseudo"
+PAIR_A = DIR_PSEUDO / "bedgraph" / "pair_A.bedGraph"
+
+
+@pytest.mark.parametrize(
+    ("call", "message"),
+    [
+        (
+            lambda: list(iter_vals_bdg(str(PAIR_A), nz_policy="neg")),
+            "Unknown nz_policy",
+        ),
+        (
+            lambda: list(iter_vals_bdg(str(PAIR_A), mode_nz="ajar")),
+            "Unknown mode_nz",
+        ),
+        (
+            lambda: pick_stabilizer([1.0], "qntl_nz", qntl_rule="up"),
+            "Unknown qntl_rule",
+        ),
+        (lambda: pick_stabilizer([1.0], "bogus"), "Unknown stabilizer"),
+    ],
+    ids=["nz_policy", "mode_nz", "qntl_rule", "method"],
+)
+def test_unknown_setting_names_are_bugs(
+    call: Callable[[], object],
+    message: str,
+) -> None:
+    with pytest.raises(ValueError, match=message) as caught:
+        call()
+
+    assert not isinstance(caught.value, InputError)

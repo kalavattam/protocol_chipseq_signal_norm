@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -32,6 +32,7 @@ import warnings
 from collections.abc import Iterable, Iterator
 
 from protocol_chipseq_signal_norm.utilities.utils_bdg import iter_rows_bdg
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
     open_in,
@@ -100,10 +101,11 @@ def iter_vals_bdg(
 
     Raises
     ------
+    InputError
+        If a data line is malformed (see 'iter_rows_bdg').
     ValueError
-        If 'mode_nz' or 'nz_policy' is unknown, if 'eps' or 'mode_nz' is given
-        where it has no effect, or if a data line is malformed (see
-        'iter_rows_bdg').
+        If 'mode_nz' or 'nz_policy' is unknown, or if 'eps' or 'mode_nz' is
+        given where it has no effect.
     """
 
     if nz_policy == "off" and mode_nz is not None:
@@ -460,12 +462,14 @@ def compute_pseudo_edger(
 
     Raises
     ------
-    ValueError
+    InputError
         For a nonpositive fragment-bin overlap count; a negative 'prior.count';
-        an unknown signal type; a fractional signal type without both fragment
-        counts; 'unadj' whose column total is absent, nonpositive, or below the
-        fragment count; 'RPKM' without a positive 'siz_bin'; or 'RPGC' without
-        both scale factors.
+        a fractional signal type without both fragment counts; or 'unadj' whose
+        column total is absent, nonpositive, or below the fragment count.
+    ValueError
+        For an unknown signal type; a value that the signal type does not use;
+        'RPKM' without a positive 'siz_bin'; or 'RPGC' without both scale
+        factors.
 
     Notes
     -----
@@ -537,13 +541,13 @@ def compute_pseudo_edger(
 
     for label, n_ovlp in (("n_ovlp_a", n_ovlp_a), ("n_ovlp_b", n_ovlp_b)):
         if n_ovlp is None or not math.isfinite(n_ovlp) or n_ovlp <= 0.0:
-            raise ValueError(
+            raise InputError(
                 f"{label!r} must be finite and positive; every signal type "
                 "needs both fragment-bin overlap counts.",
             )
 
     if not math.isfinite(prior_count) or prior_count < 0.0:
-        raise ValueError("'prior_count' must be finite and nonnegative.")
+        raise InputError("'prior_count' must be finite and nonnegative.")
 
     typ_sig = canonicalize_typ_sig(typ_sig)
 
@@ -553,7 +557,7 @@ def compute_pseudo_edger(
     if typ_sig in ("norm", "frag", "unadj"):
         for label, frg in (("n_frg_a", n_frg_a), ("n_frg_b", n_frg_b)):
             if frg is None or not math.isfinite(frg) or frg <= 0.0:
-                raise ValueError(
+                raise InputError(
                     f"{label!r} must be finite and positive for {typ_sig!r}; "
                     "it is the fragment count, which a fractional track "
                     "cannot supply because its own total is not a count.",
@@ -578,7 +582,7 @@ def compute_pseudo_edger(
 
             for label, total, frg in totals:
                 if total is None or not math.isfinite(total) or total <= 0.0:
-                    raise ValueError(
+                    raise InputError(
                         f"{label!r} must be finite and positive for 'unadj'; "
                         "it is the track's own column sum, the total fragment "
                         "base pairs, which no report flag writes.",
@@ -590,7 +594,7 @@ def compute_pseudo_edger(
                 # 'n_ovlp' is supplied, which the inferred 'L' check in
                 # 'compute_pseudo' cannot.
                 if total < frg:
-                    raise ValueError(
+                    raise InputError(
                         f"{label!r} is {total}, below the fragment count "
                         f"{frg}; an 'unadj' track sums to the total fragment "
                         "base pairs and every fragment spans at least one, so "

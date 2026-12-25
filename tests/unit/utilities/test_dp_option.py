@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5.5) was used in design, development, and
+# Anthropic Claude Code (Opus 5.5, Opus 5.6) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -39,6 +39,7 @@ from protocol_chipseq_signal_norm.cli.compute_signal_ratio import (
 )
 from protocol_chipseq_signal_norm.cli.sum_bdg import main as sum_bdg_main
 from protocol_chipseq_signal_norm.utilities.utils_bdg import write_bdg
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -175,7 +176,7 @@ def run_refused(main: Callable[[list[str]], int], argv: list[str]) -> str:
     """
     Run 'main' and return the refusal text, failing if the run succeeds.
 
-    Commands refuse through 'SystemExit' with a message, through 'ValueError',
+    Commands refuse through 'SystemExit' with a message, through 'InputError',
     or through a nonzero status with the message on stderr, so all three count
     as a refusal.
     """
@@ -186,7 +187,7 @@ def run_refused(main: Callable[[list[str]], int], argv: list[str]) -> str:
         assert error.code not in (0, None)
 
         return str(error.code)
-    except ValueError as error:
+    except InputError as error:
         return str(error)
 
     assert status != 0
@@ -227,8 +228,10 @@ def test_write_bdg_matches_format_value(
 def test_write_bdg_refuses_dp_below_one_without_rows(tmp_path: Path) -> None:
     # Empty coverage never reaches 'format_value', so the writer refuses on its
     # own.
-    with pytest.raises(ValueError, match="'dp' must be >= 1"):
+    with pytest.raises(ValueError, match="'dp' must be >= 1") as caught:
         write_bdg({}, str(tmp_path / "out.bedGraph"), 10, 0)
+
+    assert not isinstance(caught.value, InputError)
 
 
 @pytest.mark.parametrize("dp", [None, 3])

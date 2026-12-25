@@ -6,7 +6,7 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5.5) was used in design, development, and
+# Anthropic Claude Code (Opus 5.5, Opus 5.6) was used in design, development, and
 # documentation, with all output reviewed, edited, and approved by the author.
 #
 # Distributed under the MIT license.
@@ -38,6 +38,7 @@ from protocol_chipseq_signal_norm.cli import (
     sum_bdg,
 )
 from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
     canonicalize_format,
     check_bedgraph_path,
     format_from_path,
@@ -72,13 +73,13 @@ def test_format_names_resolve_in_any_letter_case(name: str, fmt: str) -> None:
 
 @pytest.mark.parametrize("name", ("bdg", "BDG", "bg", "Bg"))
 def test_short_bedgraph_names_are_refused(name: str) -> None:
-    with pytest.raises(ValueError, match="is not accepted; use 'bedGraph'"):
+    with pytest.raises(InputError, match="is not accepted; use 'bedGraph'"):
         canonicalize_format(name)
 
 
 def test_unknown_format_names_list_the_choices() -> None:
     with pytest.raises(
-        ValueError,
+        InputError,
         match="choose 'bam', 'cram', 'bed', or 'bedGraph'",
     ):
         canonicalize_format("txt")
@@ -114,7 +115,7 @@ def test_suffixes_resolve_in_any_letter_case(
 )
 def test_short_bedgraph_suffixes_are_refused(path: str, want: str) -> None:
     for check in (format_from_path, check_bedgraph_path, validate_output_path):
-        with pytest.raises(ValueError, match=f"must end in '{want}'"):
+        with pytest.raises(InputError, match=f"must end in '{want}'"):
             check(path)
 
 

@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5-series models; most recent: GPT-5.6);
-# - Anthropic Claude Code (Opus 5).
+# - Anthropic Claude Code (Opus 5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -22,6 +22,8 @@ Notes
 Sorting prioritizes yeast-style Roman numerals, then numeric names,
 mitochondrial aliases, and lexical scaffold names.
 """
+
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 
 # Map Roman numerals used in S. cerevisiae and S. pombe chromosome names.
 ROMAN_TO_INT: dict[str, int] = {
@@ -81,6 +83,12 @@ def sort_chrom(chrom: str, int_max: int = INT_MAX) -> tuple[int, int, str]:
     key : tuple[int, int, str]
         A 3-tuple sort key.
 
+    Raises
+    ------
+    InputError
+        If a name made of digits is not a number that 'int()' reads, such as
+        'chr²' or one with thousands of digits.
+
     Notes
     -----
     - tier: precedence bucket (lower sorts first).
@@ -99,7 +107,10 @@ def sort_chrom(chrom: str, int_max: int = INT_MAX) -> tuple[int, int, str]:
 
     # Next, sort decimal chromosome names numerically.
     if key.isdigit():
-        return (1, int(key), "")
+        try:
+            return (1, int(key), "")
+        except ValueError as error:
+            raise InputError(str(error)) from error
 
     # Then, place mitochondrial references after numeric chromosomes.
     if up in MITO_NAMES:

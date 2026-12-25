@@ -9,11 +9,14 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
 
+import io
+import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -30,6 +33,7 @@ from protocol_chipseq_signal_norm.utilities.utils_bdg import (
     validate_bounds_bdg,
     write_bdg,
 )
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 
 ROOT = Path(__file__).resolve().parents[3]
 BEDGRAPH_UNIT = ROOT / "tests" / "fixtures" / "bedgraph"
@@ -82,7 +86,7 @@ def test_iter_rows_bdg_refuses_a_malformed_line(
         "a.bedGraph",
     )
 
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         list(rows)
 
     assert str(caught.value) == (
@@ -93,7 +97,7 @@ def test_iter_rows_bdg_refuses_a_malformed_line(
 def test_sum_counts_bdg_names_the_file_of_a_malformed_line() -> None:
     path = BEDGRAPH_UNIT / "bdg" / "three_fields.bedGraph"
 
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InputError) as caught:
         sum_counts_bdg(str(path))
 
     assert str(caught.value) == (
@@ -106,7 +110,7 @@ def test_check_size_bin_rejects_mismatched_bins() -> None:
     file_a = BEDGRAPH_UNIT / "bdg" / "bin_10.bedGraph"
     file_b = BEDGRAPH_UNIT / "bdg" / "bin_20.bedGraph"
 
-    with pytest.raises(ValueError, match="Mismatched bin sizes"):
+    with pytest.raises(InputError, match="Mismatched bin sizes"):
         check_size_bin(str(file_a), str(file_b))
 
 
@@ -141,14 +145,14 @@ def test_load_chromosome_sizes_parses_tsv_and_rejects_duplicates() -> None:
 
     sizes = BEDGRAPH_UNIT / "bdg" / "sizes_duplicate.tsv"
 
-    with pytest.raises(ValueError, match="Duplicate chromosome"):
+    with pytest.raises(InputError, match="Duplicate chromosome"):
         load_chromosome_sizes(str(sizes))
 
 
 def test_validate_bounds_bdg_rejects_out_of_bounds_rows() -> None:
     bdg = BEDGRAPH_UNIT / "bdg" / "out_of_bounds.bedGraph"
 
-    with pytest.raises(ValueError, match="extends beyond"):
+    with pytest.raises(InputError, match="extends beyond"):
         validate_bounds_bdg(str(bdg), {"chrI": 80})
 
 
@@ -156,7 +160,7 @@ def test_check_grid_bin_rejects_late_end_mismatch() -> None:
     file_a = BEDGRAPH_UNIT / "bdg" / "grid_A.bedGraph"
     file_b = BEDGRAPH_UNIT / "bdg" / "grid_late_mismatch_B.bedGraph"
 
-    with pytest.raises(ValueError, match="Mismatched bedGraph grids"):
+    with pytest.raises(InputError, match="Mismatched bedGraph grids"):
         check_grid_bin(str(file_a), str(file_b))
 
 
@@ -210,21 +214,23 @@ def test_sum_counts_bdg_rejects_a_width_the_track_contradicts() -> None:
 
     path = BEDGRAPH_UNIT / "bdg" / "bin_10_two_rows.bedGraph"
 
-    with pytest.raises(ValueError, match="imply a bin width of 10"):
+    with pytest.raises(InputError, match="imply a bin width of 10"):
         sum_counts_bdg(str(path), 20)
 
 
 def test_sum_counts_bdg_rejects_a_nonpositive_width() -> None:
     path = BEDGRAPH_UNIT / "bdg" / "one_row.bedGraph"
 
-    with pytest.raises(ValueError, match="must be a positive integer"):
+    with pytest.raises(ValueError, match="a positive integer") as caught:
         sum_counts_bdg(str(path), 0)
+
+    assert not isinstance(caught.value, InputError)
 
 
 def test_sum_counts_bdg_rejects_a_track_with_no_usable_interval() -> None:
     path = BEDGRAPH_UNIT / "bdg" / "no_interval.bedGraph"
 
-    with pytest.raises(ValueError, match="no usable bedGraph interval"):
+    with pytest.raises(InputError, match="no usable bedGraph interval"):
         sum_counts_bdg(str(path))
 
 
@@ -248,8 +254,10 @@ def test_sum_counts_bdg_rejects_a_noninteger_width() -> None:
 
     path = BEDGRAPH_UNIT / "bdg" / "one_row.bedGraph"
 
-    with pytest.raises(ValueError, match="must be a positive integer"):
+    with pytest.raises(ValueError, match="a positive integer") as caught:
         sum_counts_bdg(str(path), 2.5)
+
+    assert not isinstance(caught.value, InputError)
 
 
 def test_sum_counts_bdg_survives_a_clamped_terminal_bin() -> None:
@@ -286,3 +294,124 @@ def test_sum_counts_bdg_infers_a_multiple_when_runs_share_a_factor() -> None:
     assert inferred.siz_bin == 20
     assert inferred.total == 6.0
     assert supplied.total == 12.0
+
+
+def test_iter_rows_bdg_chains_the_error_that_int_raised() -> None:
+    with pytest.raises(InputError) as caught:
+        list(iter_rows_bdg(["chrI a 20 2\n"], "a.bedGraph"))
+
+    assert type(caught.value.__cause__) is ValueError
+
+
+# Each row is a reader's call on '-', its standard input, and the refusal.
+BIN_10 = str(BEDGRAPH_UNIT / "bdg" / "bin_10.bedGraph")
+BAD_STDIN = (
+    pytest.param(
+        lambda: sum_counts_bdg("-"),
+        "chrI 0 10 1\n",
+        "cannot infer a bin width",
+        id="sum_counts_bdg",
+    ),
+    pytest.param(
+        lambda: check_size_bin("-", BIN_10),
+        "chrI 0\n",
+        "line in first file",
+        id="check_size_bin first",
+    ),
+    pytest.param(
+        lambda: check_size_bin(BIN_10, "-"),
+        "chrI 0\n",
+        "line in second file",
+        id="check_size_bin second",
+    ),
+    pytest.param(
+        lambda: check_size_bin("-", BIN_10),
+        "chrI 0 x 1\n",
+        "Non-integer start/end",
+        id="check_size_bin integer",
+    ),
+    pytest.param(
+        lambda: check_grid_bin("-", BIN_10),
+        "",
+        "one file has additional data rows",
+        id="check_grid_bin",
+    ),
+    *(
+        pytest.param(
+            lambda: validate_bounds_bdg("-", {"chrI": 80}),
+            text,
+            message,
+            id=f"validate_bounds_bdg {message}",
+        )
+        for text, message in (
+            ("chrI 0\n", "Malformed BED or bedGraph line"),
+            ("chrI 0 x 1\n", "Non-integer start/end"),
+            ("chrI -5 10 1\n", "Negative start"),
+            ("chrI 10 10 1\n", "Non-positive interval width"),
+            ("chrII 0 10 1\n", "absent from the chr.sizes file"),
+            ("chrI 80 90 1\n", "is outside chromosome"),
+        )
+    ),
+    *(
+        pytest.param(
+            lambda: load_chromosome_sizes("-"),
+            text,
+            message,
+            id=f"load_chromosome_sizes {message}",
+        )
+        for text, message in (
+            ("chrI\n", "expected at least two columns"),
+            ("chrI long\n", "Non-integer chromosome size"),
+            ("chrI 0\n", "Chromosome size must be > 0"),
+            ("", "No chromosome sizes found"),
+        )
+    ),
+)
+
+
+@pytest.mark.parametrize(("call", "text", "message"), BAD_STDIN)
+def test_readers_refuse_a_bad_file_with_an_input_error(
+    monkeypatch: pytest.MonkeyPatch,
+    call: Callable[[], object],
+    text: str,
+    message: str,
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO(text))
+
+    with pytest.raises(InputError, match=message) as caught:
+        call()
+
+    # A refusal of text that 'int' cannot read keeps the error 'int' raised.
+    is_chained = message.startswith("Non-integer")
+
+    assert (type(caught.value.__cause__) is ValueError) is is_chained
+
+
+def test_check_size_bin_treats_a_negative_record_limit_as_a_bug() -> None:
+    with pytest.raises(ValueError, match="'max_records'") as caught:
+        check_size_bin(BIN_10, BIN_10, max_records=-1)
+
+    assert not isinstance(caught.value, InputError)
+
+
+@pytest.mark.parametrize(
+    ("siz_bin", "chrom_sizes", "message"),
+    [
+        (0, None, "'siz_bin' must be > 0"),
+        (10, {"chrII": 40}, "Missing chromosome size"),
+        (10, {"chrI": 10}, "outside chromosome bounds"),
+    ],
+    ids=["siz_bin", "missing", "outside"],
+)
+def test_write_bdg_treats_bad_computed_bins_as_a_bug(
+    tmp_path: Path,
+    siz_bin: int,
+    chrom_sizes: dict[str, int] | None,
+    message: str,
+) -> None:
+    fil_out = str(tmp_path / "out.bedGraph")
+
+    with pytest.raises(ValueError, match=message) as caught:
+        write_bdg({("chrI", 10): 1.0}, fil_out, siz_bin, None, chrom_sizes)
+
+    assert not isinstance(caught.value, InputError)
