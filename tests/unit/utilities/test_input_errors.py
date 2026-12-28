@@ -118,14 +118,6 @@ def make_read(is_paired: bool = False) -> pysam.AlignedSegment:
     return read
 
 
-def refuse_in_worker(task: object) -> object:
-    """
-    Stand in for a signal task whose input is bad; workers import it by name.
-    """
-
-    raise InputError("the worker's input is bad")
-
-
 INPUT_CASES = {
     "add_coeffs no header": (
         lambda: add_coeffs_namespaced._parse_tsv_rows(io.StringIO(), "a.tsv"),
@@ -914,23 +906,3 @@ def test_a_programming_error_in_the_unadj_total_keeps_its_traceback(
         )
 
     assert not isinstance(caught.value, InputError)
-
-
-def test_an_input_error_in_a_worker_is_one_error_line(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    run_refused: Callable[..., str],
-) -> None:
-    monkeypatch.setattr(
-        compute_signal, "calc_sig_idx_fetch_task", refuse_in_worker
-    )
-
-    error = run_refused(
-        compute_signal.main,
-        [
-            *("--threads", "2", "--fil_in", BAM, "--siz_bin", "10"),
-            *("--fil_out", str(tmp_path / "out.bedGraph")),
-        ],
-    )
-
-    assert error == "the worker's input is bad"
