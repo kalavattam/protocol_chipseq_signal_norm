@@ -251,17 +251,13 @@ def _column_as_floats(
 
 
 def _reference_statistics(
-    rows: list[dict[str, str]],
-    columns: dict[str, str],
+    values: dict[str, list[float]],
 ) -> dict[str, dict[str, float]]:
     """
     Calculate available reference statistics for every coefficient family.
     """
 
-    return {
-        name: safe_refs(_column_as_floats(rows, columns[name]), name)
-        for name in COEFFICIENT_NAMES
-    }
+    return {name: safe_refs(values[name], name) for name in COEFFICIENT_NAMES}
 
 
 def _output_fields() -> list[str]:
@@ -297,7 +293,7 @@ def _adjusted_value(
 
 def _augmented_rows(
     rows: list[dict[str, str]],
-    columns: dict[str, str],
+    values: dict[str, list[float]],
     references: dict[str, dict[str, float]],
     dp: int | None,
 ) -> list[dict[str, str]]:
@@ -307,18 +303,16 @@ def _augmented_rows(
 
     output_rows: list[dict[str, str]] = []
 
-    for row in rows:
-        values = {
-            name: float(row[columns[name]]) for name in COEFFICIENT_NAMES
-        }
+    for i, row in enumerate(rows):
         output_row: dict[str, str] = {"sample": row["sample"]}
 
         for name in COEFFICIENT_NAMES:
-            output_row[name] = format_value(values[name], dp)
+            value = values[name][i]
+            output_row[name] = format_value(value, dp)
 
             for key in REFERENCE_KEYS:
                 output_row[f"{name}_{key}"] = _adjusted_value(
-                    values[name],
+                    value,
                     references[name],
                     key,
                     dp,
@@ -456,10 +450,15 @@ def main(argv: list[str] | None = None) -> int:
     if not rows:
         raise InputError("Input has a header but no data rows.")
 
-    references = _reference_statistics(rows, columns)
+    # Each cell is converted once, so every use of it reads the same number.
+    values = {
+        name: _column_as_floats(rows, columns[name])
+        for name in COEFFICIENT_NAMES
+    }
+    references = _reference_statistics(values)
 
     output_fields = _output_fields()
-    output_rows = _augmented_rows(rows, columns, references, args.dp)
+    output_rows = _augmented_rows(rows, values, references, args.dp)
 
     _write_output(args, in_path, output_fields, output_rows)
 

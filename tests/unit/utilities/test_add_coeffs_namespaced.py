@@ -9,14 +9,16 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5.5).
+# - Anthropic Claude Code (Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
 
+import io
 import os
 import shutil
 from collections.abc import Iterable, Sequence
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -87,6 +89,29 @@ def test_main_augments_namespaced_coefficients(
 
     assert "pair_s_median" in out.splitlines()[0]
     assert out.splitlines()[1].startswith("A\t1\t1\t0.67")
+
+
+def test_main_reads_a_cell_padded_with_any_white_space(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    header = "sample\tpair_s\tpair_alpha_rxinput\tip_alpha_ip\tin_alpha_in\n"
+    outputs = []
+
+    # The method 'str.strip' removes a file separator, and 'float' refuses it.
+    for cell in ("1", " 1\x1c"):
+        text = f"{header}A\t{cell}\t2\t4\t{cell}\n"
+        monkeypatch.setattr(
+            add_coeffs_namespaced,
+            "open_maybe_gzip_input",
+            lambda _, text=text: nullcontext(io.StringIO(text)),
+        )
+
+        assert main(["a.tsv"]) == 0
+
+        outputs.append(capsys.readouterr().out)
+
+    assert outputs[0] == outputs[1]
 
 
 def test_main_leaves_no_output_when_a_selected_path_write_fails(
