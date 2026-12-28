@@ -119,6 +119,8 @@ function ensure_integration_fixtures() {
 function ensure_checker_fixtures() {
     local rel_help="tests/fixtures/help/expected"
     rel_help+="/combine_parts_scaling_factor.examples.txt"
+    local rel_link="tests/fixtures/python_source_policy/rejected"
+    rel_link+="/console_scripts/src/example/linked.py"
 
     ensure_fixture agent_hooks \
         "${repo_root}/tests/fixtures/agent_hooks/transcript/read.jsonl"
@@ -176,8 +178,7 @@ function ensure_checker_fixtures() {
     ensure_fixture markdown \
         "${repo_root}/tests/fixtures/markdown/accepted/basic.md"
 
-    ensure_fixture python_source_policy \
-        "${repo_root}/tests/fixtures/python_source_policy/accepted/guarded.py"
+    ensure_fixture python_source_policy "${repo_root}/${rel_link}"
 
     ensure_fixture r_source_form \
         "${repo_root}/tests/fixtures/r_source_form/rejected/layout.R"

@@ -33,7 +33,7 @@ Generated modules on the exact source-form edge, which must also pass:
 
 Generated modules the checker must reject:
 - `rejected/deterministic_owners.py`: bounded near misses for every deterministic owner, including docstring alignment, a misaligned multiline NumPy type closer, multiline parameters, and an overlong single static help literal
-- `rejected/console_scripts/pyproject.toml` and `rejected/console_scripts/src/example/unguarded.py`: a small project with one console script whose `main` lacks `@run_cli` and one, `absent`, whose module does not exist
+- `rejected/console_scripts/pyproject.toml`, `rejected/console_scripts/src/example/unguarded.py`, and `rejected/console_scripts/src/example/linked.py`: a small project with one console script whose `main` lacks `@run_cli`, one whose module is a symbolic link to that file, and one, `absent`, whose module does not exist
 
 Generated formatter pairs:
 - `format/help_input.py` and `format/help_expected.py`

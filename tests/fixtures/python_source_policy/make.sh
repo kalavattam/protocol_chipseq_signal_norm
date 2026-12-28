@@ -58,6 +58,7 @@ fil_bnd_form="${dir_bnd}/source_form.py"
 fil_rej_owners="${dir_rej}/deterministic_owners.py"
 fil_rej_scripts_project="${dir_rej_scripts}/pyproject.toml"
 fil_rej_scripts_main="${dir_rej_scripts}/src/example/unguarded.py"
+fil_rej_scripts_link="${dir_rej_scripts}/src/example/linked.py"
 fil_fmt_input="${dir_fmt}/help_input.py"
 fil_fmt_expected="${dir_fmt}/help_expected.py"
 fil_fmt_uni_input="${dir_fmt}/help_unicode_input.py"
@@ -75,6 +76,7 @@ rm_files "${dir_fix}" \
     "${fil_rej_owners}" \
     "${fil_rej_scripts_project}" \
     "${fil_rej_scripts_main}" \
+    "${fil_rej_scripts_link}" \
     "${fil_fmt_input}" \
     "${fil_fmt_expected}" \
     "${fil_fmt_uni_input}" \
@@ -369,10 +371,12 @@ def bad_type_closer() -> tuple[int, str]:
 EOM
 
 # Rejected: a small project with one console script whose main lacks the shared
-# decorator, and one whose module does not exist.
+# decorator, one whose module is a symbolic link to it, and one whose module
+# does not exist.
 cat << 'EOM' > "${fil_rej_scripts_project}"
 [project.scripts]
 unguarded = "example.unguarded:main"
+linked = "example.linked:main"
 absent = "example.absent:main"
 EOM
 
@@ -389,6 +393,8 @@ def main() -> int:
 
     return 0
 EOM
+
+ln -sf "$(basename "${fil_rej_scripts_main}")" "${fil_rej_scripts_link}"
 
 # Format: input and expected pairs for the help-literal producer, including the
 # width-sensitive non-ASCII pair.

@@ -5352,9 +5352,13 @@ def analyze_text(
 def _root_relative(root: Path, path: str) -> str:
     """
     Return a path relative to the resolved root, or as given outside it.
+
+    A file that is a symbolic link keeps its own name, the one that a console
+    script uses.
     """
 
-    target = (root / path).resolve()
+    given = root / path
+    target = given.parent.resolve() / given.name
 
     if not target.is_relative_to(root):
         return path

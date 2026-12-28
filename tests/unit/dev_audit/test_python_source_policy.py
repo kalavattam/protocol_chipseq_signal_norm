@@ -3049,12 +3049,27 @@ def test_error_guard_finds_a_main_however_its_path_is_written(
     }
 
 
-def test_error_guard_reports_a_console_script_without_a_module() -> None:
-    result = report(
-        CONSOLE_PROJECT,
-        ["src/example/unguarded.py"],
-        RULE_ERROR_GUARD,
-    )
+def test_error_guard_finds_a_main_in_a_symbolic_link() -> None:
+    path = "src/example/linked.py"
+
+    result = report(CONSOLE_PROJECT, [path], RULE_ERROR_GUARD)
+
+    assert (CONSOLE_PROJECT / path).is_symlink()
+    assert result["paths"] == [path]
+    assert (path, UNGUARDED) in {
+        (item["path"], item["message"]) for item in result["findings"]
+    }
+
+
+@pytest.mark.parametrize(
+    "paths",
+    [["src/example/unguarded.py"], None],
+    ids=["named", "whole_tree"],
+)
+def test_error_guard_reports_a_console_script_without_a_module(
+    paths: list[str] | None,
+) -> None:
+    result = report(CONSOLE_PROJECT, paths, RULE_ERROR_GUARD)
 
     assert [
         item["message"]
