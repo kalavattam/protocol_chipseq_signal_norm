@@ -2246,7 +2246,7 @@ current_exclusions_or_allowlists = []
 
 [[rule]]
 rule_id = "PY.ERROR.EXIT"
-description = "Report a console-script main named in [project.scripts] that is not decorated with run_cli."
+description = "Report a console-script main named in [project.scripts] that is not decorated with run_cli or whose module does not exist."
 normative_document = "docs/standards/python.md"
 normative_section = "Error and status ownership (`PY.ERROR.EXIT`)"
 owner_classification = "advisory"
@@ -2254,7 +2254,7 @@ source_checker = "dev/audit/python_source_policy.py"
 execution_kind = "original"
 execution_role = "checker"
 coverage_relation = "subset"
-covered_scope = "Each main named by an entry in [project.scripts] of pyproject.toml, which must carry the run_cli decorator from protocol_chipseq_signal_norm.utilities.utils_cli."
+covered_scope = "Each main named by an entry in [project.scripts] of pyproject.toml, which must carry the run_cli decorator from protocol_chipseq_signal_norm.utilities.utils_cli and whose module must exist."
 remaining_scope = "Classification of anticipated user errors and programmer defects, the exception a reusable function raises for bad input, and whether a handler in main recovers or only translates remain review-owned. The decorator's behavior is proved by tests/unit/utilities/test_cli.py and the console-script probe tests/contract/interfaces/test_cli_error_line.sh."
 parity_test = "tests/unit/dev_audit/test_python_source_policy.py"
 gate = "tests/contract/repository/test_python_source_policy_gate.sh"

@@ -53,8 +53,8 @@ __all__ = [
 ]
 
 # Exceptions that '@run_cli' reports as anticipated input failures. A
-# 'UnicodeEncodeError' is text from the user's input that the output's encoding
-# cannot hold.
+# 'UnicodeEncodeError' means that the output's encoding cannot hold the text,
+# which is from the user's input except in '--help'.
 CLI_ERRORS = (OSError, EOFError, InputError, UnicodeEncodeError)
 
 P = ParamSpec("P")

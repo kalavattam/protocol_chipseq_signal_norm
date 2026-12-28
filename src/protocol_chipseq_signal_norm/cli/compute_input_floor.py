@@ -683,9 +683,13 @@ def compute_input_floor(
     ------
     InputFloorValidationError
         If the 'frag'/'norm' dimensions, a bedGraph data line, filtered values,
-        or computed floor are invalid.
+        or computed floor are invalid, or if CRAM input in 'frag' mode has no
+        existing reference FASTA.
     AlignmentReadError
         If an alignment input cannot be read.
+    InputError
+        If, in a mode that reads an input, the path has a short bedGraph suffix
+        such as 'reads.bdg' or the format hint names no format.
     ValueError
         If the mode is unknown, the input format is not one the mode reads, or
         a parameter has no effect.

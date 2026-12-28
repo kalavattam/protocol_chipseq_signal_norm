@@ -172,7 +172,7 @@ Every console-script `main` carries the `@run_cli` decorator from `utilities/uti
 | `BrokenPipeError`                                                           | nothing                             | 0                |
 | `KeyboardInterrupt` or any other exception, `ValueError` included           | the traceback                       | Python’s default |
 
-`UnicodeEncodeError` is in the first row because it means that the output’s encoding cannot hold text from the user’s input.
+`UnicodeEncodeError` is in the first row because it means that the output’s encoding cannot hold the text, which is from the user’s input except in `--help`.
 
 `<stem>` is the name of the file that defines `main`, so the console command and `python -m` print the same line, as [`PY.CLI.ENTRYPOINT`](#cli-registration-pyclientrypoint) requires. `argparse` also exits 2 on a usage error, so every refusal of a user’s input exits 2.
 

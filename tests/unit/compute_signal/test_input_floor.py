@@ -587,7 +587,7 @@ def test_callable_docstring_summary_matches_signature() -> None:
             description = []
 
     assert not description
-    assert len(prose_paragraphs) == 21
+    assert len(prose_paragraphs) == 22
 
     for paragraph in prose_paragraphs:
         assert all(len(line) <= 79 for line in paragraph)
@@ -607,17 +607,17 @@ def test_callable_docstring_summary_matches_signature() -> None:
         "        'dist' and 'frag', '-' reads standard input and requires "
         "'fmt_in'."
     ) in source_docstring
-    assert len(docstring.encode()) == 3627
+    assert len(docstring.encode()) == 3843
     assert hashlib.sha256(docstring.encode()).hexdigest() == (
-        "2dc17008d141c41857d4cfa197ac0f3ed771fe148ed968886d3e3f1bf99b0125"
+        "482031896bd14bbc12fe745d6b8b8df989b262b0d0c8195d6fae5ea1321f4689"
     )
     assert hashlib.sha256(
         " ".join(docstring.split()).encode(),
     ).hexdigest() == (
-        "f792779b527a25e6f3580f97bd16c6717de8e3a3b4600415d57f06c0834eb903"
+        "2455c0cf42b94d45f43b8cbb1156b64dfeda86230bb90d3fa359af36c2ad59b3"
     )
     assert hashlib.sha256((source_docstring + "\n").encode()).hexdigest() == (
-        "4031aa9162254cf39b2ebbe06d014f1dc3bca3ac41037dcc6d3db84d749854ad"
+        "358aa7ef59708dfb973e05f0f523314cc6bb3cc4f29b922e25b697dc434ce997"
     )
 
 
