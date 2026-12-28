@@ -782,6 +782,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args.supplied = find_supplied(
         parser,
         sys.argv[1:] if argv is None else argv,
+        args,
     )
 
     # Per 'HELP.PARAMETER.APPLICABILITY', a validation run reads only the

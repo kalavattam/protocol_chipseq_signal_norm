@@ -331,6 +331,66 @@ def test_parse_metadata_validation_alone_is_silent(
     assert capsys.readouterr().err == ""
 
 
+# A joined short option is given as much as one apart from its neighbor: the
+# run ends and prints the same either way. No short option of
+# 'calculate_scaling_factor_siqchip' can follow '-v', so its case joins the
+# value, after '=', instead. The last column is text that standard error must
+# hold.
+JOINED = (
+    pytest.param(
+        siq.main,
+        [*SIQ_ARGS, "--eqn", "5nd"],
+        ["-di", "3"],
+        ["-di=3"],
+        "'--dep_ip' is for '--eqn 5' or '--eqn 6'",
+        id="siqchip dep_ip refused",
+    ),
+    pytest.param(
+        spike.main,
+        [*SPIKE_ARGS, *MAINS],
+        ["-v", "-c", "chiprx_alpha_ratio"],
+        ["-vc", "chiprx_alpha_ratio"],
+        "Note: '--main_ip' has no effect with '--coef chiprx_alpha_ratio'",
+        id="spike main_ip warned",
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    ("main", "base", "apart", "joined", "message"),
+    JOINED,
+)
+def test_joined_short_options_act_as_separate_ones(
+    main: Callable[[list[str]], int],
+    base: list[str],
+    apart: list[str],
+    joined: list[str],
+    message: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ends = []
+
+    for argv in (apart, joined):
+        ends.append((main([*base, *argv]), capsys.readouterr()))
+
+    assert ends[0] == ends[1]
+    assert ends[0][1].err.count(message) == 1
+
+
+@pytest.mark.parametrize("argv", (["-v", "-a", "x.bam"], ["-va", "x.bam"]))
+def test_parse_metadata_warns_about_a_joined_lookup_option(
+    argv: list[str],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    args = meta.parse_args(["--cfg", "parser.yml", "--validate_cfg", *argv])
+
+    assert args.supplied == {"cfg", "validate_cfg", "verbose", "alignment"}
+    assert capsys.readouterr().err == (
+        "Note: '--alignment' has no effect with '--validate_cfg' and is "
+        "ignored.\n"
+    )
+
+
 # Each underscore option also takes a hidden hyphen spelling, which parses to
 # the same value and stays out of '--help'.
 HIDDEN = (

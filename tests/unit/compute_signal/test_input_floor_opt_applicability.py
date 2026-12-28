@@ -225,6 +225,48 @@ def test_a_default_given_explicitly_is_still_refused(
     assert "has no effect with '--mode frag'" in error
 
 
+# A short option joined to '-v' is given as much as one apart from it.
+@pytest.mark.parametrize(
+    ("mode", "args", "short", "value", "option"),
+    (
+        ("dist", ["--method", "qntl_nz"], "c", "0.5", "--coef"),
+        ("dist", ["--mode_nz", "off"], "e", "1", "--eps"),
+        ("frag", [], "f", "0", "--floor"),
+        ("norm", [], "e", "1", "--eps"),
+        ("norm", [], "m", "qntl_nz", "--method"),
+    ),
+)
+def test_a_joined_short_option_is_refused_as_a_separate_one(
+    bed: Path,
+    mode: str,
+    args: list[str],
+    short: str,
+    value: str,
+    option: str,
+    run_refused: Callable[..., str],
+) -> None:
+    argv = [*mode_args(mode, bed), *args]
+    apart = run_refused(main, [*argv, "-v", f"-{short}", value])
+    joined = run_refused(main, [*argv, f"-v{short}", value])
+
+    assert joined == apart
+    assert joined.startswith(f"'{option}' is for ")
+
+
+def test_a_joined_short_option_acts_as_a_separate_one(
+    bed: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    argv = [*mode_args("dist", bed), "--method", "min_nz"]
+    ends = []
+
+    for spelling in (["-v", "-e", "1"], ["-ve", "1"]):
+        ends.append((main([*argv, *spelling]), capsys.readouterr()))
+
+    assert ends[0] == ends[1]
+    assert ends[0][0] == 0
+
+
 # CLI warnings: a supporting input is ignored, not checked, and the result is
 # unchanged.
 @pytest.mark.parametrize(

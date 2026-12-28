@@ -52,16 +52,29 @@ BAM_SE = str(FIXTURES / "compute_signal" / "bam" / "se" / "tiny_se.bam")
 REF_FA = str(FIXTURES / "compute_signal" / "reference" / "tiny.fa")
 
 
-# The function 'find_supplied' reads every spelling argparse accepts, and stops
-# at '--'.
+# The function 'find_supplied' reports what argparse took from the command
+# line, in any spelling that argparse accepts: joined, abbreviated, or
+# repeated, with or without an optional value, and with the default given
+# explicitly.
 SPELLINGS = (
+    ([], set()),
     (["--coef", "0.05"], {"coef"}),
     (["--coef=0.05"], {"coef"}),
     (["-c", "0.05"], {"coef"}),
     (["-c0.05"], {"coef"}),
     (["-sp", "#"], {"skp_pfx"}),
     (["-s", "max"], {"sym"}),
-    (["--", "--coef"], set()),
+    (["-v", "-c", "0.05"], {"verbose", "coef"}),
+    (["-vc", "0.05"], {"verbose", "coef"}),
+    (["-vc0.05"], {"verbose", "coef"}),
+    (["-vvs", "max"], {"verbose", "sym"}),
+    (["--co", "0.05"], {"coef"}),
+    (["--coef", "1", "-c", "2"], {"coef"}),
+    (["--coef", "none"], {"coef"}),
+    (["--coef=--sym"], {"coef"}),
+    (["--report"], {"report"}),
+    (["--report", "n.txt", "-v"], {"report", "verbose"}),
+    (["--quiet"], {"quiet"}),
 )
 
 
@@ -71,11 +84,41 @@ def test_find_supplied_reads_every_spelling(
     expected: set[str],
 ) -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("-c", "--coef", dest="coef")
+    parser.add_argument("-v", "--verbose", action="store_true")
+    parser.add_argument("-c", "--coef", dest="coef", default="none")
     parser.add_argument("-sp", "--skp_pfx", dest="skp_pfx")
     parser.add_argument("-s", "--sym", dest="sym")
+    parser.add_argument("--report", nargs="?", const="auto")
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        default=argparse.SUPPRESS,
+    )
+    args = parser.parse_args(argv)
 
-    assert find_supplied(parser, argv) == expected
+    assert find_supplied(parser, argv, args) == expected
+
+
+def test_find_supplied_takes_no_option_after_a_double_hyphen() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("name")
+    parser.add_argument("-c", "--coef", dest="coef")
+    parser.add_argument("-s", "--sym", dest="sym")
+    argv = ["--coef", "1", "--", "--sym"]
+    args = parser.parse_args(argv)
+
+    assert find_supplied(parser, argv, args) == {"name", "coef"}
+
+
+def test_find_supplied_leaves_the_parsed_values_alone() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-c", "--coef", default="none")
+    parser.add_argument("-s", "--sym", default="max")
+    args = parser.parse_args(["-c", "1"])
+
+    find_supplied(parser, ["-c", "1"], args)
+
+    assert vars(args) == {"coef": "1", "sym": "max"}
 
 
 def test_check_opts_apply_refuses_warns_and_passes(
@@ -755,6 +798,129 @@ def test_compute_signal_stays_silent_for_options_that_apply(
 
     assert status == 0
     assert "has no effect" not in capsys.readouterr().err
+
+
+# A short option joined to '-v' is given as much as one apart from it: the run
+# ends, prints, and writes the same, and an option that cannot act is refused
+# or warned about either way. The last column is text that standard error must
+# hold. No short option of 'compute_pseudo_deeptools' can follow '-v', so its
+# case joins the value, after '=', instead.
+JOINED = (
+    pytest.param(
+        pseudo.main,
+        ["--fil_A", FIL_A, "--method", "min_nz"],
+        ["-v", "-e", "1"],
+        ["-ve", "1"],
+        "",
+        id="compute_pseudo eps",
+    ),
+    pytest.param(
+        pseudo.main,
+        ["--fil_A", FIL_A, "--method", "min_nz", "--mode_nz", "off"],
+        ["-v", "-e", "1"],
+        ["-ve", "1"],
+        "'--eps' is for '--mode_nz closed' or 'open'",
+        id="compute_pseudo eps refused",
+    ),
+    pytest.param(
+        pseudo.main,
+        ["--fil_A", FIL_A, "--method", "qntl_nz"],
+        ["-v", "-c", "0.5"],
+        ["-vc", "0.5"],
+        "'--coef' is for '--method frc_mdn_nz'",
+        id="compute_pseudo coef refused",
+    ),
+    pytest.param(
+        pseudo.main,
+        ["--fil_A", FIL_A, "--method", "min_nz"],
+        ["-v", "-q", "5"],
+        ["-vq", "5"],
+        "'--qntl_nz' is for '--method qntl_nz'",
+        id="compute_pseudo qntl_nz refused",
+    ),
+    pytest.param(
+        dtools.main,
+        ["--typ_sig", "CPM", "--n_ovlp_A", "6", "--n_ovlp_B", "18"],
+        ["-sb", "10"],
+        ["-sb=10"],
+        "Note: '--siz_bin' has no effect",
+        id="compute_pseudo_deeptools siz_bin warned",
+    ),
+    pytest.param(
+        signal.main,
+        ["--fil_in", BAM_SE, "--fil_out", "x.bedGraph", "--siz_win", "20"],
+        ["-v", "-t", "1"],
+        ["-vt", "1"],
+        "Note: '--siz_win' has no effect",
+        id="compute_signal threads",
+    ),
+    pytest.param(
+        ratio.main,
+        ["--fil_A", FIL_A, "--fil_B", FIL_B, "--fil_out", "x.bedGraph"],
+        ["-v", "-e", "1.5"],
+        ["-ve", "1.5"],
+        "",
+        id="compute_signal_ratio eps",
+    ),
+    pytest.param(
+        ratio.main,
+        [
+            "--fil_A",
+            FIL_A,
+            "--fil_B",
+            FIL_B,
+            "--fil_out",
+            "x.bedGraph",
+            "--dep_min",
+            "1",
+        ],
+        ["-v", "-e", "0.5"],
+        ["-ve", "0.5"],
+        "Note: '--eps' has no effect",
+        id="compute_signal_ratio eps warned",
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    ("main", "base", "apart", "joined", "message"),
+    JOINED,
+)
+def test_joined_short_options_act_as_separate_ones(
+    main: Callable[[list[str]], int],
+    base: list[str],
+    apart: list[str],
+    joined: list[str],
+    message: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    fil_out = Path("x.bedGraph")
+    ends = []
+
+    for argv in (apart, joined):
+        status = main([*base, *argv])
+        result = capsys.readouterr()
+        track = fil_out.read_bytes() if fil_out.exists() else None
+        ends.append((status, result.out, result.err, track))
+
+    assert ends[0] == ends[1]
+    assert message in ends[1][2]
+    assert ends[1][2].count("Note: ") == message.count("Note: ")
+
+
+# The value of '--eps' reaches the calculation in either spelling.
+@pytest.mark.parametrize("argv", (["-v", "-e", "1"], ["-ve", "1"]))
+def test_compute_pseudo_applies_a_joined_eps(
+    argv: list[str],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    status = pseudo.main(["--fil_A", FIL_A, "--method", "min_nz", *argv])
+
+    assert status == 0
+    assert capsys.readouterr().out == "2\n"
 
 
 # The denominator is clamped to at least '--dep_min', so with a minimum above

@@ -347,6 +347,7 @@ def add_help_cap(parser: argparse.ArgumentParser) -> None:
 def find_supplied(
     parser: argparse.ArgumentParser,
     argv: Sequence[str],
+    args: argparse.Namespace,
 ) -> set[str]:
     """
     Return the destinations of the options a command line gives explicitly.
@@ -354,9 +355,11 @@ def find_supplied(
     Parameters
     ----------
     parser : argparse.ArgumentParser
-        Parser whose option spellings are resolved.
+        Parser that read the command line.
     argv : Sequence[str]
         Arguments as supplied, without the program name.
+    args : argparse.Namespace
+        What 'parser' made of 'argv', which is not changed.
 
     Returns
     -------
@@ -366,36 +369,24 @@ def find_supplied(
     Notes
     -----
     Parsed values cannot tell an explicit default from an omitted option, so
-    this reads the tokens. A token may be a bare option, an option with an
-    inline value after '=', or a short option with its value attached, as in
-    '-c0.05'. A short option is a prefix of longer ones ('-s' of '-sp'), so an
-    attached form resolves to the longest registered option it starts with, as
-    argparse does. Parsing stops at '--'.
+    this parses 'argv' again with a marker at every destination in 'args'.
+    Argparse sets a default only where nothing is there yet, so whatever is no
+    longer the marker was given, in any spelling that argparse accepts.
+
+    An action that builds on the value before it, such as 'append' or 'count',
+    fails on the marker. A positional that may be left out is reported either
+    way. No parser that uses this function has one or the other.
     """
 
-    by_flag = parser._option_string_actions
-    shorts = [flag for flag in by_flag if not flag.startswith("--")]
-    supplied: set[str] = set()
+    marker = object()
+    marked = parser.parse_args(
+        argv,
+        argparse.Namespace(**dict.fromkeys(vars(args), marker)),
+    )
 
-    for token in argv:
-        if token == "--":
-            break
-
-        if not token.startswith("-") or token == "-":
-            continue
-
-        action = by_flag.get(token.split("=", 1)[0])
-
-        if action is None and not token.startswith("--"):
-            prefixes = [flag for flag in shorts if token.startswith(flag)]
-
-            if prefixes:
-                action = by_flag[max(prefixes, key=len)]
-
-        if action is not None:
-            supplied.add(action.dest)
-
-    return supplied
+    return {
+        dest for dest, value in vars(marked).items() if value is not marker
+    }
 
 
 def check_opts_apply(

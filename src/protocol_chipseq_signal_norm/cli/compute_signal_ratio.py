@@ -1095,7 +1095,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         raise SystemExit(0)
 
     args = parser.parse_args(argv_parse)
-    args.supplied = find_supplied(parser, argv_parse)
+    args.supplied = find_supplied(parser, argv_parse, args)
 
     return args
 
