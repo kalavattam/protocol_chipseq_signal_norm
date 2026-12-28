@@ -177,7 +177,7 @@ function ensure_checker_fixtures() {
         "${repo_root}/tests/fixtures/markdown/accepted/basic.md"
 
     ensure_fixture python_source_policy \
-        "${repo_root}/tests/fixtures/python_source_policy/accepted/canonical.py"
+        "${repo_root}/tests/fixtures/python_source_policy/rejected/console_scripts/pyproject.toml"
 
     ensure_fixture r_source_form \
         "${repo_root}/tests/fixtures/r_source_form/rejected/layout.R"

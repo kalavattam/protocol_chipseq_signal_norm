@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -49,11 +49,14 @@ dir_acc="${dir_fix}/accepted"
 dir_bnd="${dir_fix}/boundary"
 dir_rej="${dir_fix}/rejected"
 dir_fmt="${dir_fix}/format"
+dir_rej_scripts="${dir_rej}/console_scripts"
 
 fil_acc_canonical="${dir_acc}/canonical.py"
 fil_acc_exceptions="${dir_acc}/exceptions.py"
 fil_bnd_form="${dir_bnd}/source_form.py"
 fil_rej_owners="${dir_rej}/deterministic_owners.py"
+fil_rej_scripts_project="${dir_rej_scripts}/pyproject.toml"
+fil_rej_scripts_main="${dir_rej_scripts}/src/example/unguarded.py"
 fil_fmt_input="${dir_fmt}/help_input.py"
 fil_fmt_expected="${dir_fmt}/help_expected.py"
 fil_fmt_uni_input="${dir_fmt}/help_unicode_input.py"
@@ -68,6 +71,8 @@ rm_files "${dir_fix}" \
     "${fil_acc_exceptions}" \
     "${fil_bnd_form}" \
     "${fil_rej_owners}" \
+    "${fil_rej_scripts_project}" \
+    "${fil_rej_scripts_main}" \
     "${fil_fmt_input}" \
     "${fil_fmt_expected}" \
     "${fil_fmt_uni_input}" \
@@ -75,7 +80,8 @@ rm_files "${dir_fix}" \
     "${fil_fmt_comment_input}" \
     "${fil_fmt_comment_expected}"
 
-mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}"
+mkdirs "${dir_acc}" "${dir_bnd}" "${dir_rej}" "${dir_fmt}" \
+    "${dir_rej_scripts}/src/example"
 
 
 # Author every module literally. The delimiter is quoted, so no '$' in a
@@ -341,6 +347,28 @@ def bad_type_closer() -> tuple[int, str]:
     """
 
     return 1, "value"
+EOM
+
+# Rejected: a small project with one console script whose main lacks the shared
+# decorator, and one whose module does not exist.
+cat << 'EOM' > "${fil_rej_scripts_project}"
+[project.scripts]
+unguarded = "example.unguarded:main"
+absent = "example.absent:main"
+EOM
+
+cat << 'EOM' > "${fil_rej_scripts_main}"
+"""
+Provide one console script whose main lacks the shared decorator.
+"""
+
+
+def main() -> int:
+    """
+    Return success.
+    """
+
+    return 0
 EOM
 
 # Format: input and expected pairs for the help-literal producer, including the

@@ -5149,6 +5149,28 @@ def load_script_mains(root: Path) -> frozenset[tuple[str, str]]:
     )
 
 
+def _missing_script_modules(
+    root: Path,
+    script_mains: frozenset[tuple[str, str]],
+) -> list[Finding]:
+    """
+    Report each console script whose module does not exist.
+    """
+
+    return [
+        Finding(
+            "pyproject.toml",
+            1,
+            1,
+            RULE_ERROR_GUARD,
+            f"'[project.scripts]' names '{name}' in '{path}', which does not "
+            "exist.",
+        )
+        for path, name in sorted(script_mains)
+        if not (root / path).is_file()
+    ]
+
+
 def _check_error_guard(
     tree: ast.Module,
     path: str,
@@ -5327,6 +5349,19 @@ def analyze_text(
     return Analysis(tuple(sorted(set(findings))), facts)
 
 
+def _root_relative(root: Path, path: str) -> str:
+    """
+    Return a path relative to the resolved root, or as given outside it.
+    """
+
+    target = (root / path).resolve()
+
+    if not target.is_relative_to(root):
+        return path
+
+    return target.relative_to(root).as_posix()
+
+
 def scan(
     root: Path,
     paths: Iterable[str] | None = None,
@@ -5337,7 +5372,7 @@ def scan(
 
     root = root.resolve()
     selected = (
-        sorted(set(paths))
+        sorted({_root_relative(root, path) for path in paths})
         if paths is not None
         else [
             path.relative_to(root).as_posix()
@@ -5345,7 +5380,7 @@ def scan(
         ]
     )
     script_mains = load_script_mains(root)
-    findings: list[Finding] = []
+    findings = _missing_script_modules(root, script_mains)
     facts: list[dict[str, object]] = []
 
     for path in selected:

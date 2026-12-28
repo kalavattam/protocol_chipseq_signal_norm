@@ -2913,6 +2913,11 @@ SCRIPT_NAMES = (
     "relativize_scaling_factors",
     "sum_bdg",
 )
+CONSOLE_PROJECT = FIXTURES / "rejected/console_scripts"
+UNGUARDED = (
+    "console-script 'main' lacks the 'run_cli' decorator from "
+    "'utilities/utils_cli'."
+)
 IMPORT_RUN_CLI = (
     "from protocol_chipseq_signal_norm.utilities.utils_cli import run_cli"
 )
@@ -2996,10 +3001,7 @@ def test_error_guard_reports_an_unwrapped_main(
 ) -> None:
     messages = find_unguarded(script_source(line_import, decorator))
 
-    assert messages == [
-        "console-script 'main' lacks the 'run_cli' decorator from "
-        "'utilities/utils_cli'.",
-    ]
+    assert messages == [UNGUARDED]
 
 
 def test_error_guard_reports_a_main_the_module_does_not_define() -> None:
@@ -3033,6 +3035,47 @@ def test_error_guard_fails_when_a_real_main_loses_its_decorator(
 
     assert unwrapped != source
     assert len(messages) == 1
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    ["", "./", f"{CONSOLE_PROJECT}/"],
+    ids=["relative", "dotted", "absolute"],
+)
+def test_error_guard_finds_a_main_however_its_path_is_written(
+    prefix: str,
+) -> None:
+    path = "src/example/unguarded.py"
+
+    result = report(CONSOLE_PROJECT, [f"{prefix}{path}"], RULE_ERROR_GUARD)
+
+    assert result["paths"] == [path]
+    assert (path, UNGUARDED) in {
+        (item["path"], item["message"]) for item in result["findings"]
+    }
+
+
+def test_error_guard_reports_a_console_script_without_a_module() -> None:
+    result = report(
+        CONSOLE_PROJECT,
+        ["src/example/unguarded.py"],
+        RULE_ERROR_GUARD,
+    )
+
+    assert [
+        item["message"]
+        for item in result["findings"]
+        if item["path"] == "pyproject.toml"
+    ] == [
+        "'[project.scripts]' names 'main' in 'src/example/absent.py', which "
+        "does not exist.",
+    ]
+
+
+def test_scan_keeps_a_path_outside_the_root() -> None:
+    path = str(FIXTURES / "accepted/canonical.py")
+
+    assert report(CONSOLE_PROJECT, [path])["paths"] == [path]
 
 
 def test_error_guard_reports_nothing_on_the_tree() -> None:
