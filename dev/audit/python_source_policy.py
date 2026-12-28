@@ -5380,8 +5380,9 @@ def scan(
         ]
     )
     script_mains = load_script_mains(root)
-    findings = _missing_script_modules(root, script_mains)
     facts: list[dict[str, object]] = []
+
+    findings = _missing_script_modules(root, script_mains)
 
     for path in selected:
         target = root / path

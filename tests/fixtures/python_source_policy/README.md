@@ -26,6 +26,7 @@ Readable provenance:
 Generated modules the checker must accept:
 - `accepted/canonical.py`: canonical docstrings, annotations, comments, strings, definition topology, multiline parameter and construction delimiters, a multiline NumPy type, compact nested tuples, and a greedily wrapped `parse_args()` help literal
 - `accepted/exceptions.py`: governed source-header and directive exclusions, a necessary raw docstring, embedded-double-quote selection, and the multiline triple-single literal-content exception
+- `accepted/guarded.py`: one console-script module whose `main` carries `@run_cli`; the tests change its import, decorator, or name in memory for the other guard cases
 
 Generated modules on the exact source-form edge, which must also pass:
 - `boundary/source_form.py`: parameter markers, generated 79- and 80-column cases, and greedy docstring prose whose structural boundaries — entry headers, bullet continuation indentation, multiline textual types, and doctest rows — are not prose breaks

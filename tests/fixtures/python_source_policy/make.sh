@@ -53,6 +53,7 @@ dir_rej_scripts="${dir_rej}/console_scripts"
 
 fil_acc_canonical="${dir_acc}/canonical.py"
 fil_acc_exceptions="${dir_acc}/exceptions.py"
+fil_acc_guarded="${dir_acc}/guarded.py"
 fil_bnd_form="${dir_bnd}/source_form.py"
 fil_rej_owners="${dir_rej}/deterministic_owners.py"
 fil_rej_scripts_project="${dir_rej_scripts}/pyproject.toml"
@@ -69,6 +70,7 @@ fil_fmt_comment_expected="${dir_fmt}/comment_wrap_expected.py"
 rm_files "${dir_fix}" \
     "${fil_acc_canonical}" \
     "${fil_acc_exceptions}" \
+    "${fil_acc_guarded}" \
     "${fil_bnd_form}" \
     "${fil_rej_owners}" \
     "${fil_rej_scripts_project}" \
@@ -192,6 +194,23 @@ The literal contains a """ delimiter.
     pattern = r"\d+"
 
     return quoted, multiline, pattern
+EOM
+
+cat << 'EOM' > "${fil_acc_guarded}"
+"""
+Provide one console-script fixture.
+"""
+
+from protocol_chipseq_signal_norm.utilities.utils_cli import run_cli
+
+
+@run_cli
+def main() -> int:
+    """
+    Return success.
+    """
+
+    return 0
 EOM
 
 # Boundary: exact source-form edges — parameter markers, generated 79- and

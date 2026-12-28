@@ -299,6 +299,7 @@ def test_fixture_cohorts_cover_positive_negative_and_exceptions() -> None:
     for name in (
         "accepted/canonical.py",
         "accepted/exceptions.py",
+        "accepted/guarded.py",
         "boundary/source_form.py",
     ):
         text = (FIXTURES / name).read_text(encoding="utf-8")
@@ -2925,25 +2926,18 @@ IMPORT_RUN_CLI = (
 
 def script_source(line_import: str, decorator: str, name: str = "main") -> str:
     """
-    Build one console-script module with the given import and decorator.
+    Return the console-script fixture with the given import and decorator.
     """
 
-    return f'''
-"""
-Provide one console-script fixture.
-"""
+    text = (FIXTURES / "accepted/guarded.py").read_text(
+        encoding="utf-8",
+    )
 
-{line_import}
-
-
-{decorator}
-def {name}() -> int:
-    """
-    Return success.
-    """
-
-    return 0
-'''
+    return (
+        text.replace(IMPORT_RUN_CLI, line_import)
+        .replace("@run_cli", decorator)
+        .replace("def main(", f"def {name}(")
+    )
 
 
 def find_unguarded(source: str) -> list[str]:
