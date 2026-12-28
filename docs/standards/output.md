@@ -32,7 +32,7 @@ A table is plain tab-separated text, one row per line, with no quoting. A header
 
 **Semantic remainder:** Whether a new table writer in `src/` calls `write_tsv`.
 
-**Exceptions:** `sum_bdg` prints one `<path><TAB><total>` line per input, with no header. This is a temporary exception, and until it ends `sum_bdg` keeps its present output. The exception’s responsible owner is this rule, `OUTPUT.TABLE.CELLS`, as its exclusion record in `dev/config/rules.toml` states. It is tracked in [`protocol` #115](https://github.com/kalavattam/protocol_chipseq_signal_norm/issues/115). It ends when #115 lands and those lines carry a header.
+**Exceptions:** None.
 
 <br />
 

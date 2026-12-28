@@ -295,7 +295,7 @@ known_side_effects = ["none"]
 output_paths = []
 output_parser = "generic"
 strict_availability = "safe_adapter"
-current_exclusions_or_allowlists = ["owner=OUTPUT.TABLE.CELLS; temporary exception: the headerless path and total lines sum_bdg prints; tracked in protocol #115"]
+current_exclusions_or_allowlists = []
 
 [[rule]]
 rule_id = "GOV.OWNER.UNIQUE"

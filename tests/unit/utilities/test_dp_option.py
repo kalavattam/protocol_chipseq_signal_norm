@@ -296,7 +296,7 @@ def test_sum_bdg_rounds_the_total_to_significant_digits(
     # significant digit writes '9'.
     assert sum_bdg_main([str(FIL_RATIO_B), "--dp", "1"]) == 0
 
-    assert capsys.readouterr().out == f"{FIL_RATIO_B}\t9\n"
+    assert capsys.readouterr().out == f"path\ttotal\n{FIL_RATIO_B}\t9\n"
 
 
 @pytest.mark.parametrize(

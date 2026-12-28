@@ -127,11 +127,14 @@ run_cli_stream LC_ALL=C "${bdg_byte}" merge_bins_bdg --fil_in - --fil_out -
 assert_written "bad byte to a stream" "${bdg_byte}" "${fil_out}"
 
 run_cli_stream LC_ALL=C "${bdg_byte}" sum_bdg -
-assert_written "bad byte to 'print'" <(printf '%s\t%s\n' - 3) "${fil_out}"
+assert_written \
+    "bad byte to a table" \
+    <(printf '%s\t%s\n' path total - 3) \
+    "${fil_out}"
 
 
-# An ASCII standard output cannot hold a letter from outside ASCII, whether a
-# writer or 'print' sends it. A file is UTF-8 in any case.
+# An ASCII standard output cannot hold a letter from outside ASCII, whether it
+# is in a track or in a table. A file is UTF-8 in any case.
 run_cli_stream PYTHONIOENCODING=ascii /dev/null \
     merge_bins_bdg --fil_in "${bdg_name}" --fil_out "${bdg_out}"
 assert_written "non-ASCII name to a file" "${bdg_name}" "${bdg_out}"
@@ -141,7 +144,7 @@ run_cli_stream PYTHONIOENCODING=ascii /dev/null \
 assert_refused "non-ASCII name to a stream" merge_bins_bdg "${txt_err}"
 
 run_cli_stream PYTHONIOENCODING=ascii /dev/null sum_bdg "${bdg_path}"
-assert_refused "non-ASCII path to 'print'" sum_bdg "${txt_err}"
+assert_refused "non-ASCII path to a table" sum_bdg "${txt_err}"
 
 
 # Standard input keeps the carriage return of a CRLF line ending, so the last

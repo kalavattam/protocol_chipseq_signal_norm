@@ -17,8 +17,9 @@
 """
 Sum values from one or more bedGraph files.
 
-The CLI prints one tab-delimited 'path' and rounded sum line per input. With
-'--weight', each value is multiplied by interval width before summing.
+The CLI prints a tab-separated table with the columns 'path' and 'total' and
+one row per input. With '--weight', each value is multiplied by interval width
+before summing.
 
 Notes
 -----
@@ -54,6 +55,7 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     ensure_single_stdin,
     open_in,
     parse_skp_pfx,
+    write_tsv,
 )
 
 with suppress(AttributeError, ValueError):
@@ -137,10 +139,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     parser = CapArgumentParser(
         description=(
-            "Sum (integrate) bedGraph file(s). Use '--weight' when values are "
-            "per-base averages (e.g., deepTools CPM/BPM/RPKM/RPGC). For "
-            "per-bin totals (e.g., 'compute_signal.py'), '--weight' is not "
-            "needed."
+            "Sum (integrate) bedGraph file(s) and print a tab-separated table "
+            "with the columns 'path' and 'total', one row per file. Use "
+            "'--weight' when values are per-base averages (e.g., deepTools "
+            "CPM/BPM/RPKM/RPGC). For per-bin totals (e.g., "
+            "'compute_signal.py'), '--weight' is not needed."
         ),
     )
     add_help_cap(parser)
@@ -225,9 +228,9 @@ def main(argv: list[str] | None = None) -> int:
     Returns
     -------
     status : int
-        Process exit code. Returns 0 on success after printing
-        "<path><tab><sum_rounded>" for each input, or 2, through '@run_cli',
-        for an anticipated failure.
+        Process exit code. Returns 0 on success after printing a table with the
+        columns 'path' and 'total' and one row for each input, or 2, through
+        '@run_cli', for an anticipated failure.
 
     Raises
     ------
@@ -242,8 +245,8 @@ def main(argv: list[str] | None = None) -> int:
     - Validates that '--dp', when given, is >= 1, and that at most one '-'
       (stdin) path is given.
     - Header prefixes are parsed once and reused for all inputs.
-    - Inputs are summed in the order given, and each total is printed before
-      the next input is read; the first failing input ends the run.
+    - Inputs are summed in the order given, and the table is printed after the
+      last one; the first failing input ends the run, and no table is printed.
     - With '--weight' (and equivalent flags), values are multiplied by (end -
       start) before summing; otherwise, the value column is summed as-is.
     - Printed totals are written in full, or to '--dp' significant digits.
@@ -282,13 +285,17 @@ def main(argv: list[str] | None = None) -> int:
             print("")
             print("")
 
+    rows = []
+
     for path in args.paths:
         total = sum_bdg(
             path,
             weight=args.weight,
             skp_pfx=skp_pfx,
         )
-        print(f"{path}\t{format_value(total, args.dp)}")
+        rows.append((path, format_value(total, args.dp)))
+
+    write_tsv("-", ("path", "total"), rows)
 
     return 0
 
