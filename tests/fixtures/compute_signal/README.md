@@ -59,6 +59,7 @@ Alignment fixtures:
 - `bam/se/tiny_se.bam.bai`
 - `bam/pe/tiny_pe.bam`
 - `bam/pe/tiny_pe.bam.bai`
+- `bam/bad_byte/header.bam`: one read on a chromosome whose name has byte 0xE9, which is not UTF-8, so the header is refused when the name is read
 - `cram/se/tiny_se.cram`
 - `cram/se/tiny_se.cram.crai`
 - `cram/pe/tiny_pe.cram`

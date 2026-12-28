@@ -53,6 +53,7 @@ ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures"
 SIGNAL = FIXTURES / "compute_signal"
 BAM = str(SIGNAL / "bam" / "se" / "tiny_se.bam")
+BAM_BAD_BYTE = str(SIGNAL / "bam" / "bad_byte" / "header.bam")
 BAM_NO_INDEX = str(SIGNAL / "bam" / "no_index" / "tiny_se.bam")
 CRAM = str(SIGNAL / "cram" / "se" / "tiny_se.cram")
 BDG = str(SIGNAL / "bedgraph" / "ratio_A.bedGraph")
@@ -730,6 +731,11 @@ CHAIN_CASES = {
         lambda: compute_signal.get_siz_chr(BDG),
         "alignment data",
         ValueError,
+    ),
+    "signal alignment header": (
+        lambda: compute_signal.get_siz_chr(BAM_BAD_BYTE),
+        "can't decode byte 0xe9",
+        UnicodeDecodeError,
     ),
     "metadata number": (
         lambda: parse_metadata_siqchip.collect_outputs(

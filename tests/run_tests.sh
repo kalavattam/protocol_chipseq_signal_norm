@@ -102,7 +102,7 @@ function ensure_integration_fixtures() {
         env_protocol
 
     ensure_fixture compute_signal \
-        "${repo_root}/tests/fixtures/compute_signal/bedgraph/count/tiny_pe.n_ovlp.txt" \
+        "${repo_root}/tests/fixtures/compute_signal/bam/bad_byte/header.bam" \
         env_protocol
 
     ensure_fixture filter_alignments \
@@ -424,7 +424,7 @@ fi
 if (( run_unit == 1 )); then
     ensure_fixture \
         compute_signal \
-        "${repo_root}/tests/fixtures/compute_signal/bedgraph/count/tiny_pe.n_ovlp.txt" \
+        "${repo_root}/tests/fixtures/compute_signal/bam/bad_byte/header.bam" \
         env_protocol
 fi
 

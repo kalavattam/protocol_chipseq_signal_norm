@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -95,6 +95,8 @@ fil_bam_se="${dir_bam_se}/tiny_se.bam"
 fil_bam_pe="${dir_bam_pe}/tiny_pe.bam"
 dir_bam_noi="${dir_bam}/no_index"
 fil_bam_noi="${dir_bam_noi}/tiny_se.bam"
+dir_bam_byte="${dir_bam}/bad_byte"
+fil_bam_byte="${dir_bam_byte}/header.bam"
 
 fil_cram_se="${dir_cram_se}/tiny_se.cram"
 fil_cram_pe="${dir_cram_pe}/tiny_pe.cram"
@@ -138,6 +140,7 @@ rm_files \
     "${fil_bam_se}" \
     "${fil_bam_pe}" \
     "${fil_bam_noi}" \
+    "${fil_bam_byte}" \
     "${fil_cram_se}" \
     "${fil_cram_pe}"
 
@@ -164,6 +167,7 @@ mkdirs \
     "${dir_bam_se}" \
     "${dir_bam_pe}" \
     "${dir_bam_noi}" \
+    "${dir_bam_byte}" \
     "${dir_cram}" \
     "${dir_cram_se}" \
     "${dir_cram_pe}"
@@ -369,6 +373,14 @@ samtools index "${fil_bam_se}"
 # must fall back or refuse without one.
 cp "${fil_bam_se}" "${fil_bam_noi}"
 
+# A BAM with one read whose header has byte 0xE9, which is not UTF-8, in the
+# chromosome name. It opens, and fails when the name is read.
+{
+    printf '@HD\tVN:1.6\tSO:coordinate\n'
+    printf '@SQ\tSN:chr\351\tLN:100\n'
+    printf 'r1\t0\tchr\351\t1\t60\t4M\t*\t0\t0\tACGT\tIIII\n'
+} | samtools view -b -o "${fil_bam_byte}"
+
 samtools view -bS "${fil_sam_pe}" | samtools sort -o "${fil_bam_pe}"
 samtools index "${fil_bam_pe}"
 
@@ -383,6 +395,7 @@ samtools index "${fil_cram_pe}"
 samtools quickcheck \
     "${fil_bam_se}" \
     "${fil_bam_pe}" \
+    "${fil_bam_byte}" \
     "${fil_cram_se}" \
     "${fil_cram_pe}"
 

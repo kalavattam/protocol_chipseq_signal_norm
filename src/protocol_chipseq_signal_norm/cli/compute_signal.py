@@ -158,21 +158,19 @@ def get_siz_chr(
     if ref_fa is not None:
         kwargs["reference_filename"] = ref_fa
 
+    # The names are decoded when they are read, not when the file is opened.
     try:
-        handle = pysam.AlignmentFile(fil_aln, "rb", **kwargs)
+        with pysam.AlignmentFile(fil_aln, "rb", **kwargs) as alignment_file:
+            chroms = alignment_file.references
+            sizes = alignment_file.lengths
     except ValueError as error:
         raise InputError(str(error)) from error
 
-    with handle as alignment_file:
-        return {
-            chrom: size
-            for chrom, size in zip(
-                alignment_file.references,
-                alignment_file.lengths,
-                strict=True,
-            )
-            if size is not None and size > 0
-        }
+    return {
+        chrom: size
+        for chrom, size in zip(chroms, sizes, strict=True)
+        if size is not None and size > 0
+    }
 
 
 def resolve_siz_chr(siz_chr_hdr: dict[str, int]) -> dict[str, int]:
