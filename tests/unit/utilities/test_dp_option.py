@@ -276,13 +276,13 @@ def test_adjusted_value_matches_format_value(dp: int | None) -> None:
 
 @pytest.mark.parametrize("dp", [None, 3])
 def test_augmented_raw_columns_match_format_value(dp: int | None) -> None:
-    columns = {name: name for name in COEFFICIENT_NAMES}
-    row = {"sample": "s1", **dict.fromkeys(COEFFICIENT_NAMES, str(VALUE))}
+    rows = [{"sample": "s1"}]
+    values = {name: [VALUE] for name in COEFFICIENT_NAMES}
     references = {
         name: dict.fromkeys(REFERENCE_KEYS, 2.0) for name in COEFFICIENT_NAMES
     }
 
-    (output_row,) = _augmented_rows([row], columns, references, dp)
+    (output_row,) = _augmented_rows(rows, values, references, dp)
 
     assert [output_row[name] for name in COEFFICIENT_NAMES] == [
         format_value(VALUE, dp),
