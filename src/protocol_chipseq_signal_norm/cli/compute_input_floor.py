@@ -1206,7 +1206,7 @@ def _check_opts_mode(args: argparse.Namespace) -> None:
 
     Raises
     ------
-    SystemExit
+    InputError
         For the first given option that the mode refuses.
 
     Notes

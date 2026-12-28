@@ -957,7 +957,7 @@ def _check_applicability(args: argparse.Namespace) -> None:
 
     Raises
     ------
-    SystemExit
+    InputError
         For an option that would change the result if it applied, per
         'HELP.PARAMETER.APPLICABILITY'.
 

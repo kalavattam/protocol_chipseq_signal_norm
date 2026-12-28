@@ -543,7 +543,7 @@ def _check_applicability(args: argparse.Namespace) -> None:
 
     Raises
     ------
-    SystemExit
+    InputError
         For '--sf_A' or '--sf_B' outside 'RPGC', per
         'HELP.PARAMETER.APPLICABILITY'.
 
