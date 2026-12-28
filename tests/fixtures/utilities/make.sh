@@ -69,6 +69,7 @@ tbl_dln_cln="${dir_dln}/clean.tsv"
 tbl_dln_blk="${dir_dln}/blank.tsv"
 tbl_dln_wsp="${dir_dln}/whitespace.tsv"
 tbl_dln_ind="${dir_dln}/indented_header.tsv"
+tbl_str_crlf="${dir_str}/crlf_note.tsv"
 bdg_byte="${dir_str}/bad_byte.bedGraph"
 bdg_name="${dir_str}/non_ascii.bedGraph"
 bdg_path="${dir_str}/"$'path_\303\251.bedGraph'
@@ -101,6 +102,7 @@ rm_files \
     "${tbl_dln_blk}" \
     "${tbl_dln_wsp}" \
     "${tbl_dln_ind}" \
+    "${tbl_str_crlf}" \
     "${bdg_byte}" \
     "${bdg_name}" \
     "${bdg_path}"
@@ -248,6 +250,15 @@ printf '%s\t%s\t%s\t%s\n' \
     'chrI' 0 10 1 \
     'chrI' 10 20 2 \
     > "${bdg_path}"
+
+# Write a table with CRLF line endings for the same test, whose last column is
+# text: read from standard input, the last cell of each row keeps its carriage
+# return.
+printf '%s\t%s\t%s\r\n' \
+    'sample' 'siq' 'note' \
+    'IP_a' '3' 'x' \
+    'IP_b' '6' 'y' \
+    > "${tbl_str_crlf}"
 
 
 succeed "generated utilities fixtures under ${dir_fix}"

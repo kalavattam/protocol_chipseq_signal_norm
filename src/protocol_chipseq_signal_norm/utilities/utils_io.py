@@ -240,9 +240,9 @@ def write_tsv(
     InputError
         As 'load_tsv' would refuse the text: if a column name repeats, there
         are no rows, a row's length differs from the header's, a line is blank
-        or starts with '#', or whitespace comes before a '#'.
-    ValueError
-        If a cell holds a tab or a line break, naming its line and field.
+        or starts with '#', or whitespace comes before a '#'; or if a cell
+        holds a tab or a line break, naming its line and field. A user's table
+        with CRLF line endings, read from standard input, has such a cell.
     TypeError
         As 'format_cell' does, for a value it cannot spell.
     """
@@ -260,7 +260,7 @@ def write_tsv(
 
         for index, cell in enumerate(cells, start=1):
             if "\t" in cell or "\n" in cell or "\r" in cell:
-                raise ValueError(
+                raise InputError(
                     f"line {number} in '{path}' has a tab or line break in "
                     f"field {index}.",
                 )

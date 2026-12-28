@@ -1,6 +1,6 @@
 
 # Utility-script test fixtures
-These fixtures are inputs for the tests of the small utility scripts in `bin/`: `symlink_files.sh`, `compress_remove_files.sh`, and `find_files.sh`. The test of the file-group check `check_arr_files` reads two of them as well, and the unit tests of the Python table reader `load_tsv` read the tables. The tests of the shared line check read the headered tables in `data_lines/`, and the interface test of text that cannot be written reads the tracks in `stream/`. They need no managed environment.
+These fixtures are inputs for the tests of the small utility scripts in `bin/`: `symlink_files.sh`, `compress_remove_files.sh`, and `find_files.sh`. The test of the file-group check `check_arr_files` reads two of them as well, and the unit tests of the Python table reader `load_tsv` read the tables. The tests of the shared line check read the headered tables in `data_lines/`, and the interface test of text that cannot be written reads the files in `stream/`. They need no managed environment.
 
 Regenerate fixtures from the repository root with:
 ```bash
@@ -45,10 +45,11 @@ Headered coefficient tables for the shared line check of `INPUT.LINES`, read by 
 - `data_lines/blank.tsv`, `data_lines/whitespace.tsv`, and `data_lines/indented_header.tsv`: a blank line, a whitespace-only line, and an indented `#` line at line 3, each refused
 - `data_lines/clean.tsv`: a column-1 `#` line before the header, which is skipped
 
-Tracks whose text an output encoding may be unable to hold, in `tests/contract/interfaces/test_cli_text_streams.sh`:
+Tracks whose text an output encoding may be unable to hold, and a table with CRLF line endings, in `tests/contract/interfaces/test_cli_text_streams.sh`:
 - `stream/bad_byte.bedGraph`: a chromosome name with byte 0xE9, which is not UTF-8
 - `stream/non_ascii.bedGraph`: the same name in UTF-8, which ASCII cannot hold
 - `stream/path_é.bedGraph`: an ASCII track whose file name ASCII cannot hold
+- `stream/crlf_note.tsv`: a CRLF table whose last column is text, which keeps its carriage return on standard input
 
 <br />
 
@@ -59,7 +60,8 @@ Current coverage:
 - `check_arr_files` passes a nonempty regular file, refuses an empty file and a directory, and names every missing or empty file in one call;
 - `load_tsv` reads a gzip table and a CRLF table, plain or gzipped, as their plain copy, keeps a quote mark, an empty last field, and trailing spaces in their values, and refuses a ragged table or one with no rows, naming the physical line;
 - the three table readers refuse a blank line, a whitespace-only line, and an indented header, and skip a column-1 `#` line;
-- a command whose output encoding cannot hold a name ends with one error line and status 2, whether it writes a file, a stream, or with `print`.
+- a command whose output encoding cannot hold a name ends with one error line and status 2, whether it writes a file, a stream, or with `print`;
+- a CRLF table on standard input ends with one error line and status 2.
 
 Deferred:
 - inputs that other utility-script tests still build inline, until they are converted.

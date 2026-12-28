@@ -85,6 +85,7 @@ dir_tmp="${TEST_DIR_TMP}/cli_text_streams"
 bdg_byte="${dir_fix}/bad_byte.bedGraph"
 bdg_name="${dir_fix}/non_ascii.bedGraph"
 bdg_path="${dir_fix}/"$'path_\303\251.bedGraph'
+tbl_crlf="${dir_fix}/crlf_note.tsv"
 
 bdg_out="${dir_tmp}/out.bedGraph"
 bdg_none="${dir_tmp}/none.bedGraph"
@@ -97,7 +98,11 @@ rc=0
 
 print_section "${TEST_NAME}"
 
-require_files_nonempty "${bdg_byte}" "${bdg_name}" "${bdg_path}" || {
+require_files_nonempty \
+    "${bdg_byte}" \
+    "${bdg_name}" \
+    "${bdg_path}" \
+    "${tbl_crlf}" || {
     finish
     exit 1
 }
@@ -137,5 +142,14 @@ assert_refused "non-ASCII name to a stream" merge_bins_bdg "${txt_err}"
 
 run_cli_stream PYTHONIOENCODING=ascii /dev/null sum_bdg "${bdg_path}"
 assert_refused "non-ASCII path to 'print'" sum_bdg "${txt_err}"
+
+
+# Standard input keeps the carriage return of a CRLF line ending, so the last
+# cell of a row holds a line break that no table can.
+run_cli_stream LC_ALL=C "${tbl_crlf}" relativize_scaling_factors --fil_in -
+assert_refused \
+    "CRLF table on standard input" \
+    relativize_scaling_factors \
+    "line 1 in '-' has a tab or line break in field 4."
 
 finish "$@"

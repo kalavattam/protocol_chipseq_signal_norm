@@ -684,23 +684,19 @@ def test_write_tsv_refuses_what_load_tsv_cannot_read_back(
 ) -> None:
     path = str(tmp_path / "out.tsv")
 
-    with pytest.raises(ValueError) as caught:
+    # A user's input can cause each of these, a line break in a cell included:
+    # a table with CRLF line endings keeps the '\r' on standard input.
+    with pytest.raises(InputError) as caught:
         write_tsv(path, header, rows)
 
     assert str(caught.value) == message.format(path=path)
-
-    # Only our own code can put a tab or a line break in a cell.
-    is_bug = "has a tab or line break" in message
-
-    assert isinstance(caught.value, InputError) is not is_bug
-
     assert os.listdir(tmp_path) == []
 
 
 def test_write_tsv_writes_nothing_to_stdout_when_it_refuses(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    with pytest.raises(ValueError, match="line 3 in '-' has a tab"):
+    with pytest.raises(InputError, match="line 3 in '-' has a tab"):
         write_tsv("-", ["a"], [["x"], ["y\tz"]])
 
     assert capsys.readouterr().out == ""
