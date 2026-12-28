@@ -135,12 +135,12 @@ def safe_refs(values: list[float], label: str) -> dict[str, float]:
 
     try:
         refs["gmean"] = gmean(values)
-    except ValueError as e:
+    except InputError as e:
         print(f"warning: {label}: gmean unavailable: {e}", file=sys.stderr)
 
     try:
         refs["hmean"] = hmean(values)
-    except ValueError as e:
+    except InputError as e:
         print(f"warning: {label}: hmean unavailable: {e}", file=sys.stderr)
 
     return refs

@@ -71,6 +71,20 @@ def test_safe_refs_omits_unavailable_means(
     assert "unavailable" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("name", ["gmean", "hmean"])
+def test_safe_refs_keeps_the_traceback_of_a_programming_error(
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+) -> None:
+    def fail(_values: list[float]) -> float:
+        raise ValueError("a mistake in the package")
+
+    monkeypatch.setattr(add_coeffs_namespaced, name, fail)
+
+    with pytest.raises(ValueError, match="a mistake"):
+        safe_refs([1.0, 2.0], "coef")
+
+
 def test_main_augments_namespaced_coefficients(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
