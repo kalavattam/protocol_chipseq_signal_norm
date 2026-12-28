@@ -52,8 +52,10 @@ __all__ = [
     "warn_as_note",
 ]
 
-# Exceptions that '@run_cli' reports as anticipated input failures.
-CLI_ERRORS = (OSError, EOFError, InputError)
+# Exceptions that '@run_cli' reports as anticipated input failures. A
+# 'UnicodeEncodeError' is text from the user's input that the output's encoding
+# cannot hold.
+CLI_ERRORS = (OSError, EOFError, InputError, UnicodeEncodeError)
 
 P = ParamSpec("P")
 

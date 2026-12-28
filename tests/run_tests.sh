@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -163,7 +163,7 @@ function ensure_checker_fixtures() {
         "${repo_root}/tests/fixtures/submit_bootstrap/script/counted_helper.sh"
 
     ensure_fixture utilities \
-        "${repo_root}/tests/fixtures/utilities/fastq/find/a_R2.fastq.gz"
+        "${repo_root}/tests/fixtures/utilities/stream/non_ascii.bedGraph"
 
     ensure_fixture help "${repo_root}/${rel_help}"
 

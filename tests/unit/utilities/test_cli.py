@@ -181,7 +181,7 @@ def test_private_sectioned_help_preserves_semantic_lines() -> None:
 
 
 def test_cli_errors_are_the_anticipated_input_failures() -> None:
-    assert (OSError, EOFError, InputError) == CLI_ERRORS
+    assert (OSError, EOFError, InputError, UnicodeEncodeError) == CLI_ERRORS
 
 
 def test_run_cli_returns_what_main_returns(
@@ -208,8 +208,13 @@ def test_run_cli_returns_what_main_returns(
             "'--siz_bin' must be positive",
         ),
         (EOFError("input ended early"), "input ended early"),
+        (
+            UnicodeEncodeError("ascii", "\u00e9", 0, 1, "not in range"),
+            "'ascii' codec can't encode character '\\xe9' in position 0: not "
+            "in range",
+        ),
     ],
-    ids=["OSError", "InputError", "EOFError"],
+    ids=["OSError", "InputError", "EOFError", "UnicodeEncodeError"],
 )
 def test_run_cli_reports_an_anticipated_error_with_status_2(
     capsys: pytest.CaptureFixture[str],

@@ -6,8 +6,9 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5.5) was used in design, development, and
-# documentation, with all output reviewed, edited, and approved by the author.
+# Anthropic Claude Code (Opus 5.5, Opus 5.6) was used in design, development,
+# and documentation, with all output reviewed, edited, and approved by the
+# author.
 #
 # Distributed under the MIT license.
 
@@ -45,6 +46,7 @@ dir_log="${dir_fix}/log"
 dir_fq_fnd="${dir_fix}/fastq/find"
 dir_tbl="${dir_fix}/table"
 dir_dln="${dir_fix}/data_lines"
+dir_str="${dir_fix}/stream"
 
 fil_smp="${dir_txt}/sample.txt"
 fil_lrg="${dir_log}/large.log"
@@ -67,6 +69,9 @@ tbl_dln_cln="${dir_dln}/clean.tsv"
 tbl_dln_blk="${dir_dln}/blank.tsv"
 tbl_dln_wsp="${dir_dln}/whitespace.tsv"
 tbl_dln_ind="${dir_dln}/indented_header.tsv"
+bdg_byte="${dir_str}/bad_byte.bedGraph"
+bdg_name="${dir_str}/non_ascii.bedGraph"
+bdg_path="${dir_str}/"$'path_\303\251.bedGraph'
 
 
 # Require gzip for the compressed FASTQ pair and table.
@@ -95,9 +100,18 @@ rm_files \
     "${tbl_dln_cln}" \
     "${tbl_dln_blk}" \
     "${tbl_dln_wsp}" \
-    "${tbl_dln_ind}"
+    "${tbl_dln_ind}" \
+    "${bdg_byte}" \
+    "${bdg_name}" \
+    "${bdg_path}"
 
-mkdirs "${dir_txt}" "${dir_log}" "${dir_fq_fnd}" "${dir_tbl}" "${dir_dln}"
+mkdirs \
+    "${dir_txt}" \
+    "${dir_log}" \
+    "${dir_fq_fnd}" \
+    "${dir_tbl}" \
+    "${dir_dln}" \
+    "${dir_str}"
 
 
 # Write a one-line file for the 'symlink_files.sh' dry run.
@@ -215,6 +229,25 @@ write_tsv_row 'sample' 'siq' > "${tbl_hdr}"
     write_tsv_row '  # note'
     write_tsv_row 'B' '2' '4' '8' '16'
 } > "${tbl_dln_ind}"
+
+# Write bedGraph tracks whose text an output encoding may be unable to hold,
+# for 'test_cli_text_streams.sh'. The first has byte 0xE9, which is not UTF-8,
+# in a chromosome name; the second has the same letter in UTF-8. The third is
+# ASCII inside, with that letter in its file name.
+printf '%b\t%s\t%s\t%s\n' \
+    'chr\0351' 0 10 1 \
+    'chr\0351' 10 20 2 \
+    > "${bdg_byte}"
+
+printf '%b\t%s\t%s\t%s\n' \
+    'chr\0303\0251' 0 10 1 \
+    'chr\0303\0251' 10 20 2 \
+    > "${bdg_name}"
+
+printf '%s\t%s\t%s\t%s\n' \
+    'chrI' 0 10 1 \
+    'chrI' 10 20 2 \
+    > "${bdg_path}"
 
 
 succeed "generated utilities fixtures under ${dir_fix}"

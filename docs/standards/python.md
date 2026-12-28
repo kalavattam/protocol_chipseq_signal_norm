@@ -164,13 +164,15 @@ The CLI layer translates anticipated user or input failures into diagnostics and
 
 Every console-script `main` carries the `@run_cli` decorator from `utilities/utils_cli`. The contract in [`PY.CLI.MAIN`](#typed-cli-main-pyclimain) shows it. Apart from the parser’s own usage errors, the decorator is the one place where a failure becomes an error line and an exit status. It handles what `main` raises as follows:
 
-| Raised by `main`                                                  | Standard error                      | Exit status      |
-| :---                                                              | :---                                | :---             |
-| `OSError`, `EOFError`, or `InputError` (`CLI_ERRORS`)             | `error(<stem>.py::main): <message>` | 2                |
-| `SystemExit` whose code is a string                               | `error(<stem>.py::main): <code>`    | 2                |
-| `SystemExit` whose code is an integer or `None`                   | unchanged                           | unchanged        |
-| `BrokenPipeError`                                                 | nothing                             | 0                |
-| `KeyboardInterrupt` or any other exception, `ValueError` included | the traceback                       | Python’s default |
+| Raised by `main`                                                            | Standard error                      | Exit status      |
+| :---                                                                        | :---                                | :---             |
+| `OSError`, `EOFError`, `InputError`, or `UnicodeEncodeError` (`CLI_ERRORS`) | `error(<stem>.py::main): <message>` | 2                |
+| `SystemExit` whose code is a string                                         | `error(<stem>.py::main): <code>`    | 2                |
+| `SystemExit` whose code is an integer or `None`                             | unchanged                           | unchanged        |
+| `BrokenPipeError`                                                           | nothing                             | 0                |
+| `KeyboardInterrupt` or any other exception, `ValueError` included           | the traceback                       | Python’s default |
+
+`UnicodeEncodeError` is in the first row because it means that the output’s encoding cannot hold text from the user’s input.
 
 `<stem>` is the name of the file that defines `main`, so the console command and `python -m` print the same line, as [`PY.CLI.ENTRYPOINT`](#cli-registration-pyclientrypoint) requires. `argparse` also exits 2 on a usage error, so every refusal of a user’s input exits 2.
 
