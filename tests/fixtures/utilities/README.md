@@ -41,6 +41,9 @@ Tables for `load_tsv` in `utils_io.py`, in `tests/unit/utilities/test_io.py`:
 - `table/header_only.tsv` and `table/header_comment.tsv`: a header with no rows, alone or followed by a `#` line, each refused
 - `table/short_row_after_comment.tsv`: a short row after a `#` line, refused at its physical line, 3
 
+A table for `add_coeffs_namespaced`, in `tests/unit/utilities/test_add_coeffs_namespaced.py`:
+- `table/coefficients.tsv`: two samples with eight different coefficients, so a value from the wrong row or column shows
+
 Headered coefficient tables for the shared line check of `INPUT.LINES`, read by `load_tsv`, `load_table`, and `add_coeffs_namespaced` in `tests/unit/utilities/test_data_lines.py`:
 - `data_lines/blank.tsv`, `data_lines/whitespace.tsv`, and `data_lines/indented_header.tsv`: a blank line, a whitespace-only line, and an indented `#` line at line 3, each refused
 - `data_lines/clean.tsv`: a column-1 `#` line before the header, which is skipped

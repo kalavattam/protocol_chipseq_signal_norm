@@ -163,7 +163,7 @@ function ensure_checker_fixtures() {
         "${repo_root}/tests/fixtures/submit_bootstrap/script/counted_helper.sh"
 
     ensure_fixture utilities \
-        "${repo_root}/tests/fixtures/utilities/stream/crlf_note.tsv"
+        "${repo_root}/tests/fixtures/utilities/table/coefficients.tsv"
 
     ensure_fixture help "${repo_root}/${rel_help}"
 

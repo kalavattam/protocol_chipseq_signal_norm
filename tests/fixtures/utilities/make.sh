@@ -65,6 +65,7 @@ tbl_long="${dir_tbl}/long_row.tsv"
 tbl_hdr="${dir_tbl}/header_only.tsv"
 tbl_hdr_cmt="${dir_tbl}/header_comment.tsv"
 tbl_short_cmt="${dir_tbl}/short_row_after_comment.tsv"
+tbl_coef="${dir_tbl}/coefficients.tsv"
 tbl_dln_cln="${dir_dln}/clean.tsv"
 tbl_dln_blk="${dir_dln}/blank.tsv"
 tbl_dln_wsp="${dir_dln}/whitespace.tsv"
@@ -98,6 +99,7 @@ rm_files \
     "${tbl_hdr}" \
     "${tbl_hdr_cmt}" \
     "${tbl_short_cmt}" \
+    "${tbl_coef}" \
     "${tbl_dln_cln}" \
     "${tbl_dln_blk}" \
     "${tbl_dln_wsp}" \
@@ -194,6 +196,15 @@ write_tsv_row 'sample' 'siq' > "${tbl_hdr}"
     write_tsv_row '# note'
     write_tsv_row 'IP_a'
 } > "${tbl_short_cmt}"
+
+# Write a coefficient table of two samples for 'add_coeffs_namespaced'. All
+# eight numbers differ, so a value from the wrong row or column shows.
+{
+    write_tsv_row 'sample' 'pair_s' 'pair_alpha_rxinput' 'ip_alpha_ip' \
+        'in_alpha_in'
+    write_tsv_row 'A' '1' '2' '4' '8'
+    write_tsv_row 'B' '3' '5' '7' '9'
+} > "${tbl_coef}"
 
 # Write headered coefficient tables for the shared line check, read by
 # 'load_tsv', 'load_table', and 'add_coeffs_namespaced' in

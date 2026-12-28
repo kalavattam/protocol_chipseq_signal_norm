@@ -36,6 +36,7 @@ from protocol_chipseq_signal_norm.utilities.utils_io import open_out
 ROOT = Path(__file__).resolve().parents[3]
 DIR_FIX = ROOT / "tests" / "fixtures" / "utilities"
 FIL_CLEAN = DIR_FIX / "data_lines" / "clean.tsv"
+FIL_COEFS = DIR_FIX / "table" / "coefficients.tsv"
 
 
 class WriteStop(Exception):
@@ -103,6 +104,30 @@ def test_main_augments_namespaced_coefficients(
 
     assert "pair_s_median" in out.splitlines()[0]
     assert out.splitlines()[1].startswith("A\t1\t1\t0.67")
+
+
+def test_main_keeps_the_numbers_of_each_sample_and_family(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    names = (
+        "pair_s",
+        "pair_alpha_rxinput",
+        "ip_alpha_ip",
+        "in_alpha_in",
+        "in_alpha_in_max",
+    )
+
+    assert main([str(FIL_COEFS)]) == 0
+
+    header, *rows = [
+        line.split("\t") for line in capsys.readouterr().out.splitlines()
+    ]
+    columns = [header.index(name) for name in names]
+
+    assert [[row[column] for column in columns] for row in rows] == [
+        ["1", "2", "4", "8", "0.8888888888888888"],
+        ["3", "5", "7", "9", "1"],
+    ]
 
 
 def test_main_reads_a_cell_padded_with_any_white_space(
