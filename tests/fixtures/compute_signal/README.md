@@ -22,6 +22,7 @@ Readable provenance:
 - `reference/tiny.fa`
 - `sam/se/tiny_se.sam`
 - `sam/pe/tiny_pe.sam`
+- `sam/pe/mask.sam`
 
 Ratio bedGraph:
 - `bedgraph/ratio_A.bedGraph`
@@ -64,6 +65,12 @@ Alignment fixtures:
 - `cram/se/tiny_se.cram.crai`
 - `cram/pe/tiny_pe.cram`
 - `cram/pe/tiny_pe.cram.crai`
+- `bam/pe/mask.bam`
+- `bam/pe/mask.bam.bai`
+
+Clipping masks for `--fil_mask`, described under [“Clipping-mask fixtures”](#clipping-mask-fixtures):
+- `mask/accepted/*.bed` and `mask/accepted/regions.bed.gz`: masks that must be read
+- `mask/refused/*.bed`: masks that must be refused, each named for its fault
 
 The `ratio_A.bedGraph` and `ratio_B.bedGraph` files are plain four-column bedGraph files with matching bins and no header lines.
 
@@ -102,6 +109,30 @@ The two tracks differ in `N` and `L`, so an A/B swap changes the derived pseudoc
 `signal`-mode and `coord`-mode tests use tiny SAM/BAM/CRAM fixtures generated from synthetic SAM and FASTA provenance files.
 
 The SAM and FASTA files serve as readable provenance. The FASTA index, BAM files, BAM indexes, CRAM files, and CRAM indexes are generated with `samtools` by `make.sh`.
+
+<br />
+
+## Clipping-mask fixtures
+`mask.sam` holds two contigs, `I` of 1,005 bp and `II` of 200 bp, so that `I` ends in a bin of 5 bp when bins are 10 bp wide. Each read pair is named for what `mask/accepted/regions.bed` does to its fragment. The fragments below are 0-based and half-open.
+
+| Fragment           | Interval     | Regions that touch it | What is left                       |
+| :---               | :---         | :---                  | :---                               |
+| `cut_in_bin`       | `I:50-150`   | `103-107`             | Two pieces that share bin 100      |
+| `cut_same_start`   | `I:60-120`   | `103-107`             | Two pieces that share bin 100      |
+| `cut_across_edge`  | `I:180-260`  | `208-212`             | Two pieces that share no bin       |
+| `cut_three_in_bin` | `I:290-330`  | `303-305`, `306-308`  | Three pieces that share bin 300    |
+| `cut_three_apart`  | `I:390-480`  | `400-420`, `440-460`  | Three pieces that share no bin     |
+| `removed`          | `I:402-418`  | `400-420`             | Nothing                            |
+| `clipped_left`     | `I:410-435`  | `400-420`             | One piece, clipped at its start    |
+| `clear`            | `I:600-700`  | None                  | The whole fragment                 |
+| `reverse_single`   | `I:800-810`  | `795-812`             | Nothing, or `750-795` at 60 bp     |
+| `cut_last_bin`     | `I:960-1005` | `1001-1003`           | Two pieces that share the last bin |
+| `clear_other`      | `II:20-90`   | None                  | The whole fragment                 |
+| `clear_tie`        | `II:20-60`   | None                  | The whole fragment                 |
+
+`reverse_single` is one reverse single-end read. With `--usr_frg 60`, its fragment is `I:750-810`, which starts left of the fetch window that holds the read. `clear_tie` starts where `clear_other` does and follows it in the file, although it is shorter, so the order of tied BED rows shows which sort wrote them. The region `II:150-160` touches no fragment.
+
+The other accepted masks cover a file without rows (`empty`), rows out of order (`unsorted`), rows that overlap or abut (`overlapping`, `abutting`), header lines and extra columns (`comments`), and CRLF line endings (`crlf`). `regions.bed.gz` is a `gzip -n` copy of `regions.bed`. In `mask/refused/`, `many` holds one good row among four bad ones, and the refusal must name each bad one.
 
 <br />
 

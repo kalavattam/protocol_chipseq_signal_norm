@@ -101,7 +101,72 @@ fil_bam_byte="${dir_bam_byte}/header.bam"
 fil_cram_se="${dir_cram_se}/tiny_se.cram"
 fil_cram_pe="${dir_cram_pe}/tiny_pe.cram"
 
+# The clipping-mask library, its mask files, and the masks that must be refused.
+fil_sam_msk="${dir_sam_pe}/mask.sam"
+fil_bam_msk="${dir_bam_pe}/mask.bam"
+dir_msk="${dir_fix}/mask"
+dir_msk_ok="${dir_msk}/accepted"
+dir_msk_bad="${dir_msk}/refused"
+
+arr_msk_ok=(
+    abutting
+    comments
+    crlf
+    empty
+    overlapping
+    regions
+    unsorted
+)
+arr_msk_bad=(
+    beyond_end
+    blank
+    chr_prefix
+    few_fields
+    filtered_contig
+    indented_header
+    many
+    negative
+    non_integer
+    not_utf8
+    other_digit
+    reversed
+    superscript_digit
+    unknown_contig
+    whitespace
+    zero_length
+)
+
+arr_fil_msk=( "${dir_msk_ok}/regions.bed.gz" )
+for nam in "${arr_msk_ok[@]}"; do
+    arr_fil_msk+=( "${dir_msk_ok}/${nam}.bed" )
+done
+
+for nam in "${arr_msk_bad[@]}"; do
+    arr_fil_msk+=( "${dir_msk_bad}/${nam}.bed" )
+done
+
 env_req="env_protocol"
+
+
+# Write the two SAM records of one proper pair from the fragment it spans, given
+# as a 0-based, half-open interval. Each mate aligns 10 bp.
+function write_pair() {
+    local nam="${1}"
+    local chrom="${2}"
+    local start="${3}"
+    local end="${4}"
+    local len=$(( end - start ))
+    local pos_fwd=$(( start + 1 ))
+    local pos_rev=$(( end - 9 ))
+
+    write_sam_line \
+        "${nam}" '99' "${chrom}" "${pos_fwd}" '60' '10M' \
+        '=' "${pos_rev}" "${len}" 'ACGTACGTAC' 'FFFFFFFFFF'
+
+    write_sam_line \
+        "${nam}" '147' "${chrom}" "${pos_rev}" '60' '10M' \
+        '=' "${pos_fwd}" "-${len}" 'ACGTACGTAC' 'FFFFFFFFFF'
+}
 
 
 # Require the project environment for samtools-backed fixtures.
@@ -142,12 +207,16 @@ rm_files \
     "${fil_bam_noi}" \
     "${fil_bam_byte}" \
     "${fil_cram_se}" \
-    "${fil_cram_pe}"
+    "${fil_cram_pe}" \
+    "${fil_sam_msk}" \
+    "${fil_bam_msk}" \
+    "${arr_fil_msk[@]}"
 
 rm -f -- \
     "${fil_ref}.fai" \
     "${fil_bam_se}.bai" \
     "${fil_bam_pe}.bai" \
+    "${fil_bam_msk}.bai" \
     "${fil_cram_se}.crai" \
     "${fil_cram_pe}.crai"
 
@@ -170,7 +239,9 @@ mkdirs \
     "${dir_bam_byte}" \
     "${dir_cram}" \
     "${dir_cram_se}" \
-    "${dir_cram_pe}"
+    "${dir_cram_pe}" \
+    "${dir_msk_ok}" \
+    "${dir_msk_bad}"
 
 
 # Write tiny bedGraph fixtures for ratio-mode edge cases.
@@ -359,6 +430,100 @@ EOM
         '=' '41' '-20' 'ACGTACGTAC' 'FFFFFFFFFF'
 } > "${fil_sam_pe}"
 
+# Write the clipping-mask library. Each pair is named for what 'regions.bed',
+# below, does to its fragment at 10 bp bins. 'I' ends in a 5 bp bin.
+{
+    write_sam_line '@HD' 'VN:1.6' 'SO:coordinate'
+    write_sam_line '@SQ' 'SN:I' 'LN:1005'
+    write_sam_line '@SQ' 'SN:II' 'LN:200'
+
+    write_pair cut_in_bin I 50 150
+    write_pair cut_same_start I 60 120
+    write_pair cut_across_edge I 180 260
+    write_pair cut_three_in_bin I 290 330
+    write_pair cut_three_apart I 390 480
+    write_pair removed I 402 418
+    write_pair clipped_left I 410 435
+    write_pair clear I 600 700
+    write_pair cut_last_bin I 960 1005
+    write_pair clear_other II 20 90
+    write_pair clear_tie II 20 60
+
+    # A reverse single-end read, whose '--usr_frg' extension reaches left of the
+    # window that holds its start.
+    write_sam_line \
+        'reverse_single' '16' 'I' '801' '60' '10M' \
+        '*' '0' '0' 'ACGTACGTAC' 'FFFFFFFFFF'
+} > "${fil_sam_msk}"
+
+# Write the masks that must be read. 'regions' holds a region inside one bin,
+# one across a bin edge, two inside one bin, two apart, one that a whole bin and
+# more fills, one in the last bin, and one that no fragment touches.
+{
+    write_line I 103 107
+    write_line I 208 212
+    write_line I 303 305
+    write_line I 306 308
+    write_line I 400 420
+    write_line I 440 460
+    write_line I 795 812
+    write_line I 1001 1003
+    write_line II 150 160
+} > "${dir_msk_ok}/regions.bed"
+
+gzip -n -c "${dir_msk_ok}/regions.bed" > "${dir_msk_ok}/regions.bed.gz"
+
+: > "${dir_msk_ok}/empty.bed"
+
+{
+    write_line I 300 400
+    write_line I 100 300
+} > "${dir_msk_ok}/abutting.bed"
+
+{
+    write_line I 100 300
+    write_line I 200 400
+} > "${dir_msk_ok}/overlapping.bed"
+
+{
+    write_line II 50 60
+    write_line I 500 600
+    write_line I 100 200
+} > "${dir_msk_ok}/unsorted.bed"
+
+{
+    printf '%s\n' '# a comment line' 'track name=mask' 'browser position I'
+    write_line I 100 200 name 0 +
+} > "${dir_msk_ok}/comments.bed"
+
+printf 'I\t100\t200\r\nI\t300\t400\r\n' > "${dir_msk_ok}/crlf.bed"
+
+# Write the masks that must be refused. 'many' holds one good row between bad
+# ones, and each bad row must be named.
+write_line I 1000 1006 > "${dir_msk_bad}/beyond_end.bed"
+printf 'I\t100\t200\n\nI\t300\t400\n' > "${dir_msk_bad}/blank.bed"
+write_line chrI 100 200 > "${dir_msk_bad}/chr_prefix.bed"
+write_line I 100 > "${dir_msk_bad}/few_fields.bed"
+write_line Mito 100 200 > "${dir_msk_bad}/filtered_contig.bed"
+printf '  # indented\nI\t100\t200\n' > "${dir_msk_bad}/indented_header.bed"
+write_line I -5 100 > "${dir_msk_bad}/negative.bed"
+write_line I 100.5 200 > "${dir_msk_bad}/non_integer.bed"
+printf 'I\t100\t200\n\377\n' > "${dir_msk_bad}/not_utf8.bed"
+write_line I '١00' 200 > "${dir_msk_bad}/other_digit.bed"
+write_line I 200 100 > "${dir_msk_bad}/reversed.bed"
+write_line I '1²' 200 > "${dir_msk_bad}/superscript_digit.bed"
+write_line III 100 200 > "${dir_msk_bad}/unknown_contig.bed"
+printf 'I\t100\t200\n \t \n' > "${dir_msk_bad}/whitespace.bed"
+write_line I 100 100 > "${dir_msk_bad}/zero_length.bed"
+
+{
+    write_line chrII 1 2
+    write_line I 100 200
+    write_line I 30 20
+    printf '\n'
+    write_line I 1000 2000
+} > "${dir_msk_bad}/many.bed"
+
 # Require 'samtools' for indexed FASTA, BAM, and CRAM generation.
 require_cmd samtools "in '${env_req}' to generate BAM/CRAM fixtures."
 
@@ -384,6 +549,9 @@ cp "${fil_bam_se}" "${fil_bam_noi}"
 samtools view -bS "${fil_sam_pe}" | samtools sort -o "${fil_bam_pe}"
 samtools index "${fil_bam_pe}"
 
+samtools sort -o "${fil_bam_msk}" "${fil_sam_msk}"
+samtools index "${fil_bam_msk}"
+
 # Generate indexed CRAM fixtures from the BAM fixtures.
 samtools view -C -T "${fil_ref}" -o "${fil_cram_se}" "${fil_bam_se}"
 samtools index "${fil_cram_se}"
@@ -395,6 +563,7 @@ samtools index "${fil_cram_pe}"
 samtools quickcheck \
     "${fil_bam_se}" \
     "${fil_bam_pe}" \
+    "${fil_bam_msk}" \
     "${fil_bam_byte}" \
     "${fil_cram_se}" \
     "${fil_cram_pe}"
