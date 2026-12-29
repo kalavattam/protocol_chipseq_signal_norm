@@ -13,10 +13,19 @@
 
 
 """
-Read a mask of excluded regions, clip fragments to it, and record its use.
+Read a mask of excluded regions, clip fragments to it, and state its use.
 
 Notes
 -----
+The mask status of a file is the mask and mode that it was made under. A masked
+file holds it as its first line, and a file without that line is unmasked. The
+status is the digest of the merged regions, so a compressed or reordered copy
+of a mask is the same mask.
+
+Run as a module with file paths as its arguments, this file prints nothing and
+exits with 0 if they share one mask status, and with 2 if they do not.
+'submit_compute_signal.sh' uses it so, and it is no command of its own.
+
 A mask is the union of the rows of a BED file, in 0-based, half-open
 coordinates. Clipping keeps the pieces of a fragment that lie outside the mask,
 and every piece carries the fragment's own length. A piece also carries the end
@@ -35,14 +44,16 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from itertools import pairwise
+from typing import NamedTuple
 
 from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_chrom import sort_chrom
+from protocol_chipseq_signal_norm.utilities.utils_cli import run_cli
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     check_data_line,
-    load_tsv,
     open_in,
     open_out,
+    read_first_line,
     write_tsv,
 )
 
@@ -51,15 +62,25 @@ assert sys.version_info >= (3, 11), "Python >= 3.11 required."
 # Name the ways a mask can be applied; the first is the default.
 MODE_MASK_CHOICES = ("clip",)
 
-# Name what is added to an output's base name for each of the mask's records,
-# and for the two count reports that a track and its records sit beside.
-EXT_SIDECAR = ".mask.tsv"
+# Name what an output's full name gains for each of the mask's by-products.
 EXT_TALLY = ".mask_frg.tsv"
 EXT_ZONE = ".mask_zone.bed"
-EXTS_REPORT = (".n_frg.txt", ".n_ovlp.txt")
 
-HEADER_SIDECAR = ("sha256", "mode")
-HEADER_TALLY = ("chrom", "start", "end", "n_removed", "n_clipped")
+HEADER_TALLY = (
+    "chrom",
+    "start",
+    "end",
+    "n_removed",
+    "n_clipped",
+    "mask_sha256",
+    "mode",
+)
+
+# Begin the first line of a masked file, and match that whole line.
+PFX_STATUS = "# mask"
+RE_STATUS = re.compile(
+    rf"{PFX_STATUS} sha256=([0-9a-f]{{64}}) mode=({'|'.join(MODE_MASK_CHOICES)})",
+)
 
 # Match a coordinate: ASCII digits only, and too few to overflow 64 bits.
 RE_COORD = re.compile(r"[0-9]{1,18}")
@@ -67,6 +88,29 @@ RE_COORD = re.compile(r"[0-9]{1,18}")
 # A piece is a contig, start, end, the whole fragment's length, and the end of
 # the same fragment's piece before it, or None for its first or only piece.
 Piece = tuple[str, int, int, int, int | None]
+
+
+class MaskStatus(NamedTuple):
+    """
+    State which mask a file was made under, and how it was applied.
+
+    Parameters
+    ----------
+    sha256 : str
+        Digest of the mask's merged regions, from 'digest_mask'.
+    mode : str
+        One of 'MODE_MASK_CHOICES'.
+    """
+
+    sha256: str
+    mode: str
+
+    def format_line(self) -> str:
+        """
+        Return the first line of a file made under this mask.
+        """
+
+        return f"{PFX_STATUS} sha256={self.sha256} mode={self.mode}\n"
 
 
 @dataclass(frozen=True)
@@ -203,6 +247,222 @@ class MaskTally:
         return rows
 
 
+def digest_mask(mask: Mask) -> str:
+    """
+    Return the SHA-256 digest of a mask's merged regions, as BED rows.
+    """
+
+    digest = hashlib.sha256()
+
+    for chrom, start, end in mask.iter_intervals():
+        digest.update(f"{chrom}\t{start}\t{end}\n".encode())
+
+    return digest.hexdigest()
+
+
+def parse_status(line: str, path: str) -> MaskStatus | None:
+    """
+    Parse the mask status from the first line of a file.
+
+    Parameters
+    ----------
+    line : str
+        First line, with or without its newline, or '' for an empty file.
+    path : str
+        The file's path, named in an error.
+
+    Returns
+    -------
+    status : MaskStatus | None
+        The mask and mode, or None for a line that does not start with
+        '# mask', which means that the file is unmasked.
+
+    Raises
+    ------
+    InputError
+        If the line starts with '# mask' and is not a whole status line.
+    """
+
+    if not line.startswith(PFX_STATUS):
+        return None
+
+    match = RE_STATUS.fullmatch(line.rstrip("\n"))
+
+    if match is None:
+        raise InputError(
+            f"line 1 in '{path}' starts with '{PFX_STATUS}' and is not a mask "
+            f"status: it must read '{PFX_STATUS} sha256=<64 hexadecimal "
+            "digits> mode=<mode>', with a mode of "
+            f"{', '.join(MODE_MASK_CHOICES)}.",
+        )
+
+    return MaskStatus(*match.groups())
+
+
+def read_status(path: str) -> MaskStatus | None:
+    """
+    Read the mask status of a file from its first line only.
+
+    Parameters
+    ----------
+    path : str
+        File path or '-' for standard input, read through 'read_first_line', so
+        a '.gz' suffix is detected and standard input keeps its first line.
+
+    Returns
+    -------
+    status : MaskStatus | None
+        The mask and mode, or None for an unmasked file.
+
+    Raises
+    ------
+    InputError
+        As 'parse_status' does, or if the line is not UTF-8 text.
+    OSError
+        If the file cannot be opened or read.
+    """
+
+    return parse_status(read_first_line(path), path)
+
+
+def describe_status(status: MaskStatus | None) -> str:
+    """
+    Spell a mask status for a message.
+    """
+
+    if status is None:
+        return "no mask"
+
+    return f"sha256={status.sha256} mode={status.mode}"
+
+
+def check_same_mask(paths: Iterable[str]) -> MaskStatus | None:
+    """
+    Refuse files that were not all made under one mask and mode.
+
+    Parameters
+    ----------
+    paths : Iterable[str]
+        Paths of the files that a command combines, each as 'read_status' takes
+        it.
+
+    Returns
+    -------
+    status : MaskStatus | None
+        The status that the files share, which is None if all are unmasked.
+
+    Raises
+    ------
+    InputError
+        If two files differ in status. The message names every file and its
+        status. Also as 'read_status' does.
+    OSError
+        If a file cannot be opened or read.
+    """
+
+    statuses = {path: read_status(path) for path in paths}
+
+    if len(set(statuses.values())) > 1:
+        listed = ", ".join(
+            f"'{path}' ({describe_status(status)})"
+            for path, status in statuses.items()
+        )
+
+        raise InputError(
+            f"these files were not made under the same mask: {listed}. Make "
+            "them again under one mask, or all without one.",
+        )
+
+    return next(iter(statuses.values()), None)
+
+
+def check_pseudo_masks(
+    fil_a: str | None,
+    fil_b: str | None,
+    n_ovlp_a: float | None,
+    n_ovlp_b: float | None,
+) -> MaskStatus | None:
+    """
+    Refuse a pseudocount pair whose two sides may be under different masks.
+
+    A track is compared even if its count is given and the track is not read
+    for it. A count that is given without its track states no mask, so it is
+    refused beside a masked track.
+
+    Parameters
+    ----------
+    fil_a, fil_b : str | None
+        Tracks A and B, or None. A path that does not exist is passed over: the
+        caller has refused it already unless it does not read it.
+    n_ovlp_a, n_ovlp_b : float | None
+        Overlap counts given for A and B, or None.
+
+    Returns
+    -------
+    status : MaskStatus | None
+        The status that the tracks share, which is None if they are unmasked.
+
+    Raises
+    ------
+    InputError
+        If the tracks differ in status, or if one is masked and the other side
+        is only a count. Also as 'read_status' does.
+    OSError
+        If a track cannot be opened or read.
+    """
+
+    sides = (("A", fil_a, n_ovlp_a), ("B", fil_b, n_ovlp_b))
+    tracks = {
+        side: path
+        for side, path, _ in sides
+        if path is not None and (path == "-" or os.path.isfile(path))
+    }
+
+    status = check_same_mask(tracks.values())
+
+    if status is None:
+        return None
+
+    for side, _, n_ovlp in sides:
+        if side not in tracks and n_ovlp is not None:
+            path = next(iter(tracks.values()))
+
+            raise InputError(
+                f"'{path}' ({describe_status(status)}) was made under a mask, "
+                f"and '--n_ovlp_{side}' is a number that states none; give "
+                f"'--fil_{side}' as well, made under the same mask.",
+            )
+
+    return status
+
+
+def skip_status(
+    skp_pfx: tuple[str, ...],
+    status: MaskStatus | None,
+) -> tuple[str, ...]:
+    """
+    Make sure that a reader's header prefixes skip a status line.
+
+    Parameters
+    ----------
+    skp_pfx : tuple[str, ...]
+        Prefixes that mark a header line, from '--skp_pfx'.
+    status : MaskStatus | None
+        Status of the files to read.
+
+    Returns
+    -------
+    skp_pfx : tuple[str, ...]
+        The prefixes, with that of a status line added if the files have one
+        and no prefix covers it.
+    """
+
+    if status is None or status.format_line().startswith(skp_pfx):
+        return skp_pfx
+
+    return (*skp_pfx, PFX_STATUS)
+
+
 def _parse_row(
     line: str,
     where: str,
@@ -322,9 +582,11 @@ def read_mask(path: str, siz_chr: Mapping[str, int]) -> Mask:
     Raises
     ------
     InputError
-        If any line is refused by 'check_data_line' or is not a valid interval
-        on a contig in 'siz_chr'. The message names every such line. Also if
-        the file is not UTF-8 text.
+        If the file was itself made under a mask, such as a '.mask_zone.bed' or
+        a masked BED output, whose rows are not the regions of a mask. Also if
+        any line is refused by 'check_data_line' or is not a valid interval on
+        a contig in 'siz_chr', naming every such line, or if the file is not
+        UTF-8 text.
     OSError
         If the file cannot be opened or read.
     """
@@ -334,6 +596,13 @@ def read_mask(path: str, siz_chr: Mapping[str, int]) -> Mask:
 
     with open_in(path) as handle:
         for number, line in enumerate(handle, start=1):
+            if number == 1 and parse_status(line, path) is not None:
+                raise InputError(
+                    f"'{path}' was itself made under a mask, so its rows are "
+                    "not the regions of a mask; give the BED file of the "
+                    "regions.",
+                )
+
             try:
                 if check_data_line(line, number, path):
                     where = f"line {number} in '{path}'"
@@ -469,190 +738,160 @@ def list_zone(
     return sorted(rows, key=lambda row: (sort_chrom(row[0]), *row[1:]))
 
 
-def write_zone(
-    path: str,
+def list_byproducts(output: str) -> tuple[str, str]:
+    """
+    Return the paths of an output's affected zone and fragment tally.
+    """
+
+    return f"{output}{EXT_ZONE}", f"{output}{EXT_TALLY}"
+
+
+def write_byproducts(
+    output: str,
     mask: Mask,
+    status: MaskStatus,
+    tally: MaskTally,
     siz_chr: Mapping[str, int],
     siz_bin: int | None,
 ) -> None:
     """
-    Write the rows of 'list_zone' as a four-column BED file.
-    """
-
-    with open_out(path) as handle:
-        for chrom, start, end, name in list_zone(mask, siz_chr, siz_bin):
-            handle.write(f"{chrom}\t{start}\t{end}\t{name}\n")
-
-
-def write_tally(path: str, mask: Mask, tally: MaskTally) -> None:
-    """
-    Write the fragments removed and clipped, per interval and in all, as TSV.
-    """
-
-    write_tsv(path, HEADER_TALLY, tally.list_rows(mask))
-
-
-def compute_sha256(path: str) -> str:
-    """
-    Return the SHA-256 digest of a file's bytes in hexadecimal.
-    """
-
-    with open(path, "rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
-def write_sidecar(path: str, sha256: str, mode: str) -> None:
-    """
-    Write the digest and mode of the mask that an output was made under.
-    """
-
-    write_tsv(path, HEADER_SIDECAR, [(sha256, mode)])
-
-
-def read_sidecar(path: str) -> tuple[str, str]:
-    """
-    Read the digest and mode of the mask that an output was made under.
+    Write what a mask did to an output, beside it and under its full name.
 
     Parameters
     ----------
-    path : str
-        Sidecar path.
-
-    Returns
-    -------
-    sha256, mode : tuple[str, str]
-        The mask file's digest and how the mask was applied.
+    output : str
+        Path of the output, which is already written.
+    mask : Mask
+        Excluded regions.
+    status : MaskStatus
+        Mask status of the output.
+    tally : MaskTally
+        Fragments that the mask removed or clipped.
+    siz_chr : Mapping[str, int]
+        Contig lengths.
+    siz_bin : int | None
+        Bin width in base pairs, or None for an output without bins.
 
     Raises
     ------
-    InputError
-        If the file is not a table with the sidecar's columns and one row.
     OSError
-        If the file cannot be opened or read.
+        If a file cannot be written.
     """
 
-    try:
-        header, rows = load_tsv(path)
-    except InputError as error:
-        raise InputError(f"'{path}' is not a mask sidecar: {error}") from error
+    path_zone, path_tally = list_byproducts(output)
 
-    if tuple(header) != HEADER_SIDECAR or len(rows) != 1:
-        raise InputError(
-            f"'{path}' is not a mask sidecar: it needs the columns "
-            f"{' and '.join(HEADER_SIDECAR)}, and one row.",
-        )
+    with open_out(path_zone) as handle:
+        handle.write(status.format_line())
 
-    return rows[0]["sha256"], rows[0]["mode"]
+        for chrom, start, end, name in list_zone(mask, siz_chr, siz_bin):
+            handle.write(f"{chrom}\t{start}\t{end}\t{name}\n")
+
+    # A table takes no '#' line, so each row states the mask.
+    write_tsv(
+        path_tally,
+        HEADER_TALLY,
+        [(*row, *status) for row in tally.list_rows(mask)],
+    )
 
 
-def derive_base(path: str) -> str:
+def remove_byproducts(output: str) -> None:
     """
-    Return the base name that a track, its reports, and its records share.
+    Remove what an earlier, masked run left beside an output now unmasked.
+
+    A file is removed only if this module wrote it: a zone that starts with a
+    status line, or a tally with its header. Any other file stays, and a note
+    on standard error names it.
 
     Parameters
     ----------
-    path : str
-        Path of a track, BED output, or count report.
+    output : str
+        Path of the unmasked output, which is already written.
 
-    Returns
-    -------
-    base : str
-        The path without '.n_frg.txt' or '.n_ovlp.txt', or else without one
-        '.gz' and then one extension.
+    Raises
+    ------
+    OSError
+        If a file cannot be removed.
     """
 
-    for ext in EXTS_REPORT:
-        if path.endswith(ext):
-            return path.removesuffix(ext)
+    path_zone, path_tally = list_byproducts(output)
+    header = "\t".join(HEADER_TALLY) + "\n"
 
-    stem = path[:-3] if path.lower().endswith(".gz") else path
+    for path in (path_zone, path_tally):
+        if not os.path.lexists(path):
+            continue
 
-    return os.path.splitext(stem)[0]
+        try:
+            if path == path_zone:
+                is_ours = read_status(path) is not None
+            else:
+                is_ours = read_first_line(path) == header
+        except (InputError, OSError):
+            is_ours = False
+
+        if is_ours:
+            os.unlink(path)
+        else:
+            print(
+                f"Note: '{path}' was left in place; it has the name of a "
+                f"by-product of '{output}', which is now unmasked, but was "
+                "not written by 'compute_signal'.",
+                file=sys.stderr,
+            )
 
 
 def check_outputs_spare_mask(
     path_mask: str,
     outputs: Mapping[str, str | None],
-    records: Iterable[str],
 ) -> None:
     """
-    Refuse an output that would replace the mask or one of its records.
+    Refuse an output that would replace the mask.
 
     Parameters
     ----------
     path_mask : str
         Path of the mask, which must exist.
     outputs : Mapping[str, str | None]
-        Each output option's spelling and its path, or None if not in use.
-    records : Iterable[str]
-        Paths of the records that the masked run writes.
+        What to call each output in an error, and its path, or None if it is
+        not in use.
 
     Raises
     ------
     InputError
-        If an output or a record is the mask, by any path or link, or if an
-        output has the path of a record.
+        If an output is the mask, by any path or link.
     """
 
-    records = list(records)
-    named = [(f"'{flag}'", path) for flag, path in outputs.items() if path]
-    derived = [(f"the mask record '{path}'", path) for path in records]
+    for label, path in outputs.items():
+        if path is None or not os.path.exists(path):
+            continue
 
-    for label, path in (*named, *derived):
-        if os.path.exists(path) and os.path.samefile(path, path_mask):
+        if os.path.samefile(path, path_mask):
             raise InputError(
                 f"{label} names the mask itself, '{path_mask}', which the run "
                 "would replace; choose another path.",
             )
 
-    paths_real = {os.path.realpath(path) for path in records}
 
-    for label, path in named:
-        if os.path.realpath(path) in paths_real:
-            raise InputError(
-                f"{label} names a file that the mask's records use: "
-                f"'{path}'; choose another path.",
-            )
-
-
-def check_reports_match(
-    reports: Iterable[str],
-    sha256: str,
-    mode: str,
-) -> None:
+@run_cli
+def main(argv: list[str] | None = None) -> int:
     """
-    Refuse to add a masked output to reports made under anything else.
+    Check that the files named as arguments share one mask status.
 
     Parameters
     ----------
-    reports : Iterable[str]
-        Paths where a count report may already exist.
-    sha256 : str
-        Digest of this run's mask.
-    mode : str
-        How this run applies the mask.
+    argv : list[str] | None
+        File paths. The process arguments are used by default.
 
-    Raises
-    ------
-    InputError
-        If a report exists and has no sidecar with this digest and mode.
+    Returns
+    -------
+    status : int
+        Zero if they do, or 2, through '@run_cli', if they do not or if one
+        cannot be read.
     """
 
-    for path in reports:
-        if not os.path.exists(path):
-            continue
+    check_same_mask(sys.argv[1:] if argv is None else argv)
 
-        path_sidecar = f"{derive_base(path)}{EXT_SIDECAR}"
-        made_under = None
+    return 0
 
-        if os.path.exists(path_sidecar):
-            made_under = read_sidecar(path_sidecar)
 
-        if made_under == (sha256, mode):
-            continue
-
-        raise InputError(
-            f"'{path}' exists and was not made under this mask and mode, so "
-            "it may count other fragments; move it, or choose another output "
-            "path.",
-        )
+if __name__ == "__main__":
+    raise SystemExit(main())

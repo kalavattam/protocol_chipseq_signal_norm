@@ -68,6 +68,7 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     open_out,
     parse_skp_pfx,
 )
+from protocol_chipseq_signal_norm.utilities.utils_mask import parse_status
 
 with suppress(AttributeError, ValueError):
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
@@ -200,7 +201,7 @@ def merge_bins(
         If '--dp' < 1, if '--eps' < 0, or on malformed data lines (non-integer
         coords, non-positive width, or < 4 fields), or as 'check_data_line'
         does, for a blank line or an indented header. Column-1 headers pass
-        through.
+        through. Also if line 1 starts as a mask status does and is not one.
 
     Notes
     -----
@@ -213,6 +214,7 @@ def merge_bins(
     - A value that does not parse as a number is compared and written as its
       original text.
     - Non-finite values ('nan', 'inf', '-inf') never merge with anything else.
+    - A mask status on line 1 is copied, whatever 'skp_pfx' holds.
     """
 
     validate_merge_options(dp, eps)
@@ -263,7 +265,13 @@ def merge_bins(
         ) as output_handle,
     ):
         for number, raw in enumerate(input_handle, start=1):
-            is_data = check_data_line(raw, number, fil_in, skp_pfx)
+            is_status = number == 1 and parse_status(raw, fil_in) is not None
+            is_data = not is_status and check_data_line(
+                raw,
+                number,
+                fil_in,
+                skp_pfx,
+            )
 
             if not is_data:
                 flush(output_handle)
@@ -368,7 +376,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=(
             "Path to the input bedGraph file (.gz is handled), or '-' for "
             "stdin. A name ending in '.bdg' or '.bg' is refused; use "
-            "'.bedGraph'.\n"
+            "'.bedGraph'. The first line of a track made under a mask, which "
+            "names the mask, is copied to the output.\n"
             "\n"
         ),
     )

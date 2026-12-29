@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -1117,6 +1117,97 @@ do
     fi
 done
 unset case_bc tag_bc opt_bc arr_opt_bc n_bad idx nam log_bc want
+
+# A track made under a mask and its counts must share that mask. In 'one', all
+# six files of the pair do, and each count is read from below the line that
+# names the mask. In 'two', the track is masked again after an unmasked run
+# replaced its counts, so the pair is refused.
+dir_sig="$(dirname "${dir_fix}")"
+fil_bam="${dir_sig}/bam/pe/mask.bam"
+fil_msk="${dir_sig}/mask/accepted/regions.bed"
+arr_cmd_sig=(
+    "${TEST_MANAGED_PYTHON}" -m protocol_chipseq_signal_norm.cli.compute_signal
+    --fil_in "${fil_bam}"
+    --method count
+)
+
+for tag_msk in one two; do
+    trk_msk_A="${dir_edg}/${tag_msk}_A.bedGraph"
+    trk_msk_B="${dir_edg}/${tag_msk}_B.bedGraph"
+    rc_msk=0
+
+    for trk in "${trk_msk_A}" "${trk_msk_B}"; do
+        "${arr_cmd_sig[@]}" --fil_out "${trk}" --fil_mask "${fil_msk}" \
+            --report_n_frg --report_n_ovlp || rc_msk=$?
+    done
+
+    if [[ "${tag_msk}" == "two" ]]; then
+        "${arr_cmd_sig[@]}" --fil_out "${trk_msk_A}" \
+            --report_n_frg --report_n_ovlp || rc_msk=$?
+        "${arr_cmd_sig[@]}" --fil_out "${trk_msk_A}" --fil_mask "${fil_msk}" \
+            || rc_msk=$?
+    fi
+
+    "${TEST_BASH}" "${ROOT_REPO}/bin/execute_compute_signal.sh" \
+        --env_nam "${env_nam}" \
+        --threads 1 \
+        --mode ratio \
+        --method log2 \
+        --typ_sig count \
+        --csv_fil_A "${trk_msk_A}" \
+        --csv_fil_B "${trk_msk_B}" \
+        --dir_out "${dir_edg}" \
+        --typ_out bedGraph \
+        --prefix msk \
+        --dir_eo "${dir_err}" \
+        --nam_job "edger_msk" \
+        --max_job 1 \
+        --csv_scl_fct NA \
+        --csv_dep_min NA \
+        --csv_pseudo edger > "${dir_edg}/${tag_msk}.log" 2>&1 || true
+
+    out_msk="${dir_edg}/msk_${tag_msk}_A.bedGraph"
+    log_msk="${dir_err}/edger_msk.msk_${tag_msk}_A.stderr.txt"
+
+    if [[ "${tag_msk}" == "one" ]]; then
+        line_msk="$(head -n 1 "${trk_msk_A}")"
+        want="$(
+            "${TEST_MANAGED_PYTHON}" \
+                -m protocol_chipseq_signal_norm.cli.compute_pseudo \
+                --method edger \
+                --typ_sig count \
+                --n_ovlp_A 61 \
+                --n_ovlp_B 61
+        )"
+
+        if
+            [[ "${rc_msk}" -eq 0 && -s "${out_msk}" ]] \
+        &&
+            [[ "$(head -n 1 "${out_msk}")" == "${line_msk}" ]] \
+        &&
+            grep -qF -- "--pseudo ${want} " "${log_msk}"
+        then
+            record_pass "'edger' reads the counts of a pair under one mask"
+        else
+            record_fail \
+                "'edger' did not read the counts of a pair under one mask;" \
+                "see $(print_relpath "${log_msk}")"
+        fi
+    elif
+        [[ "${rc_msk}" -eq 0 && ! -e "${out_msk}" ]] \
+    &&
+        grep -qF -- "'${trk_msk_A%.bedGraph}.n_ovlp.txt' (no mask)" \
+            "${dir_edg}/${tag_msk}.log" "${log_msk}" 2>/dev/null
+    then
+        record_pass "'edger' refuses a masked track with unmasked counts"
+    else
+        record_fail \
+            "'edger' did not refuse a masked track with unmasked counts; see" \
+            "$(print_relpath "${dir_edg}/${tag_msk}.log")"
+    fi
+done
+unset dir_sig fil_bam fil_msk arr_cmd_sig tag_msk trk_msk_A trk_msk_B rc_msk trk
+unset out_msk log_msk line_msk want
 
 # A single literal pseudocount is not applied to every pair.
 rc_bl=0

@@ -49,7 +49,7 @@ import signal
 import sys
 import time
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from contextlib import redirect_stdout, suppress
 from typing import Any
@@ -77,24 +77,19 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import open_out
 from protocol_chipseq_signal_norm.utilities.utils_mask import (
-    EXT_SIDECAR,
-    EXT_TALLY,
-    EXT_ZONE,
-    EXTS_REPORT,
     MODE_MASK_CHOICES,
     Mask,
+    MaskStatus,
     MaskTally,
     Piece,
     check_outputs_spare_mask,
-    check_reports_match,
     clip_fragment,
-    compute_sha256,
-    derive_base,
+    digest_mask,
+    list_byproducts,
     read_mask,
+    remove_byproducts,
     trim_shared_bins,
-    write_sidecar,
-    write_tally,
-    write_zone,
+    write_byproducts,
 )
 
 with suppress(AttributeError, ValueError):
@@ -249,10 +244,11 @@ def resolve_report_path(
             f"a path to '{flag}' or an output path to '--fil_out'.",
         )
 
-    # The base name drops one '.gz' and then one extension, matching how the
-    # wrappers derive the same name, so a sample's counts sit beside its track
-    # either way.
-    return f"{derive_base(fil_out)}.{label}.txt"
+    # Strip one '.gz' and then one extension, matching how the wrappers derive
+    # the same name, so a sample's counts sit beside its track either way.
+    base = fil_out[:-3] if fil_out.lower().endswith(".gz") else fil_out
+
+    return f"{os.path.splitext(base)[0]}.{label}.txt"
 
 
 def start_profile(
@@ -1940,14 +1936,19 @@ def iter_bed_rows(
 def write_bed_results(
     results: Iterable[object],
     fil_out: str,
+    head: str = "",
 ) -> int:
     """
     Write compact BED worker results and return the emitted row count.
+
+    Under a mask, 'head' is the status line that the file starts with.
     """
 
     row_count = 0
 
     with open_out(fil_out) as bed_file:
+        bed_file.write(head)
+
         for chrom, start, end, length in iter_bed_rows(results):
             bed_file.write(f"{chrom}\t{start}\t{end}\t{length}\n")
             row_count += 1
@@ -1958,7 +1959,7 @@ def write_bed_results(
 def write_bed_frg(
     frg_tup: dict[str, list[tuple[int, int, int]]],
     fil_out: str,
-    is_masked: bool = False,
+    head: str = "",
 ) -> int:
     """
     Write chromosome-grouped fragment tuples in deterministic BED order.
@@ -1969,10 +1970,11 @@ def write_bed_frg(
         Chromosome-keyed lists of start, end, and fragment-length tuples.
     fil_out : str
         Output BED path.
-    is_masked : bool
-        Whether a mask cut the fragments. Many pieces then start where a region
-        ends, so rows are ordered by start, end, and length, as 'iter_bed_rows'
-        orders them. Otherwise, rows with one start keep their input order.
+    head : str
+        Status line that the file starts with if a mask cut the fragments, or
+        ''. Under a mask, many pieces start where a region ends, so rows are
+        ordered by start, end, and length, as 'iter_bed_rows' orders them.
+        Otherwise, rows with one start keep their input order.
 
     Returns
     -------
@@ -1983,10 +1985,12 @@ def write_bed_frg(
     row_count = 0
 
     with open_out(fil_out) as bed_file:
+        bed_file.write(head)
+
         for chrom in sorted(frg_tup.keys(), key=sort_chrom):
             for start, end, length in sorted(
                 frg_tup[chrom],
-                key=None if is_masked else lambda t: t[0],
+                key=None if head else lambda t: t[0],
             ):
                 bed_file.write(f"{chrom}\t{start}\t{end}\t{length}\n")
                 row_count += 1
@@ -2075,12 +2079,15 @@ def write_bdg_sparse(
     siz_bin: int,
     dp: int | None,
     siz_chr: dict[str, int] | None,
+    head: str = "",
 ) -> None:
     """
-    Write a sparse-array signal directly to bedGraph.
+    Write a sparse-array signal directly to bedGraph, below any status line.
     """
 
     with open_out(fil_out) as handle:
+        handle.write(head)
+
         for chrom, starts, values in iter_sig_chunks(sig_bin, 1):
             handle.write(
                 format_bdg_rows(
@@ -2101,6 +2108,7 @@ def write_bdg_par(
     dp: int | None,
     siz_chr: dict[str, int] | None,
     workers: int,
+    head: str = "",
 ) -> None:
     """
     Format sorted bedGraph shards in worker processes and write in order.
@@ -2120,6 +2128,8 @@ def write_bdg_par(
         Optional chromosome sizes used to clip final intervals.
     workers : int
         Number of formatting worker processes.
+    head : str
+        Status line that the file starts with under a mask, or ''.
     """
 
     validate_comparison(
@@ -2137,6 +2147,7 @@ def write_bdg_par(
             siz_bin,
             dp,
             siz_chr,
+            head,
         )
 
         return
@@ -2168,11 +2179,14 @@ def write_bdg_par(
             siz_bin,
             dp,
             siz_chr,
+            head,
         )
 
         return
 
     with open_out(fil_out) as handle:
+        handle.write(head)
+
         for shard in formatted:
             handle.write(shard)
 
@@ -2303,18 +2317,22 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "per piece, not per fragment, and column 4 of each row is the "
             "length of the whole fragment.\n"
             "\n"
-            "Three records go beside the output, named by replacing its "
-            "extension (and any '.gz'): '.mask.tsv' holds the mask file's "
-            "SHA-256 digest and the mode; '.mask_zone.bed' lists the merged "
-            "regions and, where the run uses bins, the bins they mask in "
-            "part; and '.mask_frg.tsv' counts the fragments that each region "
-            "removed or clipped. Without '--fil_out', the names come from the "
-            "report path. A report with another base name gets its own "
-            "'.mask.tsv'.\n"
+            "The output and the reports then start with the line "
+            "'# mask sha256=<digest> mode=<mode>'. The digest is of the "
+            "merged regions, so a compressed or reordered copy is the same "
+            "mask. Commands that combine files refuse those that were not "
+            "made under the same mask. A mask without rows is no mask, and a "
+            "file that starts with '# mask' is refused as a mask.\n"
             "\n"
-            "The run is refused where an '.n_frg.txt' or '.n_ovlp.txt' report "
-            "with the same base name was not made under the same mask and "
-            "mode.\n"
+            "Two by-products go beside the output, under its full name. "
+            "'<output>.mask_zone.bed' starts with the same line and lists the "
+            "merged regions and, where the run uses bins, the bins they mask "
+            "in part. '<output>.mask_frg.tsv' counts the fragments that each "
+            "region removed or clipped, with the digest and mode in every "
+            "row. Without '--fil_out', both are named after the "
+            "'--report_n_frg' file, or else the '--report_n_ovlp' file. A "
+            "later run without a mask removes them with the output it "
+            "replaces.\n"
             "\n"
         ),
     )
@@ -2526,7 +2544,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         const=REPORT_DERIVE,
         help=(
             "Write the fragment count 'N' to this file as a single integer on "
-            "one line (default: %(default)s).\n"
+            "one line (default: %(default)s). Under '--fil_mask', the line "
+            "that names the mask comes first.\n"
             "\n"
             "Given without a path, the file is written beside '--fil_out', "
             "with its extension (and any '.gz') replaced by '.n_frg.txt'. If "
@@ -2566,7 +2585,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         const=REPORT_DERIVE,
         help=(
             "Write the fragment-bin overlap count 'L' to this file as a "
-            "single integer on one line (default: %(default)s).\n"
+            "single integer on one line (default: %(default)s). Under "
+            "'--fil_mask', the line that names the mask comes first.\n"
             "\n"
             "Given without a path, the file is written beside '--fil_out', "
             "with its extension (and any '.gz') replaced by '.n_ovlp.txt'. If "
@@ -2681,128 +2701,81 @@ def split_mask(
     }
 
 
-def _list_mask_bases(
-    args: argparse.Namespace,
-    fil_out: str | None,
-) -> list[str]:
+def _check_paths_differ(paths: Mapping[str, str | None]) -> None:
     """
-    List the base names of a masked run's track or BED output and reports.
+    Refuse two outputs of one run that would replace each other.
 
     Parameters
     ----------
-    args : argparse.Namespace
-        Parsed arguments with resolved report paths.
-    fil_out : str | None
-        Validated output path or None in report-only mode.
+    paths : Mapping[str, str | None]
+        What to call each output in an error, and its path, or None if it is
+        not in use.
 
-    Returns
-    -------
-    bases : list[str]
-        Distinct base names. The first, from '--fil_out' or else the first
-        report, names the zone and the tally; each names a sidecar.
+    Raises
+    ------
+    InputError
+        If two paths lead to one file, by any spelling or symbolic link.
     """
 
-    paths = (fil_out, args.report_n_frg, args.report_n_ovlp)
+    seen: dict[str, str] = {}
 
-    return list(dict.fromkeys(derive_base(path) for path in paths if path))
+    for label, path in paths.items():
+        if path is None:
+            continue
+
+        first = seen.setdefault(os.path.realpath(path), label)
+
+        if first != label:
+            raise InputError(
+                f"{first} and {label} name the same file, '{path}', so one "
+                "would replace the other; choose another path.",
+            )
 
 
-def _check_mask_paths(args: argparse.Namespace, fil_out: str | None) -> str:
+def _check_mask_paths(
+    fil_mask: str,
+    outputs: Mapping[str, str | None],
+    byproducts: Iterable[str],
+) -> None:
     """
     Check a masked run's files before the alignments are read.
 
     Parameters
     ----------
-    args : argparse.Namespace
-        Parsed arguments with resolved report paths.
-    fil_out : str | None
-        Validated output path or None in report-only mode.
-
-    Returns
-    -------
-    sha256 : str
-        Digest of the mask file.
+    fil_mask : str
+        Path from '--fil_mask'.
+    outputs : Mapping[str, str | None]
+        What to call each output in an error, and its path, or None if it is
+        not in use.
+    byproducts : Iterable[str]
+        Paths of the affected zone and the fragment tally.
 
     Raises
     ------
     InputError
-        If the mask is standard input; if an output would replace the mask or
-        one of its records; or if a report is there that was not made under
-        this mask and mode.
+        If the mask is standard input, if an output or a by-product would
+        replace the mask, or if an output has the path of a by-product.
     OSError
-        If the mask is missing or unreadable, or a record cannot be written.
+        If the mask is missing, or a by-product cannot be written.
     """
 
-    if args.fil_mask == "-":
+    if fil_mask == "-":
         raise InputError(
             "'--fil_mask -' is not supported; provide a BED path.",
         )
 
-    check_exists(args.fil_mask, kind="file", label="Mask file")
+    check_exists(fil_mask, kind="file", label="Mask file")
 
-    bases = _list_mask_bases(args, fil_out)
-    records = [f"{base}{EXT_SIDECAR}" for base in bases]
-    records.extend(f"{bases[0]}{ext}" for ext in (EXT_ZONE, EXT_TALLY))
+    paths = {
+        **outputs,
+        **{f"the by-product '{path}'": path for path in byproducts},
+    }
 
-    for path in records:
+    check_outputs_spare_mask(fil_mask, paths)
+    _check_paths_differ(paths)
+
+    for path in byproducts:
         check_writable(path, "file")
-
-    check_outputs_spare_mask(
-        args.fil_mask,
-        {
-            "--fil_out": fil_out,
-            "--report_n_frg": args.report_n_frg,
-            "--report_n_ovlp": args.report_n_ovlp,
-            "--profile_json": args.profile_json,
-        },
-        records,
-    )
-
-    reports = [f"{base}{ext}" for base in bases for ext in EXTS_REPORT]
-    reports.extend(
-        path for path in (args.report_n_frg, args.report_n_ovlp) if path
-    )
-    sha256 = compute_sha256(args.fil_mask)
-    check_reports_match(reports, sha256, args.mode_mask)
-
-    return sha256
-
-
-def _write_mask_records(
-    bases: list[str],
-    sha256: str,
-    mode: str,
-    mask: Mask,
-    tally: MaskTally,
-    siz_chr: dict[str, int],
-    siz_bin: int | None,
-) -> None:
-    """
-    Write a masked run's sidecars, affected zone, and fragment tally.
-
-    Parameters
-    ----------
-    bases : list[str]
-        Base names from '_list_mask_bases'.
-    sha256 : str
-        Digest of the mask file.
-    mode : str
-        How the mask was applied.
-    mask : Mask
-        Excluded regions.
-    tally : MaskTally
-        Fragments that the mask removed or clipped.
-    siz_chr : dict[str, int]
-        Resolved chromosome lengths.
-    siz_bin : int | None
-        Bin width in base pairs, or None when no output has bins.
-    """
-
-    for base in bases:
-        write_sidecar(f"{base}{EXT_SIDECAR}", sha256, mode)
-
-    write_zone(f"{bases[0]}{EXT_ZONE}", mask, siz_chr, siz_bin)
-    write_tally(f"{bases[0]}{EXT_TALLY}", mask, tally)
 
 
 def _write_bed(
@@ -2811,6 +2784,7 @@ def _write_bed(
     siz_chr_hdr: dict[str, int],
     siz_chr: dict[str, int],
     mask: Mask | None,
+    head: str,
     profile: dict | None,
     time_tot: float,
 ) -> int:
@@ -2829,6 +2803,8 @@ def _write_bed(
         Resolved chromosome lengths selected for output.
     mask : Mask | None
         Regions that clip each fragment, or None.
+    head : str
+        Status line that the file starts with under a mask, or ''.
     profile : dict | None
         Optional mutable execution profile.
     time_tot : float
@@ -2859,8 +2835,6 @@ def _write_bed(
     if profile is not None:
         profile["strat_bed_resolved"] = strat_bed
 
-    is_masked = mask is not None and bool(mask.intervals)
-
     if strat_bed == "serial":
         time_phase = time.perf_counter()
         fragments = parse_bam(
@@ -2873,7 +2847,7 @@ def _write_bed(
         record_phase(profile, "parse_bed_fragments", time_phase)
 
         time_phase = time.perf_counter()
-        row_count = write_bed_frg(fragments, fil_out, is_masked)
+        row_count = write_bed_frg(fragments, fil_out, head)
         record_phase(profile, "write_bed", time_phase)
 
         if profile is not None:
@@ -2974,7 +2948,7 @@ def _write_bed(
             record_phase(profile, "parse_bed_fragments", time_phase)
 
             time_phase = time.perf_counter()
-            row_count = write_bed_frg(fragments, fil_out, is_masked)
+            row_count = write_bed_frg(fragments, fil_out, head)
             record_phase(profile, "write_bed", time_phase)
 
             if profile is not None:
@@ -2997,7 +2971,7 @@ def _write_bed(
             )
 
         time_phase = time.perf_counter()
-        row_count = write_bed_results(results, fil_out)
+        row_count = write_bed_results(results, fil_out, head)
         record_phase(
             profile,
             "merge_sort_write_indexed_bed",
@@ -3019,6 +2993,7 @@ def _write_bdg(
     sig_bin: Any,
     fil_out: str,
     siz_chr: dict[str, int],
+    head: str,
     profile: dict | None,
     time_tot: float,
 ) -> int:
@@ -3035,6 +3010,8 @@ def _write_bdg(
         Writable bedGraph output path.
     siz_chr : dict[str, int]
         Resolved chromosome lengths keyed by chromosome.
+    head : str
+        Status line that the file starts with under a mask, or ''.
     profile : dict | None
         Optional mutable execution profile.
     time_tot : float
@@ -3056,6 +3033,7 @@ def _write_bdg(
             args.dp,
             siz_chr,
             args.wrk_writer,
+            head,
         )
     else:
         write_bdg_sparse(
@@ -3064,6 +3042,7 @@ def _write_bdg(
             args.siz_bin,
             args.dp,
             siz_chr,
+            head,
         )
 
     if profile is not None:
@@ -3282,6 +3261,106 @@ def _check_applicability(
         )
 
 
+def _run_bdg(
+    args: argparse.Namespace,
+    fil_out: str,
+    siz_chr_hdr: dict[str, int],
+    siz_chr: dict[str, int],
+    mask: Mask | None,
+    head: str,
+    profile: dict | None,
+    time_tot: float,
+) -> None:
+    """
+    Compute and write bedGraph signal.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Validated command-line arguments, with a canonical method.
+    fil_out : str
+        Writable bedGraph output path.
+    siz_chr_hdr : dict[str, int]
+        Alignment-header chromosome lengths in source order.
+    siz_chr : dict[str, int]
+        Resolved chromosome lengths selected for output.
+    mask : Mask | None
+        Regions that clip each fragment, or None.
+    head : str
+        Status line that the file starts with under a mask, or ''.
+    profile : dict | None
+        Optional mutable execution profile.
+    time_tot : float
+        Monotonic start time for total-duration reporting.
+    """
+
+    is_norm = args.method == "norm"
+
+    # The two public engines, 'chrom' and 'window', both map to indexed fetch
+    # tasks.
+    results = _sig_results(
+        args,
+        siz_chr_hdr,
+        siz_chr,
+        args.method == "frag",
+        is_norm,
+        METHOD_DEPOSIT[args.method] == "whole",
+        mask,
+        profile,
+    )
+
+    # Receive worker results, then merge in the parent process.
+    time_collect_merge = time.perf_counter()
+    time_phase = time.perf_counter()
+    result_list = list(results)
+    record_phase(profile, "receive_worker_results", time_phase)
+    summarize_profiles(profile)
+
+    time_phase = time.perf_counter()
+    (
+        combined_signal,
+        frg_tot,
+        n_bin_pre,
+        payload_bytes,
+    ) = merge_sig(
+        results=result_list,
+        siz_bin=args.siz_bin,
+        profile=profile,
+    )
+
+    record_phase(profile, "parent_merge_results", time_phase)
+
+    time_phase = time.perf_counter()
+    apply_sig_adj(
+        combined_signal,
+        frg_tot,
+        is_norm,
+        args.scl_fct,
+        args.method == "cpm",
+    )
+    record_phase(profile, "apply_sig_adj", time_phase)
+
+    record_phase(profile, "collect_and_merge_results", time_collect_merge)
+
+    if profile is not None:
+        profile["fragments_total"] = frg_tot
+        profile["result_bins_before_merge"] = n_bin_pre
+        profile["result_bins_after_merge"] = n_sig_rows(
+            combined_signal,
+        )
+        profile["result_payload_bytes"] = payload_bytes
+
+    _write_bdg(
+        args,
+        combined_signal,
+        fil_out,
+        siz_chr,
+        head,
+        profile,
+        time_tot,
+    )
+
+
 @run_cli
 def main(argv: list[str] | None = None) -> int:
     """
@@ -3393,6 +3472,21 @@ def main(argv: list[str] | None = None) -> int:
         if path_report is not None:
             check_writable(path_report, "file")
 
+    named = {
+        "'--fil_out'": fil_out,
+        "'--report_n_frg'": args.report_n_frg,
+        "'--report_n_ovlp'": args.report_n_ovlp,
+        "'--profile_json'": args.profile_json,
+    }
+    _check_paths_differ(named)
+
+    # The first of these names the by-products of a mask.
+    outputs = [
+        path
+        for path in (fil_out, args.report_n_frg, args.report_n_ovlp)
+        if path is not None
+    ]
+
     if fmt_out != "bed":
         if args.strat_writer is None:
             args.strat_writer = "parallel_ordered"
@@ -3475,18 +3569,12 @@ def main(argv: list[str] | None = None) -> int:
         allow_none=True,
     )
 
-    sha256_mask = None
-
     if args.fil_mask is not None:
-        sha256_mask = _check_mask_paths(args, fil_out)
+        _check_mask_paths(args.fil_mask, named, list_byproducts(outputs[0]))
 
     mthd_in = args.method
     args.method = METHOD_CANON[args.method]
 
-    is_len = args.method == "frag"
-    is_norm = args.method == "norm"
-    is_whole = METHOD_DEPOSIT[args.method] == "whole"
-    is_cpm = args.method == "cpm"
     profile = start_profile(args, fil_out, fmt_out)
 
     if args.verbose:
@@ -3544,13 +3632,21 @@ def main(argv: list[str] | None = None) -> int:
         profile["n_chrom_sizes"] = len(siz_chr)
 
     mask = None
+    status = None
     tally = None
+    head = ""
 
-    if sha256_mask is not None:
+    if args.fil_mask is not None:
         time_phase = time.perf_counter()
-        mask = read_mask(args.fil_mask, siz_chr)
-        tally = MaskTally()
+        mask_read = read_mask(args.fil_mask, siz_chr)
         record_phase(profile, "read_mask", time_phase)
+
+        # A mask without rows is no mask.
+        if mask_read.intervals:
+            mask = mask_read
+            status = MaskStatus(digest_mask(mask), args.mode_mask)
+            tally = MaskTally()
+            head = status.format_line()
 
     if (
         mask is not None
@@ -3580,20 +3676,6 @@ def main(argv: list[str] | None = None) -> int:
             profile["report_n_frg"] = n_frg
             profile["report_n_ovlp"] = n_ovlp
 
-        # The mask's records come before any masked output, and after the pass
-        # that reads every alignment, so an unreadable input leaves none.
-        if sha256_mask is not None:
-            has_bins = fmt_out == "bedGraph" or args.report_n_ovlp is not None
-            _write_mask_records(
-                _list_mask_bases(args, fil_out),
-                sha256_mask,
-                args.mode_mask,
-                mask,
-                tally,
-                siz_chr,
-                args.siz_bin if has_bins else None,
-            )
-
         for path_report, value, label in (
             (args.report_n_frg, n_frg, "N"),
             (args.report_n_ovlp, n_ovlp, "L"),
@@ -3602,7 +3684,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
 
             with open_out(path_report) as handle:
-                handle.write(f"{value}\n")
+                handle.write(f"{head}{value}\n")
 
             if args.verbose:
                 print(
@@ -3610,87 +3692,47 @@ def main(argv: list[str] | None = None) -> int:
                     file=sys.stderr,
                 )
 
-        if report_only:
-            if args.profile_json is not None:
-                write_profile(args.profile_json, profile)
-
-            return 0
-
-    if fmt_out == "bed":
+    if report_only:
+        if args.profile_json is not None:
+            write_profile(args.profile_json, profile)
+    elif fmt_out == "bed":
         _write_bed(
             args,
             fil_out,
             siz_chr_hdr,
             siz_chr,
             mask,
+            head,
+            profile,
+            time_tot,
+        )
+    else:
+        _run_bdg(
+            args,
+            fil_out,
+            siz_chr_hdr,
+            siz_chr,
+            mask,
+            head,
             profile,
             time_tot,
         )
 
-        return 0
-
-    # Otherwise, compute and write bedGraph signal. The two public engines are
-    # 'chrom' and 'window', and both map to indexed fetch tasks.
-    results = _sig_results(
-        args,
-        siz_chr_hdr,
-        siz_chr,
-        is_len,
-        is_norm,
-        is_whole,
-        mask,
-        profile,
-    )
-
-    # Receive worker results, then merge in the parent process.
-    time_collect_merge = time.perf_counter()
-    time_phase = time.perf_counter()
-    result_list = list(results)
-    record_phase(profile, "receive_worker_results", time_phase)
-    summarize_profiles(profile)
-
-    time_phase = time.perf_counter()
-    (
-        combined_signal,
-        frg_tot,
-        n_bin_pre,
-        payload_bytes,
-    ) = merge_sig(
-        results=result_list,
-        siz_bin=args.siz_bin,
-        profile=profile,
-    )
-
-    record_phase(profile, "parent_merge_results", time_phase)
-
-    time_phase = time.perf_counter()
-    apply_sig_adj(
-        combined_signal,
-        frg_tot,
-        is_norm,
-        args.scl_fct,
-        is_cpm,
-    )
-    record_phase(profile, "apply_sig_adj", time_phase)
-
-    record_phase(profile, "collect_and_merge_results", time_collect_merge)
-
-    if profile is not None:
-        profile["fragments_total"] = frg_tot
-        profile["result_bins_before_merge"] = n_bin_pre
-        profile["result_bins_after_merge"] = n_sig_rows(
-            combined_signal,
+    # What lies beside an output is settled once every output is written, so a
+    # failed run leaves the old output and its by-products as they were.
+    if status is None:
+        for path in outputs:
+            remove_byproducts(path)
+    else:
+        has_bins = fmt_out == "bedGraph" or args.report_n_ovlp is not None
+        write_byproducts(
+            outputs[0],
+            mask,
+            status,
+            tally,
+            siz_chr,
+            args.siz_bin if has_bins else None,
         )
-        profile["result_payload_bytes"] = payload_bytes
-
-    _write_bdg(
-        args,
-        combined_signal,
-        fil_out,
-        siz_chr,
-        profile,
-        time_tot,
-    )
 
     return 0
 

@@ -794,7 +794,7 @@ def test_merge_bins_chains_the_error_that_int_raised(
 @pytest.mark.parametrize(
     ("name", "message"),
     [
-        ("iter_data_lines", "Error: Unexpected error with '"),
+        ("check_data_line", "Error: Unexpected error with '"),
         ("open_in", "Error: Unexpected error with '"),
     ],
 )
@@ -821,7 +821,7 @@ def test_input_floor_chains_the_refusals_it_words_again(
     def refuse(*_args: object, **_kwargs: object) -> object:
         raise InputError("a bad row")
 
-    monkeypatch.setattr(compute_input_floor, "iter_data_lines", refuse)
+    monkeypatch.setattr(compute_input_floor, "check_data_line", refuse)
     monkeypatch.setattr(compute_input_floor, "iter_vals_bdg", refuse)
 
     calls = (

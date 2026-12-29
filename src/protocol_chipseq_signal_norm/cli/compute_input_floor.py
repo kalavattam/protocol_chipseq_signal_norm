@@ -59,9 +59,13 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import (
     DEF_SKP_PFX,
-    iter_data_lines,
+    check_data_line,
     open_in,
     parse_skp_pfx,
+)
+from protocol_chipseq_signal_norm.utilities.utils_mask import (
+    describe_status,
+    parse_status,
 )
 from protocol_chipseq_signal_norm.utilities.utils_stabilizer import (
     determine_coef_eff,
@@ -284,8 +288,9 @@ def _count_bed_records(bed_path: str, skp_pfx: tuple[str, ...]) -> int:
     """
     Count data records in a BED input.
 
-    Rows go through 'iter_data_lines': a column-1 header row is skipped, and a
-    blank row or an indented header is refused.
+    Rows go through 'check_data_line': a column-1 header row is skipped, and a
+    blank row or an indented header is refused. So is a file made under a mask,
+    whose rows are pieces of fragments.
 
     Parameters
     ----------
@@ -302,16 +307,29 @@ def _count_bed_records(bed_path: str, skp_pfx: tuple[str, ...]) -> int:
     Raises
     ------
     AlignmentReadError
-        If the input cannot be opened or read, or holds a blank row or an
-        indented header, with the message 'check_data_line' gives.
+        If the input cannot be opened or read, was made under a mask, or holds
+        a blank row or an indented header, with the message 'check_data_line'
+        gives.
     """
 
     try:
         n = 0
 
         with open_in(bed_path) as f:
-            for _number, _line in iter_data_lines(f, bed_path, skp_pfx):
-                n += 1
+            for number, line in enumerate(f, start=1):
+                status = parse_status(line, bed_path) if number == 1 else None
+
+                if status is not None:
+                    raise InputError(
+                        f"'{bed_path}' was made under a mask "
+                        f"({describe_status(status)}), so its rows are pieces "
+                        "of fragments and cannot be counted as fragments; "
+                        "give the alignment file, or a BED file made without "
+                        "a mask.",
+                    )
+
+                if check_data_line(line, number, bed_path, skp_pfx):
+                    n += 1
 
         return n
     except (FileNotFoundError, PermissionError) as error:
@@ -937,7 +955,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "Input path. For 'dist', provide bedGraph ('.bedGraph'), "
             "optionally with '.gz'. For 'frag', provide BAM, CRAM, or "
             "BED/BED.GZ. For 'dist' and 'frag', '-' reads stdin and requires "
-            "'--fmt_in'. Refused with '--mode norm'."
+            "'--fmt_in'. Refused with '--mode norm'. For 'frag', a BED file "
+            "made with 'compute_signal --fil_mask' is refused, since its rows "
+            "are pieces of fragments."
         ),
     )
     parser.add_argument(

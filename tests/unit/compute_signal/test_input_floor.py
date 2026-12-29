@@ -364,9 +364,9 @@ def test_help_output_is_byte_exact(
     rendered = capsys.readouterr().out.encode()
 
     assert error.value.code == 0
-    assert len(rendered) == 6311
+    assert len(rendered) == 6424
     assert hashlib.sha256(rendered).hexdigest() == (
-        "a4d5e2de0a9bd6c8cf286df888e1ddd73fd11c9d4832c1304932a7ea927dea35"
+        "640f19ea315f30a07842dadf187ed613ed18a4a624aa3c587f35b35af6ab8dcb"
     )
 
 

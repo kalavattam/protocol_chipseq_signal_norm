@@ -20,8 +20,9 @@ Input/output helpers for text and compressed workflow files.
 Notes
 -----
 Helpers centralize stdin/stdout handling, gzip-aware open functions, atomic
-file output, the shared TSV reader and writer, header prefix parsing, the
-shared line check for line-oriented text data, and single-stdin validation.
+file output, the shared TSV reader and writer, reading one line ahead, header
+prefix parsing, the shared line check for line-oriented text data, and
+single-stdin validation.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from __future__ import annotations
 import errno
 import gzip
 import io
+import itertools
 import os
 import secrets
 import sys
@@ -39,7 +41,7 @@ from contextlib import (
     nullcontext,
     suppress,
 )
-from typing import TextIO
+from typing import TextIO, cast
 
 from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_format import format_cell
@@ -91,6 +93,40 @@ def open_in(path: str) -> Iterator[TextIO]:
                 yield handle
     except UnicodeDecodeError as error:
         raise InputError(str(error)) from error
+
+
+def read_first_line(path: str) -> str:
+    """
+    Read the first line of a text input and no more.
+
+    Parameters
+    ----------
+    path : str
+        File path or '-' for standard input, read through 'open_in', so a '.gz'
+        suffix is detected automatically. The line taken from standard input is
+        put back, so the next reader of 'sys.stdin' gets every line. That
+        reader must iterate over it, as every reader of 'open_in' does.
+
+    Returns
+    -------
+    line : str
+        First line with its newline, or '' if the input is empty.
+
+    Raises
+    ------
+    InputError
+        If the text is not valid UTF-8.
+    OSError
+        If the file cannot be opened or read.
+    """
+
+    with open_in(path) as handle:
+        line = next(iter(handle), "")
+
+        if path == "-" and line:
+            sys.stdin = cast(TextIO, itertools.chain([line], handle))
+
+    return line
 
 
 def _check_table_shape(

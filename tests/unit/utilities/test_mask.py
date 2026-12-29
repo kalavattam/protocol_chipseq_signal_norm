@@ -13,24 +13,30 @@
 
 
 """
-Test the mask reader, the clipping of one fragment, and the mask's records.
+Test the mask reader, the clipping of one fragment, and the mask status.
 """
 
+import hashlib
+import io
 from pathlib import Path
 
 import pytest
 
 from protocol_chipseq_signal_norm.utilities.utils_check import InputError
+from protocol_chipseq_signal_norm.utilities.utils_io import open_in
 from protocol_chipseq_signal_norm.utilities.utils_mask import (
     Mask,
+    MaskStatus,
     MaskTally,
+    check_same_mask,
     clip_fragment,
-    derive_base,
+    digest_mask,
     list_zone,
+    parse_status,
     read_mask,
-    read_sidecar,
+    read_status,
+    skip_status,
     trim_shared_bins,
-    write_sidecar,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -42,6 +48,7 @@ ACCEPTED = {
     "comments": [("I", 100, 200)],
     "crlf": [("I", 100, 200), ("I", 300, 400)],
     "empty": [],
+    "other": [("I", 600, 700)],
     "overlapping": [("I", 100, 400)],
     "unsorted": [("I", 100, 200), ("I", 500, 600), ("II", 50, 60)],
 }
@@ -270,34 +277,94 @@ def test_list_zone_without_bins_lists_only_regions() -> None:
     ]
 
 
+def test_digest_is_of_the_merged_regions() -> None:
+    want = hashlib.sha256(b"I\t100\t400\n").hexdigest()
+
+    for name in ("abutting", "overlapping"):
+        path = MASKS / "accepted" / f"{name}.bed"
+
+        assert digest_mask(read_mask(str(path), SIZES)) == want
+
+
+def test_status_line_reads_back_as_written() -> None:
+    status = MaskStatus("0" * 64, "clip")
+    line = status.format_line()
+
+    assert line == f"# mask sha256={'0' * 64} mode=clip\n"
+    assert parse_status(line, "a.bed") == status
+
+
 @pytest.mark.parametrize(
-    ("path", "base"),
+    "line",
+    ["", "I\t0\t10\t1\n", "# comment\n", "#mask\n", "track name=mask\n"],
+)
+def test_a_line_that_is_no_status_means_unmasked(line: str) -> None:
+    assert parse_status(line, "a.bed") is None
+
+
+@pytest.mark.parametrize(
+    "rest",
     [
-        ("d/a.bedGraph", "d/a"),
-        ("d/a.b.bedGraph.gz", "d/a.b"),
-        ("d/a.bed.GZ", "d/a"),
-        ("d/a.n_frg.txt", "d/a"),
-        ("d/a.n_ovlp.txt", "d/a"),
-        ("d/counts.txt", "d/counts"),
+        "",
+        "ed regions",
+        f" sha256={'0' * 63} mode=clip",
+        f" sha256={'A' * 64} mode=clip",
+        f" sha256={'0' * 64} mode=other",
+        f" sha256={'0' * 64}",
+        f" sha256={'0' * 64} mode=clip extra",
+        f" mode=clip sha256={'0' * 64}",
     ],
 )
-def test_derive_base_is_shared_by_a_track_and_its_reports(
-    path: str,
-    base: str,
+def test_a_malformed_status_is_refused(rest: str) -> None:
+    with pytest.raises(InputError) as caught:
+        parse_status(f"# mask{rest}\n", "a.bed")
+
+    assert str(caught.value).startswith("line 1 in 'a.bed' starts with")
+
+
+def test_status_of_standard_input_leaves_every_line(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert derive_base(path) == base
+    status = MaskStatus("0" * 64, "clip")
+    text = f"{status.format_line()}I\t0\t10\t1\n"
+    monkeypatch.setattr("sys.stdin", io.StringIO(text))
+
+    assert read_status("-") == status
+    assert read_status("-") == status
+
+    with open_in("-") as handle:
+        assert "".join(handle) == text
 
 
-def test_sidecar_reads_back_as_written(tmp_path: Path) -> None:
-    path = str(tmp_path / "a.mask.tsv")
-    write_sidecar(path, "ab12", "clip")
+def test_status_of_empty_standard_input(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
 
-    assert read_sidecar(path) == ("ab12", "clip")
+    assert read_status("-") is None
+
+    with open_in("-") as handle:
+        assert list(handle) == []
 
 
-def test_read_sidecar_refuses_another_table() -> None:
-    # Any table without the sidecar's two columns will do.
-    path = MASKS / "accepted" / "regions.bed"
+def test_check_same_mask_returns_the_shared_status() -> None:
+    paths = [str(MASKS / "accepted" / f"{name}.bed") for name in ACCEPTED]
 
-    with pytest.raises(InputError, match="not a mask sidecar"):
-        read_sidecar(str(path))
+    assert check_same_mask(paths) is None
+    assert check_same_mask([]) is None
+
+
+@pytest.mark.parametrize(
+    ("skp_pfx", "want"),
+    [
+        (("#", "track"), ("#", "track")),
+        (("track",), ("track", "# mask")),
+        ((), ("# mask",)),
+    ],
+)
+def test_skip_status_adds_only_a_prefix_that_is_missing(
+    skp_pfx: tuple[str, ...],
+    want: tuple[str, ...],
+) -> None:
+    assert skip_status(skp_pfx, MaskStatus("0" * 64, "clip")) == want
+    assert skip_status(skp_pfx, None) == skp_pfx

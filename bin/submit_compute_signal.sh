@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -785,7 +785,7 @@ function resolve_pseudo_edger() {
     local typ_sig="${3:-}"
     local prior_count="${4:-}"
     local rep spec
-    local -a arr_cnt arr_opt
+    local -a arr_rep arr_cnt arr_opt
 
     if [[ -z "${fil_A}" || -z "${fil_B}" || -z "${typ_sig}" ]]; then
         echo_err \
@@ -793,12 +793,14 @@ function resolve_pseudo_edger() {
         return 1
     fi
 
-    for rep in \
-        "$(derive_report_path "${fil_A}" n_frg)" \
-        "$(derive_report_path "${fil_B}" n_frg)" \
-        "$(derive_report_path "${fil_A}" n_ovlp)" \
+    arr_rep=(
+        "$(derive_report_path "${fil_A}" n_frg)"
+        "$(derive_report_path "${fil_B}" n_frg)"
+        "$(derive_report_path "${fil_A}" n_ovlp)"
         "$(derive_report_path "${fil_B}" n_ovlp)"
-    do
+    )
+
+    for rep in "${arr_rep[@]}"; do
         if [[ ! -s "${rep}" ]]; then
             echo_err \
                 "'--csv_pseudo edger' needs '${rep}', which is missing or" \
@@ -807,8 +809,19 @@ function resolve_pseudo_edger() {
             return 1
         fi
 
-        arr_cnt+=( "$(< "${rep}")" )
+        # A report made under a mask starts with a line that names the mask.
+        arr_cnt+=( "$(grep -v '^# mask' "${rep}")" )
     done
+
+    # The module that reads a mask status has no console command.
+    PY_INVOKE=module \
+    run_py src/protocol_chipseq_signal_norm/utilities/utils_mask.py \
+        "${fil_A}" "${fil_B}" "${arr_rep[@]}" || {
+        echo_err \
+            "'--csv_pseudo edger' needs both tracks and their counts to be" \
+            "made under the same mask: '${fil_A}' and '${fil_B}'."
+        return 1
+    }
 
     # Only the fractional types read fragment counts; the others would warn.
     case "${typ_sig}" in

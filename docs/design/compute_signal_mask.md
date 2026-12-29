@@ -2,7 +2,7 @@
 # Clipping-mask reference and design
 `compute_signal --fil_mask <bed>` excludes regions of the genome from a track, from BED output, and from the counts `N` and `L`. This page says what the mask does to each of them and why. `compute_signal --help` documents the options themselves.
 
-The mask is an option of `compute_signal` alone. The workflow drivers do not pass it on, and the fragment counts behind the scaling factors and the input floor do not apply it, so a masked track should not yet be combined with either.
+The mask is an option of `compute_signal` alone, and the workflow drivers do not pass it on. The scaling factors and the input floors do not apply it yet; see “What does not apply the mask yet” below.
 
 <br />
 
@@ -15,7 +15,9 @@ A mask is a BED file in 0-based, half-open coordinates, and it means the union o
 - a chromosome that the run does not use, with the matching name when only a `chr` prefix differs;
 - a line that [`INPUT.LINES`](../standards/input.md) refuses, such as a blank one.
 
-The mitochondrial chromosomes that `compute_signal` filters out count as chromosomes the run does not use. A file with no rows is an empty mask, which changes no value.
+The mitochondrial chromosomes that `compute_signal` filters out count as chromosomes the run does not use. A file with no rows is no mask: every output has the bytes that it has without `--fil_mask`.
+
+A file whose first line starts with `# mask` is refused as well. Such a file was itself made under a mask, and its rows are not the regions of one: a `.mask_zone.bed` also lists whole bins, and a masked BED output lists pieces of fragments.
 
 <br />
 
@@ -50,20 +52,88 @@ The affected zone lists local changes only. `norm` and `cpm` also change in ever
 
 <br />
 
-## Records
-A masked run writes three files beside its output, whose names replace the output’s extension and any `.gz`:
+## How a file says which mask it was made under
+Two files can be combined only if both were made under the same mask, or both without one. A masked track beside an unmasked count gives a wrong number and no error, so each file says what it was made under. Every file that `compute_signal` writes under a mask starts with this line:
+```txt
+# mask sha256=<digest> mode=<mode>
+```
 
-| File             | Contents                                                                                                                                                                                              |
-| :---             | :---                                                                                                                                                                                                  |
-| `.mask.tsv`      | The sidecar: the SHA-256 digest of the mask file and the mode, under the header `sha256`, `mode`.                                                                                                     |
-| `.mask_zone.bed` | The affected zone: each merged region, named `masked`, and each bin that the mask covers in part, named `partial`. There are no `partial` rows when the run has no bins.                              |
-| `.mask_frg.tsv`  | For each merged region, the fragments removed and clipped, then a `total` row. A fragment counts once in each region it touches and once in the total, so the rows can add up to more than the total. |
+The digest is the SHA-256 of the merged regions, written as tab-separated `chrom`, `start`, and `end` rows. A compressed mask, or one with the same regions in another order, is therefore the same mask. The line is in the bedGraph track, the BED output, both count reports, and `.mask_zone.bed`. `.mask_frg.tsv` is a table, which [`OUTPUT.TABLE.CELLS`](../standards/output.md) keeps free of `#` lines, so it has the columns `mask_sha256` and `mode` in every row instead. A file made without a mask has no such line.
 
-An empty mask writes them too. A report whose base name differs from the output’s gets a sidecar of its own, so every report made under a mask has one beside it. The count reports stay bare numbers, since other commands read them. The records are written after every alignment has been read and before any masked output, so a run that stops on an unreadable input leaves none.
+One function, `read_status` in `utils_mask.py`, reads the line. A file whose first line does not start with `# mask` is unmasked. A first line that starts with `# mask` and does not have the form above is refused.
+
+| Command                                      | What it does with the line                                                                                                                                                                                   |
+| :---                                         | :---                                                                                                                                                                                                         |
+| `compute_signal_ratio`                       | Refuses two tracks that differ and names both. Writes the line first in its output and in its `.track` file. With `--dep_min`, it prints a note that the floor was not made for a masked track, and goes on. |
+| `compute_pseudo`, `compute_pseudo_deeptools` | Refuse two tracks that differ, even when a count is given in place of one of them. Refuse a masked track beside a count that is given without its track.                                                     |
+| `submit_compute_signal.sh`, method `edger`   | Refuses when the two tracks and their four count reports do not all have the same status.                                                                                                                    |
+| `merge_bins_bdg`                             | Copies the line to its output.                                                                                                                                                                               |
+| `compute_input_floor --mode frag`            | Refuses a BED file that has the line, since its rows are pieces and not fragments.                                                                                                                           |
+| `compute_input_floor --mode dist`, `sum_bdg` | Read each track on its own, so they compare nothing and skip the line.                                                                                                                                       |
 
 <br />
 
-## Refusals that protect existing files
-`compute_signal` refuses to run when an output or a record would replace the mask itself, by whatever path or link, and when a named output has the path of a record.
+## A masked count report has two lines
+Under a mask, `.n_frg.txt` and `.n_ovlp.txt` hold the mask line and then the number. Without a mask they hold the number alone. In this repository, one function reads them: `resolve_pseudo_edger` in `bin/submit_compute_signal.sh`, which leaves the line out. Code elsewhere that takes the whole file as a number must do the same, for example with `grep -v '^#'`.
 
-It also refuses when an `.n_frg.txt` or `.n_ovlp.txt` report with the run’s base name exists and its sidecar does not hold the same digest and mode. Later steps find the reports of a track by name, and a masked track beside unmasked reports would be combined with them unnoticed. The refusal applies even when the run would write that report again; move the old report, or choose another output path.
+<br />
+
+## What loses the line
+A file without the line reads as unmasked, and no command can tell that it was not. The line is lost in these cases:
+- a bigWig, which has no place for it;
+- a file that `bedtools` or another program wrote without its header;
+- a line put above it, such as a `track` line, since only the first line is read;
+- a bare number that is passed on, such as a count typed after `--n_ovlp_A`.
+
+Keep the masked bedGraph, and name such files so that a reader can tell they are masked.
+
+These programs were run on small synthetic files that start with the line:
+
+| Program                                | Version | With the line                                                                                                  |
+| :---                                   | :---    | :---                                                                                                           |
+| `bedGraphToBigWig` from bigtools       | 0.5.8   | Stops with an error, and leaves a file that is not a bigWig. This is the version that `env_protocol` installs. |
+| `bedGraphToBigWig` from UCSC           | 2.10    | Works, with the same values as without the line.                                                               |
+| `bedtools intersect`, `bedtools merge` | 2.31.1  | Work, and drop the line. `bedtools intersect -header` keeps it.                                                |
+| `bgzip`, then `tabix -p bed`           | 1.25    | Work, and keep the line.                                                                                       |
+| `sort -k1,1 -k2,2n`                    | macOS   | Keeps the line first.                                                                                          |
+| IGV: bedGraph, `.bedGraph.gz`, and BED | 2.19.9  | Shows the same picture as without the line.                                                                    |
+
+To make a bigWig with the `bedGraphToBigWig` of `env_protocol`, take the line off on the way:
+```bash
+grep -v '^#' masked.bedGraph | bedGraphToBigWig - chrom.sizes masked.bw
+```
+
+<br />
+
+## By-products
+A masked run writes two more files beside its output. Their names are the full name of the output, extension and `.gz` included, with these endings:
+
+| Ending           | Contents                                                                                                                                                                                              |
+| :---             | :---                                                                                                                                                                                                  |
+| `.mask_zone.bed` | The affected zone: each merged region, named `masked`, and each bin that the mask covers in part, named `partial`. There are no `partial` rows when the run has no bins.                              |
+| `.mask_frg.tsv`  | For each merged region, the fragments removed and clipped, then a `total` row. A fragment counts once in each region it touches and once in the total, so the rows can add up to more than the total. |
+
+They are written after the output. A run that writes only reports has no track to name them after, so they take the name of the first report that it writes: that of `--report_n_frg`, or else that of `--report_n_ovlp`.
+
+A later run without a mask removes the by-products of each output that it replaces, so that none is left to describe a track that is gone. It removes only what `compute_signal` wrote: a `.mask_zone.bed` that starts with the mask line, and a `.mask_frg.tsv` with the expected header. It leaves any other file of that name and prints a note.
+
+<br />
+
+## Refusals that protect files
+`compute_signal` refuses to run when an output or a by-product would replace the mask, by whatever path or link. With or without a mask, it refuses two outputs of one run that have the same path, since the second would overwrite the first.
+
+It does not refuse to write because of what is beside the output. Files are checked where they are combined, and a check at write time would miss a file that is moved or copied later.
+
+<br />
+
+## Two ways not taken
+- **Records beside the output.** A small file beside each output held the digest, and a run was refused when a count report of the same base name had no matching record. A record stays behind when its file is copied, moved, or renamed, and nothing then says that the file is masked. The refusal also went by names, so it stopped runs that were safe.
+- **A full record of each run.** A file could list every output of a run with its checksum, and locks could keep two runs apart. That would also find a file that was changed later. It is much more to build and to keep, and each command would have to find the record before it could read a track.
+
+<br />
+
+## What does not apply the mask yet
+- **Scaling factors.** The spike-in and siQ-ChIP factors come from fragment counts taken without the mask. Nothing refuses such a factor for a masked track, because a factor is a bare number.
+- **Input floors.** `compute_input_floor` has no `--fil_mask`. `--mode frag` counts the fragments of a BAM or CRAM file without the mask. `--mode dist` reads a masked track as it is.
+
+Do not use an unmasked factor or floor with a masked track until these steps apply the mask.

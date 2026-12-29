@@ -71,6 +71,10 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     open_out,
     parse_skp_pfx,
 )
+from protocol_chipseq_signal_norm.utilities.utils_mask import (
+    check_same_mask,
+    skip_status,
+)
 
 with suppress(AttributeError, ValueError):
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
@@ -523,8 +527,9 @@ def comp_sig_rat(
     PermissionError
         If the output directory is not writable.
     InputError
-        On malformed bedGraph lines, inconsistent bin sizes or grids, or bins
-        outside the given chromosome sizes.
+        If the inputs were not made under the same mask; on malformed bedGraph
+        lines, inconsistent bin sizes or grids, or bins outside the given
+        chromosome sizes.
     ValueError
         If a path is '-' or 'dp' is below 1.
     OSError
@@ -535,13 +540,25 @@ def comp_sig_rat(
     The standard bedGraph contains all computed ratios unless '--drp_nan' omits
     rows with non-finite values. Each value is written through 'format_value':
     in full, or to 'dp' significant digits, stripped of trailing zeros. When
-    'track' is true, a '.track' sidecar excludes all non-finite values.
+    'track' is true, a '.track' sidecar excludes all non-finite values. Both
+    files start with the mask status line of the inputs, if they have one.
     """
 
     if fil_a == "-" or fil_b == "-" or fil_out == "-":
         raise ValueError(
             "Dash input/output is no longer supported; provide real file "
             "paths for '--fil_A', '--fil_B', and '--fil_out'.",
+        )
+
+    status = check_same_mask([fil_a, fil_b])
+    skp_pfx = skip_status(skp_pfx, status)
+
+    if status is not None and dep_min is not None:
+        print(
+            "Note: '--dep_min' is used as given, and both tracks were made "
+            "under a mask; a floor worked out without that mask does not "
+            "allow for the bases it removed.",
+            file=sys.stderr,
         )
 
     if chrom_sizes is not None:
@@ -590,6 +607,12 @@ def comp_sig_rat(
         open_out(fil_out) as f_out,
         open_out(track_path) if track else nullcontext() as track_handle,
     ):
+        if status is not None:
+            f_out.write(status.format_line())
+
+            if track_handle is not None:
+                track_handle.write(status.format_line())
+
         rows_a = iter_data_lines(opn_a, fil_a, skp_pfx)
         rows_b = iter_data_lines(opn_b, fil_b, skp_pfx)
         lin_a = _next_data_line(rows_a)
@@ -760,6 +783,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "text and '.gz'. A name ending in '.bdg' or '.bg' is refused; use "
             "'.bedGraph'.\n"
             "\n"
+            "Files A and B must have been made under the same mask, or both "
+            "without one, as the first line of a file from "
+            "'compute_signal --fil_mask' says. The output then starts with "
+            "that line.\n"
+            "\n"
         ),
     )
     parser.add_argument(
@@ -909,6 +937,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "With or without clamping, a zero-guard with ε ('--eps') is "
             "applied after this optional step in the order of operations; if "
             "'--dep_min <flt>' is specified, choose 'dep_min > ε'.\n"
+            "\n"
+            "With tracks made under a mask, the value is used as given, and a "
+            "note says that it may not allow for the mask.\n"
             "\n"
             "Using '--dep_min' together with '--pseudo' is allowed, but "
             "usually makes low-depth stabilization harder to interpret.\n"

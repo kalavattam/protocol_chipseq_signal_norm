@@ -93,7 +93,12 @@ BED_LAYOUTS = {
     "idx-win": ["--strat_bed", "idx_win", "--siz_win", "35"],
     "threads": ["--threads", "2"],
 }
-RECORDS = ("mask.tsv", "mask_frg.tsv", "mask_zone.bed")
+BYPRODUCTS = ("mask_frg.tsv", "mask_zone.bed")
+
+# The mask status: the digest of the merged regions, as the rows of a BED file.
+ROWS = "".join(f"{chrom}\t{start}\t{end}\n" for chrom, start, end in INTERVALS)
+SHA_MASK = hashlib.sha256(ROWS.encode()).hexdigest()
+LINE = f"# mask sha256={SHA_MASK} mode=clip"
 
 
 def list_kept() -> list[tuple[str, int, list[int]]]:
@@ -156,10 +161,14 @@ def build_track(method: str, siz_bin: int) -> dict[tuple[str, int], float]:
 
 def read_track(path: Path) -> dict[tuple[str, int], float]:
     """
-    Read a bedGraph track, keyed by contig and bin start.
+    Read a masked bedGraph track, keyed by contig and bin start.
     """
 
-    rows = [line.split("\t") for line in path.read_text().splitlines()]
+    line, *lines = path.read_text().splitlines()
+
+    assert line == LINE
+
+    rows = [line.split("\t") for line in lines]
 
     return {(row[0], int(row[1])): float(row[3]) for row in rows}
 
@@ -254,8 +263,8 @@ def test_masked_reports_count_a_fragment_once(
     )
     n_frg, n_ovlp = count_expected(siz_bin)
 
-    assert (tmp_path / "a.n_frg.txt").read_text() == f"{n_frg}\n"
-    assert (tmp_path / "a.n_ovlp.txt").read_text() == f"{n_ovlp}\n"
+    assert (tmp_path / "a.n_frg.txt").read_text() == f"{LINE}\n{n_frg}\n"
+    assert (tmp_path / "a.n_ovlp.txt").read_text() == f"{LINE}\n{n_ovlp}\n"
 
 
 def test_masked_bed_has_one_row_per_piece_in_every_layout(
@@ -278,7 +287,19 @@ def test_masked_bed_has_one_row_per_piece_in_every_layout(
         fil_out = tmp_path / f"{layout}.bed"
         run_signal("--fil_out", fil_out, "--fil_mask", REGIONS, *options)
 
-        assert fil_out.read_text() == want, layout
+        assert fil_out.read_text() == f"{LINE}\n{want}", layout
+
+
+@pytest.mark.parametrize("options", [(), ("--fil_mask", EMPTY)])
+def test_unmasked_serial_bed_keeps_the_order_of_equal_starts(
+    tmp_path: Path,
+    options: tuple[object, ...],
+) -> None:
+    fil_out = tmp_path / "a.bed"
+    run_signal("--fil_out", fil_out, *BED_LAYOUTS["serial"], *options)
+
+    # The BAM holds the longer of the two fragments first.
+    assert fil_out.read_text().endswith("II\t20\t90\t70\nII\t20\t60\t40\n")
 
 
 def test_masked_extended_fragments_agree_across_layouts(
@@ -306,7 +327,7 @@ def test_masked_extended_fragments_agree_across_layouts(
     assert track["I", 750] == 1.0
     assert ("I", 800) not in track
     assert sum(track.values()) == int(
-        (tmp_path / "chrom.n_ovlp.txt").read_text(),
+        (tmp_path / "chrom.n_ovlp.txt").read_text().splitlines()[1],
     )
 
 
@@ -357,7 +378,7 @@ def test_masked_fragment_past_the_contig_closes_on_its_bases(
 @pytest.mark.parametrize("siz_bin", [1, 10, 30])
 @pytest.mark.parametrize("threads", [1, 2])
 @pytest.mark.parametrize("method", METHODS)
-def test_empty_mask_changes_no_other_file(
+def test_empty_mask_changes_no_file(
     tmp_path: Path,
     method: str,
     threads: int,
@@ -383,9 +404,7 @@ def test_empty_mask_changes_no_other_file(
     names = ["a.bedGraph.gz", "a.n_frg.txt", "a.n_ovlp.txt"]
 
     assert list_names(tmp_path / "plain") == names
-    assert list_names(tmp_path / "empty") == sorted(
-        [*names, *(f"a.{record}" for record in RECORDS)],
-    )
+    assert list_names(tmp_path / "empty") == names
 
     for name in names:
         plain = (tmp_path / "plain" / name).read_bytes()
@@ -410,18 +429,12 @@ def test_empty_mask_changes_no_bed_row(tmp_path: Path, layout: str) -> None:
     assert (tmp_path / "empty.bed").read_bytes() == plain
 
 
-def test_masked_run_records_its_mask(tmp_path: Path) -> None:
-    digest = hashlib.sha256(REGIONS.read_bytes()).hexdigest()
-
+def test_tally_counts_each_region_and_the_total(tmp_path: Path) -> None:
     run_signal("--fil_out", tmp_path / "a.bedGraph", "--fil_mask", REGIONS)
 
-    assert (tmp_path / "a.mask.tsv").read_text() == (
-        f"sha256\tmode\n{digest}\tclip\n"
-    )
+    rows = (tmp_path / "a.bedGraph.mask_frg.tsv").read_text().splitlines()
 
-    rows = (tmp_path / "a.mask_frg.tsv").read_text().splitlines()
-
-    assert [tuple(row.split("\t")) for row in rows] == [
+    assert [tuple(row.split("\t")[:5]) for row in rows] == [
         ("chrom", "start", "end", "n_removed", "n_clipped"),
         ("I", "103", "107", "0", "2"),
         ("I", "208", "212", "0", "1"),
@@ -461,8 +474,10 @@ def test_zone_lists_regions_and_partly_masked_bins(
             if 0 < n_masked < end - start:
                 want.append((chrom, start, end, "partial"))
 
-    rows = (tmp_path / "a.mask_zone.bed").read_text().splitlines()
+    path = tmp_path / "a.bedGraph.mask_zone.bed"
+    line, *rows = path.read_text().splitlines()
 
+    assert line == LINE
     assert rows == ["\t".join(map(str, row)) for row in sorted(want)]
 
 
@@ -481,29 +496,9 @@ def test_zone_of_bed_output_lists_bins_only_when_it_has_them(
     fil_out = tmp_path / "a.bed"
     run_signal("--fil_out", fil_out, "--fil_mask", REGIONS, *options)
 
-    zone = (tmp_path / "a.mask_zone.bed").read_text()
+    zone = (tmp_path / "a.bed.mask_zone.bed").read_text()
 
     assert ("partial" in zone) == has_bins
-
-
-def test_each_report_elsewhere_gets_a_sidecar(tmp_path: Path) -> None:
-    run_signal(
-        "--fil_out",
-        tmp_path / "a.bedGraph",
-        "--report_n_frg",
-        tmp_path / "b.n_frg.txt",
-        "--fil_mask",
-        REGIONS,
-    )
-
-    assert list_names(tmp_path) == [
-        "a.bedGraph",
-        "a.mask.tsv",
-        "a.mask_frg.tsv",
-        "a.mask_zone.bed",
-        "b.mask.tsv",
-        "b.n_frg.txt",
-    ]
 
 
 @pytest.mark.parametrize(
@@ -630,13 +625,13 @@ def test_output_that_names_the_mask_is_refused(
     assert not (tmp_path / "a.bedGraph").exists()
 
 
-@pytest.mark.parametrize("record", RECORDS)
-def test_record_that_would_replace_the_mask_is_refused(
+@pytest.mark.parametrize("record", BYPRODUCTS)
+def test_byproduct_that_would_replace_the_mask_is_refused(
     tmp_path: Path,
     run_refused: Callable[..., str],
     record: str,
 ) -> None:
-    fil_mask = tmp_path / f"a.{record}"
+    fil_mask = tmp_path / f"a.bedGraph.{record}"
     shutil.copyfile(REGIONS, fil_mask)  # fixture-perturbation: outputs name it
 
     message = run_refused(
@@ -655,7 +650,7 @@ def test_record_that_would_replace_the_mask_is_refused(
     assert fil_mask.read_bytes() == REGIONS.read_bytes()
 
 
-def test_record_that_a_named_output_would_replace_is_refused(
+def test_output_with_the_path_of_a_byproduct_is_refused(
     tmp_path: Path,
     run_refused: Callable[..., str],
 ) -> None:
@@ -667,49 +662,18 @@ def test_record_that_a_named_output_would_replace_is_refused(
             "--fil_out",
             str(tmp_path / "a.bedGraph"),
             "--report_n_frg",
-            str(tmp_path / "a.mask.tsv"),
+            str(tmp_path / "a.bedGraph.mask_frg.tsv"),
             "--fil_mask",
             str(REGIONS),
         ],
     )
 
-    assert "'--report_n_frg' names a file that the mask's records use" in (
-        message
-    )
+    assert "'--report_n_frg' and the by-product" in message
+    assert "name the same file" in message
     assert list_names(tmp_path) == []
 
 
-@pytest.mark.parametrize("report", ["--report_n_frg", "--report_n_ovlp"])
-@pytest.mark.parametrize("first_mask", [None, EMPTY])
-def test_masked_track_is_not_written_beside_other_reports(
-    tmp_path: Path,
-    run_refused: Callable[..., str],
-    report: str,
-    first_mask: Path | None,
-) -> None:
-    fil_out = tmp_path / "a.bedGraph"
-    first = [] if first_mask is None else ["--fil_mask", first_mask]
-    run_signal("--fil_out", fil_out, report, *first)
-
-    before = {path: path.read_bytes() for path in tmp_path.iterdir()}
-
-    message = run_refused(
-        main,
-        [
-            "--fil_in",
-            str(FIL_BAM),
-            "--fil_out",
-            str(fil_out),
-            "--fil_mask",
-            str(REGIONS),
-        ],
-    )
-
-    assert "was not made under this mask and mode" in message
-    assert {path: path.read_bytes() for path in tmp_path.iterdir()} == before
-
-
-def test_failed_masked_run_leaves_no_record(
+def test_unreadable_input_leaves_no_byproduct(
     tmp_path: Path,
     run_refused: Callable[..., str],
     monkeypatch: pytest.MonkeyPatch,
@@ -736,18 +700,3 @@ def test_failed_masked_run_leaves_no_record(
 
     assert "bad read" in message
     assert list_names(tmp_path) == ["a.bedGraph"]
-
-
-def test_same_mask_can_run_again_beside_its_reports(tmp_path: Path) -> None:
-    arguments = [
-        "--fil_out",
-        tmp_path / "a.bedGraph",
-        "--fil_mask",
-        REGIONS,
-        "--report_n_frg",
-    ]
-    run_signal(*arguments)
-    before = {path: path.read_bytes() for path in tmp_path.iterdir()}
-    run_signal(*arguments)
-
-    assert {path: path.read_bytes() for path in tmp_path.iterdir()} == before

@@ -62,6 +62,10 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     ensure_single_stdin,
     parse_skp_pfx,
 )
+from protocol_chipseq_signal_norm.utilities.utils_mask import (
+    check_pseudo_masks,
+    skip_status,
+)
 from protocol_chipseq_signal_norm.utilities.utils_stabilizer import (
     canonicalize_typ_sig,
     compute_pseudo_edger,
@@ -370,6 +374,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "than 'unadj', in which case it is not read. Use '-' for stdin; "
             "'.gz' is handled. A name ending in '.bdg' or '.bg' is refused; "
             "use '.bedGraph'.\n"
+            "\n"
+            "Tracks A and B must have been made under the same mask, or both "
+            "without one, as the first line of a file from "
+            "'compute_signal --fil_mask' says. A track is compared even if it "
+            "is not read for its count, and a masked track is refused beside "
+            "an overlap count that is given without its track.\n"
             "\n"
         ),
     )
@@ -1368,6 +1378,13 @@ def main(argv: list[str] | None = None) -> int:
         check_bedgraph_path(p)
         check_exists(p, kind="file", label=f"bedGraph {label}")
 
+    status = check_pseudo_masks(
+        getattr(args, "fil_A", None),
+        getattr(args, "fil_B", None),
+        args.n_ovlp_A,
+        args.n_ovlp_B,
+    )
+
     if args.method == "qntl_nz" and (
         not math.isfinite(args.qntl_nz) or not (0.0 <= args.qntl_nz <= 100.0)
     ):
@@ -1422,6 +1439,7 @@ def main(argv: list[str] | None = None) -> int:
     validate_comparison(args.dp, "ge", 1, "dp", allow_none=True)
 
     skp_pfx = parse_skp_pfx(args.skp_pfx, default=DEF_SKP_PFX)
+    skp_pfx = skip_status(skp_pfx, status)
 
     _check_applicability(args)
 
