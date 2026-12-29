@@ -71,6 +71,7 @@ Alignment fixtures:
 Clipping masks for `--fil_mask`, described under [“Clipping-mask fixtures”](#clipping-mask-fixtures):
 - `mask/accepted/*.bed` and `mask/accepted/regions.bed.gz`: masks that must be read
 - `mask/refused/*.bed`: masks that must be refused, each named for its fault
+- `mask/status/malformed.bed` and `mask/status/malformed.bedGraph`: a mask and a track whose first line starts with `# mask` and is not a mask status
 
 The `ratio_A.bedGraph` and `ratio_B.bedGraph` files are plain four-column bedGraph files with matching bins and no header lines.
 
@@ -132,7 +133,7 @@ The SAM and FASTA files serve as readable provenance. The FASTA index, BAM files
 
 `reverse_single` is one reverse single-end read. With `--usr_frg 60`, its fragment is `I:750-810`, which starts left of the fetch window that holds the read. `clear_tie` starts where `clear_other` does and follows it in the file, although it is shorter, so the order of tied BED rows shows which sort wrote them. The region `II:150-160` touches no fragment.
 
-The other accepted masks cover a file without rows (`empty`), rows out of order (`unsorted`), rows that overlap or abut (`overlapping`, `abutting`), header lines and extra columns (`comments`), and CRLF line endings (`crlf`). `regions.bed.gz` is a `gzip -n` copy of `regions.bed`. In `mask/refused/`, `many` holds one good row among four bad ones, and the refusal must name each bad one.
+The other accepted masks cover a file without rows (`empty`), rows out of order (`unsorted`), rows that overlap or abut (`overlapping`, `abutting`), header lines and extra columns (`comments`), and CRLF line endings (`crlf`). `regions.bed.gz` is a `gzip -n` copy of `regions.bed`, and `regions_split` holds the same regions in reverse order, one of them in two rows; all three have the same mask status. `other` holds one region that is not in `regions`. In `mask/refused/`, `many` holds one good row among four bad ones, and the refusal must name each bad one.
 
 <br />
 

@@ -107,14 +107,17 @@ fil_bam_msk="${dir_bam_pe}/mask.bam"
 dir_msk="${dir_fix}/mask"
 dir_msk_ok="${dir_msk}/accepted"
 dir_msk_bad="${dir_msk}/refused"
+dir_msk_sts="${dir_msk}/status"
 
 arr_msk_ok=(
     abutting
     comments
     crlf
     empty
+    other
     overlapping
     regions
+    regions_split
     unsorted
 )
 arr_msk_bad=(
@@ -136,7 +139,11 @@ arr_msk_bad=(
     zero_length
 )
 
-arr_fil_msk=( "${dir_msk_ok}/regions.bed.gz" )
+arr_fil_msk=(
+    "${dir_msk_ok}/regions.bed.gz"
+    "${dir_msk_sts}/malformed.bed"
+    "${dir_msk_sts}/malformed.bedGraph"
+)
 for nam in "${arr_msk_ok[@]}"; do
     arr_fil_msk+=( "${dir_msk_ok}/${nam}.bed" )
 done
@@ -241,7 +248,8 @@ mkdirs \
     "${dir_cram_se}" \
     "${dir_cram_pe}" \
     "${dir_msk_ok}" \
-    "${dir_msk_bad}"
+    "${dir_msk_bad}" \
+    "${dir_msk_sts}"
 
 
 # Write tiny bedGraph fixtures for ratio-mode edge cases.
@@ -473,6 +481,21 @@ EOM
 
 gzip -n -c "${dir_msk_ok}/regions.bed" > "${dir_msk_ok}/regions.bed.gz"
 
+# The same regions in another order, with one of them in two rows.
+{
+    write_line II 150 160
+    write_line I 1001 1003
+    write_line I 795 812
+    write_line I 440 460
+    write_line I 410 420
+    write_line I 400 410
+    write_line I 306 308
+    write_line I 303 305
+    write_line I 208 212
+    write_line I 103 107
+} > "${dir_msk_ok}/regions_split.bed"
+
+write_line I 600 700 > "${dir_msk_ok}/other.bed"
 : > "${dir_msk_ok}/empty.bed"
 
 {
@@ -558,6 +581,19 @@ samtools index "${fil_cram_se}"
 
 samtools view -C -T "${fil_ref}" -o "${fil_cram_pe}" "${fil_bam_pe}"
 samtools index "${fil_cram_pe}"
+
+# Write a BED file and a track whose first line starts as a mask status does and
+# is not one. They come last because 'tests/run_tests.sh' looks for the track to
+# tell whether this recipe has run.
+{
+    printf '%s\n' '# mask of repeats'
+    write_line I 100 200
+} > "${dir_msk_sts}/malformed.bed"
+
+{
+    printf '%s\n' '# mask sha256=12ab mode=clip'
+    write_line I 0 10 1
+} > "${dir_msk_sts}/malformed.bedGraph"
 
 # Validate the generated alignment fixtures.
 samtools quickcheck \
