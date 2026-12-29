@@ -48,12 +48,14 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     iter_data_lines,
     load_tsv,
 )
+from protocol_chipseq_signal_norm.utilities.utils_mask import read_mask
 from protocol_chipseq_signal_norm.utilities.utils_stabilizer import (
     iter_vals_bdg,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA_BDG = ROOT / "tests" / "fixtures" / "bedgraph" / "data_lines"
+DATA_MSK = ROOT / "tests" / "fixtures" / "compute_signal" / "mask"
 DATA_TSV = ROOT / "tests" / "fixtures" / "utilities" / "data_lines"
 CASES = ("blank", "whitespace", "indented_header")
 SIZES = {"chrI": 30, "chrII": 40}
@@ -352,6 +354,26 @@ def test_compute_input_floor_skips_column_1_bed_headers(
 
     assert compute_input_floor.main([*argv, "--siz_gen", "100"]) == 0
     assert capsys.readouterr().out == "0.22222222222222224\n"
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_read_mask_refuses_bad_lines(case: str) -> None:
+    path = str(DATA_MSK / "refused" / f"{case}.bed")
+    number = 1 if case == "indented_header" else 2
+
+    with pytest.raises(InputError) as caught:
+        read_mask(path, {"I": 1005})
+
+    assert str(caught.value) == build_message(path, case, "#", number)
+
+
+def test_read_mask_skips_column_1_headers() -> None:
+    mask = read_mask(
+        str(DATA_MSK / "accepted" / "comments.bed"),
+        {"I": 1005},
+    )
+
+    assert list(mask.iter_intervals()) == [("I", 100, 200)]
 
 
 @pytest.mark.parametrize("case", CASES)
