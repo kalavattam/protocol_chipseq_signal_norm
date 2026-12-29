@@ -18,7 +18,7 @@
 """
 Calculate binned signal or fragment-coordinate output from BAM/CRAM input.
 
-The CLI accepts input, reference, and output paths, threading, the signal
+The CLI accepts input, reference, mask, and output paths, threading, the signal
 method, bin and window sizes, the processing engine, fragment length, scaling,
 reporting, and value formatting.
 
@@ -76,6 +76,26 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
 )
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_io import open_out
+from protocol_chipseq_signal_norm.utilities.utils_mask import (
+    EXT_SIDECAR,
+    EXT_TALLY,
+    EXT_ZONE,
+    EXTS_REPORT,
+    MODE_MASK_CHOICES,
+    Mask,
+    MaskTally,
+    Piece,
+    check_outputs_spare_mask,
+    check_reports_match,
+    clip_fragment,
+    compute_sha256,
+    derive_base,
+    read_mask,
+    trim_shared_bins,
+    write_sidecar,
+    write_tally,
+    write_zone,
+)
 
 with suppress(AttributeError, ValueError):
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
@@ -229,11 +249,10 @@ def resolve_report_path(
             f"a path to '{flag}' or an output path to '--fil_out'.",
         )
 
-    # Strip one '.gz' and then one extension, matching how the wrappers derive
-    # the same name, so a sample's counts sit beside its track either way.
-    base = fil_out[:-3] if fil_out.lower().endswith(".gz") else fil_out
-
-    return f"{os.path.splitext(base)[0]}.{label}.txt"
+    # The base name drops one '.gz' and then one extension, matching how the
+    # wrappers derive the same name, so a sample's counts sit beside its track
+    # either way.
+    return f"{derive_base(fil_out)}.{label}.txt"
 
 
 def start_profile(
@@ -543,7 +562,9 @@ def iter_aln_frg(
     allow_sec: bool = True,
     allow_supp: bool = False,
     allow_dup: bool = True,
-) -> Iterator[tuple[str, int, int, int]]:
+    mask: Mask | None = None,
+    tally: MaskTally | None = None,
+) -> Iterator[Piece]:
     """
     Stream processed fragment intervals from a BAM or CRAM file.
 
@@ -559,11 +580,16 @@ def iter_aln_frg(
         Reference FASTA used for CRAM decoding.
     allow_sec, allow_supp, allow_dup : bool
         Whether to retain secondary, supplementary, and duplicate records.
+    mask : Mask | None
+        Optional regions to clip each fragment to the outside of.
+    tally : MaskTally | None
+        Optional counts of the fragments that the mask removes or clips.
 
     Yields
     ------
-    fragment : tuple[str, int, int, int]
-        Chromosome, clipped start, clipped end, and fragment length.
+    piece : Piece
+        Chromosome, start, end, fragment length, and the end of the fragment's
+        piece before this one. Without a mask, each fragment is one piece.
     """
 
     kwargs = {}
@@ -587,8 +613,13 @@ def iter_aln_frg(
                 siz_chr,
                 usr_frg,
             )
-            if fragment is not None:
-                yield fragment
+            if fragment is None:
+                continue
+
+            if mask is None:
+                yield (*fragment, None)
+            else:
+                yield from clip_fragment(fragment, mask, tally)
 
 
 def iter_idx_frg(
@@ -602,7 +633,8 @@ def iter_idx_frg(
     allow_sec: bool = True,
     allow_supp: bool = False,
     allow_dup: bool = True,
-) -> Iterator[tuple[str, int, int, int]]:
+    mask: Mask | None = None,
+) -> Iterator[Piece]:
     """
     Stream processed fragments from one indexed chromosome or window fetch.
 
@@ -622,11 +654,15 @@ def iter_idx_frg(
         Optional half-open fetch bounds.
     allow_sec, allow_supp, allow_dup : bool
         Whether to retain secondary, supplementary, and duplicate records.
+    mask : Mask | None
+        Optional regions to clip each fragment to the outside of. All of a
+        fragment's pieces come from the fetch that holds its read anchor.
 
     Yields
     ------
-    fragment : tuple[str, int, int, int]
-        Chromosome, clipped start, clipped end, and fragment length.
+    piece : Piece
+        Chromosome, start, end, fragment length, and the end of the fragment's
+        piece before this one. Without a mask, each fragment is one piece.
     """
 
     kwargs = {}
@@ -667,12 +703,17 @@ def iter_idx_frg(
                 siz_chr,
                 usr_frg,
             )
-            if fragment is not None:
-                yield fragment
+            if fragment is None:
+                continue
+
+            if mask is None:
+                yield (*fragment, None)
+            else:
+                yield from clip_fragment(fragment, mask)
 
 
 def count_frgs_and_ovlps(
-    fragments: Iterator[tuple[str, int, int, int]],
+    fragments: Iterator[Piece],
     siz_bin: int,
 ) -> tuple[int, int]:
     """
@@ -680,9 +721,9 @@ def count_frgs_and_ovlps(
 
     Parameters
     ----------
-    fragments : Iterator[tuple[str, int, int, int]]
-        Processed fragments as '(chrom, start, end, length)', from
-        'iter_aln_frg' or 'iter_idx_frg'.
+    fragments : Iterator[Piece]
+        Processed fragments, or their pieces under a mask, as '(chrom, start,
+        end, length, end_prev)', from 'iter_aln_frg' or 'iter_idx_frg'.
     siz_bin : int
         Bin size in base pairs.
 
@@ -708,7 +749,9 @@ def count_frgs_and_ovlps(
     - Fragments with a nonpositive span are skipped, so they raise neither
       count.
     - The carried length field is ignored; both counts come from the start and
-      end coordinates alone.
+      end coordinates, and from which pieces belong to one fragment.
+    - Under a mask, a fragment cut into pieces is still one fragment in 'N' and
+      touches a bin once in 'L', even when two of its pieces share that bin.
     - A half-open fragment '[start, end)' touches bins
       'start // siz_bin' through '(end - 1) // siz_bin' inclusive.
     """
@@ -716,21 +759,27 @@ def count_frgs_and_ovlps(
     n_frg = 0
     n_ovlp = 0
 
-    for _chrom, frg_start, frg_end, _length in fragments:
+    for _chrom, frg_start, frg_end, _length, end_prev in trim_shared_bins(
+        fragments,
+        siz_bin,
+    ):
         if frg_end <= frg_start:
             continue
 
-        n_frg += 1
+        n_frg += end_prev is None
         n_ovlp += ((frg_end - 1) // siz_bin) - (frg_start // siz_bin) + 1
 
     return n_frg, n_ovlp
 
 
 def collect_frg_arr(
-    fragments: Iterator[tuple[str, int, int, int]],
+    fragments: Iterator[Piece],
 ) -> tuple[dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]], int]:
     """
     Collect processed fragments into per-chromosome NumPy arrays.
+
+    Each piece of a fragment is one array element, and the returned total
+    counts each fragment once.
     """
 
     starts: dict[str, list[int]] = defaultdict(list)
@@ -738,11 +787,11 @@ def collect_frg_arr(
     lengths: dict[str, list[int]] = defaultdict(list)
     n_frg = 0
 
-    for chrom, frg_start, frg_end, frg_len in fragments:
+    for chrom, frg_start, frg_end, frg_len, end_prev in fragments:
         starts[chrom].append(frg_start)
         ends[chrom].append(frg_end)
         lengths[chrom].append(frg_len)
-        n_frg += 1
+        n_frg += end_prev is None
 
     arrays: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
 
@@ -757,10 +806,13 @@ def collect_frg_arr(
 
 
 def collect_bed_arr(
-    fragments: Iterator[tuple[str, int, int, int]],
+    fragments: Iterator[Piece],
 ) -> tuple[str, list[tuple[str, np.ndarray, np.ndarray, np.ndarray]], int]:
     """
     Collect processed fragments into per-chromosome BED output arrays.
+
+    Each piece of a fragment is one row, and the returned total counts each
+    fragment once.
     """
 
     starts: dict[str, list[int]] = defaultdict(list)
@@ -768,11 +820,11 @@ def collect_bed_arr(
     lengths: dict[str, list[int]] = defaultdict(list)
     n_frg = 0
 
-    for chrom, frg_start, frg_end, frg_len in fragments:
+    for chrom, frg_start, frg_end, frg_len, end_prev in fragments:
         starts[chrom].append(frg_start)
         ends[chrom].append(frg_end)
         lengths[chrom].append(frg_len)
-        n_frg += 1
+        n_frg += end_prev is None
 
     arrays = [
         (
@@ -795,6 +847,7 @@ def parse_bam(
     allow_sec: bool = True,
     allow_supp: bool = False,
     allow_dup: bool = True,
+    mask: Mask | None = None,
 ) -> dict[str, list[tuple[int, int, int]]]:
     """
     Parse a BAM or CRAM into chromosome-grouped fragment intervals.
@@ -817,12 +870,15 @@ def parse_bam(
         Include supplementary alignments. Default False.
     allow_dup : bool
         Include duplicate-marked alignments. Default True.
+    mask : Mask | None
+        Optional regions to clip each fragment to the outside of.
 
     Returns
     -------
     frg_tup : dict[str, list[tuple[int, int, int]]]
         Chromosome-keyed lists of start, end, and fragment-length tuples. Every
-        interval is half-open and uses zero-based coordinates.
+        interval is half-open and uses zero-based coordinates. Under a mask,
+        each piece of a fragment is one tuple with the fragment's length.
 
     Raises
     ------
@@ -912,6 +968,7 @@ def parse_bam(
             frg_start,
             frg_end,
             frg_len,
+            _end_prev,
         ) in iter_aln_frg(
             fil_aln=fil_aln,
             siz_chr=siz_chr,
@@ -920,6 +977,7 @@ def parse_bam(
             allow_sec=allow_sec,
             allow_supp=allow_supp,
             allow_dup=allow_dup,
+            mask=mask,
         ):
             frg_tup[chrom].append(
                 (frg_start, frg_end, frg_len),
@@ -1222,19 +1280,26 @@ def calc_sig_idx_fetch_task(
         siz_bin,
         is_len,
         is_whole,
+        mask,
     ) = data
 
-    frg_arr, n_frg = collect_frg_arr(
-        iter_idx_frg(
-            fil_aln=fil_aln,
-            chrom=chrom,
-            siz_chr=siz_chr,
-            usr_frg=usr_frg,
-            ref_fa=ref_fa,
-            start=start,
-            end=end,
-        ),
+    pieces = iter_idx_frg(
+        fil_aln=fil_aln,
+        chrom=chrom,
+        siz_chr=siz_chr,
+        usr_frg=usr_frg,
+        ref_fa=ref_fa,
+        start=start,
+        end=end,
+        mask=mask,
     )
+
+    # A whole count goes to a bin once per fragment, not once per piece. The
+    # fractional methods add base-pair overlap, which pieces never repeat.
+    if is_whole:
+        pieces = trim_shared_bins(pieces, siz_bin)
+
+    frg_arr, n_frg = collect_frg_arr(pieces)
 
     arrays = frg_arr.get(chrom)
 
@@ -1268,6 +1333,7 @@ def collect_bed_idx_task(data: tuple[object, ...]) -> object:
         ref_fa,
         start,
         end,
+        mask,
     ) = data
 
     return collect_bed_arr(
@@ -1279,6 +1345,7 @@ def collect_bed_idx_task(data: tuple[object, ...]) -> object:
             ref_fa=ref_fa,
             start=start,
             end=end,
+            mask=mask,
         ),
     )
 
@@ -1891,9 +1958,26 @@ def write_bed_results(
 def write_bed_frg(
     frg_tup: dict[str, list[tuple[int, int, int]]],
     fil_out: str,
+    is_masked: bool = False,
 ) -> int:
     """
     Write chromosome-grouped fragment tuples in deterministic BED order.
+
+    Parameters
+    ----------
+    frg_tup : dict[str, list[tuple[int, int, int]]]
+        Chromosome-keyed lists of start, end, and fragment-length tuples.
+    fil_out : str
+        Output BED path.
+    is_masked : bool
+        Whether a mask cut the fragments. Many pieces then start where a region
+        ends, so rows are ordered by start, end, and length, as 'iter_bed_rows'
+        orders them. Otherwise, rows with one start keep their input order.
+
+    Returns
+    -------
+    row_count : int
+        Number of rows written.
     """
 
     row_count = 0
@@ -1902,7 +1986,7 @@ def write_bed_frg(
         for chrom in sorted(frg_tup.keys(), key=sort_chrom):
             for start, end, length in sorted(
                 frg_tup[chrom],
-                key=lambda t: t[0],
+                key=None if is_masked else lambda t: t[0],
             ):
                 bed_file.write(f"{chrom}\t{start}\t{end}\t{length}\n")
                 row_count += 1
@@ -2195,6 +2279,74 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=argparse.SUPPRESS,
     )
     parser.add_argument(
+        "-fm",
+        "--fil_mask",
+        dest="fil_mask",
+        default=None,
+        help=(
+            "BED file of regions to exclude (default: %(default)s). "
+            "'--mode_mask' says how fragments lose them.\n"
+            "\n"
+            "Coordinates are 0-based and half-open, in the first three "
+            "tab-separated columns; later columns are not read. Rows may be "
+            "in any order, and rows that overlap or abut are merged. Lines "
+            "that start with '#', 'track', or 'browser' are skipped, and "
+            "'.gz' files are read.\n"
+            "\n"
+            "Each row must name a chromosome that the run uses, spelled as in "
+            "the BAM or CRAM file, and must end within it. Otherwise, the run "
+            "is refused before it writes anything, and the message names "
+            "every bad row.\n"
+            "\n"
+            "A cut fragment still counts once in 'N', and once in 'L' for "
+            "each bin that its remaining bases touch. BED output has one row "
+            "per piece, not per fragment, and column 4 of each row is the "
+            "length of the whole fragment.\n"
+            "\n"
+            "Three records go beside the output, named by replacing its "
+            "extension (and any '.gz'): '.mask.tsv' holds the mask file's "
+            "SHA-256 digest and the mode; '.mask_zone.bed' lists the merged "
+            "regions and, where the run uses bins, the bins they mask in "
+            "part; and '.mask_frg.tsv' counts the fragments that each region "
+            "removed or clipped. Without '--fil_out', the names come from the "
+            "report path. A report with another base name gets its own "
+            "'.mask.tsv'.\n"
+            "\n"
+            "The run is refused where an '.n_frg.txt' or '.n_ovlp.txt' report "
+            "with the same base name was not made under the same mask and "
+            "mode.\n"
+            "\n"
+        ),
+    )
+    parser.add_argument(
+        "--fil-mask",
+        dest="fil_mask",
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "-mm",
+        "--mode_mask",
+        dest="mode_mask",
+        choices=MODE_MASK_CHOICES,
+        default=MODE_MASK_CHOICES[0],
+        help=(
+            "How '--fil_mask' excludes its regions (default: %(default)s). "
+            "Refused without '--fil_mask'.\n"
+            "\n"
+            "The only mode, 'clip', cuts each fragment to the pieces outside "
+            "the regions. '--method frag' and 'norm' still divide by the "
+            "length of the whole fragment. A fragment wholly inside the "
+            "regions is removed.\n"
+            "\n"
+        ),
+    )
+    parser.add_argument(
+        "--mode-mask",
+        dest="mode_mask",
+        choices=MODE_MASK_CHOICES,
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
         "-fo",
         "--fil_out",
         dest="fil_out",
@@ -2246,6 +2398,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "  - Normalized-coverage method: 'norm' (alias 'nc'). Each "
             "overlap is divided by fragment length and by total fragments, so "
             "the genome-wide summed signal is approximately 1.\n"
+            "\n"
+            "Under '--fil_mask', masked bases add nothing to these sums.\n"
             "\n"
             "Whole-count methods deposit 1 in every bin a fragment touches, "
             "whether the fragment covers the whole bin or just a single "
@@ -2385,8 +2539,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "\n"
             "For '--method norm', 'N' is the denominator the signal is "
             "divided by, and a '--method frag' track's value column sums to "
-            "'N'. Other tracks do not, and 'N' is counted from the fragments "
-            "rather than summed off any track.\n"
+            "'N', or to less where '--fil_mask' cuts fragments. Other tracks "
+            "do not, and 'N' is counted from the fragments rather than summed "
+            "off any track.\n"
             "\n"
             "Without '--fil_out', only the reports are written: '--method' "
             "and '--scl_fct' are then refused, as is '--siz_bin' unless "
@@ -2512,11 +2667,150 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+def split_mask(
+    mask: Mask | None,
+    chroms: Iterable[str],
+) -> dict[str, Mask | None]:
+    """
+    Give each chromosome's tasks only that chromosome's part of a mask.
+    """
+
+    return {
+        chrom: None if mask is None else mask.select_contig(chrom)
+        for chrom in chroms
+    }
+
+
+def _list_mask_bases(
+    args: argparse.Namespace,
+    fil_out: str | None,
+) -> list[str]:
+    """
+    List the base names of a masked run's track or BED output and reports.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed arguments with resolved report paths.
+    fil_out : str | None
+        Validated output path or None in report-only mode.
+
+    Returns
+    -------
+    bases : list[str]
+        Distinct base names. The first, from '--fil_out' or else the first
+        report, names the zone and the tally; each names a sidecar.
+    """
+
+    paths = (fil_out, args.report_n_frg, args.report_n_ovlp)
+
+    return list(dict.fromkeys(derive_base(path) for path in paths if path))
+
+
+def _check_mask_paths(args: argparse.Namespace, fil_out: str | None) -> str:
+    """
+    Check a masked run's files before the alignments are read.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed arguments with resolved report paths.
+    fil_out : str | None
+        Validated output path or None in report-only mode.
+
+    Returns
+    -------
+    sha256 : str
+        Digest of the mask file.
+
+    Raises
+    ------
+    InputError
+        If the mask is standard input; if an output would replace the mask or
+        one of its records; or if a report is there that was not made under
+        this mask and mode.
+    OSError
+        If the mask is missing or unreadable, or a record cannot be written.
+    """
+
+    if args.fil_mask == "-":
+        raise InputError(
+            "'--fil_mask -' is not supported; provide a BED path.",
+        )
+
+    check_exists(args.fil_mask, kind="file", label="Mask file")
+
+    bases = _list_mask_bases(args, fil_out)
+    records = [f"{base}{EXT_SIDECAR}" for base in bases]
+    records.extend(f"{bases[0]}{ext}" for ext in (EXT_ZONE, EXT_TALLY))
+
+    for path in records:
+        check_writable(path, "file")
+
+    check_outputs_spare_mask(
+        args.fil_mask,
+        {
+            "--fil_out": fil_out,
+            "--report_n_frg": args.report_n_frg,
+            "--report_n_ovlp": args.report_n_ovlp,
+            "--profile_json": args.profile_json,
+        },
+        records,
+    )
+
+    reports = [f"{base}{ext}" for base in bases for ext in EXTS_REPORT]
+    reports.extend(
+        path for path in (args.report_n_frg, args.report_n_ovlp) if path
+    )
+    sha256 = compute_sha256(args.fil_mask)
+    check_reports_match(reports, sha256, args.mode_mask)
+
+    return sha256
+
+
+def _write_mask_records(
+    bases: list[str],
+    sha256: str,
+    mode: str,
+    mask: Mask,
+    tally: MaskTally,
+    siz_chr: dict[str, int],
+    siz_bin: int | None,
+) -> None:
+    """
+    Write a masked run's sidecars, affected zone, and fragment tally.
+
+    Parameters
+    ----------
+    bases : list[str]
+        Base names from '_list_mask_bases'.
+    sha256 : str
+        Digest of the mask file.
+    mode : str
+        How the mask was applied.
+    mask : Mask
+        Excluded regions.
+    tally : MaskTally
+        Fragments that the mask removed or clipped.
+    siz_chr : dict[str, int]
+        Resolved chromosome lengths.
+    siz_bin : int | None
+        Bin width in base pairs, or None when no output has bins.
+    """
+
+    for base in bases:
+        write_sidecar(f"{base}{EXT_SIDECAR}", sha256, mode)
+
+    write_zone(f"{bases[0]}{EXT_ZONE}", mask, siz_chr, siz_bin)
+    write_tally(f"{bases[0]}{EXT_TALLY}", mask, tally)
+
+
 def _write_bed(
     args: argparse.Namespace,
     fil_out: str,
     siz_chr_hdr: dict[str, int],
     siz_chr: dict[str, int],
+    mask: Mask | None,
     profile: dict | None,
     time_tot: float,
 ) -> int:
@@ -2533,6 +2827,8 @@ def _write_bed(
         Alignment-header chromosome lengths in source order.
     siz_chr : dict[str, int]
         Resolved chromosome lengths selected for output.
+    mask : Mask | None
+        Regions that clip each fragment, or None.
     profile : dict | None
         Optional mutable execution profile.
     time_tot : float
@@ -2563,6 +2859,8 @@ def _write_bed(
     if profile is not None:
         profile["strat_bed_resolved"] = strat_bed
 
+    is_masked = mask is not None and bool(mask.intervals)
+
     if strat_bed == "serial":
         time_phase = time.perf_counter()
         fragments = parse_bam(
@@ -2570,11 +2868,12 @@ def _write_bed(
             args.usr_frg,
             args.ref_fa,
             siz_chr=siz_chr,
+            mask=mask,
         )
         record_phase(profile, "parse_bed_fragments", time_phase)
 
         time_phase = time.perf_counter()
-        row_count = write_bed_frg(fragments, fil_out)
+        row_count = write_bed_frg(fragments, fil_out, is_masked)
         record_phase(profile, "write_bed", time_phase)
 
         if profile is not None:
@@ -2590,6 +2889,7 @@ def _write_bed(
 
         time_phase = time.perf_counter()
         task_chr = [chrom for chrom in siz_chr_hdr if chrom in siz_chr]
+        masks = split_mask(mask, task_chr)
 
         if strat_bed == "idx_chrom":
             tasks = [
@@ -2601,6 +2901,7 @@ def _write_bed(
                     args.ref_fa,
                     None,
                     None,
+                    masks[chrom],
                 )
                 for chrom in task_chr
             ]
@@ -2617,6 +2918,7 @@ def _write_bed(
                         start + args.siz_win,
                         siz_chr[chrom],
                     ),
+                    masks[chrom],
                 )
                 for chrom in task_chr
                 for start in range(
@@ -2667,11 +2969,12 @@ def _write_bed(
                 args.usr_frg,
                 args.ref_fa,
                 siz_chr=siz_chr,
+                mask=mask,
             )
             record_phase(profile, "parse_bed_fragments", time_phase)
 
             time_phase = time.perf_counter()
-            row_count = write_bed_frg(fragments, fil_out)
+            row_count = write_bed_frg(fragments, fil_out, is_masked)
             record_phase(profile, "write_bed", time_phase)
 
             if profile is not None:
@@ -2783,6 +3086,7 @@ def _sig_results(
     is_len: bool,
     is_norm: bool,
     is_whole: bool,
+    mask: Mask | None,
     profile: dict | None,
 ) -> Iterable[Any]:
     """
@@ -2802,6 +3106,8 @@ def _sig_results(
         Whether signal is normalized by total fragments.
     is_whole : bool
         Whether a fragment deposits one whole count per touched bin.
+    mask : Mask | None
+        Regions that clip each fragment, or None.
     profile : dict | None
         Optional mutable task and timing profile.
 
@@ -2825,6 +3131,7 @@ def _sig_results(
 
     time_phase = time.perf_counter()
     task_chr = [chrom for chrom in siz_chr_hdr if chrom in siz_chr]
+    masks = split_mask(mask, task_chr)
 
     if strategy == "idx_chrom":
         tasks = [
@@ -2839,6 +3146,7 @@ def _sig_results(
                 args.siz_bin,
                 is_len or is_norm,
                 is_whole,
+                masks[chrom],
             )
             for chrom in task_chr
         ]
@@ -2858,6 +3166,7 @@ def _sig_results(
                 args.siz_bin,
                 is_len or is_norm,
                 is_whole,
+                masks[chrom],
             )
             for chrom in task_chr
             for start in range(
@@ -2923,6 +3232,15 @@ def _check_applicability(
     """
 
     sup = args.supplied
+
+    if args.fil_mask is None:
+        check_opts_apply(
+            sup,
+            "refuse",
+            {"mode_mask": "--mode_mask"},
+            "'--fil_mask'",
+            "no mask",
+        )
 
     if fmt_out in ("bed", None):
         now = "BED output" if fmt_out == "bed" else "a report-only run"
@@ -3157,6 +3475,11 @@ def main(argv: list[str] | None = None) -> int:
         allow_none=True,
     )
 
+    sha256_mask = None
+
+    if args.fil_mask is not None:
+        sha256_mask = _check_mask_paths(args, fil_out)
+
     mthd_in = args.method
     args.method = METHOD_CANON[args.method]
 
@@ -3177,6 +3500,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"--threads  {args.threads}")
             print(f"--fil_in   {args.fil_in}")
             print(f"--ref_fa   {args.ref_fa}")
+            print(f"--fil_mask {args.fil_mask}")
+            print(f"--mode_mask {args.mode_mask}")
             print(f"--fil_out  {fil_out}")
 
             if fmt_out == "bed":
@@ -3218,7 +3543,20 @@ def main(argv: list[str] | None = None) -> int:
     if profile is not None:
         profile["n_chrom_sizes"] = len(siz_chr)
 
-    if args.report_n_frg is not None or args.report_n_ovlp is not None:
+    mask = None
+    tally = None
+
+    if sha256_mask is not None:
+        time_phase = time.perf_counter()
+        mask = read_mask(args.fil_mask, siz_chr)
+        tally = MaskTally()
+        record_phase(profile, "read_mask", time_phase)
+
+    if (
+        mask is not None
+        or args.report_n_frg is not None
+        or args.report_n_ovlp is not None
+    ):
         time_phase = time.perf_counter()
 
         # Counted from the same iterator the signal path consumes, with the
@@ -3230,6 +3568,8 @@ def main(argv: list[str] | None = None) -> int:
                 siz_chr=siz_chr,
                 usr_frg=args.usr_frg,
                 ref_fa=args.ref_fa,
+                mask=mask,
+                tally=tally,
             ),
             args.siz_bin,
         )
@@ -3239,6 +3579,20 @@ def main(argv: list[str] | None = None) -> int:
         if profile is not None:
             profile["report_n_frg"] = n_frg
             profile["report_n_ovlp"] = n_ovlp
+
+        # The mask's records come before any masked output, and after the pass
+        # that reads every alignment, so an unreadable input leaves none.
+        if sha256_mask is not None:
+            has_bins = fmt_out == "bedGraph" or args.report_n_ovlp is not None
+            _write_mask_records(
+                _list_mask_bases(args, fil_out),
+                sha256_mask,
+                args.mode_mask,
+                mask,
+                tally,
+                siz_chr,
+                args.siz_bin if has_bins else None,
+            )
 
         for path_report, value, label in (
             (args.report_n_frg, n_frg, "N"),
@@ -3268,6 +3622,7 @@ def main(argv: list[str] | None = None) -> int:
             fil_out,
             siz_chr_hdr,
             siz_chr,
+            mask,
             profile,
             time_tot,
         )
@@ -3283,6 +3638,7 @@ def main(argv: list[str] | None = None) -> int:
         is_len,
         is_norm,
         is_whole,
+        mask,
         profile,
     )
 

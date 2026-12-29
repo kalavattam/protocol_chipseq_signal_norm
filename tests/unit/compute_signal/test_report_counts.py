@@ -6,8 +6,8 @@
 # Copyright 2026 by Kris Alavattam
 # Email: kalavattam@gmail.com
 #
-# Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5) was used in design,
-# development, and documentation, with all output reviewed, edited, and
+# Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5, Opus 5.6) was used in
+# design, development, and documentation, with all output reviewed, edited, and
 # approved by the author.
 #
 # Distributed under the MIT license.
@@ -100,7 +100,7 @@ def test_count_frgs_and_ovlps_single_fragment_span(
     expected_bins: int,
 ) -> None:
     observed = count_frgs_and_ovlps(
-        iter([("I", start, end, end - start)]),
+        iter([("I", start, end, end - start, None)]),
         siz_bin,
     )
 
@@ -115,7 +115,7 @@ def test_length_rule_fragment_span_is_offset_independent(offset: int) -> None:
     length = 2 * 10 + 1
 
     observed = count_frgs_and_ovlps(
-        iter([("I", offset, offset + length, length)]),
+        iter([("I", offset, offset + length, length, None)]),
         10,
     )
 
@@ -124,9 +124,9 @@ def test_length_rule_fragment_span_is_offset_independent(offset: int) -> None:
 
 def test_count_frgs_and_ovlps_accumulates_across_chromosomes() -> None:
     fragments = [
-        ("I", 0, 25, 25),
-        ("II", 95, 105, 10),
-        ("II", 5, 8, 3),
+        ("I", 0, 25, 25, None),
+        ("II", 95, 105, 10, None),
+        ("II", 5, 8, 3, None),
     ]
 
     observed = count_frgs_and_ovlps(iter(fragments), 10)
@@ -136,9 +136,9 @@ def test_count_frgs_and_ovlps_accumulates_across_chromosomes() -> None:
 
 def test_count_frgs_and_ovlps_skips_nonpositive_spans() -> None:
     fragments = [
-        ("I", 10, 10, 0),
-        ("I", 20, 15, -5),
-        ("I", 0, 5, 5),
+        ("I", 10, 10, 0, None),
+        ("I", 20, 15, -5, None),
+        ("I", 0, 5, 5, None),
     ]
 
     observed = count_frgs_and_ovlps(iter(fragments), 10)
@@ -153,8 +153,8 @@ def test_count_frgs_and_ovlps_empty_input_is_zero_zero() -> None:
 def test_count_frgs_and_ovlps_ignores_the_length_field() -> None:
     # 'L' derives from the clamped coordinates alone; the carried
     # fragment-length field weights signal, not spans.
-    short_length = count_frgs_and_ovlps(iter([("I", 0, 25, 1)]), 10)
-    long_length = count_frgs_and_ovlps(iter([("I", 0, 25, 400)]), 10)
+    short_length = count_frgs_and_ovlps(iter([("I", 0, 25, 1, None)]), 10)
+    long_length = count_frgs_and_ovlps(iter([("I", 0, 25, 400, None)]), 10)
 
     assert short_length == long_length == (1, 3)
 

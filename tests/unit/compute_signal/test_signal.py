@@ -436,7 +436,9 @@ def test_compute_signal_rejects_dash_io(
 # the parser without a row here.
 HYPHEN_ALIASES = (
     pytest.param("--fil_in",  "--fil-in",    "value", id="fil_in"),
+    pytest.param("--fil_mask", "--fil-mask", "value", id="fil_mask"),
     pytest.param("--fil_out", "--fil-out",   "value", id="fil_out"),
+    pytest.param("--mode_mask", "--mode-mask", "clip", id="mode_mask"),
     pytest.param("--ref_fa",  "--ref-fa",    "value", id="ref_fa"),
     pytest.param(
         "--report_n_ovlp", "--report-n-ovlp", "value", id="report_n_ovlp"
