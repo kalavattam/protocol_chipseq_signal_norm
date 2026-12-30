@@ -101,6 +101,15 @@ fil_bam_byte="${dir_bam_byte}/header.bam"
 fil_cram_se="${dir_cram_se}/tiny_se.cram"
 fil_cram_pe="${dir_cram_pe}/tiny_pe.cram"
 
+# The record-class libraries and the reference that both align to.
+fil_ref_cls="${dir_ref}/classes.fa"
+fil_sam_cls_pe="${dir_sam_pe}/classes.sam"
+fil_sam_cls_se="${dir_sam_se}/classes.sam"
+fil_bam_cls_pe="${dir_bam_pe}/classes.bam"
+fil_bam_cls_se="${dir_bam_se}/classes.bam"
+fil_cram_cls_pe="${dir_cram_pe}/classes.cram"
+fil_cram_cls_se="${dir_cram_se}/classes.cram"
+
 # The clipping-mask library, its mask files, and the masks that must be refused.
 fil_sam_msk="${dir_sam_pe}/mask.sam"
 fil_bam_msk="${dir_bam_pe}/mask.bam"
@@ -180,6 +189,32 @@ function write_pair() {
 }
 
 
+# Write one 10 bp SAM record from 0-based starts. The mate is given as SAM gives
+# it: '=' for the same contig, or '*' and a start of -1 for none.
+function write_rec() {
+    local nam="${1}"
+    local flag="${2}"
+    local chrom="${3}"
+    local start="${4}"
+    local chrom_mate="${5:-*}"
+    local start_mate="${6:--1}"
+    local len="${7:-0}"
+    local mapq='60'
+    local cigar='10M'
+
+    if (( flag & 4 )); then
+        mapq='0'
+        cigar='*'
+    fi
+
+    write_sam_line \
+        "${nam}" "${flag}" "${chrom}" "$(( start + 1 ))" \
+        "${mapq}" "${cigar}" \
+        "${chrom_mate}" "$(( start_mate + 1 ))" "${len}" \
+        'ACGTACGTAC' 'FFFFFFFFFF'
+}
+
+
 # Require the project environment for samtools-backed fixtures.
 require_env "${env_req}" "for compute-signal fixtures."
 
@@ -221,6 +256,13 @@ rm_files \
     "${fil_cram_pe}" \
     "${fil_sam_msk}" \
     "${fil_bam_msk}" \
+    "${fil_ref_cls}" \
+    "${fil_sam_cls_pe}" \
+    "${fil_sam_cls_se}" \
+    "${fil_bam_cls_pe}" \
+    "${fil_bam_cls_se}" \
+    "${fil_cram_cls_pe}" \
+    "${fil_cram_cls_se}" \
     "${arr_fil_msk[@]}"
 
 rm -f -- \
@@ -229,7 +271,12 @@ rm -f -- \
     "${fil_bam_pe}.bai" \
     "${fil_bam_msk}.bai" \
     "${fil_cram_se}.crai" \
-    "${fil_cram_pe}.crai"
+    "${fil_cram_pe}.crai" \
+    "${fil_ref_cls}.fai" \
+    "${fil_bam_cls_pe}.bai" \
+    "${fil_bam_cls_se}.bai" \
+    "${fil_cram_cls_pe}.crai" \
+    "${fil_cram_cls_se}.crai"
 
 # Create fixture output directories.
 mkdirs \
@@ -468,6 +515,69 @@ EOM
         '*' '0' '0' 'ACGTACGTAC' 'FFFFFFFFFF'
 } > "${fil_sam_msk}"
 
+# Write the paired-end record classes, each template named for its class. The
+# last three are templates that this pipeline does not write, as 'samtools
+# fixmate' clears the proper-pair flag of such a pair or sets its TLEN.
+{
+    write_sam_line '@HD' 'VN:1.6' 'SO:coordinate'
+    write_sam_line '@SQ' 'SN:I' 'LN:1000'
+    write_sam_line '@SQ' 'SN:II' 'LN:200'
+
+    write_rec normal_first 99 I 100 = 190 100
+    write_rec normal_first 147 I 190 = 100 -100
+    write_rec normal_second 163 I 300 = 440 150
+    write_rec normal_second 83 I 440 = 300 -150
+    write_rec normal_other 99 II 20 = 80 70
+    write_rec normal_other 147 II 80 = 20 -70
+    write_rec duplicate_first 1123 I 101 = 190 99
+    write_rec duplicate_first 1171 I 190 = 101 -99
+    write_rec duplicate_second 1187 I 302 = 440 148
+    write_rec duplicate_second 1107 I 440 = 302 -148
+
+    # The forward read starts where the reverse read ends, or 1 bp before.
+    write_rec length_zero 99 I 600 = 590 0
+    write_rec length_zero 147 I 590 = 600 0
+    write_rec length_one 99 I 610 = 601 1
+    write_rec length_one 147 I 601 = 610 -1
+
+    write_rec secondary 355 I 110 = 190 90
+    write_rec secondary 403 I 190 = 110 -90
+    write_rec supplementary 2147 I 120 = 190 80
+    write_rec supplementary 2195 I 190 = 120 -80
+    write_rec qc_fail 611 I 130 = 190 70
+    write_rec qc_fail 659 I 190 = 130 -70
+    write_rec orphan_forward 99 I 700 = 750 60
+    write_rec orphan_reverse 147 I 750 = 700 -60
+    write_rec improper 97 I 500 = 560 70
+    write_rec improper 145 I 560 = 500 -70
+    write_rec mate_unaligned 73 I 800 = 800 0
+    write_rec mate_unaligned 133 I 800 = 800 0
+
+    write_rec negative_length 99 I 850 = 830 -20
+    write_rec negative_length 147 I 830 = 850 20
+    write_rec two_contigs 99 I 900 II 150 60
+    write_rec two_contigs 147 II 150 I 900 -60
+    write_rec same_strand 67 I 910 = 960 60
+    write_rec same_strand 131 I 960 = 910 -60
+} > "${fil_sam_cls_pe}"
+
+# Write the single-end record classes, each read named for its class.
+{
+    write_sam_line '@HD' 'VN:1.6' 'SO:coordinate'
+    write_sam_line '@SQ' 'SN:I' 'LN:1000'
+    write_sam_line '@SQ' 'SN:II' 'LN:200'
+
+    write_rec forward 0 I 100
+    write_rec reverse 16 I 200
+    write_rec forward_other 0 II 20
+    write_rec duplicate_forward 1024 I 300
+    write_rec duplicate_reverse 1040 I 400
+    write_rec secondary 256 I 500
+    write_rec supplementary 2048 I 600
+    write_rec qc_fail 512 I 700
+    write_rec unaligned 4 I 800
+} > "${fil_sam_cls_se}"
+
 # Write the masks that must be read. 'regions' holds a region inside one bin,
 # one across a bin edge, two inside one bin, two apart, one that a whole bin and
 # more fills, one in the last bin, and one that no fragment touches.
@@ -598,8 +708,7 @@ samtools view -C -T "${fil_ref}" -o "${fil_cram_pe}" "${fil_bam_pe}"
 samtools index "${fil_cram_pe}"
 
 # Write a BED file and a track whose first line starts as a mask status does and
-# is not one. They come last because 'tests/run_tests.sh' looks for the track to
-# tell whether this recipe has run.
+# is not one.
 {
     printf '%s\n' '# mask of repeats'
     write_line I 100 200
@@ -610,6 +719,31 @@ samtools index "${fil_cram_pe}"
     write_line I 0 10 1
 } > "${dir_msk_sts}/malformed.bedGraph"
 
+# Write the record-class libraries as indexed BAM and CRAM, on a reference that
+# repeats the reads' own bases. The single-end CRAM file comes last because
+# 'tests/run_tests.sh' looks for it to tell whether this recipe has run.
+{
+    printf '>I\n'
+    printf 'ACGTACGTAC%.0s' {1..100}
+    printf '\n>II\n'
+    printf 'ACGTACGTAC%.0s' {1..20}
+    printf '\n'
+} > "${fil_ref_cls}"
+
+samtools faidx "${fil_ref_cls}"
+
+samtools sort -o "${fil_bam_cls_pe}" "${fil_sam_cls_pe}"
+samtools index "${fil_bam_cls_pe}"
+
+samtools sort -o "${fil_bam_cls_se}" "${fil_sam_cls_se}"
+samtools index "${fil_bam_cls_se}"
+
+samtools view -C -T "${fil_ref_cls}" -o "${fil_cram_cls_pe}" "${fil_bam_cls_pe}"
+samtools index "${fil_cram_cls_pe}"
+
+samtools view -C -T "${fil_ref_cls}" -o "${fil_cram_cls_se}" "${fil_bam_cls_se}"
+samtools index "${fil_cram_cls_se}"
+
 # Validate the generated alignment fixtures.
 samtools quickcheck \
     "${fil_bam_se}" \
@@ -617,7 +751,11 @@ samtools quickcheck \
     "${fil_bam_msk}" \
     "${fil_bam_byte}" \
     "${fil_cram_se}" \
-    "${fil_cram_pe}"
+    "${fil_cram_pe}" \
+    "${fil_bam_cls_pe}" \
+    "${fil_bam_cls_se}" \
+    "${fil_cram_cls_pe}" \
+    "${fil_cram_cls_se}"
 
 
 succeed "generated compute-signal fixtures under '${dir_fix}'."

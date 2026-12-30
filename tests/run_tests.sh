@@ -102,7 +102,7 @@ function ensure_integration_fixtures() {
         env_protocol
 
     ensure_fixture compute_signal \
-        "${repo_root}/tests/fixtures/compute_signal/mask/status/malformed.bedGraph" \
+        "${repo_root}/tests/fixtures/compute_signal/cram/se/classes.cram" \
         env_protocol
 
     ensure_fixture filter_alignments \
@@ -425,7 +425,7 @@ fi
 if (( run_unit == 1 )); then
     ensure_fixture \
         compute_signal \
-        "${repo_root}/tests/fixtures/compute_signal/mask/status/malformed.bedGraph" \
+        "${repo_root}/tests/fixtures/compute_signal/cram/se/classes.cram" \
         env_protocol
 fi
 

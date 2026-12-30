@@ -23,6 +23,9 @@ Readable provenance:
 - `sam/se/tiny_se.sam`
 - `sam/pe/tiny_pe.sam`
 - `sam/pe/mask.sam`
+- `reference/classes.fa`
+- `sam/pe/classes.sam`
+- `sam/se/classes.sam`
 
 Ratio bedGraph:
 - `bedgraph/ratio_A.bedGraph`
@@ -67,6 +70,11 @@ Alignment fixtures:
 - `cram/pe/tiny_pe.cram.crai`
 - `bam/pe/mask.bam`
 - `bam/pe/mask.bam.bai`
+
+Record-class libraries, described under [“Record-class fixtures”](#record-class-fixtures), each as `sam/`, `bam/`, and `cram/` with an index beside the last two:
+- `reference/classes.fa` and `reference/classes.fa.fai`: the reference of both libraries
+- `pe/classes`: one template for each paired-end class
+- `se/classes`: one read for each single-end class
 
 Clipping masks for `--fil_mask`, described under [“Clipping-mask fixtures”](#clipping-mask-fixtures):
 - `mask/accepted/*.bed` and `mask/accepted/regions.bed.gz`: masks that must be read
@@ -134,6 +142,43 @@ The SAM and FASTA files serve as readable provenance. The FASTA index, BAM files
 `reverse_single` is one reverse single-end read. With `--usr_frg 60`, its fragment is `I:750-810`, which starts left of the fetch window that holds the read. `clear_tie` starts where `clear_other` does and follows it in the file, although it is shorter, so the order of tied BED rows shows which sort wrote them. The region `II:150-160` touches no fragment.
 
 The other accepted masks cover a file without rows (`empty`), rows out of order (`unsorted`), rows that overlap or abut (`overlapping`, `abutting`), header lines and extra columns (`comments`), and CRLF line endings (`crlf`). `regions.bed.gz` is a `gzip -n` copy of `regions.bed`, and `regions_split` holds the same regions in reverse order, one of them in two rows; all three have the same mask status. `other` holds one region that is not in `regions`. In `mask/refused/`, `many` holds one good row among four bad ones, and the refusal must name each bad one. `gzip_data.bed` is a copy of `regions.bed.gz` and `plain_text.bed.gz` one of `regions.bed`, so the content of neither fits its ending. `truncated.bed.gz` holds the first 40 bytes of `regions.bed.gz`, and `damaged.bed.gz` holds its 10-byte header followed by the plain text of `regions.bed`.
+
+<br />
+
+## Record-class fixtures
+Both libraries hold contigs `I` of 1,000 bp and `II` of 200 bp, and each template is named for the class of record that it stands for. Every read aligns 10 bp. Each table gives two counts. “By FLAG” is the number of records whose FLAG is 99, 163, 1123, or 1187 (paired-end) or 0, 16, 1024, or 1040 (single-end), the lists that `compute_input_floor` starts from when `--flags_pe` or `--flags_se` is given. “Fragments” is what the iterator in `utils_frg.py` counts with secondary and QC-fail records left out.
+
+Paired-end, `pe/classes`:
+
+| Template                                        | FLAGs                        | TLEN         | By FLAG | Fragments |
+| :---                                            | :---                         | :---         | :---    | :---      |
+| `normal_first`, `normal_second`, `normal_other` | 99 and 147, 163 and 83       | 100, 150, 70 | 1 each  | 1 each    |
+| `duplicate_first`, `duplicate_second`           | 1123 and 1171, 1187 and 1107 | 99, 148      | 1 each  | 1 each    |
+| `length_zero`                                   | 99 and 147                   | 0            | 1       | 0         |
+| `length_one`                                    | 99 and 147                   | 1            | 1       | 1         |
+| `secondary`                                     | 355 and 403                  | 90           | 0       | 0         |
+| `supplementary`                                 | 2147 and 2195                | 80           | 0       | 0         |
+| `qc_fail`                                       | 611 and 659                  | 70           | 0       | 0         |
+| `orphan_forward`                                | 99                           | 60           | 1       | 1         |
+| `orphan_reverse`                                | 147                          | -60          | 0       | 0         |
+| `improper`                                      | 97 and 145                   | 70           | 0       | 0         |
+| `mate_unaligned`                                | 73 and 133                   | 0            | 0       | 0         |
+| `negative_length`                               | 99 and 147                   | -20 and 20   | 1       | 1         |
+| `two_contigs`                                   | 99 and 147                   | 60           | 1       | 0         |
+| `same_strand`                                   | 67 and 131                   | 60           | 0       | 1         |
+
+`length_zero` is a pair whose forward read starts exactly where its reverse read ends. BWA-MEM and bwa-mem2 can call such a pair proper, and `samtools fixmate` keeps its flag and gives it a TLEN of 0. It is no fragment, so it is not counted. The last three classes do not occur in a file that this pipeline aligned, since `samtools fixmate` clears the proper-pair flag of such a pair or sets its TLEN.
+
+Single-end, `se/classes`:
+
+| Read                                     | FLAG       | By FLAG | Fragments |
+| :---                                     | :---       | :---    | :---      |
+| `forward`, `reverse`, `forward_other`    | 0, 16, 0   | 1 each  | 1 each    |
+| `duplicate_forward`, `duplicate_reverse` | 1024, 1040 | 1 each  | 1 each    |
+| `secondary`                              | 256        | 0       | 0         |
+| `supplementary`                          | 2048       | 0       | 0         |
+| `qc_fail`                                | 512        | 0       | 0         |
+| `unaligned`                              | 4          | 0       | 0         |
 
 <br />
 
