@@ -20,22 +20,41 @@ Read sequenced fragments from BAM and CRAM files, and count them.
 
 Every track, count, and length of fragments comes from the iterators here, so
 that all of them describe the same fragments.
+
+Notes
+-----
+Run as a module, this file prints the number of fragments in one file and their
+mean length. 'calculate_scaling_factor.sh' uses it so, and it is no command of
+its own.
 """
 
 from __future__ import annotations
 
+import os
+import sys
 from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
+from functools import partial
 
 import pysam
 
 from protocol_chipseq_signal_norm.utilities.utils_check import InputError
+from protocol_chipseq_signal_norm.utilities.utils_cli import run_cli
+from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_mask import (
     Mask,
     MaskTally,
     Piece,
     clip_fragment,
 )
+
+assert sys.version_info >= (3, 11), "Python >= 3.11 required."
+
+# Split a file into this many windows per worker, so that no worker waits long
+# for another, and into none shorter than this, which would only cost time.
+N_WIN_WORKER = 4
+MIN_SIZ_WIN = 100_000
 
 
 @dataclass
@@ -649,3 +668,162 @@ def count_frgs_and_ovlps(
         pass
 
     return counts.n_frg, counts.n_ovlp
+
+
+def _sum_frgs(pieces: Iterable[Piece]) -> tuple[int, int]:
+    """
+    Return the number of fragments and their summed length.
+    """
+
+    n_frg = 0
+    len_sum = 0
+
+    for _chrom, _start, _end, length, end_prev in pieces:
+        if end_prev is None:
+            n_frg += 1
+            len_sum += length
+
+    return n_frg, len_sum
+
+
+def _sum_window(
+    window: tuple[str, int, int],
+    fil_aln: str,
+    siz_chr: dict[str, int],
+    ref_fa: str | None,
+    aln_typ: str | None,
+) -> tuple[int, int]:
+    """
+    Return the number and summed length of the fragments of one window.
+    """
+
+    chrom, start, end = window
+
+    return _sum_frgs(
+        iter_idx_frg(
+            fil_aln,
+            chrom,
+            siz_chr,
+            ref_fa=ref_fa,
+            start=start,
+            end=end,
+            allow_sec=False,
+            allow_qcfail=False,
+            aln_typ=aln_typ,
+        ),
+    )
+
+
+def sum_frgs(
+    fil_aln: str,
+    ref_fa: str | None = None,
+    aln_typ: str | None = None,
+    threads: int = 1,
+) -> tuple[int, int]:
+    """
+    Read a file once for its number of fragments and their summed length.
+
+    A fragment is an aligned single-end read, or a proper pair with a length
+    above 0. A pair whose forward read starts exactly where its reverse read
+    ends has a TLEN of 0 and is no fragment, although BWA-MEM can call it
+    proper. Secondary, supplementary, and QC-fail records are left out.
+    'compute_signal' leaves out only the supplementary ones; #79 decides
+    whether both should make one choice.
+
+    Parameters
+    ----------
+    fil_aln : str
+        BAM or CRAM input path, or '-' for standard input.
+    ref_fa : str | None
+        Reference FASTA used for CRAM decoding.
+    aln_typ : str | None
+        'pe' or 'se' to count one layout, or None to count both.
+    threads : int
+        Maximum number of worker processes. More than one needs an alignment
+        index; without it, one process reads the file.
+
+    Returns
+    -------
+    n_frg, len_sum : tuple[int, int]
+        The number of fragments and the sum of their lengths, which are the
+        same for every number of threads.
+    """
+
+    if threads > 1 and has_idx_aln(fil_aln, ref_fa):
+        siz_chr = resolve_siz_chr(get_siz_chr(fil_aln, ref_fa))
+        workers = min(threads, os.cpu_count() or 1)
+        siz_win = max(
+            sum(siz_chr.values()) // (workers * N_WIN_WORKER),
+            MIN_SIZ_WIN,
+        )
+        windows = [
+            (chrom, start, min(start + siz_win, size))
+            for chrom, size in siz_chr.items()
+            for start in range(0, size, siz_win)
+        ]
+        sum_window = partial(
+            _sum_window,
+            fil_aln=fil_aln,
+            siz_chr=siz_chr,
+            ref_fa=ref_fa,
+            aln_typ=aln_typ,
+        )
+
+        with ProcessPoolExecutor(min(workers, len(windows))) as executor:
+            parts = list(executor.map(sum_window, windows))
+
+        return sum(n for n, _ in parts), sum(total for _, total in parts)
+
+    return _sum_frgs(
+        iter_aln_frg(
+            fil_aln,
+            ref_fa=ref_fa,
+            allow_sec=False,
+            allow_qcfail=False,
+            aln_typ=aln_typ,
+        ),
+    )
+
+
+@run_cli
+def main(argv: list[str] | None = None) -> int:
+    """
+    Print the number of fragments in a file and their mean length.
+
+    Parameters
+    ----------
+    argv : list[str] | None
+        The alignment file, its layout ('pe' or 'se'), the number of threads,
+        and, for CRAM input, the reference FASTA. The process arguments are
+        used by default.
+
+    Returns
+    -------
+    status : int
+        Zero after printing both values with a tab between them, or 2, through
+        '@run_cli', if the file cannot be read. Without fragments, the mean
+        length is 'NA'.
+    """
+
+    fil_aln, aln_typ, threads, *rest = sys.argv[1:] if argv is None else argv
+    n_threads = int(threads)
+
+    # Pysam raises a plain 'ValueError' for a file that holds no alignments.
+    try:
+        n_frg, len_sum = sum_frgs(
+            fil_aln,
+            ref_fa=rest[0] if rest else None,
+            aln_typ=aln_typ,
+            threads=n_threads,
+        )
+    except (OSError, ValueError) as error:
+        raise InputError(f"Cannot read '{fil_aln}': {error}") from error
+
+    len_avg = format_value(len_sum / n_frg) if n_frg else "NA"
+    print(f"{n_frg}\t{len_avg}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

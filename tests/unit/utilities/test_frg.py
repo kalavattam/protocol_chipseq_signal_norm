@@ -13,7 +13,7 @@
 
 
 """
-Test which records become fragments, and with which bounds and length.
+Test which records become fragments, and how fragments are counted.
 
 Each template of the record-class libraries is named for its class, and the
 README of the 'compute_signal' fixtures lists what each class counts as.
@@ -24,13 +24,16 @@ from pathlib import Path
 import pysam
 import pytest
 
+from protocol_chipseq_signal_norm.utilities import utils_frg
 from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_frg import (
     get_siz_chr,
     iter_aln_frg,
     iter_idx_frg,
+    main,
     read_to_frg,
     select_flags,
+    sum_frgs,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -77,6 +80,15 @@ CLASSES = {
         "duplicate_forward",
         "duplicate_reverse",
     ),
+}
+
+
+# The settings that a count of fragments uses.
+COUNTED = {
+    "allow_sec": False,
+    "allow_supp": False,
+    "allow_qcfail": False,
+    "allow_dup": True,
 }
 
 
@@ -195,3 +207,111 @@ def test_contig_without_a_size_is_refused() -> None:
 
     with pytest.raises(InputError, match="Chromosome 'II' is missing"):
         list(iter_aln_frg(path, {"I": 1000}))
+
+
+@pytest.mark.parametrize("threads", [1, 2, 8])
+@pytest.mark.parametrize("suffix", ["bam", "cram"])
+@pytest.mark.parametrize("layout", ["pe", "se"])
+def test_count_and_length_are_the_same_for_every_thread_count(
+    layout: str,
+    suffix: str,
+    threads: int,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Eight threads then use windows of 101 bp, so that one pair starts on the
+    # last base of a window and another on the first base of the next.
+    monkeypatch.setattr(utils_frg, "MIN_SIZ_WIN", 101)
+    path = str(FIXTURES / suffix / layout / f"classes.{suffix}")
+    lengths = [fragment[3] for fragment in list_expected(layout, COUNTED)]
+
+    counted = sum_frgs(path, REF, layout, threads)
+
+    assert counted == (len(lengths), sum(lengths))
+
+
+@pytest.mark.parametrize(
+    ("path", "threads", "n_cpu", "expected"),
+    [
+        ("bam/pe/classes.bam", 1, 8, []),
+        ("bam/pe/classes.bam", 2, 8, [2]),
+        ("bam/pe/classes.bam", 16, 1, [1]),
+        ("bam/pe/classes.bam", 16, 8, [2]),
+        ("bam/no_index/tiny_se.bam", 4, 8, []),
+    ],
+)
+def test_workers_stay_within_what_is_given_and_of_use(
+    path: str,
+    threads: int,
+    n_cpu: int,
+    expected: list[int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    n_worker = []
+
+    class Pool:
+        def __init__(self, max_workers: int) -> None:
+            n_worker.append(max_workers)
+
+        def __enter__(self) -> "Pool":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        map = staticmethod(map)
+
+    monkeypatch.setattr(utils_frg, "ProcessPoolExecutor", Pool)
+    monkeypatch.setattr(utils_frg.os, "cpu_count", lambda: n_cpu)
+
+    n_frg, _ = sum_frgs(str(FIXTURES / path), threads=threads)
+
+    assert n_worker == expected
+    assert n_frg == (2 if "tiny" in path else 9)
+
+
+@pytest.mark.parametrize(
+    ("layout", "suffix", "expected"),
+    [
+        ("pe", "bam", "9\t78.66666666666667\n"),
+        ("pe", "cram", "9\t78.66666666666667\n"),
+        ("se", "bam", "5\t10\n"),
+    ],
+)
+def test_main_prints_count_and_mean_length(
+    layout: str,
+    suffix: str,
+    expected: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = str(FIXTURES / suffix / layout / f"classes.{suffix}")
+
+    assert main([path, layout, "2", REF]) == 0
+    assert capsys.readouterr().out == expected
+
+
+def test_main_prints_no_mean_without_fragments(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = str(FIXTURES / "bam" / "pe" / "classes.bam")
+
+    assert main([path, "se", "1"]) == 0
+    assert capsys.readouterr().out == "0\tNA\n"
+
+
+@pytest.mark.parametrize("threads", ["1", "2"])
+@pytest.mark.parametrize(
+    "path", ["bam/pe/none.bam", "bedgraph/ratio_A.bedGraph"]
+)
+def test_main_refuses_a_file_it_cannot_read(
+    path: str,
+    threads: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    fil_aln = str(FIXTURES / path)
+
+    assert main([fil_aln, "pe", threads]) == 2
+
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert f"Cannot read '{fil_aln}'" in captured.err
