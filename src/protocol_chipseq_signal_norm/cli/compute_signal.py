@@ -3824,12 +3824,12 @@ def main(argv: list[str] | None = None) -> int:
         profile["phases_s"]["total"] = time.perf_counter() - time_tot
         write_profile(args.profile_json, profile)
 
-    # What lies beside an output is settled once every output is written, so a
-    # failed run leaves the old output and its by-products as they were.
-    if status is None:
-        for path in outputs:
-            remove_byproducts(path)
-    else:
+    # What lies beside an output is settled once every output is written. Each
+    # file is replaced on its own, so a failure from the reports on can leave a
+    # new output beside older files, until the run is repeated.
+    written = [path for path in named.values() if path is not None]
+
+    if status is not None:
         has_bins = fmt_out == "bedGraph" or args.report_n_ovlp is not None
         write_byproducts(
             outputs[0],
@@ -3839,6 +3839,10 @@ def main(argv: list[str] | None = None) -> int:
             siz_chr,
             args.siz_bin if has_bins else None,
         )
+        written.extend(list_byproducts(outputs[0]))
+
+    for path in outputs:
+        remove_byproducts(path, status, written)
 
     return 0
 

@@ -41,7 +41,7 @@ import re
 import sys
 from bisect import bisect_left, bisect_right
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import NamedTuple
@@ -804,9 +804,13 @@ def write_byproducts(
     )
 
 
-def remove_byproducts(output: str) -> None:
+def remove_byproducts(
+    output: str,
+    status: MaskStatus | None,
+    written: Collection[str],
+) -> None:
     """
-    Remove what an earlier, masked run left beside an output now unmasked.
+    Remove what an earlier, masked run left beside an output now replaced.
 
     A file is removed only if this module wrote it: a zone that starts with a
     status line, or a tally with its header. Any other file stays, and a note
@@ -815,7 +819,12 @@ def remove_byproducts(output: str) -> None:
     Parameters
     ----------
     output : str
-        Path of the unmasked output, which is already written.
+        Path of the output, which is already written.
+    status : MaskStatus | None
+        Mask status of the output, or None for an unmasked one.
+    written : Collection[str]
+        Paths of the files that this run wrote, which stay: its by-products,
+        and any output that has the name of a by-product of another.
 
     Raises
     ------
@@ -828,6 +837,11 @@ def remove_byproducts(output: str) -> None:
 
     for path in (path_zone, path_tally):
         if not os.path.lexists(path):
+            continue
+
+        if os.path.exists(path) and any(
+            os.path.samefile(path, path_new) for path_new in written
+        ):
             continue
 
         try:
@@ -843,8 +857,9 @@ def remove_byproducts(output: str) -> None:
         else:
             print(
                 f"Note: '{path}' was left in place; it has the name of a "
-                f"by-product of '{output}', which is now unmasked, but was "
-                "not written by 'compute_signal'.",
+                f"by-product of '{output}', which is now "
+                f"{'unmasked' if status is None else 'masked'}, but was not "
+                "written by 'compute_signal'.",
                 file=sys.stderr,
             )
 

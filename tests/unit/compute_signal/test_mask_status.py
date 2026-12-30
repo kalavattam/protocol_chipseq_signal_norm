@@ -884,22 +884,85 @@ def test_unmasked_run_removes_the_byproducts_of_each_output(
     )
 
 
-def test_unmasked_run_leaves_a_file_it_did_not_write(
+def test_masked_run_removes_the_old_byproducts_of_its_other_outputs(
+    tmp_path: Path,
+) -> None:
+    names = ["a.n_frg.txt", "a.n_ovlp.txt"]
+    paths = [tmp_path / name for name in names]
+    reports = ["--report_n_frg", paths[0], "--report_n_ovlp", paths[1]]
+
+    # Each report is the first output of one run, which names its by-products.
+    run_signal(*reports[:2], "--fil_mask", REGIONS)
+    run_signal(*reports[2:], "--fil_mask", REGIONS)
+
+    assert list_names(tmp_path) == sorted(
+        [*names, *list_byproducts(names[0]), *list_byproducts(names[1])],
+    )
+
+    fil_out = tmp_path / "a.bedGraph"
+    run_signal("--fil_out", fil_out, *reports, "--fil_mask", OTHER)
+
+    assert list_names(tmp_path) == sorted(
+        ["a.bedGraph", *names, *list_byproducts("a.bedGraph")],
+    )
+
+
+def test_masked_run_keeps_a_new_output_with_the_name_of_a_byproduct(
+    tmp_path: Path,
+) -> None:
+    fil_out = tmp_path / "r.txt.mask_zone.bed"
+    report = tmp_path / "r.txt"
+    run_signal(
+        "--fil_out",
+        fil_out,
+        "--report_n_frg",
+        report,
+        "--fil_mask",
+        REGIONS,
+    )
+
+    assert read_lines(fil_out)[0] == LINE_REGIONS
+    assert list_names(tmp_path) == sorted(
+        [report.name, fil_out.name, *list_byproducts(fil_out.name)],
+    )
+
+
+@pytest.mark.parametrize(
+    ("mask", "name", "state"),
+    [
+        (None, "a.bedGraph", "unmasked"),
+        (None, "a.n_frg.txt", "unmasked"),
+        (REGIONS, "a.n_frg.txt", "masked"),
+    ],
+)
+def test_run_leaves_a_byproduct_name_that_it_did_not_write(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
+    mask: Path | None,
+    name: str,
+    state: str,
 ) -> None:
-    fil_out = tmp_path / "a.bedGraph"
-    paths = [tmp_path / name for name in list_byproducts("a.bedGraph")]
+    paths = [tmp_path / name_by for name_by in list_byproducts(name)]
 
     for path in paths:
-        shutil.copyfile(REGIONS, path)  # fixture-perturbation: read beside it
+        path.symlink_to(REGIONS)
 
-    make_track(fil_out, None)
+    options = [] if mask is None else ["--fil_mask", mask]
+    run_signal(
+        "--fil_out",
+        tmp_path / "a.bedGraph",
+        "--report_n_frg",
+        tmp_path / "a.n_frg.txt",
+        *options,
+    )
     err = capsys.readouterr().err
 
     for path in paths:
-        assert path.read_bytes() == REGIONS.read_bytes()
+        assert path.is_symlink()
         assert f"Note: '{path}' was left in place" in err
+
+    assert err.count(f"which is now {state},") == len(paths)
+
 
 
 @pytest.mark.parametrize("command", PSEUDO)

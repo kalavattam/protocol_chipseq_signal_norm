@@ -117,7 +117,7 @@ A masked run writes two more files beside its output. Their names are the full n
 
 The output is written first, then the count reports, and then these two files, so a run whose output fails leaves every old file as it was. A run that writes only reports has no track to name them after, so they take the name of the first report that it writes: that of `--report_n_frg`, or else that of `--report_n_ovlp`.
 
-A later run without a mask removes the by-products of each output that it replaces, so that none is left to describe a track that is gone. It removes only what `compute_signal` wrote: a `.mask_zone.bed` that starts with the mask line, and a `.mask_frg.tsv` with the expected header. It leaves any other file of that name and prints a note.
+A later run removes the old by-products of each output that it replaces, with or without a mask, so that none is left to describe a file that is gone. It keeps the files that it has just written. It removes only what `compute_signal` wrote: a `.mask_zone.bed` that starts with the mask line, and a `.mask_frg.tsv` with the expected header. It leaves any other file of that name and prints a note.
 
 <br />
 
