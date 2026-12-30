@@ -57,6 +57,10 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     parse_skp_pfx,
     write_tsv,
 )
+from protocol_chipseq_signal_norm.utilities.utils_mask import (
+    read_status,
+    skip_status,
+)
 
 with suppress(AttributeError, ValueError):
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
@@ -90,15 +94,18 @@ def sum_bdg(path: str, *, weight: bool, skp_pfx: tuple[str, ...]) -> float:
     InputError
         If a line is blank or an indented header, or if a data line has fewer
         than four fields, non-integer coordinates, an end at or before its
-        start, or a value that is not a number.
+        start, or a value that is not a number. Also as 'read_status' does, for
+        a malformed mask status.
 
     Notes
     -----
     - Lines beginning at column 1 with any of 'skp_pfx' are ignored.
+    - A mask status on line 1 is ignored, whatever 'skp_pfx' holds.
     - Non-finite values (NaN/±inf) are ignored.
     - Sorting is not required for summation.
     """
 
+    skp_pfx = skip_status(skp_pfx, read_status(path))
     total = 0.0
 
     with open_in(path) as handle:

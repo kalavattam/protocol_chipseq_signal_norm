@@ -66,6 +66,8 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
 from protocol_chipseq_signal_norm.utilities.utils_mask import (
     describe_status,
     parse_status,
+    read_status,
+    skip_status,
 )
 from protocol_chipseq_signal_norm.utilities.utils_stabilizer import (
     determine_coef_eff,
@@ -749,7 +751,7 @@ def compute_input_floor(
                     fil_in,
                     eps=None if mode_nz == "off" else eps,
                     mode_nz=mode_nz,
-                    skp_pfx=skp_pfx,
+                    skp_pfx=skip_status(skp_pfx, read_status(fil_in)),
                     nz_policy="pos",
                 ),
             )

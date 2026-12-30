@@ -17,6 +17,7 @@
 import argparse
 import hashlib
 import inspect
+import io
 import re
 from collections.abc import Callable
 from itertools import pairwise
@@ -204,6 +205,7 @@ def test_named_path_format_inference_ignores_explicit_hint() -> None:
 def test_compute_input_floor_accepts_mixed_case_direct_hint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr("sys.stdin", io.StringIO())
     monkeypatch.setattr(
         input_floor_module,
         "iter_vals_bdg",
@@ -255,6 +257,7 @@ def test_main_accepts_mixed_case_cli_hint(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    monkeypatch.setattr("sys.stdin", io.StringIO())
     monkeypatch.setattr(
         input_floor_module,
         "iter_vals_bdg",
@@ -485,6 +488,7 @@ def test_verbose_argument_report_uses_applicable_semantic_order(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    monkeypatch.setattr("sys.stdin", io.StringIO())
     monkeypatch.setattr(
         input_floor_module,
         "iter_vals_bdg",

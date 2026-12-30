@@ -1118,6 +1118,38 @@ def test_sum_bdg_compares_nothing(tmp_path: Path) -> None:
     assert sum_bdg.main(build_argv(fil_a, fil_b)) == 0
 
 
+@pytest.mark.parametrize("source", ["path", "stdin"])
+@pytest.mark.parametrize("options", [(), ("--skp_pfx", "track")])
+def test_one_track_readers_skip_the_line_under_every_prefix(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    options: tuple[str, ...],
+    source: str,
+) -> None:
+    fil_in = make_track(tmp_path / "a.bedGraph", REGIONS)
+    rows = [line.split("\t") for line in read_lines(fil_in)[1:]]
+    values = [float(row[3]) for row in rows]
+    name = "-" if source == "stdin" else fil_in
+    argv_dist = ["--mode", "dist", "--fil_in", name, "--fmt_in", "bedgraph"]
+    capsys.readouterr()
+
+    for main, argv in (
+        (sum_bdg.main, (name,)),
+        (compute_input_floor.main, (*argv_dist, "--qntl_nz", 0)),
+    ):
+        if source == "stdin":
+            monkeypatch.setattr("sys.stdin", io.StringIO(fil_in.read_text()))
+
+        assert main(build_argv(*argv, *options)) == 0
+
+    # The table of 'sum_bdg' ends with the total.
+    *_table, total, floor = capsys.readouterr().out.split()
+
+    assert float(total) == sum(values)
+    assert float(floor) == min(values)
+
+
 def test_mask_with_a_malformed_status_is_refused(
     tmp_path: Path,
     run_refused: Refuse,
@@ -1148,6 +1180,11 @@ def test_malformed_status_is_refused(
         (compute_pseudo.main, pair),
         (compute_pseudo_deeptools.main, (*pair, "--typ_sig", "CPM")),
         (merge_bins_bdg.main, ("--fil_in", MALFORMED, "--fil_out", fil_out)),
+        (sum_bdg.main, (MALFORMED,)),
+        (
+            compute_input_floor.main,
+            ("--mode", "dist", "--fil_in", MALFORMED),
+        ),
     ):
         assert text in run_refused(main, build_argv(*argv)), main.__module__
         assert not fil_out.exists()
