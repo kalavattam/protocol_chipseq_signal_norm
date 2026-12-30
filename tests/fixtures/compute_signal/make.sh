@@ -126,6 +126,7 @@ arr_msk_bad=(
     chr_prefix
     few_fields
     filtered_contig
+    gzip_data
     indented_header
     many
     negative
@@ -141,6 +142,9 @@ arr_msk_bad=(
 
 arr_fil_msk=(
     "${dir_msk_ok}/regions.bed.gz"
+    "${dir_msk_bad}/damaged.bed.gz"
+    "${dir_msk_bad}/plain_text.bed.gz"
+    "${dir_msk_bad}/truncated.bed.gz"
     "${dir_msk_sts}/malformed.bed"
     "${dir_msk_sts}/malformed.bedGraph"
 )
@@ -546,6 +550,17 @@ write_line I 100 100 > "${dir_msk_bad}/zero_length.bed"
     printf '\n'
     write_line I 1000 2000
 } > "${dir_msk_bad}/many.bed"
+
+# Write masks whose content does not fit their ending, one cut short, and one
+# with a gzip header, which is 10 bytes, before text.
+cp "${dir_msk_ok}/regions.bed.gz" "${dir_msk_bad}/gzip_data.bed"
+cp "${dir_msk_ok}/regions.bed" "${dir_msk_bad}/plain_text.bed.gz"
+head -c 40 "${dir_msk_ok}/regions.bed.gz" > "${dir_msk_bad}/truncated.bed.gz"
+
+{
+    head -c 10 "${dir_msk_ok}/regions.bed.gz"
+    cat "${dir_msk_ok}/regions.bed"
+} > "${dir_msk_bad}/damaged.bed.gz"
 
 # Require 'samtools' for indexed FASTA, BAM, and CRAM generation.
 require_cmd samtools "in '${env_req}' to generate BAM/CRAM fixtures."
