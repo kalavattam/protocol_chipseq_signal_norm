@@ -26,7 +26,7 @@ A mask that is a folder, a device, or a pipe, that is not UTF-8 text, or whose c
 ## Clipping
 `--mode_mask clip` is the only mode and the default. A fragment that touches the mask keeps the pieces of it that lie outside, and each piece carries the length of the whole fragment. A fragment wholly inside the mask is removed.
 
-Fragments are clipped where they are read from the BAM or CRAM file, in the two iterators that every track, BED file, and count draws from. All the pieces of a fragment come from the one task that owns the fragment, so the result does not depend on `--threads`, `--engine`, or `--siz_win`.
+Fragments are clipped where they are read from the BAM or CRAM file, in the two iterators that every track, BED file, and count draws from. All the pieces of a fragment come from the one task that owns the fragment, so a fragment is clipped once, whatever `--threads`, `--engine`, and `--siz_win` are. Tracks made with `count`, `cpm`, or `unadj`, masked BED output, and the counts have the same bytes under all of them. Tracks made with `frag` or `norm` have the same bytes under every thread count, but differ in their last digits between engines and between window sizes, which add the same fractions in another order. The hidden `--mode_exec as_completed` adds them in the order in which the tasks end, so its last digits can vary from run to run. The last digits differ in the same way without a mask.
 
 Each piece also carries the end of the piece before it. That is how a counter tells a second piece from a second fragment, and how it finds a bin that two pieces share.
 
@@ -117,7 +117,9 @@ A masked run writes two more files beside its output. Their names are the full n
 | `.mask_zone.bed` | The affected zone: each merged region, named `masked`, and each bin that the mask covers in part, named `partial`. There are no `partial` rows when the run has no bins.                              |
 | `.mask_frg.tsv`  | For each merged region, the fragments removed and clipped, then a `total` row. A fragment counts once in each region it touches and once in the total, so the rows can add up to more than the total. |
 
-The output is written first, then the count reports, and then these two files, so a run whose output fails leaves every old file as it was. A run that writes only reports has no track to name them after, so they take the name of the first report that it writes: that of `--report_n_frg`, or else that of `--report_n_ovlp`.
+The output is written first, then the count reports, and then these two files, so a run whose output fails leaves every old file as it was. Each file is replaced on its own, so a run that fails after its output, for example on a full disk, can leave a new output beside older reports or by-products. The run ends with an error, and running it again puts them right.
+
+A run that writes only reports has no track to name them after, so they take the name of the first report that it writes: that of `--report_n_frg`, or else that of `--report_n_ovlp`.
 
 A later run removes the old by-products of each output that it replaces, with or without a mask, so that none is left to describe a file that is gone. It keeps the files that it has just written. It removes only what `compute_signal` wrote: a `.mask_zone.bed` that starts with the mask line, and a `.mask_frg.tsv` with the expected header. It leaves any other file of that name and prints a note.
 
