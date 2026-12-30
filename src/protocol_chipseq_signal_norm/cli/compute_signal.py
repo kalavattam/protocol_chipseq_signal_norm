@@ -52,6 +52,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from contextlib import redirect_stdout, suppress
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -158,6 +159,35 @@ STRAT_WRITER_CHOICES = ("serial", "parallel_ordered")
 # '--report_n_frg' or '--report_n_ovlp' supplies. A NUL byte cannot occur in a
 # path, so the sentinel can never collide with one a user typed.
 REPORT_DERIVE = "\x00derive"
+
+
+@dataclass
+class FrgCounts:
+    """
+    Hold what one pass over the alignments counts besides making its output.
+
+    Parameters
+    ----------
+    n_frg : int
+        Fragments ('N').
+    n_ovlp : int
+        Bins that the fragments touch in total ('L').
+    tally : MaskTally
+        Fragments that a mask removes or clips, which stays empty without one.
+    """
+
+    n_frg: int = 0
+    n_ovlp: int = 0
+    tally: MaskTally = field(default_factory=MaskTally)
+
+    def add_counts(self, other: FrgCounts) -> None:
+        """
+        Add the counts of another task, which read other fragments.
+        """
+
+        self.n_frg += other.n_frg
+        self.n_ovlp += other.n_ovlp
+        self.tally.add_tally(other.tally)
 
 
 def get_siz_chr(
@@ -313,8 +343,8 @@ def count_result_bins(result: Any) -> int:
     Parameters
     ----------
     result : Any
-        Tagged sparse signal result, optionally paired with an integer fragment
-        count.
+        Tagged sparse signal result, optionally paired with the 'FrgCounts' of
+        its task.
 
     Returns
     -------
@@ -323,7 +353,7 @@ def count_result_bins(result: Any) -> int:
     """
 
     if isinstance(result, tuple) and result:
-        if len(result) == 2 and isinstance(result[1], int):
+        if len(result) == 2 and isinstance(result[1], FrgCounts):
             return count_result_bins(result[0])
 
         tag = result[0]
@@ -630,6 +660,7 @@ def iter_idx_frg(
     allow_supp: bool = False,
     allow_dup: bool = True,
     mask: Mask | None = None,
+    tally: MaskTally | None = None,
 ) -> Iterator[Piece]:
     """
     Stream processed fragments from one indexed chromosome or window fetch.
@@ -653,6 +684,8 @@ def iter_idx_frg(
     mask : Mask | None
         Optional regions to clip each fragment to the outside of. All of a
         fragment's pieces come from the fetch that holds its read anchor.
+    tally : MaskTally | None
+        Optional counts of the fragments that the mask removes or clips.
 
     Yields
     ------
@@ -705,29 +738,31 @@ def iter_idx_frg(
             if mask is None:
                 yield (*fragment, None)
             else:
-                yield from clip_fragment(fragment, mask)
+                yield from clip_fragment(fragment, mask, tally)
 
 
-def count_frgs_and_ovlps(
-    fragments: Iterator[Piece],
+def count_pieces(
+    pieces: Iterable[Piece],
     siz_bin: int,
-) -> tuple[int, int]:
+    counts: FrgCounts,
+) -> Iterator[Piece]:
     """
-    Count fragments ('N') and the bins they span in total ('L').
+    Count fragments ('N') and the bins they span in total ('L') on the way by.
 
     Parameters
     ----------
-    fragments : Iterator[Piece]
+    pieces : Iterable[Piece]
         Processed fragments, or their pieces under a mask, as '(chrom, start,
         end, length, end_prev)', from 'iter_aln_frg' or 'iter_idx_frg'.
     siz_bin : int
         Bin size in base pairs.
+    counts : FrgCounts
+        Counts that gain 'N' and 'L' once the last piece has been taken.
 
-    Returns
-    -------
-    n_frg, n_ovlp : tuple[int, int]
-        The number of fragments ('N') and the summed count of bins the
-        fragments touch ('L').
+    Yields
+    ------
+    piece : Piece
+        Each piece, unchanged.
 
     Notes
     -----
@@ -739,11 +774,10 @@ def count_frgs_and_ovlps(
       + Both are measures of span, but only the bin count makes 'k = L / N'
         come out in bins, which is the unit 'compute_pseudo' needs for a
         pseudocount added to per-bin coverage.
-    - Because the fragments arrive from the same iterators the signal path
-      uses, 'N' is the denominator a '--method norm' run divides by, and both
-      numbers describe the same population of read alignments.
-    - Fragments with a nonpositive span are skipped, so they raise neither
-      count.
+    - The output is made from the pieces that pass through here, so 'N' is the
+      denominator a '--method norm' run divides by, and both numbers describe
+      the same population of read alignments.
+    - Fragments with a nonpositive span raise neither count.
     - The carried length field is ignored; both counts come from the start and
       end coordinates, and from which pieces belong to one fragment.
     - Under a mask, a fragment cut into pieces is still one fragment in 'N' and
@@ -755,17 +789,52 @@ def count_frgs_and_ovlps(
     n_frg = 0
     n_ovlp = 0
 
-    for _chrom, frg_start, frg_end, _length, end_prev in trim_shared_bins(
-        fragments,
-        siz_bin,
-    ):
-        if frg_end <= frg_start:
-            continue
+    for piece in pieces:
+        _chrom, start, end, _length, end_prev = piece
 
-        n_frg += end_prev is None
-        n_ovlp += ((frg_end - 1) // siz_bin) - (frg_start // siz_bin) + 1
+        if end > start:
+            bin_first = start // siz_bin
+            n_ovlp += (end - 1) // siz_bin - bin_first + 1
 
-    return n_frg, n_ovlp
+            if end_prev is None:
+                n_frg += 1
+            elif (end_prev - 1) // siz_bin == bin_first:
+                # The piece before this one has counted the bin they share.
+                n_ovlp -= 1
+
+        yield piece
+
+    counts.n_frg += n_frg
+    counts.n_ovlp += n_ovlp
+
+
+def count_frgs_and_ovlps(
+    fragments: Iterable[Piece],
+    siz_bin: int,
+) -> tuple[int, int]:
+    """
+    Return the 'N' and 'L' of fragments that no output is made from.
+
+    Parameters
+    ----------
+    fragments : Iterable[Piece]
+        Processed fragments, or their pieces under a mask.
+    siz_bin : int
+        Bin size in base pairs.
+
+    Returns
+    -------
+    n_frg, n_ovlp : tuple[int, int]
+        The number of fragments ('N') and the summed count of bins the
+        fragments touch ('L'), as 'count_pieces' defines them.
+    """
+
+    counts = FrgCounts()
+
+    for _piece in count_pieces(fragments, siz_bin, counts):
+        pass
+
+    return counts.n_frg, counts.n_ovlp
 
 
 def collect_frg_arr(
@@ -803,24 +872,21 @@ def collect_frg_arr(
 
 def collect_bed_arr(
     fragments: Iterator[Piece],
-) -> tuple[str, list[tuple[str, np.ndarray, np.ndarray, np.ndarray]], int]:
+) -> tuple[str, list[tuple[str, np.ndarray, np.ndarray, np.ndarray]]]:
     """
     Collect processed fragments into per-chromosome BED output arrays.
 
-    Each piece of a fragment is one row, and the returned total counts each
-    fragment once.
+    Each piece of a fragment is one row.
     """
 
     starts: dict[str, list[int]] = defaultdict(list)
     ends: dict[str, list[int]] = defaultdict(list)
     lengths: dict[str, list[int]] = defaultdict(list)
-    n_frg = 0
 
-    for chrom, frg_start, frg_end, frg_len, end_prev in fragments:
+    for chrom, frg_start, frg_end, frg_len, _end_prev in fragments:
         starts[chrom].append(frg_start)
         ends[chrom].append(frg_end)
         lengths[chrom].append(frg_len)
-        n_frg += end_prev is None
 
     arrays = [
         (
@@ -832,11 +898,12 @@ def collect_bed_arr(
         for chrom in starts
     ]
 
-    return "bed_np", arrays, n_frg
+    return "bed_np", arrays
 
 
 def parse_bam(
     fil_aln: str,
+    siz_bin: int,
     usr_frg: int | None = None,
     ref_fa: str | None = None,
     siz_chr: dict[str, int] | None = None,
@@ -844,7 +911,7 @@ def parse_bam(
     allow_supp: bool = False,
     allow_dup: bool = True,
     mask: Mask | None = None,
-) -> dict[str, list[tuple[int, int, int]]]:
+) -> tuple[dict[str, list[tuple[int, int, int]]], FrgCounts]:
     """
     Parse a BAM or CRAM into chromosome-grouped fragment intervals.
 
@@ -852,6 +919,8 @@ def parse_bam(
     ----------
     fil_aln : str
         Input BAM or CRAM path.
+    siz_bin : int
+        Bin size in base pairs that 'L' is counted in.
     usr_frg : int | None
         Optional fixed fragment length override. If provided:
             - paired-end read alignments: overrides TLEN for leftmost anchors.
@@ -871,10 +940,13 @@ def parse_bam(
 
     Returns
     -------
-    frg_tup : dict[str, list[tuple[int, int, int]]]
-        Chromosome-keyed lists of start, end, and fragment-length tuples. Every
-        interval is half-open and uses zero-based coordinates. Under a mask,
-        each piece of a fragment is one tuple with the fragment's length.
+    frg_tup, counts : tuple[
+        dict[str, list[tuple[int, int, int]]], FrgCounts
+    ]
+        Chromosome-keyed lists of start, end, and fragment-length tuples, and
+        what was counted on the way. Every interval is half-open and uses
+        zero-based coordinates. Under a mask, each piece of a fragment is one
+        tuple with the fragment's length.
 
     Raises
     ------
@@ -953,6 +1025,7 @@ def parse_bam(
     """
 
     frg_tup = defaultdict(list)
+    counts = FrgCounts()
 
     try:
         if siz_chr is None:
@@ -965,15 +1038,20 @@ def parse_bam(
             frg_end,
             frg_len,
             _end_prev,
-        ) in iter_aln_frg(
-            fil_aln=fil_aln,
-            siz_chr=siz_chr,
-            usr_frg=usr_frg,
-            ref_fa=ref_fa,
-            allow_sec=allow_sec,
-            allow_supp=allow_supp,
-            allow_dup=allow_dup,
-            mask=mask,
+        ) in count_pieces(
+            iter_aln_frg(
+                fil_aln=fil_aln,
+                siz_chr=siz_chr,
+                usr_frg=usr_frg,
+                ref_fa=ref_fa,
+                allow_sec=allow_sec,
+                allow_supp=allow_supp,
+                allow_dup=allow_dup,
+                mask=mask,
+                tally=counts.tally,
+            ),
+            siz_bin,
+            counts,
         ):
             frg_tup[chrom].append(
                 (frg_start, frg_end, frg_len),
@@ -996,7 +1074,7 @@ def parse_bam(
 
         raise
 
-    return frg_tup
+    return frg_tup, counts
 
 
 def emit_sig_sparse_np(
@@ -1076,13 +1154,13 @@ def calc_sig_whole_np(
     -------
     sig : np.ndarray
         Dense per-bin counts as 'float64', summing to the number of fragment
-        touches that 'count_frgs_and_ovlps' reports as 'L'.
+        touches that 'count_pieces' counts as 'L'.
 
     Notes
     -----
     - A half-open fragment '[start, end)' touches bins 'start // siz_bin'
-      through '(end - 1) // siz_bin' inclusive, which is the span rule
-      'count_frgs_and_ovlps' applied to the same fragments.
+      through '(end - 1) // siz_bin' inclusive, which is the span rule that
+      'count_pieces' applies to the same fragments.
     - Accumulation runs over an 'int64' difference array, so every per-bin
       total is an exact integer before the single cast to 'float64'. That
       leaves no rounding residue for the caller's nonzero mask to mistake for
@@ -1250,7 +1328,7 @@ def calc_sig_chrom_direct_sparse_np(
 
 def calc_sig_idx_fetch_task(
     data: tuple[object, ...],
-) -> tuple[object, int]:
+) -> tuple[object, FrgCounts]:
     """
     Fetch one indexed region, parse fragments, and compute unscaled signal.
 
@@ -1261,8 +1339,8 @@ def calc_sig_idx_fetch_task(
 
     Returns
     -------
-    sig, n_frg : tuple[object, int]
-        Tagged sparse chromosome result and the accepted fragment count.
+    sig, counts : tuple[object, FrgCounts]
+        Tagged sparse chromosome result and the counts of its fragments.
     """
 
     (
@@ -1279,15 +1357,21 @@ def calc_sig_idx_fetch_task(
         mask,
     ) = data
 
-    pieces = iter_idx_frg(
-        fil_aln=fil_aln,
-        chrom=chrom,
-        siz_chr=siz_chr,
-        usr_frg=usr_frg,
-        ref_fa=ref_fa,
-        start=start,
-        end=end,
-        mask=mask,
+    counts = FrgCounts()
+    pieces = count_pieces(
+        iter_idx_frg(
+            fil_aln=fil_aln,
+            chrom=chrom,
+            siz_chr=siz_chr,
+            usr_frg=usr_frg,
+            ref_fa=ref_fa,
+            start=start,
+            end=end,
+            mask=mask,
+            tally=counts.tally,
+        ),
+        siz_bin,
+        counts,
     )
 
     # A whole count goes to a bin once per fragment, not once per piece. The
@@ -1295,7 +1379,7 @@ def calc_sig_idx_fetch_task(
     if is_whole:
         pieces = trim_shared_bins(pieces, siz_bin)
 
-    frg_arr, n_frg = collect_frg_arr(pieces)
+    frg_arr, _n_frg = collect_frg_arr(pieces)
 
     arrays = frg_arr.get(chrom)
 
@@ -1313,12 +1397,12 @@ def calc_sig_idx_fetch_task(
             is_whole=is_whole,
         )
 
-    return sig, n_frg
+    return sig, counts
 
 
 def collect_bed_idx_task(data: tuple[object, ...]) -> object:
     """
-    Fetch one indexed region and return compact BED row arrays.
+    Fetch one indexed region, and return BED row arrays and their counts.
     """
 
     (
@@ -1329,21 +1413,30 @@ def collect_bed_idx_task(data: tuple[object, ...]) -> object:
         ref_fa,
         start,
         end,
+        siz_bin,
         mask,
     ) = data
 
-    return collect_bed_arr(
-        iter_idx_frg(
-            fil_aln=fil_aln,
-            chrom=chrom,
-            siz_chr=siz_chr,
-            usr_frg=usr_frg,
-            ref_fa=ref_fa,
-            start=start,
-            end=end,
-            mask=mask,
+    counts = FrgCounts()
+    tag, arrays = collect_bed_arr(
+        count_pieces(
+            iter_idx_frg(
+                fil_aln=fil_aln,
+                chrom=chrom,
+                siz_chr=siz_chr,
+                usr_frg=usr_frg,
+                ref_fa=ref_fa,
+                start=start,
+                end=end,
+                mask=mask,
+                tally=counts.tally,
+            ),
+            siz_bin,
+            counts,
         ),
     )
+
+    return tag, arrays, counts
 
 
 def count_bed_array_rows(result: Any) -> int:
@@ -1817,15 +1910,15 @@ def merge_sig(
     results: Iterable[Any],
     siz_bin: int,
     profile: dict[str, Any] | None = None,
-) -> tuple[Any, int, int, int]:
+) -> tuple[Any, FrgCounts, int, int]:
     """
-    Merge worker signal results and return signal, fragments, bins, and bytes.
+    Merge worker signal results and return signal, counts, bins, and bytes.
 
     Parameters
     ----------
     results : Iterable[Any]
-        Per-task pairs of a tagged sparse signal result and the fragment count
-        that task accepted.
+        Per-task pairs of a tagged sparse signal result and the 'FrgCounts' of
+        that task.
     siz_bin : int
         Positive signal-bin width in base pairs.
     profile : dict[str, Any] | None
@@ -1833,8 +1926,8 @@ def merge_sig(
 
     Returns
     -------
-    combined_signal, frg_tot, n_bin, payload_bytes : tuple[
-        Any, int, int, int
+    combined_signal, counts, n_bin, payload_bytes : tuple[
+        Any, FrgCounts, int, int
     ]
         Merged sparse signal container and execution statistics.
     """
@@ -1843,7 +1936,7 @@ def merge_sig(
         list,
     )
 
-    frg_tot = 0
+    counts = FrgCounts()
     n_bin = 0
     payload_bytes = 0
 
@@ -1854,8 +1947,8 @@ def merge_sig(
 
     for result in results:
         time_meta = time.perf_counter()
-        signal_result, n_frg = result
-        frg_tot += n_frg
+        signal_result, counts_task = result
+        counts.add_counts(counts_task)
         n_bin += count_result_bins(signal_result)
         payload_bytes += est_result_bytes(signal_result)
 
@@ -1888,7 +1981,7 @@ def merge_sig(
 
     return (
         combined_signal,
-        frg_tot,
+        counts,
         n_bin,
         payload_bytes,
     )
@@ -2786,8 +2879,7 @@ def _write_bed(
     mask: Mask | None,
     head: str,
     profile: dict | None,
-    time_tot: float,
-) -> int:
+) -> FrgCounts:
     """
     Compute and write fragment-coordinate BED output.
 
@@ -2807,13 +2899,11 @@ def _write_bed(
         Status line that the file starts with under a mask, or ''.
     profile : dict | None
         Optional mutable execution profile.
-    time_tot : float
-        Monotonic start time for total-duration reporting.
 
     Returns
     -------
-    status : int
-        Zero after serial or indexed BED output succeeds.
+    counts : FrgCounts
+        Counts of the fragments that the output was made from.
 
     Raises
     ------
@@ -2837,8 +2927,9 @@ def _write_bed(
 
     if strat_bed == "serial":
         time_phase = time.perf_counter()
-        fragments = parse_bam(
+        fragments, counts = parse_bam(
             args.fil_in,
+            args.siz_bin,
             args.usr_frg,
             args.ref_fa,
             siz_chr=siz_chr,
@@ -2875,6 +2966,7 @@ def _write_bed(
                     args.ref_fa,
                     None,
                     None,
+                    args.siz_bin,
                     masks[chrom],
                 )
                 for chrom in task_chr
@@ -2892,6 +2984,7 @@ def _write_bed(
                         start + args.siz_win,
                         siz_chr[chrom],
                     ),
+                    args.siz_bin,
                     masks[chrom],
                 )
                 for chrom in task_chr
@@ -2938,8 +3031,9 @@ def _write_bed(
             if profile is not None:
                 profile["strat_bed_resolved"] = "serial_fallback"
 
-            fragments = parse_bam(
+            fragments, counts = parse_bam(
                 args.fil_in,
+                args.siz_bin,
                 args.usr_frg,
                 args.ref_fa,
                 siz_chr=siz_chr,
@@ -2953,10 +3047,8 @@ def _write_bed(
 
             if profile is not None:
                 profile["n_rows_out"] = row_count
-                profile["phases_s"]["total"] = time.perf_counter() - time_tot
-                write_profile(args.profile_json, profile)
 
-            return 0
+            return counts
 
         record_phase(
             profile,
@@ -2970,6 +3062,11 @@ def _write_bed(
                 est_bed_bytes(result) for result in results
             )
 
+        counts = FrgCounts()
+
+        for *_rows, counts_task in results:
+            counts.add_counts(counts_task)
+
         time_phase = time.perf_counter()
         row_count = write_bed_results(results, fil_out, head)
         record_phase(
@@ -2981,11 +3078,7 @@ def _write_bed(
         if profile is not None:
             profile["n_rows_out"] = row_count
 
-    if profile is not None:
-        profile["phases_s"]["total"] = time.perf_counter() - time_tot
-        write_profile(args.profile_json, profile)
-
-    return 0
+    return counts
 
 
 def _write_bdg(
@@ -2995,8 +3088,7 @@ def _write_bdg(
     siz_chr: dict[str, int],
     head: str,
     profile: dict | None,
-    time_tot: float,
-) -> int:
+) -> None:
     """
     Write the merged bedGraph signal.
 
@@ -3014,13 +3106,6 @@ def _write_bdg(
         Status line that the file starts with under a mask, or ''.
     profile : dict | None
         Optional mutable execution profile.
-    time_tot : float
-        Monotonic start time for total-duration reporting.
-
-    Returns
-    -------
-    status : int
-        Zero after bedGraph output succeeds.
     """
 
     time_phase = time.perf_counter()
@@ -3050,12 +3135,6 @@ def _write_bdg(
         profile["n_rows_out"] = n_sig_rows(sig_bin)
 
     record_phase(profile, "write_bedgraph", time_phase)
-
-    if profile is not None:
-        profile["phases_s"]["total"] = time.perf_counter() - time_tot
-        write_profile(args.profile_json, profile)
-
-    return 0
 
 
 def _sig_results(
@@ -3093,8 +3172,8 @@ def _sig_results(
     Returns
     -------
     results : Iterable[Any]
-        Ordered worker pairs of a tagged sparse signal result and the fragment
-        count that task accepted.
+        Ordered worker pairs of a tagged sparse signal result and the
+        'FrgCounts' of that task.
 
     Raises
     ------
@@ -3269,8 +3348,7 @@ def _run_bdg(
     mask: Mask | None,
     head: str,
     profile: dict | None,
-    time_tot: float,
-) -> None:
+) -> FrgCounts:
     """
     Compute and write bedGraph signal.
 
@@ -3290,8 +3368,11 @@ def _run_bdg(
         Status line that the file starts with under a mask, or ''.
     profile : dict | None
         Optional mutable execution profile.
-    time_tot : float
-        Monotonic start time for total-duration reporting.
+
+    Returns
+    -------
+    counts : FrgCounts
+        Counts of the fragments that the track was made from.
     """
 
     is_norm = args.method == "norm"
@@ -3319,7 +3400,7 @@ def _run_bdg(
     time_phase = time.perf_counter()
     (
         combined_signal,
-        frg_tot,
+        counts,
         n_bin_pre,
         payload_bytes,
     ) = merge_sig(
@@ -3333,7 +3414,7 @@ def _run_bdg(
     time_phase = time.perf_counter()
     apply_sig_adj(
         combined_signal,
-        frg_tot,
+        counts.n_frg,
         is_norm,
         args.scl_fct,
         args.method == "cpm",
@@ -3343,7 +3424,7 @@ def _run_bdg(
     record_phase(profile, "collect_and_merge_results", time_collect_merge)
 
     if profile is not None:
-        profile["fragments_total"] = frg_tot
+        profile["fragments_total"] = counts.n_frg
         profile["result_bins_before_merge"] = n_bin_pre
         profile["result_bins_after_merge"] = n_sig_rows(
             combined_signal,
@@ -3357,8 +3438,9 @@ def _run_bdg(
         siz_chr,
         head,
         profile,
-        time_tot,
     )
+
+    return counts
 
 
 @run_cli
@@ -3633,7 +3715,6 @@ def main(argv: list[str] | None = None) -> int:
 
     mask = None
     status = None
-    tally = None
     head = ""
 
     if args.fil_mask is not None:
@@ -3645,58 +3726,27 @@ def main(argv: list[str] | None = None) -> int:
         if mask_read.intervals:
             mask = mask_read
             status = MaskStatus(digest_mask(mask), args.mode_mask)
-            tally = MaskTally()
             head = status.format_line()
 
-    if (
-        mask is not None
-        or args.report_n_frg is not None
-        or args.report_n_ovlp is not None
-    ):
+    if report_only:
         time_phase = time.perf_counter()
+        counts = FrgCounts()
 
-        # Counted from the same iterator the signal path consumes, with the
-        # same '--usr_frg', so 'N' here is the very number a '--method norm'
-        # run divides by rather than an estimate of it.
-        n_frg, n_ovlp = count_frgs_and_ovlps(
+        # No output needs these alignments, so they are read for the counts.
+        counts.n_frg, counts.n_ovlp = count_frgs_and_ovlps(
             iter_aln_frg(
                 fil_aln=args.fil_in,
                 siz_chr=siz_chr,
                 usr_frg=args.usr_frg,
                 ref_fa=args.ref_fa,
                 mask=mask,
-                tally=tally,
+                tally=counts.tally,
             ),
             args.siz_bin,
         )
-
         record_phase(profile, "count_frgs_and_ovlps", time_phase)
-
-        if profile is not None:
-            profile["report_n_frg"] = n_frg
-            profile["report_n_ovlp"] = n_ovlp
-
-        for path_report, value, label in (
-            (args.report_n_frg, n_frg, "N"),
-            (args.report_n_ovlp, n_ovlp, "L"),
-        ):
-            if path_report is None:
-                continue
-
-            with open_out(path_report) as handle:
-                handle.write(f"{head}{value}\n")
-
-            if args.verbose:
-                print(
-                    f"{label} {value} -> {path_report}",
-                    file=sys.stderr,
-                )
-
-    if report_only:
-        if args.profile_json is not None:
-            write_profile(args.profile_json, profile)
     elif fmt_out == "bed":
-        _write_bed(
+        counts = _write_bed(
             args,
             fil_out,
             siz_chr_hdr,
@@ -3704,10 +3754,9 @@ def main(argv: list[str] | None = None) -> int:
             mask,
             head,
             profile,
-            time_tot,
         )
     else:
-        _run_bdg(
+        counts = _run_bdg(
             args,
             fil_out,
             siz_chr_hdr,
@@ -3715,8 +3764,28 @@ def main(argv: list[str] | None = None) -> int:
             mask,
             head,
             profile,
-            time_tot,
         )
+
+    # The reports follow the output that they describe, so a failed run leaves
+    # no new report beside an old output.
+    for path_report, value, label in (
+        (args.report_n_frg, counts.n_frg, "N"),
+        (args.report_n_ovlp, counts.n_ovlp, "L"),
+    ):
+        if path_report is None:
+            continue
+
+        with open_out(path_report) as handle:
+            handle.write(f"{head}{value}\n")
+
+        if args.verbose:
+            print(f"{label} {value} -> {path_report}", file=sys.stderr)
+
+    if profile is not None:
+        profile["report_n_frg"] = counts.n_frg
+        profile["report_n_ovlp"] = counts.n_ovlp
+        profile["phases_s"]["total"] = time.perf_counter() - time_tot
+        write_profile(args.profile_json, profile)
 
     # What lies beside an output is settled once every output is written, so a
     # failed run leaves the old output and its by-products as they were.
@@ -3729,7 +3798,7 @@ def main(argv: list[str] | None = None) -> int:
             outputs[0],
             mask,
             status,
-            tally,
+            counts.tally,
             siz_chr,
             args.siz_bin if has_bins else None,
         )

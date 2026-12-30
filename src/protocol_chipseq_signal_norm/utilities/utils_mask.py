@@ -213,6 +213,16 @@ class MaskTally:
         else:
             self.n_clipped += 1
 
+    def add_tally(self, other: MaskTally) -> None:
+        """
+        Add the counts of another tally, which counted other fragments.
+        """
+
+        self.removed.update(other.removed)
+        self.clipped.update(other.clipped)
+        self.n_removed += other.n_removed
+        self.n_clipped += other.n_clipped
+
     def list_rows(
         self,
         mask: Mask,

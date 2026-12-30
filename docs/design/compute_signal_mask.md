@@ -28,6 +28,8 @@ Fragments are clipped where they are read from the BAM or CRAM file, in the two 
 
 Each piece also carries the end of the piece before it. That is how a counter tells a second piece from a second fragment, and how it finds a bin that two pieces share.
 
+`N`, `L`, and the fragments that the mask removes or clips are counted while the output is made, in the same pass and from the same pieces. Each task counts its own fragments, and the counts are added up at the end. Only a run that writes no output reads the alignments for the counts alone. This is so with and without a mask.
+
 <br />
 
 ## What the mask does to each output
@@ -113,7 +115,7 @@ A masked run writes two more files beside its output. Their names are the full n
 | `.mask_zone.bed` | The affected zone: each merged region, named `masked`, and each bin that the mask covers in part, named `partial`. There are no `partial` rows when the run has no bins.                              |
 | `.mask_frg.tsv`  | For each merged region, the fragments removed and clipped, then a `total` row. A fragment counts once in each region it touches and once in the total, so the rows can add up to more than the total. |
 
-They are written after the output. A run that writes only reports has no track to name them after, so they take the name of the first report that it writes: that of `--report_n_frg`, or else that of `--report_n_ovlp`.
+The output is written first, then the count reports, and then these two files, so a run whose output fails leaves every old file as it was. A run that writes only reports has no track to name them after, so they take the name of the first report that it writes: that of `--report_n_frg`, or else that of `--report_n_ovlp`.
 
 A later run without a mask removes the by-products of each output that it replaces, so that none is left to describe a track that is gone. It removes only what `compute_signal` wrote: a `.mask_zone.bed` that starts with the mask line, and a `.mask_frg.tsv` with the expected header. It leaves any other file of that name and prints a note.
 

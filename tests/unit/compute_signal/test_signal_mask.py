@@ -684,7 +684,7 @@ def test_unreadable_input_leaves_no_byproduct(
 
     fil_out = tmp_path / "a.bedGraph"
     run_signal("--fil_out", fil_out)
-    monkeypatch.setattr(compute_signal, "iter_aln_frg", fail_partway)
+    monkeypatch.setattr(compute_signal, "iter_idx_frg", fail_partway)
 
     message = run_refused(
         main,
