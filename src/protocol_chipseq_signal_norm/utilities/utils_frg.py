@@ -1,0 +1,558 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+#
+# Script: utils_frg.py
+#
+# Copyright 2024-2026 by Kris Alavattam
+# Email: kalavattam@gmail.com
+#
+# The following were used in design, development, and documentation, with all
+# output reviewed, edited, and approved by the author:
+# - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
+#   GPT-5.6);
+# - Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5, Opus 5.6).
+#
+# Distributed under the MIT license.
+
+
+"""
+Read sequenced fragments from BAM and CRAM files, and count them.
+
+Every track, count, and length of fragments comes from the iterators here, so
+that all of them describe the same fragments.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import dataclass, field
+
+import pysam
+
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
+from protocol_chipseq_signal_norm.utilities.utils_mask import (
+    Mask,
+    MaskTally,
+    Piece,
+    clip_fragment,
+)
+
+
+@dataclass
+class FrgCounts:
+    """
+    Hold what one pass over the alignments counts besides making its output.
+
+    Parameters
+    ----------
+    n_frg : int
+        Fragments ('N').
+    n_ovlp : int
+        Bins that the fragments touch in total ('L').
+    tally : MaskTally
+        Fragments that a mask removes or clips, which stays empty without one.
+    """
+
+    n_frg: int = 0
+    n_ovlp: int = 0
+    tally: MaskTally = field(default_factory=MaskTally)
+
+    def add_counts(self, other: FrgCounts) -> None:
+        """
+        Add the counts of another task, which read other fragments.
+        """
+
+        self.n_frg += other.n_frg
+        self.n_ovlp += other.n_ovlp
+        self.tally.add_tally(other.tally)
+
+
+def get_siz_chr(
+    fil_aln: str,
+    ref_fa: str | None = None,
+) -> dict[str, int]:
+    """
+    Read chromosome sizes from a BAM or CRAM header.
+    """
+
+    kwargs = {}
+
+    if ref_fa is not None:
+        kwargs["reference_filename"] = ref_fa
+
+    # The names are decoded when they are read, not when the file is opened.
+    try:
+        with pysam.AlignmentFile(fil_aln, "rb", **kwargs) as alignment_file:
+            chroms = alignment_file.references
+            sizes = alignment_file.lengths
+    except ValueError as error:
+        raise InputError(str(error)) from error
+
+    return {
+        chrom: size
+        for chrom, size in zip(chroms, sizes, strict=True)
+        if size is not None and size > 0
+    }
+
+
+def resolve_siz_chr(siz_chr_hdr: dict[str, int]) -> dict[str, int]:
+    """
+    Return chromosome sizes from a BAM/CRAM header, rejecting an empty set.
+    """
+
+    if not siz_chr_hdr:
+        raise InputError(
+            "Chromosome sizes are required to trim bedGraph bins. Provide a "
+            "BAM/CRAM whose header carries usable sequence lengths ('LN' "
+            "tags).",
+        )
+
+    return dict(siz_chr_hdr)
+
+
+def check_idx_aln(
+    fil_aln: str,
+    ref_fa: str | None,
+) -> None:
+    """
+    Validate prerequisites for indexed signal engines.
+
+    Parameters
+    ----------
+    fil_aln : str
+        BAM or CRAM path that must have a corresponding index.
+    ref_fa : str | None
+        Reference FASTA required for indexed CRAM access.
+
+    Raises
+    ------
+    InputError
+        If the index or required CRAM reference is absent.
+    ValueError
+        If the path is '-'.
+    """
+
+    if fil_aln == "-":
+        raise ValueError(
+            "Indexed signal engines require a named BAM or CRAM path.",
+        )
+
+    if fil_aln.lower().endswith(".cram") and ref_fa is None:
+        raise InputError(
+            "Indexed CRAM signal engines require '--ref_fa' so every worker "
+            "can open the CRAM deterministically.",
+        )
+
+    kwargs = {}
+
+    if ref_fa is not None:
+        kwargs["reference_filename"] = ref_fa
+
+    with pysam.AlignmentFile(fil_aln, "rb", **kwargs) as alignment_file:
+        if not alignment_file.has_index():
+            raise InputError(
+                "Indexed signal engines require an alignment index (.bai for "
+                "BAM or .crai for CRAM).",
+            )
+
+
+def has_idx_aln(
+    fil_aln: str,
+    ref_fa: str | None = None,
+) -> bool:
+    """
+    Return True when an alignment can be accessed through coordinate indexes.
+    """
+
+    kwargs = {}
+
+    if ref_fa is not None:
+        kwargs["reference_filename"] = ref_fa
+
+    try:
+        with pysam.AlignmentFile(
+            fil_aln,
+            "rb",
+            **kwargs,
+        ) as alignment_file:
+            return bool(alignment_file.has_index())
+    except (OSError, ValueError):
+        return False
+
+
+def keep_read(
+    read: pysam.AlignedSegment,
+    allow_sec: bool = True,
+    allow_supp: bool = False,
+    allow_dup: bool = True,
+) -> bool:
+    """
+    Return whether a read passes the shared alignment-filter policy.
+    """
+
+    if read.is_unmapped or read.reference_id < 0:
+        return False
+
+    if not allow_sec and read.is_secondary:
+        return False
+
+    if not allow_supp and read.is_supplementary:
+        return False
+
+    return not (not allow_dup and read.is_duplicate)
+
+
+def read_to_frg(
+    read: pysam.AlignedSegment,
+    get_reference_name: Callable[[int], str],
+    siz_chr: dict[str, int],
+    usr_frg: int | None = None,
+) -> tuple[str, int, int, int] | None:
+    """
+    Convert one accepted alignment record to a processed fragment interval.
+
+    Parameters
+    ----------
+    read : pysam.AlignedSegment
+        Accepted alignment record.
+    get_reference_name : Callable[[int], str]
+        Resolver for numeric reference identifiers.
+    siz_chr : dict[str, int]
+        Maximum coordinate for each accepted chromosome.
+    usr_frg : int | None
+        Optional fragment length used to extend alignments.
+
+    Returns
+    -------
+    fragment : tuple[str, int, int, int] | None
+        Chromosome, clipped start, clipped end, and fragment length, or 'None'
+        when the alignment does not produce an interval.
+
+    Raises
+    ------
+    InputError
+        If the header has no usable length for the read's chromosome.
+    ValueError
+        If the extension length is not positive.
+    """
+
+    chrom = get_reference_name(read.reference_id)
+    chrom_len = siz_chr.get(chrom)
+    if chrom_len is None:
+        raise InputError(
+            f"Chromosome {chrom!r} is missing from the alignment header's "
+            "usable sequence lengths; fix the header before rerunning.",
+        )
+
+    # Handle paired-end alignments: one fragment is emitted per leftmost anchor
+    # in a proper pair.
+    is_leftmost_pe = (
+        read.is_paired
+        and read.is_proper_pair
+        and read.reference_id == read.next_reference_id
+        and read.template_length > 0
+    )
+
+    if is_leftmost_pe:
+        start = read.reference_start
+        tlen = read.template_length
+        frg_len = usr_frg if usr_frg is not None else tlen
+
+        if usr_frg is not None and frg_len <= 0:
+            raise ValueError("usr_frg must be > 0 for paired-end extension.")
+
+        frg_start = start
+        frg_end = start + frg_len
+
+    elif not read.is_paired:
+        frg_len = (
+            usr_frg if usr_frg is not None else read.query_alignment_length
+        )
+
+        if usr_frg is not None and frg_len <= 0:
+            raise ValueError("usr_frg must be > 0 for single-end extension.")
+
+        if usr_frg is None and frg_len <= 0:
+            return None
+
+        if read.is_reverse:
+            ref_end = (
+                read.reference_end
+                if read.reference_end is not None
+                else read.reference_start
+            )
+            frg_end = ref_end
+            frg_start = frg_end - frg_len
+        else:
+            frg_start = read.reference_start
+            frg_end = frg_start + frg_len
+    else:
+        return None
+
+    if frg_start < 0:
+        frg_start = 0
+
+    if frg_end > chrom_len:
+        frg_end = chrom_len
+
+    if frg_end <= frg_start:
+        return None
+
+    return chrom, frg_start, frg_end, frg_len
+
+
+def iter_aln_frg(
+    fil_aln: str,
+    siz_chr: dict[str, int],
+    usr_frg: int | None = None,
+    ref_fa: str | None = None,
+    allow_sec: bool = True,
+    allow_supp: bool = False,
+    allow_dup: bool = True,
+    mask: Mask | None = None,
+    tally: MaskTally | None = None,
+) -> Iterator[Piece]:
+    """
+    Stream processed fragment intervals from a BAM or CRAM file.
+
+    Parameters
+    ----------
+    fil_aln : str
+        BAM or CRAM input path.
+    siz_chr : dict[str, int]
+        Maximum coordinate for each accepted chromosome.
+    usr_frg : int | None
+        Optional fragment length used to extend alignments.
+    ref_fa : str | None
+        Reference FASTA used for CRAM decoding.
+    allow_sec, allow_supp, allow_dup : bool
+        Whether to retain secondary, supplementary, and duplicate records.
+    mask : Mask | None
+        Optional regions to clip each fragment to the outside of.
+    tally : MaskTally | None
+        Optional counts of the fragments that the mask removes or clips.
+
+    Yields
+    ------
+    piece : Piece
+        Chromosome, start, end, fragment length, and the end of the fragment's
+        piece before this one. Without a mask, each fragment is one piece.
+    """
+
+    kwargs = {}
+
+    if ref_fa is not None:
+        kwargs["reference_filename"] = ref_fa
+
+    with pysam.AlignmentFile(fil_aln, "rb", **kwargs) as alignment_file:
+        for read in alignment_file.fetch(until_eof=True):
+            if not keep_read(
+                read,
+                allow_sec,
+                allow_supp,
+                allow_dup,
+            ):
+                continue
+
+            fragment = read_to_frg(
+                read,
+                alignment_file.get_reference_name,
+                siz_chr,
+                usr_frg,
+            )
+            if fragment is None:
+                continue
+
+            if mask is None:
+                yield (*fragment, None)
+            else:
+                yield from clip_fragment(fragment, mask, tally)
+
+
+def iter_idx_frg(
+    fil_aln: str,
+    chrom: str,
+    siz_chr: dict[str, int],
+    usr_frg: int | None = None,
+    ref_fa: str | None = None,
+    start: int | None = None,
+    end: int | None = None,
+    allow_sec: bool = True,
+    allow_supp: bool = False,
+    allow_dup: bool = True,
+    mask: Mask | None = None,
+    tally: MaskTally | None = None,
+) -> Iterator[Piece]:
+    """
+    Stream processed fragments from one indexed chromosome or window fetch.
+
+    Parameters
+    ----------
+    fil_aln : str
+        Indexed BAM or CRAM input path.
+    chrom : str
+        Chromosome to fetch.
+    siz_chr : dict[str, int]
+        Maximum coordinate for each accepted chromosome.
+    usr_frg : int | None
+        Optional fragment length used to extend alignments.
+    ref_fa : str | None
+        Reference FASTA used for CRAM decoding.
+    start, end : int | None
+        Optional half-open fetch bounds.
+    allow_sec, allow_supp, allow_dup : bool
+        Whether to retain secondary, supplementary, and duplicate records.
+    mask : Mask | None
+        Optional regions to clip each fragment to the outside of. All of a
+        fragment's pieces come from the fetch that holds its read anchor.
+    tally : MaskTally | None
+        Optional counts of the fragments that the mask removes or clips.
+
+    Yields
+    ------
+    piece : Piece
+        Chromosome, start, end, fragment length, and the end of the fragment's
+        piece before this one. Without a mask, each fragment is one piece.
+    """
+
+    kwargs = {}
+
+    if ref_fa is not None:
+        kwargs["reference_filename"] = ref_fa
+
+    with pysam.AlignmentFile(fil_aln, "rb", **kwargs) as alignment_file:
+        if start is None and end is None:
+            reads = alignment_file.fetch(chrom)
+        else:
+            reads = alignment_file.fetch(chrom, start, end)
+
+        for read in reads:
+            if not keep_read(
+                read,
+                allow_sec,
+                allow_supp,
+                allow_dup,
+            ):
+                continue
+
+            if (
+                start is not None
+                and end is not None
+                and (
+                    read.reference_start < start or read.reference_start >= end
+                )
+            ):
+                # Partition by read anchor, not computed fragment start. This
+                # prevents double-counting while preserving reverse-strand
+                # single-end fragments that extend left of a window.
+                continue
+
+            fragment = read_to_frg(
+                read,
+                alignment_file.get_reference_name,
+                siz_chr,
+                usr_frg,
+            )
+            if fragment is None:
+                continue
+
+            if mask is None:
+                yield (*fragment, None)
+            else:
+                yield from clip_fragment(fragment, mask, tally)
+
+
+def count_pieces(
+    pieces: Iterable[Piece],
+    siz_bin: int,
+    counts: FrgCounts,
+) -> Iterator[Piece]:
+    """
+    Count fragments ('N') and the bins they span in total ('L') on the way by.
+
+    Parameters
+    ----------
+    pieces : Iterable[Piece]
+        Processed fragments, or their pieces under a mask, as '(chrom, start,
+        end, length, end_prev)', from 'iter_aln_frg' or 'iter_idx_frg'.
+    siz_bin : int
+        Bin size in base pairs.
+    counts : FrgCounts
+        Counts that gain 'N' and 'L' once the last piece has been taken.
+
+    Yields
+    ------
+    piece : Piece
+        Each piece, unchanged.
+
+    Notes
+    -----
+    - 'L' counts a fragment once per bin it touches.
+      + That is deliberately not what the signal accumulation does: the
+        accumulators add base-pair overlap, so an unadjusted track sums to
+        total base pairs rather than to total fragment-bin overlaps, while a
+        fragment-length-normalized track sums to 'N'.
+      + Both are measures of span, but only the bin count makes 'k = L / N'
+        come out in bins, which is the unit 'compute_pseudo' needs for a
+        pseudocount added to per-bin coverage.
+    - The output is made from the pieces that pass through here, so 'N' is the
+      denominator a '--method norm' run divides by, and both numbers describe
+      the same population of read alignments.
+    - Fragments with a nonpositive span raise neither count.
+    - The carried length field is ignored; both counts come from the start and
+      end coordinates, and from which pieces belong to one fragment.
+    - Under a mask, a fragment cut into pieces is still one fragment in 'N' and
+      touches a bin once in 'L', even when two of its pieces share that bin.
+    - A half-open fragment '[start, end)' touches bins
+      'start // siz_bin' through '(end - 1) // siz_bin' inclusive.
+    """
+
+    n_frg = 0
+    n_ovlp = 0
+
+    for piece in pieces:
+        _chrom, start, end, _length, end_prev = piece
+
+        if end > start:
+            bin_first = start // siz_bin
+            n_ovlp += (end - 1) // siz_bin - bin_first + 1
+
+            if end_prev is None:
+                n_frg += 1
+            elif (end_prev - 1) // siz_bin == bin_first:
+                # The piece before this one has counted the bin they share.
+                n_ovlp -= 1
+
+        yield piece
+
+    counts.n_frg += n_frg
+    counts.n_ovlp += n_ovlp
+
+
+def count_frgs_and_ovlps(
+    fragments: Iterable[Piece],
+    siz_bin: int,
+) -> tuple[int, int]:
+    """
+    Return the 'N' and 'L' of fragments that no output is made from.
+
+    Parameters
+    ----------
+    fragments : Iterable[Piece]
+        Processed fragments, or their pieces under a mask.
+    siz_bin : int
+        Bin size in base pairs.
+
+    Returns
+    -------
+    n_frg, n_ovlp : tuple[int, int]
+        The number of fragments ('N') and the summed count of bins the
+        fragments touch ('L'), as 'count_pieces' defines them.
+    """
+
+    counts = FrgCounts()
+
+    for _piece in count_pieces(fragments, siz_bin, counts):
+        pass
+
+    return counts.n_frg, counts.n_ovlp

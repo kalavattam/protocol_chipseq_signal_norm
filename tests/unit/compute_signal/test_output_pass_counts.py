@@ -28,12 +28,13 @@ from typing import Any
 import pytest
 
 from protocol_chipseq_signal_norm.cli import compute_signal
-from protocol_chipseq_signal_norm.cli.compute_signal import (
+from protocol_chipseq_signal_norm.cli.compute_signal import main
+from protocol_chipseq_signal_norm.utilities import utils_frg
+from protocol_chipseq_signal_norm.utilities.utils_check import InputError
+from protocol_chipseq_signal_norm.utilities.utils_frg import (
     FrgCounts,
     count_pieces,
-    main,
 )
-from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_mask import MaskTally
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -197,7 +198,7 @@ def test_failed_run_leaves_every_old_file(
         old[path.name] = path.read_bytes()
 
     if stage == "read":
-        read_to_frg = compute_signal.read_to_frg
+        read_to_frg = utils_frg.read_to_frg
 
         def fail_on_contig_two(read: Any, *settings: Any) -> object:
             if read.reference_id == 1:
@@ -205,7 +206,7 @@ def test_failed_run_leaves_every_old_file(
 
             return read_to_frg(read, *settings)
 
-        monkeypatch.setattr(compute_signal, "read_to_frg", fail_on_contig_two)
+        monkeypatch.setattr(utils_frg, "read_to_frg", fail_on_contig_two)
     else:
         open_out = compute_signal.open_out
 

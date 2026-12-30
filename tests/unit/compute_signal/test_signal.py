@@ -27,17 +27,19 @@ from protocol_chipseq_signal_norm.cli.compute_signal import (
     METHOD_CANON,
     METHOD_DEPOSIT,
     calc_sig_chrom_direct_sparse_np,
-    get_siz_chr,
-    iter_aln_frg,
-    iter_idx_frg,
     main,
     parse_args,
-    read_to_frg,
-    resolve_siz_chr,
 )
 from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
+)
+from protocol_chipseq_signal_norm.utilities.utils_frg import (
+    get_siz_chr,
+    iter_aln_frg,
+    iter_idx_frg,
+    read_to_frg,
+    resolve_siz_chr,
 )
 
 ROOT = Path(__file__).resolve().parents[3]

@@ -19,12 +19,14 @@ from pathlib import Path
 import pytest
 
 from protocol_chipseq_signal_norm.cli.compute_signal import (
-    count_frgs_and_ovlps,
-    get_siz_chr,
-    iter_aln_frg,
     main,
     parse_args,
     write_profile,
+)
+from protocol_chipseq_signal_norm.utilities.utils_frg import (
+    count_frgs_and_ovlps,
+    get_siz_chr,
+    iter_aln_frg,
 )
 
 ROOT = Path(__file__).resolve().parents[3]

@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Fable 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -56,8 +56,6 @@ from protocol_chipseq_signal_norm.cli.compute_signal import (
     format_bdg_rows,
     format_bdg_rows_task,
     is_sparse_sig,
-    iter_aln_frg,
-    iter_idx_frg,
 )
 from protocol_chipseq_signal_norm.utilities.utils_bdg import (
     key_bin,
@@ -68,6 +66,10 @@ from protocol_chipseq_signal_norm.utilities.utils_check import (
 )
 from protocol_chipseq_signal_norm.utilities.utils_chrom import sort_chrom
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
+from protocol_chipseq_signal_norm.utilities.utils_frg import (
+    iter_aln_frg,
+    iter_idx_frg,
+)
 from protocol_chipseq_signal_norm.utilities.utils_io import open_out
 
 # Every prototype result format the benchmarking harness understood. Only

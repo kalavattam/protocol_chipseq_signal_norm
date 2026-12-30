@@ -47,6 +47,7 @@ from protocol_chipseq_signal_norm.cli import (
     parse_metadata_siqchip,
     relativize_scaling_factors,
 )
+from protocol_chipseq_signal_norm.utilities import utils_frg
 from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -266,11 +267,11 @@ INPUT_CASES = {
         "was given without a path",
     ),
     "signal CRAM reference": (
-        lambda: compute_signal.check_idx_aln(CRAM, None),
+        lambda: utils_frg.check_idx_aln(CRAM, None),
         "require '--ref_fa'",
     ),
     "signal no index": (
-        lambda: compute_signal.check_idx_aln(BAM_NO_INDEX, None),
+        lambda: utils_frg.check_idx_aln(BAM_NO_INDEX, None),
         "require an alignment index",
     ),
     "signal no fragments": (
@@ -511,17 +512,17 @@ BUG_CASES = {
         "Unsupported file type: reads.txt",
     ),
     "signal index of stdin": (
-        lambda: compute_signal.check_idx_aln("-", None),
+        lambda: utils_frg.check_idx_aln("-", None),
         "require a named BAM or CRAM",
     ),
     "signal paired extension": (
-        lambda: compute_signal.read_to_frg(
+        lambda: utils_frg.read_to_frg(
             make_read(is_paired=True), lambda _: "I", {"I": 80}, 0
         ),
         "paired-end extension",
     ),
     "signal single extension": (
-        lambda: compute_signal.read_to_frg(
+        lambda: utils_frg.read_to_frg(
             make_read(), lambda _: "I", {"I": 80}, 0
         ),
         "single-end extension",
@@ -720,12 +721,12 @@ CHAIN_CASES = {
         FileNotFoundError,
     ),
     "signal alignment": (
-        lambda: compute_signal.get_siz_chr(BDG),
+        lambda: utils_frg.get_siz_chr(BDG),
         "alignment data",
         ValueError,
     ),
     "signal alignment header": (
-        lambda: compute_signal.get_siz_chr(BAM_BAD_BYTE),
+        lambda: utils_frg.get_siz_chr(BAM_BAD_BYTE),
         "can't decode byte 0xe9",
         UnicodeDecodeError,
     ),
