@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -165,6 +165,7 @@ Notes
 
   - Input alignment paths supplied to this wrapper should not contain spaces, commas, or semicolons.
   - This wrapper expects coordinate-sorted BAM or CRAM files.
+  - A fragment is an aligned single-end read, or a proper pair with a length above 0. Duplicates are counted; secondary, supplementary, and QC-fail records are not. A pair whose forward read starts exactly where its reverse read ends has a length of 0 and is not counted, although BWA-MEM and bwa-mem2 can call it proper.
   - CRAM inputs require '--ref_fa'.
   - Optional override vectors may be omitted, may contain a single broadcast value, or may contain one value per sample.
   - For '--mode siq' with SE data, '--len_def' or both '--csv_len_mip' and '--csv_len_min' must be supplied.

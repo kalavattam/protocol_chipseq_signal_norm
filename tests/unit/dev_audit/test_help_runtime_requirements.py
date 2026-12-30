@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5.5).
+# - Anthropic Claude Code (Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -778,19 +778,15 @@ class RuntimeRequirementsTest(unittest.TestCase):
     ) -> None:
         self.assertEqual(
             settled_requirements(
-                (
-                    "lib/bash/workflows/calculate_scaling_factor.sh::_calculat"
-                    "e_frag_avg"
-                ),
+                "lib/bash/workflows/calculate_scaling_factor.sh::_get_dep_len",
             ),
             (
                 "bash >= 4.4",
-                "awk (when deriving paired-end fragment length)",
-                (
-                    "Reference FASTA and required index (when deriving "
-                    "fragment length from CRAM)"
-                ),
-                "samtools",
+                "cut (when auto-detecting alignment layout)",
+                "head (when auto-detecting alignment layout)",
+                "python >= 3.11 (when deriving a value from the file)",
+                "Reference FASTA and required index (when processing CRAM)",
+                "samtools (when auto-detecting alignment layout)",
             ),
         )
 

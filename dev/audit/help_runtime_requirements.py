@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -478,19 +478,18 @@ SETTLED_OWNER_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         ),
         "samtools (when 'pref' is 'auto' or empty)",
     ),
-    "lib/bash/workflows/calculate_scaling_factor.sh::_count_alignments": (
+    "lib/bash/workflows/calculate_scaling_factor.sh::_get_frg_stats": (
         "bash >= 4.4",
+        "python >= 3.11",
         "Reference FASTA and required index (when processing CRAM)",
-        "samtools",
     ),
-    "lib/bash/workflows/calculate_scaling_factor.sh::_calculate_frag_avg": (
+    "lib/bash/workflows/calculate_scaling_factor.sh::_get_dep_len": (
         "bash >= 4.4",
-        "awk (when deriving paired-end fragment length)",
-        (
-            "Reference FASTA and required index (when deriving fragment "
-            "length from CRAM)"
-        ),
-        "samtools",
+        "cut (when auto-detecting alignment layout)",
+        "head (when auto-detecting alignment layout)",
+        "python >= 3.11 (when deriving a value from the file)",
+        "Reference FASTA and required index (when processing CRAM)",
+        "samtools (when auto-detecting alignment layout)",
     ),
     "lib/bash/workflows/calculate_scaling_factor.sh::_compute_scl_fct": (
         "bash >= 4.4",
@@ -503,16 +502,12 @@ SETTLED_OWNER_REQUIREMENTS: dict[str, tuple[str, ...]] = {
     "lib/bash/workflows/calculate_scaling_factor.sh::process_samp_siq": (
         "bash >= 4.4",
         "A compatible Conda environment providing the listed tools",
-        "awk (when deriving paired-end fragment length)",
         "cut (when auto-detecting alignment layout)",
         "dirname",
         "head (when auto-detecting alignment layout)",
         "python >= 3.11",
         "Reference FASTA and required index (when processing CRAM)",
-        (
-            "samtools (when alignment depth, fragment length, or layout must "
-            "be derived)"
-        ),
+        "samtools (when auto-detecting alignment layout)",
     ),
     "lib/bash/workflows/calculate_scaling_factor.sh::process_samp_spike": (
         "bash >= 4.4",
@@ -522,7 +517,7 @@ SETTLED_OWNER_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         "head (when auto-detecting alignment layout)",
         "python >= 3.11",
         "Reference FASTA and required index (when processing CRAM)",
-        "samtools (when alignment depth or layout must be derived)",
+        "samtools (when auto-detecting alignment layout)",
     ),
     "bin/submit_align_fastqs.sh::parse_entry_align_fastq": (
         "bash >= 4.4",

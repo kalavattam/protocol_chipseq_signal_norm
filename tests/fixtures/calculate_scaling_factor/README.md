@@ -12,7 +12,7 @@ bash tests/fixtures/calculate_scaling_factor/make.sh
 
 Generated fixture outputs are ignored by Git. When required inputs are missing, `tests/run_tests.sh` regenerates this fixture set automatically.
 
-The fixture rows are adapted from tracked example scaling-factor tables under `data/processed/compute_signal/`. They preserve realistic file naming, core table shapes, scaling values, and alignment depths. Synthetic role-specific SAM, BAM, and CRAM fixtures exercise Samtools-backed alignment counting.
+The fixture rows are adapted from tracked example scaling-factor tables under `data/processed/compute_signal/`. They preserve realistic file naming, core table shapes, scaling values, and alignment depths. Synthetic role-specific SAM, BAM, and CRAM fixtures exercise fragment counting.
 
 Alignment fixture basenames are biologically minded because siQ-ChIP tests exercise production filename parsing. PE fixtures use Hho1-like names, and SE fixtures use Brn1-like names.
 
@@ -25,7 +25,8 @@ Minimal siQ-ChIP metadata tables exercise `parse_metadata_siqchip.py` with the d
 - gzip-compressed metadata input,
 - duplicate-match rejection,
 - missing required calculator inputs,
-- optional precomputed `dep_*` and `len_*` values, and
+- optional precomputed `dep_*` and `len_*` values,
+- no `len_*` values, which leaves the lengths to the alignment files, and
 - optional paired library-loading volume correction.
 
 The parser fixture config `config/parse_metadata_siqchip_field_to_column.yml` proves that filename field names do not need to match metadata table column names when an explicit mapping is supplied.
@@ -98,6 +99,7 @@ siQ-ChIP deterministic metadata parser fixtures:
 - `metadata/measurements_siqchip_missing_required.tsv`
 - `metadata/measurements_siqchip_duplicate_match.tsv`
 - `metadata/measurements_siqchip_precomputed.tsv`
+- `metadata/measurements_siqchip_no_length.tsv`
 
 siQ-ChIP metadata parser config fixtures:
 - `config/parse_metadata_siqchip_field_to_column.yml`
@@ -160,7 +162,7 @@ siQ-ChIP part files may include optional `lib_vol_ip` and `lib_vol_in` fields. O
 | `A`    | 3       | 1        | 2          | 2           | `2`                  |
 | `B`    | 2       | 2        | 3          | 1           | `0.5`                |
 
-The serial execute-layer test uses these generated alignment files directly. Its baseline case does not provide depth overrides, so the workflow counts alignments with Samtools and automatically detects the SE layout.
+The serial execute-layer test uses these generated alignment files directly. Its baseline case does not provide depth overrides, so the workflow counts the fragments of each file and automatically detects the SE layout.
 
 <br />
 

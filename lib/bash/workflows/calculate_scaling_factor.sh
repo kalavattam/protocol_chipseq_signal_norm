@@ -10,7 +10,7 @@
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-4- and GPT-5-series models; most recent:
 #   GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -20,9 +20,8 @@
 # _set_ref_arg_cram
 # _detect_typ_aln
 # _resolve_typ_fil
-# _get_expr_filter
-# _count_alignments
-# _calculate_frag_avg
+# _get_frg_stats
+# _get_dep_len
 # _compute_scl_fct
 # _import_shell_asgmt
 # _parse_metadata
@@ -575,96 +574,23 @@ EOM
 }
 
 
-function _get_expr_filter() {
-    local aln_typ="${1:-pe}"  # Alignment type for file.
+# Count the fragments of one file and average their lengths in one read of it.
+function _get_frg_stats() {
+    local threads="${1:-}"
+    local fil_aln="${2:-}"
+    local typ="${3:-}"
+    local -a arr_ref_arg=()
     local show_help
 
     show_help=$(cat << EOM
 Usage
 -----
-  _get_expr_filter
-    [--help] [aln_typ]
+  _get_frg_stats
+    [--help] threads fil_aln typ
 
-  Return the 'samtools view --expr' filtering expression corresponding to the requested alignment type.
+  Count the fragments in a BAM or CRAM file and average their lengths, reading the file once.
 
-Parameters
-----------
-  -h, --help : flag
-    Display this help message and exit.
-
-  1  aln_typ : {'paired', 'pe', 'single', 'se'}
-    Alignment layout type for input alignment files: 'paired', 'pe', 'single', or 'se' (default: 'pe').
-
-Returns
--------
-  Prints the filtering expression for the requested alignment type.
-
-Notes
------
-  Runtime requirements:
-    bash >= 4.4
-
-  - PE data filtering expression: (flag == 99) || (flag == 1123) || (flag == 163) || (flag == 1187)
-  - SE data filtering expression: (flag == 0) || (flag == 1024) || (flag == 16) || (flag == 1040)
-
-Examples
---------
-  1. Print the default paired-end filtering expression.
-    '''bash
-    _get_expr_filter
-    '''
-
-  2. Print the single-end filtering expression.
-    '''bash
-    _get_expr_filter se
-    '''
-EOM
-    )
-
-    if [[ "${aln_typ}" =~ ^(-h|--h[e]?lp)$ ]]; then
-        echo "${show_help}" >&2
-        echo >&2
-        return 0
-    fi
-
-    case "${aln_typ}" in
-        paired|pe) \
-            echo \
-                "(flag == 99) || (flag == 1123) || (flag == 163) ||" \
-                "(flag == 1187)"
-            ;;
-
-        single|se) \
-            echo \
-                "(flag == 0) || (flag == 1024) || (flag == 16) ||" \
-                "(flag == 1040)"
-            ;;
-
-        *)
-            echo_err \
-                "positional argument 1, 'aln_typ', must be 'paired', 'pe'," \
-                "'single', or 'se': '${aln_typ}'."
-            return 1
-            ;;
-    esac
-}
-
-
-function _count_alignments() {
-    local threads="${1:-}"    # No. threads for parallelization.
-    local fil_aln="${2:-}"    # Input BAM or CRAM alignment file.
-    local aln_typ="${3:-pe}"  # "paired", "pe", "single", "se" (default: "pe").
-    local expr                # Samtools filtration expression.
-    local -a arr_ref_arg=()   # Samtools CRAM reference arguments.
-    local show_help           # Help message/documentation.
-
-    show_help=$(cat << EOM
-Usage
------
-  _count_alignments
-    [--help] threads fil_aln [aln_typ]
-
-  Count alignments in a BAM or CRAM file based on whether the data is made up of paired- ("paired" or "pe") or single-end ("single" or "se") sequenced read alignments. Uses 'samtools view' with filtering expressions to count specific alignment flags.
+  A fragment is an aligned single-end read, or a proper pair with a length above 0. Secondary, supplementary, and QC-fail records are left out, and duplicates are counted. A pair whose forward read starts exactly where its reverse read ends has a length of 0 and is not counted, although BWA-MEM and bwa-mem2 can call it proper.
 
 Parameters
 ----------
@@ -672,36 +598,38 @@ Parameters
     Display this help message and exit.
 
   1  threads : int
-    Number of threads to use for 'samtools view' decompression.
+    Number of threads to use. More than one needs an alignment index beside the file; without it, one thread reads the file.
 
   2  fil_aln : file
-    Input BAM or CRAM alignment file for which to count alignments.
+    Input BAM or CRAM alignment file.
 
-  3  aln_typ : {'paired', 'pe', 'single', 'se'}
-    Alignment layout type for input alignment files: 'paired', 'pe', 'single', or 'se' (default: '${aln_typ}').
+  3  typ : {'pe', 'se'}
+    Layout of the reads to count.
 
 Returns
 -------
-  An integer representing the count of alignments matching the given type.
+  Prints the number of fragments and their mean length, separated by a tab. Without fragments, the mean length is 'NA'.
 
 Notes
 -----
   Runtime requirements:
     - bash >= 4.4
+    - python >= 3.11
     - Reference FASTA and required index (when processing CRAM)
-    - samtools
+
+  - The mean length of single-end reads is that of their aligned bases, not of the fragments they come from.
 
 Examples
 --------
-  1. Count paired-end alignments in a BAM using the default layout.
+  1. Count the fragments of a paired-end BAM file with eight threads.
     '''bash
-    _count_alignments 8 sample.bam
+    _get_frg_stats 8 sample.bam pe
     '''
 
-  2. Count single-end alignments in a CRAM using its reference FASTA.
+  2. Count the reads of a single-end CRAM file using its reference FASTA.
     '''bash
     ref_fa=reference.fa
-    _count_alignments 4 sample.cram single
+    _get_frg_stats 4 sample.cram se
     '''
 EOM
     )
@@ -733,202 +661,164 @@ EOM
 
     validate_var_file "fil_aln" "${fil_aln}" || return 1
 
-    if ! command -v samtools > /dev/null 2>&1; then
-        echo_err \
-            "'samtools' is not installed or not in PATH."
-        return 1
-    fi
-
-    case "${aln_typ}" in
-        single|se|paired|pe) : ;;
+    case "${typ}" in
+        pe|se) : ;;
         *)
             echo_err \
-                "positional argument 3, 'aln_typ', must be 'paired', 'pe'," \
-                "'single', or 'se': '${aln_typ}'."
+                "positional argument 3, 'typ', must be 'pe' or 'se':" \
+                "'${typ}'."
             return 1
             ;;
     esac
 
-    # Determine filtering flags based on alignment type.
-    expr="$(_get_expr_filter "${aln_typ}")" || return 1
     _set_ref_arg_cram "${fil_aln}" arr_ref_arg || return 1
 
-    # Count alignments based on alignment type.
-    samtools view \
-        -@ "${threads}" \
-        "${arr_ref_arg[@]}" \
-        -c \
-        --expr "${expr}" \
-        "${fil_aln}" \
-        || {
-            echo_err \
-                "'samtools view' failed for '${fil_aln}' with type" \
-                "'${aln_typ}' and expression '${expr}'."
-            return 1
-        }
+    # The module that counts fragments has no console command. It takes the
+    # reference FASTA without the option that Samtools needs before it.
+    PY_INVOKE=module \
+    run_py src/protocol_chipseq_signal_norm/utilities/utils_frg.py \
+        "${fil_aln}" "${typ}" "${threads}" "${arr_ref_arg[@]:1}" || {
+        echo_err \
+            "failed while counting fragments in '${fil_aln}' with type" \
+            "'${typ}'."
+        return 1
+    }
 }
 
 
-function _calculate_frag_avg() {
-    local threads="${1:-}"    # No. threads for parallelization.
-    local fil_aln="${2:-}"    # Input BAM or CRAM alignment file.
-    local aln_typ="${3:-pe}"  # "paired", "pe", "single", "se".
-    local len_lcl="${4:-}"    # Optional default length for SE libraries.
-    local expr=""             # Samtools filtration expression.
-    local -a arr_ref_arg=()   # Samtools CRAM reference arguments.
-    local show_help           # Help message/documentation.
+# Derive the depth and fragment length of one file that are not given.
+function _get_dep_len() {
+    local fil_aln="${1:-}"
+    local dep="${2:-}"
+    local len="${3:-}"
+    local typ=""
+    local stats
+    local show_help
 
     show_help=$(cat << EOM
 Usage
 -----
-  _calculate_frag_avg
-    [--help] threads fil_aln [aln_typ] [len_lcl]
+  _get_dep_len
+    [--help] fil_aln [dep] [len]
 
-  Computes the average fragment length from a BAM or CRAM file based on whether the data is paired-end ("paired" or "pe") or single-end ("single" or "se"). Uses 'samtools view' with filtering expressions and 'awk' to process fragment lengths.
+  Print the depth and the mean fragment length of one alignment file, deriving from it only what is not given.
+
+  The file is counted at most once for both values, and is not read if both are given. The length of a single-end library is not in its alignments, so it is taken from 'len_def'.
 
 Parameters
 ----------
   -h, --help : flag
     Display this help message and exit.
 
-  1  threads : int
-    Number of threads to use for 'samtools view' decompression.
+  1  fil_aln : file
+    Input BAM or CRAM alignment file.
 
-  2  fil_aln : file
-    Input BAM or CRAM alignment file for which to compute fragment lengths.
+  2  dep : int
+    Depth to keep; empty derives it.
 
-  3  aln_typ : {'paired', 'pe', 'single', 'se'}
-    Alignment layout type for input alignment files: 'paired', 'pe', 'single', or 'se' (default: 'pe').
-
-  4  len_lcl : int
-    Default fragment length to use for single-end libraries when TLEN is not meaningful.
+  3  len : float
+    Fragment length to keep, or 'NA' if none is needed; empty derives it.
 
 Expected globals
 ----------------
-  len_def : int
-    Default fragment length used for single-end libraries when 'len_lcl' is not supplied.
+  threads : int
+    Number of threads to use.
+
+  aln_typ : str
+    Alignment-type override; empty or 'auto' detects the layout from the file.
+
+  len_def : float
+    Fragment length of a single-end library; needed only to derive it.
+
+  ref_fa : file
+    Reference FASTA; needed only for CRAM input.
 
 Returns
 -------
-  A floating-point value representing the average fragment length.
+  Prints the depth, the fragment length, and the layout, separated by tabs. The layout is empty if both values are given.
 
 Notes
 -----
   Runtime requirements:
-    - awk (when deriving paired-end fragment length)
     - bash >= 4.4
-    - Reference FASTA and required index (when deriving fragment length from CRAM)
-    - samtools
+    - cut (when auto-detecting alignment layout)
+    - head (when auto-detecting alignment layout)
+    - python >= 3.11 (when deriving a value from the file)
+    - Reference FASTA and required index (when processing CRAM)
+    - samtools (when auto-detecting alignment layout)
 
 Examples
 --------
-  1. Compute the mean positive TLEN for paired-end BAM alignments.
+  1. Derive both values of a paired-end BAM file.
     '''bash
-    _calculate_frag_avg 8 sample.bam paired
+    threads=8 aln_typ=pe
+    _get_dep_len sample.bam
     '''
 
-  2. Use a fixed fragment length for a single-end library.
+  2. Derive only the depth.
     '''bash
-    _calculate_frag_avg 4 sample.bam single 150
+    threads=8 aln_typ=auto
+    _get_dep_len sample.bam "" NA
     '''
 EOM
     )
 
-    if [[ "${threads}" =~ ^(-h|--h[e]?lp)$ ]]; then
+    if [[ "${fil_aln}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         echo >&2
         return 0
-    elif [[ -z "${threads}" ]]; then
-        echo_err \
-            "positional argument 1, 'threads', is missing."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
     elif [[ -z "${fil_aln}" ]]; then
         echo_err \
-            "positional argument 2, 'fil_aln', is missing."
+            "positional argument 1, 'fil_aln', is missing."
         echo >&2
         echo "${show_help}" >&2
         return 1
     fi
 
-    if ! [[ "${threads}" =~ ^[1-9][0-9]*$ ]]; then
-        echo_err \
-            "positional argument 1, 'threads', must be a positive integer:" \
-            "'${threads}'."
-        return 1
+    if [[ -n "${dep}" && -n "${len}" ]]; then
+        printf '%s\t%s\t\n' "${dep}" "${len}"
+        return 0
     fi
 
-    validate_var_file "fil_aln" "${fil_aln}" || return 1
-
-    if ! command -v samtools > /dev/null 2>&1; then
+    typ="$(_resolve_typ_fil "${fil_aln}")" || {
         echo_err \
-            "'samtools' is not installed or not in PATH."
+            "failed while resolving the layout of '${fil_aln}'."
         return 1
-    fi
+    }
 
-    case "${aln_typ}" in
-        single|se) aln_typ="single" ;;
-        paired|pe) aln_typ="paired" ;;
-        *)
+    if [[ -z "${len}" && "${typ}" == "se" ]]; then
+        if [[ -z "${len_def:-}" ]]; then
             echo_err \
-                "positional argument 3, 'aln_typ', must be 'paired', 'pe'," \
-                "'single', or 'se': '${aln_typ}'."
+                "'${fil_aln}' is single-end, so its fragment length cannot be" \
+                "derived from it. Set global variable 'len_def'."
             return 1
-            ;;
-    esac
-
-    # If single-end, TLEN is not meaningful, so use provided default (per SAM
-    # spec, TLEN is 0 for single-end reads).
-    if [[ "${aln_typ}" == "single" ]]; then
-        if [[ -n "${len_lcl}" ]]; then
-            if ! [[ "${len_lcl}" =~ ^[1-9][0-9]*([.][0-9]+)?$ ]]; then
-                echo_err \
-                    "positional argument 4, 'len_lcl', must be a positive" \
-                    "number: '${len_lcl}'."
-                return 1
-            fi
-            echo "${len_lcl}"
-            return 0
-        elif [[ -n "${len_def:-}" ]]; then
-            if ! [[ "${len_def}" =~ ^[1-9][0-9]*([.][0-9]+)?$ ]]; then
-                echo_err \
-                    "global variable 'len_def' must be a positive number:" \
-                    "'${len_def}'."
-                return 1
-            fi
-            echo "${len_def}"
-            return 0
-        else
+        elif ! [[ "${len_def}" =~ ^[1-9][0-9]*([.][0-9]+)?$ ]]; then
             echo_err \
-                "single-end library detected but no default fragment length" \
-                "provided. Pass a 4th positional argument ('len_lcl') or set" \
-                "global variable 'len_def'."
+                "global variable 'len_def' must be a positive number:" \
+                "'${len_def}'."
             return 1
         fi
+
+        len="${len_def}"
     fi
 
-    # Determine filtering flags based on alignment type.
-    expr="$(_get_expr_filter "${aln_typ}")" || return 1
-    _set_ref_arg_cram "${fil_aln}" arr_ref_arg || return 1
+    if [[ -z "${dep}" || -z "${len}" ]]; then
+        stats="$(_get_frg_stats "${threads}" "${fil_aln}" "${typ}")" || return 1
 
-    # Compute average fragment length using 'samtools' and 'awk'.
-    samtools view -@ "${threads}" "${arr_ref_arg[@]}" --expr "${expr}" "${fil_aln}" \
-        | awk '{
-            if ($9 > 0) { sum += $9; count++ }
-        } END {
-            if (count > 0) { print sum / count }
-            else {
-                print \
-                    "error(_calculate_frag_avg): "
-                        "no valid fragment lengths found." > "/dev/stderr"
-                exit 1
-            }
-        }' || {
-            echo_err \
-            "failed for alignment file '${fil_aln}' with type '${aln_typ}'."
-            return 1
-        }
+        if [[ -z "${dep}" ]]; then dep="${stats%%$'\t'*}"; fi
+        if [[ -z "${len}" ]]; then len="${stats#*$'\t'}"; fi
+    fi
+
+    # Only a derived length reaches here as 'NA' with a layout of 'pe'; a
+    # caller that needs no length passes 'NA' itself.
+    if [[ -z "${3:-}" && "${len}" == "NA" ]]; then
+        echo_err \
+            "'${fil_aln}' holds no paired-end fragments, so it has no mean" \
+            "fragment length."
+        return 1
+    fi
+
+    printf '%s\t%s\t%s\n' "${dep}" "${len}" "${typ}"
 }
 
 
@@ -1411,7 +1301,7 @@ function process_samp_siq() {
     local typ_ip typ_in dep_ip dep_in len_ip len_in v
     local dep_ip_met dep_in_met len_ip_met len_in_met
     # local fmt_str  # Reserved in case formatted output generation is revived.
-    local len_ip_ovrd len_in_ovrd fil_out_part
+    local vals fil_out_part
     local -a arr_fields arr_arg_siq
     local show_help
 
@@ -1426,7 +1316,7 @@ Usage
   For the IP/input alignment-file pair at 'idx', this function
     - parses siQ-ChIP metadata,
     - detects PE/SE for each alignment file,
-    - counts alignments,
+    - counts fragments,
     - computes average fragment lengths (PE only; SE uses a provided default),
     - writes a per-sample tab-separated results row.
 
@@ -1473,16 +1363,15 @@ Notes
 -----
   Runtime requirements:
     - A compatible Conda environment providing the listed tools
-    - awk (when deriving paired-end fragment length)
     - bash >= 4.4
     - cut (when auto-detecting alignment layout)
     - dirname
     - head (when auto-detecting alignment layout)
     - python >= 3.11
     - Reference FASTA and required index (when processing CRAM)
-    - samtools (when alignment depth, fragment length, or layout must be derived)
+    - samtools (when auto-detecting alignment layout)
 
-  - For single-end libraries, TLEN is not meaningful; this function requires 'len_def' (or an optional 4th positional argument, 'len_lcl') to supply a fixed fragment length.
+  - For single-end libraries, TLEN is not meaningful; this function requires 'len_def' to supply a fixed fragment length.
   - End-type detection is per-file in case of mixed inputs and only for a file whose count or length must be derived.
   - Individual alignment files are expected to be a single input type: either entirely PE or entirely SE.
 
@@ -1564,108 +1453,34 @@ EOM
     lib_vol_ip="${lib_vol_ip:-NA}"
     lib_vol_in="${lib_vol_in:-NA}"
 
-    # Determine end type per alignment file (robust if inputs ever mix) and
-    # only when a count or fragment length must be derived from it.
-    typ_ip=""
-    typ_in=""
-
-    # Count alignments in alignment files.
+    # Take each value from its override, then from the metadata, where 'NA'
+    # stands for none. '_get_dep_len' derives what neither gives, and detects
+    # the layout per file in case the two differ.
     dep_ip="$(_get_dep_idx mip "${idx}")"
-    if [[ -z "${dep_ip}" ]]; then
-        if [[ -n "${dep_ip_met}" && "${dep_ip_met}" != "NA" ]]; then
-            dep_ip="${dep_ip_met}"
-        else
-            typ_ip="$(_resolve_typ_fil "${fil_ip}")" || {
-                echo_err \
-                    "failed while resolving 'typ_ip'."
-                return 1
-            }
+    len_ip="$(_get_len_idx mip "${idx}")"
+    dep_ip="${dep_ip:-${dep_ip_met#NA}}"
+    len_ip="${len_ip:-${len_ip_met#NA}}"
 
-            dep_ip="$(
-                _count_alignments "${threads}" "${fil_ip}" "${typ_ip}"
-            )" || {
-                echo_err \
-                    "failed while counting alignments for IP file '${fil_ip}'" \
-                    "with type '${typ_ip}'."
-                return 1
-            }
-        fi
-    fi
+    vals="$(_get_dep_len "${fil_ip}" "${dep_ip}" "${len_ip}")" || {
+        echo_err \
+            "failed while deriving the depth or fragment length of IP file" \
+            "'${fil_ip}'."
+        return 1
+    }
+    IFS=$'\t' read -r dep_ip len_ip typ_ip <<< "${vals}"
 
     dep_in="$(_get_dep_idx min "${idx}")"
-    if [[ -z "${dep_in}" ]]; then
-        if [[ -n "${dep_in_met}" && "${dep_in_met}" != "NA" ]]; then
-            dep_in="${dep_in_met}"
-        else
-            typ_in="$(_resolve_typ_fil "${fil_in}")" || {
-                echo_err \
-                    "failed while resolving 'typ_in'."
-                return 1
-            }
+    len_in="$(_get_len_idx min "${idx}")"
+    dep_in="${dep_in:-${dep_in_met#NA}}"
+    len_in="${len_in:-${len_in_met#NA}}"
 
-            dep_in="$(
-                _count_alignments "${threads}" "${fil_in}" "${typ_in}"
-            )" || {
-                echo_err \
-                    "failed while counting alignments for input file '${fil_in}'" \
-                    "with type '${typ_in}'."
-                return 1
-            }
-        fi
-    fi
-
-    # Compute average fragment lengths for alignment files; overrides take
-    # precedence over metadata, TLEN, or 'len_def'.
-    len_ip_ovrd="$(_get_len_idx mip "${idx}")"
-    len_in_ovrd="$(_get_len_idx min "${idx}")"
-
-    if [[ -n "${len_ip_ovrd}" ]]; then
-        len_ip="${len_ip_ovrd}"
-    elif [[ -n "${len_ip_met}" && "${len_ip_met}" != "NA" ]]; then
-        len_ip="${len_ip_met}"
-    else
-        if [[ -z "${typ_ip}" ]]; then
-            typ_ip="$(_resolve_typ_fil "${fil_ip}")" || {
-                echo_err \
-                    "failed while resolving 'typ_ip'."
-                return 1
-            }
-        fi
-
-        len_ip="$(
-            _calculate_frag_avg \
-                "${threads}" "${fil_ip}" "${typ_ip}" "${len_def:-}"
-        )" || {
-            echo_err \
-                "failed while computing average fragment length for IP file" \
-                "'${fil_ip}' with type '${typ_ip}'."
-            return 1
-        }
-    fi
-
-    if [[ -n "${len_in_ovrd}" ]]; then
-        len_in="${len_in_ovrd}"
-    elif [[ -n "${len_in_met}" && "${len_in_met}" != "NA" ]]; then
-        len_in="${len_in_met}"
-    else
-        if [[ -z "${typ_in}" ]]; then
-            typ_in="$(_resolve_typ_fil "${fil_in}")" || {
-                echo_err \
-                    "failed while resolving 'typ_in'."
-                return 1
-            }
-        fi
-
-        len_in="$(
-            _calculate_frag_avg \
-                "${threads}" "${fil_in}" "${typ_in}" "${len_def:-}"
-        )" || {
-            echo_err \
-                "failed while computing average fragment length for input" \
-                "file '${fil_in}' with type '${typ_in}'."
-            return 1
-        }
-    fi
+    vals="$(_get_dep_len "${fil_in}" "${dep_in}" "${len_in}")" || {
+        echo_err \
+            "failed while deriving the depth or fragment length of input file" \
+            "'${fil_in}'."
+        return 1
+    }
+    IFS=$'\t' read -r dep_in len_in typ_in <<< "${vals}"
 
     if [[ "${debug}" == "true" ]]; then
         debug_var \
@@ -1760,7 +1575,7 @@ function process_samp_spike() {
 
     # Declare local variables.
     local mp mn sp sn typ_mp typ_sp typ_mn typ_sn
-    local num_mp num_sp num_mn num_sn coef_lcl coef_val v fil_out_part
+    local num_mp num_sp num_mn num_sn coef_lcl coef_val v vals fil_out_part
     # local fmt_str  # Reserved in case formatted output generation is revived.
     local -a arr_fields arr_main arr_spike arr_dp
     local show_help
@@ -1824,7 +1639,7 @@ Notes
     - head (when auto-detecting alignment layout)
     - python >= 3.11
     - Reference FASTA and required index (when processing CRAM)
-    - samtools (when alignment depth or layout must be derived)
+    - samtools (when auto-detecting alignment layout)
 
   - End-type detection is per-file in case of mixed inputs and only for a file whose count must be derived.
   - Individual alignment files are expected to be a single input type: either entirely PE or entirely SE.
@@ -1897,76 +1712,39 @@ EOM
         debug_var "idx=${idx}" "mp=${mp}" "mn=${mn}" "sp=${sp}" "sn=${sn}"
     fi
 
-    # Count alignments in alignment files. A file is read for its layout only
-    # when its count is not supplied.
-    typ_mp=""
-    typ_sp=""
-    typ_mn=""
-    typ_sn=""
-
+    # Count the fragments of each file. A file is read only when its count is
+    # not supplied.
     num_mp="$(_get_dep_idx mip "${idx}")"
-    if [[ -z "${num_mp}" ]]; then
-        typ_mp="$(_resolve_typ_fil "${mp}")" || {
-            echo_err \
-                "failed while resolving 'typ_mp'."
-            return 1
-        }
-
-        num_mp="$(_count_alignments "${threads}" "${mp}" "${typ_mp}")" || {
-            echo_err \
-                "failed while counting alignments for main IP file '${mp}'" \
-                "with type '${typ_mp}'."
-            return 1
-        }
-    fi
+    vals="$(_get_dep_len "${mp}" "${num_mp}" NA)" || {
+        echo_err \
+            "failed while counting fragments in main IP file '${mp}'."
+        return 1
+    }
+    IFS=$'\t' read -r num_mp _ typ_mp <<< "${vals}"
 
     num_mn="$(_get_dep_idx min "${idx}")"
-    if [[ -z "${num_mn}" ]]; then
-        typ_mn="$(_resolve_typ_fil "${mn}")" || {
-            echo_err \
-                "failed while resolving 'typ_mn'."
-            return 1
-        }
-
-        num_mn="$(_count_alignments "${threads}" "${mn}" "${typ_mn}")" || {
-            echo_err \
-                "failed while counting alignments for main input file '${mn}'" \
-                "with type '${typ_mn}'."
-            return 1
-        }
-    fi
+    vals="$(_get_dep_len "${mn}" "${num_mn}" NA)" || {
+        echo_err \
+            "failed while counting fragments in main input file '${mn}'."
+        return 1
+    }
+    IFS=$'\t' read -r num_mn _ typ_mn <<< "${vals}"
 
     num_sp="$(_get_dep_idx sip "${idx}")"
-    if [[ -z "${num_sp}" ]]; then
-        typ_sp="$(_resolve_typ_fil "${sp}")" || {
-            echo_err \
-                "failed while resolving 'typ_sp'."
-            return 1
-        }
-
-        num_sp="$(_count_alignments "${threads}" "${sp}" "${typ_sp}")" || {
-            echo_err \
-                "failed while counting alignments for spike IP file '${sp}'" \
-                "with type '${typ_sp}'."
-            return 1
-        }
-    fi
+    vals="$(_get_dep_len "${sp}" "${num_sp}" NA)" || {
+        echo_err \
+            "failed while counting fragments in spike IP file '${sp}'."
+        return 1
+    }
+    IFS=$'\t' read -r num_sp _ typ_sp <<< "${vals}"
 
     num_sn="$(_get_dep_idx sin "${idx}")"
-    if [[ -z "${num_sn}" ]]; then
-        typ_sn="$(_resolve_typ_fil "${sn}")" || {
-            echo_err \
-                "failed while resolving 'typ_sn'."
-            return 1
-        }
-
-        num_sn="$(_count_alignments "${threads}" "${sn}" "${typ_sn}")" || {
-            echo_err \
-                "failed while counting alignments for spike input file" \
-                "'${sn}' with type '${typ_sn}'."
-            return 1
-        }
-    fi
+    vals="$(_get_dep_len "${sn}" "${num_sn}" NA)" || {
+        echo_err \
+            "failed while counting fragments in spike input file '${sn}'."
+        return 1
+    }
+    IFS=$'\t' read -r num_sn _ typ_sn <<< "${vals}"
 
     if [[ "${debug}" == "true" ]]; then
         debug_var \

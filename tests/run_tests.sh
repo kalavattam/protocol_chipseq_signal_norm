@@ -98,7 +98,7 @@ function ensure_integration_fixtures() {
         env_protocol
 
     ensure_fixture calculate_scaling_factor \
-        "${repo_root}/tests/fixtures/calculate_scaling_factor/reference/tiny.fa" \
+        "${repo_root}/tests/fixtures/calculate_scaling_factor/metadata/measurements_siqchip_no_length.tsv" \
         env_protocol
 
     ensure_fixture compute_signal \

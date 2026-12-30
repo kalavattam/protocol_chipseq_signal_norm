@@ -1042,23 +1042,6 @@
       "status": "registered_shared"
     },
     {
-      "id": "shared_aln_typ",
-      "parameter": "aln_typ",
-      "canonical_core": "Alignment layout type for input alignment files.",
-      "members": [
-        {
-          "surface_id": "lib/bash/workflows/calculate_scaling_factor.sh::_get_expr_filter",
-          "path": "lib/bash/workflows/calculate_scaling_factor.sh",
-          "symbol": "_get_expr_filter",
-          "parameter": "aln_typ",
-          "owner": "PARAMETER.DESCRIPTIONS",
-          "evidence": "Parameters row for 'aln_typ': Alignment layout type for input alignment files: 'paired', 'pe', 'single', or 'se' (default: 'pe')."
-        }
-      ],
-      "local_meanings": [],
-      "status": "registered_shared"
-    },
-    {
       "id": "shared_csv_mip",
       "parameter": "csv_mip",
       "canonical_core": "Comma-separated list of main IP alignment files.",

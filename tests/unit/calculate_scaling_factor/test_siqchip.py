@@ -83,6 +83,32 @@ def test_calculate_alpha_applies_library_volume_ratio() -> None:
     assert observed_alpha == 0.2
 
 
+@pytest.mark.parametrize("equation", ["5", "5nd", "6", "6nd"])
+def test_six_digit_lengths_move_alpha_by_a_hundred_thousandth(
+    equation: str,
+) -> None:
+    """
+    A mean length of six digits, as AWK prints it, barely moves alpha.
+
+    Rounding moves a length by at most 5 parts in a million, and the most just
+    above a power of ten. Alpha holds the ratio of two lengths, so it moves by
+    at most 10 parts in a million, when the lengths move in opposite ways.
+    """
+
+    len_ip, len_in = 100.000499, 100.000501
+    dep_ip, dep_in = (None, None) if equation.endswith("nd") else (50, 100)
+
+    def alpha(length_ip: float, length_in: float) -> float:
+        return calculate_alpha(
+            equation, 2, 4, 100, 10, dep_ip, dep_in, length_ip, length_in
+        )
+
+    full = alpha(len_ip, len_in)
+    rounded = alpha(float(f"{len_ip:.6g}"), float(f"{len_in:.6g}"))
+
+    assert 9e-6 < abs(rounded / full - 1) <= 1.0001e-5
+
+
 def test_calculate_alpha_rejects_bad_equation_and_volume() -> None:
     with pytest.raises(ValueError, match="Unsupported equation") as caught:
         calculate_alpha("bad", 1, 1, 10, 1, 1, 1, 1, 1)

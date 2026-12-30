@@ -9,7 +9,7 @@
 # The following were used in design, development, and documentation, with all
 # output reviewed, edited, and approved by the author:
 # - OpenAI ChatGPT and Codex (GPT-5.5, GPT-5.6);
-# - Anthropic Claude Code (Opus 5, Opus 5.5).
+# - Anthropic Claude Code (Opus 5, Opus 5.5, Opus 5.6).
 #
 # Distributed under the MIT license.
 
@@ -234,6 +234,7 @@ met_siq_lib_zero="${dir_met}/measurements_siqchip_lib_volume_zero.tsv"
 met_siq_mis="${dir_met}/measurements_siqchip_missing_required.tsv"
 met_siq_dup="${dir_met}/measurements_siqchip_duplicate_match.tsv"
 met_siq_pre="${dir_met}/measurements_siqchip_precomputed.tsv"
+met_siq_non="${dir_met}/measurements_siqchip_no_length.tsv"
 cfg_map="${dir_cfg}/parse_metadata_siqchip_field_to_column.yml"
 cfg_bad="${dir_cfg}/parse_metadata_siqchip_malformed.yml"
 
@@ -765,6 +766,16 @@ gzip_n "${met_siq}" "${met_siq_gz}"
         '20' '300' '72.5' '2.7' \
         '123' '456' '2222' '3333'
 } > "${met_siq_pre}"
+
+{
+    write_tsv_row \
+        'genotype' 'state' 'factor' 'strain' \
+        'volume_in' 'volume_all' 'mass_in' 'mass_ip'
+
+    write_tsv_row \
+        'WT' 'G1' 'Hho1' '6336' \
+        '20' '300' '72.5' '2.7'
+} > "${met_siq_non}"
 
 cat > "${cfg_map}" << EOM
 version: 2
