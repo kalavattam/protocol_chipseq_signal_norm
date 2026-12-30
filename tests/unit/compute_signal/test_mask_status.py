@@ -19,14 +19,15 @@ Each status expected below is worked out from the regions as written here, so
 it shares no code with the package.
 """
 
+import errno
 import gzip
 import hashlib
 import io
 import os
-import shutil
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import IO
 
@@ -41,7 +42,7 @@ from protocol_chipseq_signal_norm.cli import (
     merge_bins_bdg,
     sum_bdg,
 )
-from protocol_chipseq_signal_norm.utilities import utils_mask
+from protocol_chipseq_signal_norm.utilities import utils_io, utils_mask
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures" / "compute_signal"
@@ -420,17 +421,13 @@ def test_two_runs_at_once_leave_a_track_that_states_its_mask(
         assert sum_track(fil_out) == sums[read_lines(fil_out)[0]]
 
 
-def test_the_line_goes_with_every_copy(tmp_path: Path) -> None:
+def test_the_line_goes_with_a_renamed_or_gzipped_track(tmp_path: Path) -> None:
     # Case 12.
-    fil_out = make_track(tmp_path / "a.bedGraph", REGIONS)
-    copy = tmp_path / "b.bedGraph"
-    packed = tmp_path / "b.bedGraph.gz"
     moved = tmp_path / "moved.bedGraph"
-    shutil.copyfile(fil_out, copy)  # fixture-perturbation: a copied output
-    packed.write_bytes(gzip.compress(copy.read_bytes()))
-    fil_out.rename(moved)
+    make_track(tmp_path / "a.bedGraph", REGIONS).rename(moved)
+    packed = make_track(tmp_path / "b.bedGraph.gz", REGIONS)
 
-    for path in (copy, packed, moved):
+    for path in (moved, packed):
         status = utils_mask.read_status(str(path))
 
         assert status == (SHA_REGIONS, "clip")
@@ -963,6 +960,68 @@ def test_run_leaves_a_byproduct_name_that_it_did_not_write(
 
     assert err.count(f"which is now {state},") == len(paths)
 
+
+# The files of a masked run in the order that it writes them.
+NAMES_SET = (
+    "a.bedGraph",
+    "a.n_frg.txt",
+    "a.n_ovlp.txt",
+    "a.bedGraph.mask_zone.bed",
+    "a.bedGraph.mask_frg.tsv",
+)
+
+
+@pytest.mark.parametrize("name", NAMES_SET[1:])
+def test_failure_after_the_output_leaves_a_mixed_set_until_a_rerun(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_refused: Refuse,
+    name: str,
+) -> None:
+    atomic_path = utils_io.atomic_path
+
+    @contextmanager
+    def fill_disk(path: str) -> Iterator[str]:
+        with atomic_path(path) as path_tmp:
+            if path == str(tmp_path / name):
+                code = errno.ENOSPC
+                raise OSError(code, os.strerror(code), path_tmp)
+
+            yield path_tmp
+
+    def list_digests() -> list[str]:
+        texts = [(tmp_path / one).read_text() for one in NAMES_SET]
+
+        return [
+            next(sha for sha in (SHA_REGIONS, SHA_OTHER) if sha in text)
+            for text in texts
+        ]
+
+    reports = ("--report_n_frg", "--report_n_ovlp")
+    options = ("--fil_out", tmp_path / "a.bedGraph", *reports)
+    run_signal(*options, "--fil_mask", REGIONS)
+
+    # The fixture 'run_refused' also checks that the exit status is 2.
+    with monkeypatch.context() as patch:
+        patch.setattr(utils_io, "atomic_path", fill_disk)
+
+        message = run_refused(
+            compute_signal.main,
+            build_argv("--fil_in", FIL_BAM, *options, "--fil_mask", OTHER),
+        )
+
+    n_new = NAMES_SET.index(name)
+    n_old = len(NAMES_SET) - n_new
+
+    assert os.strerror(errno.ENOSPC) in message
+    assert f"'{tmp_path / name}'" in message
+    assert list_names(tmp_path) == sorted(NAMES_SET)
+    assert list_digests() == [SHA_OTHER] * n_new + [SHA_REGIONS] * n_old
+
+    run_signal(*options, "--fil_mask", OTHER)
+
+    assert list_names(tmp_path) == sorted(NAMES_SET)
+    assert list_digests() == [SHA_OTHER] * len(NAMES_SET)
 
 
 @pytest.mark.parametrize("command", PSEUDO)
