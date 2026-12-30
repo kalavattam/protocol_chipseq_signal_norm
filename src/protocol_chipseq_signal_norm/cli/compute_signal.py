@@ -2794,9 +2794,29 @@ def split_mask(
     }
 
 
+def _is_same_folder(folder_a: str, folder_b: str) -> bool:
+    """
+    Tell whether two resolved paths lead to one existing folder.
+    """
+
+    if folder_a == folder_b:
+        return True
+
+    # Two spellings are one folder where the disk ignores letter case.
+    return (
+        os.path.isdir(folder_a)
+        and os.path.isdir(folder_b)
+        and os.path.samefile(folder_a, folder_b)
+    )
+
+
 def _check_paths_differ(paths: Mapping[str, str | None]) -> None:
     """
     Refuse two outputs of one run that would replace each other.
+
+    Two names in one folder that differ only by letter case are refused on
+    every system, since a disk that ignores case, as on most Macs, holds only
+    one of them.
 
     Parameters
     ----------
@@ -2807,22 +2827,39 @@ def _check_paths_differ(paths: Mapping[str, str | None]) -> None:
     Raises
     ------
     InputError
-        If two paths lead to one file, by any spelling or symbolic link.
+        If two paths lead to one file, by any spelling or symbolic link, or to
+        two names in one folder that differ only by letter case.
     """
 
-    seen: dict[str, str] = {}
+    seen: list[tuple[str, str, str, str]] = []
 
     for label, path in paths.items():
         if path is None:
             continue
 
-        first = seen.setdefault(os.path.realpath(path), label)
+        folder, name = os.path.split(os.path.realpath(path))
 
-        if first != label:
-            raise InputError(
-                f"{first} and {label} name the same file, '{path}', so one "
-                "would replace the other; choose another path.",
+        for label_a, path_a, folder_a, name_a in seen:
+            is_clash = name.casefold() == name_a.casefold() and (
+                _is_same_folder(folder, folder_a)
             )
+
+            if not is_clash:
+                continue
+
+            if name == name_a:
+                raise InputError(
+                    f"{label_a} and {label} name the same file, '{path}', so "
+                    "one would replace the other; choose another path.",
+                )
+
+            raise InputError(
+                f"{label_a} and {label} have names that differ only by letter "
+                f"case, '{path_a}' and '{path}', so one would replace the "
+                "other on a disk that ignores case; choose another name.",
+            )
+
+        seen.append((label, path, folder, name))
 
 
 def _check_mask_paths(

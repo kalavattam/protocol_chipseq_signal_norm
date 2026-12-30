@@ -763,6 +763,93 @@ def test_two_outputs_with_one_path_are_refused(
     assert not (tmp_path / "c.bedGraph").exists()
 
 
+@pytest.mark.parametrize(
+    ("flag_a", "name_a", "flag_b", "name_b", "mask"),
+    [
+        ("--report_n_frg", "r.txt", "--report_n_ovlp", "R.txt", None),
+        ("--report_n_frg", "r.txt", "--report_n_ovlp", "R.txt", REGIONS),
+        ("--report_n_frg", "r.txt", "--profile_json", "r.TXT", None),
+        ("--fil_out", "c.bedGraph", "--report_n_frg", "C.BEDGRAPH", None),
+    ],
+)
+def test_two_outputs_whose_names_differ_only_by_case_are_refused(
+    tmp_path: Path,
+    run_refused: Refuse,
+    flag_a: str,
+    name_a: str,
+    flag_b: str,
+    name_b: str,
+    mask: Path | None,
+) -> None:
+    argv = ["--fil_in", FIL_BAM, "--fil_out", tmp_path / "c.bedGraph"]
+    argv.extend([flag_a, tmp_path / name_a, flag_b, tmp_path / name_b])
+
+    if mask is not None:
+        argv.extend(["--fil_mask", mask])
+
+    message = run_refused(compute_signal.main, build_argv(*argv))
+
+    assert f"'{flag_a}' and '{flag_b}' have names that differ only" in message
+    assert f"'{tmp_path / name_a}' and '{tmp_path / name_b}'" in message
+    assert "letter case" in message
+    assert list_names(tmp_path) == []
+
+
+def test_an_output_that_differs_from_a_byproduct_only_by_case_is_refused(
+    tmp_path: Path,
+    run_refused: Refuse,
+) -> None:
+    path = tmp_path / "A.bedGraph.mask_zone.bed"
+    argv = ["--fil_in", FIL_BAM, "--fil_out", tmp_path / "a.bedGraph"]
+    argv.extend(["--report_n_frg", path, "--fil_mask", REGIONS])
+
+    message = run_refused(compute_signal.main, build_argv(*argv))
+
+    assert "'--report_n_frg' and the by-product" in message
+    assert "differ only by letter case" in message
+    assert list_names(tmp_path) == []
+
+
+def test_names_that_differ_only_by_case_may_be_in_two_folders(
+    tmp_path: Path,
+) -> None:
+    for name in ("one", "two"):
+        (tmp_path / name).mkdir()
+
+    paths = [tmp_path / "one" / "r.txt", tmp_path / "two" / "R.txt"]
+    run_signal("--report_n_frg", paths[0], "--report_n_ovlp", paths[1])
+
+    assert [read_lines(path) for path in paths] == [
+        [count] for count in COUNTS_UNMASKED
+    ]
+
+
+def test_folders_that_differ_only_by_case_are_compared_on_disk(
+    tmp_path: Path,
+    run_refused: Refuse,
+) -> None:
+    (tmp_path / "WT").mkdir()
+    is_one_folder = (tmp_path / "wt").exists()
+    paths = [tmp_path / "WT" / "r.txt", tmp_path / "wt" / "r.txt"]
+    argv = ["--report_n_frg", paths[0], "--report_n_ovlp", paths[1]]
+
+    if is_one_folder:
+        message = run_refused(
+            compute_signal.main,
+            build_argv("--fil_in", FIL_BAM, *argv),
+        )
+
+        assert "name the same file" in message
+        assert not paths[0].exists()
+    else:
+        (tmp_path / "wt").mkdir()
+        run_signal(*argv)
+
+        assert [read_lines(path) for path in paths] == [
+            [count] for count in COUNTS_UNMASKED
+        ]
+
+
 def test_reports_alone_name_the_byproducts(tmp_path: Path) -> None:
     run_signal(
         "--report_n_ovlp",

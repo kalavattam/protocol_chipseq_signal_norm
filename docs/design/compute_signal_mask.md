@@ -122,7 +122,7 @@ A later run without a mask removes the by-products of each output that it replac
 <br />
 
 ## Refusals that protect files
-`compute_signal` refuses to run when an output or a by-product would replace the mask, by whatever path or link. With or without a mask, it refuses two outputs of one run that have the same path, since the second would overwrite the first.
+`compute_signal` refuses to run when an output or a by-product would replace the mask, by whatever path or link. With or without a mask, it refuses two outputs of one run that have the same path, since the second would overwrite the first. Two names in one folder that differ only by letter case are refused as well, on every system, since a disk that ignores case, as on most Macs, holds only one of them.
 
 It does not refuse to write because of what is beside the output. Files are checked where they are combined, and a check at write time would miss a file that is moved or copied later.
 
