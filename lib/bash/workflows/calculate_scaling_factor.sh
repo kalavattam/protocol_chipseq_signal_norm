@@ -578,7 +578,7 @@ EOM
 function _get_frg_stats() {
     local threads="${1:-}"
     local fil_aln="${2:-}"
-    local typ="${3:-}"
+    local aln_typ="${3:-}"
     local -a arr_ref_arg=()
     local show_help
 
@@ -586,7 +586,7 @@ function _get_frg_stats() {
 Usage
 -----
   _get_frg_stats
-    [--help] threads fil_aln typ
+    [--help] threads fil_aln aln_typ
 
   Count the fragments in a BAM or CRAM file and average their lengths, reading the file once.
 
@@ -603,8 +603,8 @@ Parameters
   2  fil_aln : file
     Input BAM or CRAM alignment file.
 
-  3  typ : {'pe', 'se'}
-    Layout of the reads to count.
+  3  aln_typ : {'pe', 'se'}
+    Alignment layout type for input alignment files: 'pe' or 'se'.
 
 Returns
 -------
@@ -661,12 +661,12 @@ EOM
 
     validate_var_file "fil_aln" "${fil_aln}" || return 1
 
-    case "${typ}" in
+    case "${aln_typ}" in
         pe|se) : ;;
         *)
             echo_err \
-                "positional argument 3, 'typ', must be 'pe' or 'se':" \
-                "'${typ}'."
+                "positional argument 3, 'aln_typ', must be 'pe' or 'se':" \
+                "'${aln_typ}'."
             return 1
             ;;
     esac
@@ -677,10 +677,10 @@ EOM
     # reference FASTA without the option that Samtools needs before it.
     PY_INVOKE=module \
     run_py src/protocol_chipseq_signal_norm/utilities/utils_frg.py \
-        "${fil_aln}" "${typ}" "${threads}" "${arr_ref_arg[@]:1}" || {
+        "${fil_aln}" "${aln_typ}" "${threads}" "${arr_ref_arg[@]:1}" || {
         echo_err \
             "failed while counting fragments in '${fil_aln}' with type" \
-            "'${typ}'."
+            "'${aln_typ}'."
         return 1
     }
 }
