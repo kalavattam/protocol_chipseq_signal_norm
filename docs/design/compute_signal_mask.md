@@ -17,7 +17,9 @@ A mask is a BED file in 0-based, half-open coordinates, and it means the union o
 
 The mitochondrial chromosomes that `compute_signal` filters out count as chromosomes the run does not use. A file with no rows is no mask: every output has the bytes that it has without `--fil_mask`.
 
-A file whose first line starts with `# mask` is refused as well. Such a file was itself made under a mask, and its rows are not the regions of one: a `.mask_zone.bed` also lists whole bins, and a masked BED output lists pieces of fragments.
+A file whose first line starts with `# mask` is refused as well. Such a file was itself made under a mask, and its rows are not the regions of one: a `.mask_zone.bed` also lists whole bins, and a masked BED output lists pieces of fragments. A comment on the first line of a mask, such as `# masked regions`, may therefore not start with `# mask`; reword it or move it down.
+
+A mask that is a folder, a device, or a pipe, that is not UTF-8 text, or whose content does not fit its ending is refused, and the message names it. A name that ends in `.gz` must hold gzip data, and no other name may.
 
 <br />
 

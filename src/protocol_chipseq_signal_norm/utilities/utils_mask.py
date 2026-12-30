@@ -35,10 +35,12 @@ another fragment.
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import os
 import re
 import sys
+import zlib
 from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Collection, Iterable, Iterator, Mapping
@@ -81,6 +83,9 @@ PFX_STATUS = "# mask"
 RE_STATUS = re.compile(
     rf"{PFX_STATUS} sha256=([0-9a-f]{{64}}) mode=({'|'.join(MODE_MASK_CHOICES)})",
 )
+
+# Begin every gzip file.
+MAGIC_GZIP = b"\x1f\x8b"
 
 # Match a coordinate: ASCII digits only, and too few to overflow 64 bits.
 RE_COORD = re.compile(r"[0-9]{1,18}")
@@ -549,6 +554,38 @@ def _parse_row(
     return chrom, start, end
 
 
+def _check_first_line(line: str, path: str) -> None:
+    """
+    Refuse a mask whose first line is, or starts as, a mask status.
+
+    Parameters
+    ----------
+    line : str
+        First line of the mask.
+    path : str
+        The mask's path, named in an error.
+
+    Raises
+    ------
+    InputError
+        If the line starts with '# mask'. The message says what to do.
+    """
+
+    try:
+        status = parse_status(line, path)
+    except InputError as error:
+        raise InputError(
+            f"{error} A comment on the first line of a mask may not start "
+            f"with '{PFX_STATUS}', so reword it or move it down.",
+        ) from error
+
+    if status is not None:
+        raise InputError(
+            f"'{path}' was itself made under a mask, so its rows are not the "
+            "regions of a mask; give the BED file of the regions.",
+        )
+
+
 def _merge_intervals(
     rows: Iterable[tuple[str, int, int]],
 ) -> dict[str, tuple[list[int], list[int]]]:
@@ -570,6 +607,85 @@ def _merge_intervals(
     return intervals
 
 
+def _explain_unreadable(path: str, error: Exception) -> str:
+    """
+    Say why a mask cannot be read as text, naming its path.
+
+    Parameters
+    ----------
+    path : str
+        BED path of the mask, which was opened.
+    error : Exception
+        What decompressing or decoding the file raised.
+
+    Returns
+    -------
+    message : str
+        That the content does not fit the ending '.gz' or its absence, or else
+        the error's own text.
+
+    Raises
+    ------
+    OSError
+        If the file cannot be read again.
+    """
+
+    with open(path, "rb") as handle:
+        is_gzip = handle.read(len(MAGIC_GZIP)) == MAGIC_GZIP
+
+    if is_gzip and not path.lower().endswith(".gz"):
+        return (
+            f"'{path}' holds gzip data, which does not fit its ending; give "
+            "it the ending '.gz', or decompress it."
+        )
+
+    if not is_gzip and path.lower().endswith(".gz"):
+        return (
+            f"'{path}' does not hold gzip data, which its ending '.gz' "
+            "promises; take that ending off, or compress the file."
+        )
+
+    return f"'{path}' cannot be read: {error}"
+
+
+def _iter_mask_lines(path: str) -> Iterator[str]:
+    """
+    Yield the lines of a mask, and name the mask in any error.
+
+    Parameters
+    ----------
+    path : str
+        BED path, read through 'open_in', so a '.gz' suffix is detected.
+
+    Yields
+    ------
+    line : str
+        Line with its newline.
+
+    Raises
+    ------
+    InputError
+        If the file is not UTF-8 text, or is not whole gzip data under a '.gz'
+        suffix.
+    OSError
+        If the file cannot be opened or read.
+    """
+
+    try:
+        with open_in(path) as handle:
+            yield from handle
+    except InputError as error:
+        # Only text that 'open_in' cannot decode raises this.
+        raise InputError(_explain_unreadable(path, error)) from error.__cause__
+    except (gzip.BadGzipFile, EOFError, zlib.error) as error:
+        raise InputError(_explain_unreadable(path, error)) from error
+    except OSError as error:
+        if error.filename is None:
+            error.filename = path
+
+        raise
+
+
 def read_mask(path: str, siz_chr: Mapping[str, int]) -> Mask:
     """
     Read a BED file of excluded regions as the union of its rows.
@@ -580,7 +696,7 @@ def read_mask(path: str, siz_chr: Mapping[str, int]) -> Mask:
         BED path, read through 'open_in', so a '.gz' suffix is detected. Its
         coordinates are 0-based and half-open, and columns past the third are
         not read. Each line goes through 'check_data_line', which skips a '#',
-        'track', or 'browser' line.
+        'track', or 'browser' line. Line 1 may not start with '# mask'.
     siz_chr : Mapping[str, int]
         Length of each contig that the run uses.
 
@@ -593,10 +709,11 @@ def read_mask(path: str, siz_chr: Mapping[str, int]) -> Mask:
     ------
     InputError
         If the file was itself made under a mask, such as a '.mask_zone.bed' or
-        a masked BED output, whose rows are not the regions of a mask. Also if
-        any line is refused by 'check_data_line' or is not a valid interval on
-        a contig in 'siz_chr', naming every such line, or if the file is not
-        UTF-8 text.
+        a masked BED output, whose rows are not the regions of a mask, or if
+        its first line only starts as such a file's does. Also if any line is
+        refused by 'check_data_line' or is not a valid interval on a contig in
+        'siz_chr', naming every such line, or if the file is not UTF-8 text or
+        its content does not fit its ending.
     OSError
         If the file cannot be opened or read.
     """
@@ -604,21 +721,16 @@ def read_mask(path: str, siz_chr: Mapping[str, int]) -> Mask:
     rows = []
     problems = []
 
-    with open_in(path) as handle:
-        for number, line in enumerate(handle, start=1):
-            if number == 1 and parse_status(line, path) is not None:
-                raise InputError(
-                    f"'{path}' was itself made under a mask, so its rows are "
-                    "not the regions of a mask; give the BED file of the "
-                    "regions.",
-                )
+    for number, line in enumerate(_iter_mask_lines(path), start=1):
+        if number == 1:
+            _check_first_line(line, path)
 
-            try:
-                if check_data_line(line, number, path):
-                    where = f"line {number} in '{path}'"
-                    rows.append(_parse_row(line.rstrip("\n"), where, siz_chr))
-            except InputError as error:
-                problems.append(str(error))
+        try:
+            if check_data_line(line, number, path):
+                where = f"line {number} in '{path}'"
+                rows.append(_parse_row(line.rstrip("\n"), where, siz_chr))
+        except InputError as error:
+            problems.append(str(error))
 
     if problems:
         raise InputError(" ".join(problems))

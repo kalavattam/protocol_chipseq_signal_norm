@@ -1159,11 +1159,42 @@ def test_mask_with_a_malformed_status_is_refused(
     options = ("--fil_out", fil_out, "--fil_mask", fil_mask)
     argv = build_argv("--fil_in", FIL_BAM, *options)
 
-    assert f"line 1 in '{fil_mask}' starts with '# mask'" in run_refused(
-        compute_signal.main,
-        argv,
-    )
+    message = run_refused(compute_signal.main, argv)
+
+    assert f"line 1 in '{fil_mask}' starts with '# mask'" in message
+    assert "may not start with '# mask', so reword it or move it" in message
     assert not fil_out.exists()
+
+
+@pytest.mark.parametrize(
+    ("path", "text"),
+    [
+        ("refused/damaged.bed.gz", "cannot be read: Error"),
+        ("refused/gzip_data.bed", "holds gzip data, which does not fit"),
+        ("refused/not_utf8.bed", "cannot be read: 'utf-8' codec"),
+        ("refused/plain_text.bed.gz", "does not hold gzip data"),
+        ("refused/truncated.bed.gz", "cannot be read: Compressed file ended"),
+        ("refused", "Mask file is a folder, not a file"),
+        (os.devnull, "Mask file is a device or a pipe, not a file"),
+    ],
+)
+def test_unreadable_mask_is_named_with_its_fault(
+    tmp_path: Path,
+    run_refused: Refuse,
+    path: str,
+    text: str,
+) -> None:
+    fil_mask = MASKS / path
+    options = ("--fil_out", tmp_path / "a.bedGraph", "--report_n_frg")
+
+    message = run_refused(
+        compute_signal.main,
+        build_argv("--fil_in", FIL_BAM, *options, "--fil_mask", fil_mask),
+    )
+
+    assert text in message
+    assert str(fil_mask) in message
+    assert list_names(tmp_path) == []
 
 
 def test_malformed_status_is_refused(

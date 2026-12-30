@@ -2883,8 +2883,9 @@ def _check_mask_paths(
     Raises
     ------
     InputError
-        If the mask is standard input, if an output or a by-product would
-        replace the mask, or if an output has the path of a by-product.
+        If the mask is standard input, a folder, a device, or a pipe, if an
+        output or a by-product would replace the mask, or as
+        '_check_paths_differ' does for the outputs and by-products together.
     OSError
         If the mask is missing, or a by-product cannot be written.
     """
@@ -2892,6 +2893,16 @@ def _check_mask_paths(
     if fil_mask == "-":
         raise InputError(
             "'--fil_mask -' is not supported; provide a BED path.",
+        )
+
+    # A folder, a device, or a pipe exists, so 'check_exists' would call it
+    # missing.
+    if os.path.exists(fil_mask) and not os.path.isfile(fil_mask):
+        kind = "folder" if os.path.isdir(fil_mask) else "device or a pipe"
+
+        raise InputError(
+            f"Mask file is a {kind}, not a file: {fil_mask}; provide a BED "
+            "path.",
         )
 
     check_exists(fil_mask, kind="file", label="Mask file")
