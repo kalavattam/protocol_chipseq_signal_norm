@@ -123,7 +123,7 @@ STRING_FORM = re.compile(
 SNAKE_CASE = re.compile(r"^_*[a-z][a-z0-9]*(?:_[a-z0-9]+)*_?$")
 UPPER_CAMEL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 DIRECTIVE = re.compile(
-    r"#\s*(?:fmt:|isort:|mypy:|noqa\b|nosec\b|pragma:|"
+    r"#\s*(?:fixture-perturbation:|fmt:|isort:|mypy:|noqa\b|nosec\b|pragma:|"
     r"pyright:|pylint:|ruff:|type:)",
 )
 NUMBERED_COMMENT = re.compile(
@@ -2277,8 +2277,8 @@ def _leading_help_unit(value: str) -> str:
 # contiguous run of at least two: a header and its delimiter at minimum.
 HELP_TABLE_ROW = re.compile(r"^[ \t]*\|.*\|[ \t]*$")
 
-# 'argparse' renders a help description at this indent, so a row occupies its
-# own width plus this much of the terminal.
+# A help description renders at this indent under 'argparse', so a row occupies
+# its own width plus this much of the terminal.
 HELP_RENDER_INDENT = 4
 
 
@@ -2629,8 +2629,7 @@ def _check_cli_help_layout(
                         path,
                         token,
                         RULE_CLI_HELP_LAYOUT,
-                        "parse_args help table row renders beyond 79 "
-                        "columns",
+                        "parse_args help table row renders beyond 79 columns",
                     )
             elif len(source_line) > 79:
                 _finding(

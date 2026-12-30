@@ -2818,6 +2818,45 @@ def test_comment_rejects_a_numbered_label_on_a_block_start() -> None:
     assert expected not in rule_messages(inline, RULE_COMMENTS)
 
 
+def test_comment_accepts_the_fixture_perturbation_marker() -> None:
+    """
+    The marker 'TEST.FIXTURES' requires is a directive, inline or alone.
+
+    Its reason is a short phrase, which the prose checks would refuse.
+    """
+
+    inline = "value = 0\ncopy(a, b)  # fixture-perturbation: rewritten\n"
+    alone = "value = 0\n# fixture-perturbation: the run rewrites it\n"
+
+    assert rule_messages(inline, RULE_COMMENTS) == []
+    assert rule_messages(alone, RULE_COMMENTS) == []
+
+
+@pytest.mark.parametrize(
+    "comment",
+    [
+        "# fixture-perturbation rewritten in place",
+        "# fixture perturbation: rewritten in place",
+        "# fixture-perturbations: rewritten in place",
+        "# a fixture-perturbation: rewritten in place",
+    ],
+)
+def test_comment_still_checks_a_near_perturbation_marker(
+    comment: str,
+) -> None:
+    """
+    A comment that only resembles the marker is ordinary prose.
+    """
+
+    expected = [
+        "ordinary comment prose must begin with a capital letter",
+        "ordinary comment prose must end with terminal punctuation",
+    ]
+
+    for source in (f"value = 0\n{comment}\n", f"value = 0  {comment}\n"):
+        assert rule_messages(source, RULE_COMMENTS) == expected
+
+
 PATH_SRC_EXAMPLE = "src/protocol_chipseq_signal_norm/cli/example.py"
 PATH_UTILS_IO = "src/protocol_chipseq_signal_norm/utilities/utils_io.py"
 
