@@ -14,14 +14,16 @@ The callable accepts `fil_in`, `siz_bin`, `siz_gen`, `mode`, `method`, `qntl_nz`
 | Mode   | Input and calculation                                                                                                       |
 | :---   | :---                                                                                                                        |
 | `dist` | Requires bedGraph input (`.bedGraph`), optionally with `.gz`, and uses column four. It does not use `siz_bin` or `siz_gen`. |
-| `frag` | Requires BAM, CRAM, or BED/BED.GZ alignment records and uses their counted-record total with `siz_bin` and `siz_gen`.       |
+| `frag` | Requires BAM, CRAM, or BED/BED.GZ input and uses its count of fragments or records with `siz_bin` and `siz_gen`.            |
 | `norm` | Uses only `siz_bin` and `siz_gen`; it does not use `fil_in` or the input-format options.                                    |
 
 For `dist` and `frag`, `fil_in='-'` reads standard input and requires `fmt_in`. The choices are `bam`, `cram`, `bed`, and `bedGraph`. Hints accept any letter case and resolve once to those canonical values, so a lowercase `bedgraph` hint is accepted; the short spellings `bdg` and `bg` are refused. A named path determines its format case-insensitively from its suffix, so `fmt_in` does nothing for it; a `.bdg` or `.bg` suffix is refused. CRAM decoding requires `ref_fa`; other formats do not use it.
 
 `siz_bin` is the target signal-bin width in base pairs and `siz_gen` is the effective genome size in base pairs. Both dimensions must be positive and `siz_bin` must be smaller than `siz_gen` in `frag` and `norm`. Dimension validation does not apply to `dist`, because neither dimension enters its statistic and the command does not infer or validate bedGraph interval widths. The callable takes both dimensions positionally and does not use them in `dist`.
 
-For BAM and CRAM counting in `frag`, `flags_pe` and `flags_se` select paired-end and single-end main alignments. `None` uses the defaults. The canonical public CLI spellings are `--flags_pe` and `--flags_se`; the former `--flags-pe` and `--flags-se` spellings remain accepted as hidden compatibility aliases. Help, diagnostics, verbose reporting, documentation, and new examples use only the canonical underscore spellings. The CLI accepts decimal and hexadecimal FLAGs and defaults to `99,1123,163,1187` for paired-end data and `0,16,1024,1040` for single-end data. BED input does not use these FLAG selections, so they are refused with it.
+For BAM and CRAM input, `frag` counts fragments with the iterator that `compute_signal` makes its tracks from. A fragment is an aligned single-end read, or a proper pair with a length above 0. Duplicates are counted; secondary, supplementary, and QC-fail records are not. A pair whose forward read starts exactly where its reverse read ends has a TLEN of 0. It is not counted, although BWA-MEM and bwa-mem2 can call it proper: it has no length to put on a track, and the track leaves it out as well. The scaling-factor workflow counts by the same rules.
+
+With `flags_pe` or `flags_se`, `frag` instead counts each record that has a listed FLAG, whatever its TLEN. The two select paired-end and single-end main alignments; one that is not given keeps its default list. The canonical public CLI spellings are `--flags_pe` and `--flags_se`; the former `--flags-pe` and `--flags-se` spellings remain accepted as hidden compatibility aliases. Help, diagnostics, verbose reporting, documentation, and new examples use only the canonical underscore spellings. The CLI accepts decimal and hexadecimal FLAGs. The default lists are `99,1123,163,1187` for paired-end data and `0,16,1024,1040` for single-end data. BED input does not use these FLAG selections, so they are refused with it.
 
 Under [`HELP.PARAMETER.APPLICABILITY`](../standards/help.md), the CLI never ignores a given option silently. It refuses an option that would change the result where it does not apply: `--method`, `--qntl_nz`, `--coef`, `--eps`, `--mode_nz`, and `--floor` outside `dist`; `--siz_bin` and `--siz_gen` in `dist`; `--flags_pe` and `--flags_se` outside `frag` or with BED input; `--fil_in` in `norm`; `--qntl_nz` with a method other than `qntl_nz`; and `--coef` with `qntl_nz`. It ignores a supporting input with a warning, without checking it or passing it on: `--fmt_in` with a named path or in `norm`, `--ref_fa` without CRAM input, and `--skp_pfx` in `norm` or with BAM or CRAM input. The callable raises `ValueError` for `coef` outside `dist` or with `qntl_nz` and for FLAG allowlists outside `frag` or with BED input, and warns about `fmt_in` with a named path, `ref_fa` without CRAM input, and both in `norm`; parameters with non-`None` defaults cannot show whether they were given, so it does not check them.
 
@@ -58,7 +60,7 @@ Fragment mode computes:
 ```text
 dep_min = ((n * b) / g) / [1 - (b / g)]
 ```
-Here, `n` is the number of counted BAM, CRAM, or BED/BED.GZ fragment (or alignment) records, `b = siz_bin`, and `g = siz_gen`. This matches the fragment-normalized signal derivation used in the siQ-ChIP code paths.
+Here, `n` is the number of fragments in BAM or CRAM input, of records with a listed FLAG, or of BED/BED.GZ records, `b = siz_bin`, and `g = siz_gen`. This matches the fragment-normalized signal derivation used in the siQ-ChIP code paths.
 
 Normalized mode computes:
 ```text

@@ -19,6 +19,8 @@ import hashlib
 import inspect
 import io
 import re
+import subprocess
+import sys
 from collections.abc import Callable
 from itertools import pairwise
 from pathlib import Path
@@ -367,9 +369,9 @@ def test_help_output_is_byte_exact(
     rendered = capsys.readouterr().out.encode()
 
     assert error.value.code == 0
-    assert len(rendered) == 6424
+    assert len(rendered) == 7002
     assert hashlib.sha256(rendered).hexdigest() == (
-        "640f19ea315f30a07842dadf187ed613ed18a4a624aa3c587f35b35af6ab8dcb"
+        "03415c929bd94c643ed5d891dd4c61de8d2f181230bf3fa23696bdc4a6a43ded"
     )
 
 
@@ -611,17 +613,17 @@ def test_callable_docstring_summary_matches_signature() -> None:
         "        'dist' and 'frag', '-' reads standard input and requires "
         "'fmt_in'."
     ) in source_docstring
-    assert len(docstring.encode()) == 3843
+    assert len(docstring.encode()) == 3991
     assert hashlib.sha256(docstring.encode()).hexdigest() == (
-        "482031896bd14bbc12fe745d6b8b8df989b262b0d0c8195d6fae5ea1321f4689"
+        "edc30e54083b96f2ed1f951dc85bd2a0505d7ef9e61197001dd4c14194cbea2e"
     )
     assert hashlib.sha256(
         " ".join(docstring.split()).encode(),
     ).hexdigest() == (
-        "2455c0cf42b94d45f43b8cbb1156b64dfeda86230bb90d3fa359af36c2ad59b3"
+        "c259f7fbb4792397be9404c83cf568cbdff16303c7591db3b1f16c109f2277b3"
     )
     assert hashlib.sha256((source_docstring + "\n").encode()).hexdigest() == (
-        "358aa7ef59708dfb973e05f0f523314cc6bb3cc4f29b922e25b697dc434ce997"
+        "0de625f4a6c6666394da46793c0294272ca4371853990a2ce96dac4c45a192aa"
     )
 
 
@@ -752,6 +754,73 @@ def test_alignment_counting_supports_cram_without_an_index(
     assert cram_count == 2
     assert unindexed_cram_count == 2
     assert bam_count == 2
+
+
+@pytest.mark.parametrize("form", ["bam", "cram"])
+@pytest.mark.parametrize(
+    ("layout", "n_frg", "n_flag"),
+    [
+        ("pe", 9, 10),
+        ("se", 5, 5),
+    ],
+)
+def test_alignment_counting_uses_fragments_unless_flags_are_given(
+    form: str,
+    layout: str,
+    n_frg: int,
+    n_flag: int,
+) -> None:
+    """
+    The paired-end library holds a pair of each class of record.
+
+    A FLAG list counts its pair of length 0 and its pair on two references, and
+    not its pair of same-strand reads. The count of fragments does the reverse.
+    Both hold its pair of length 1 and its normal pairs.
+    """
+
+    def count(**flags: set[int]) -> int:
+        return _count_alignment_records(
+            str(FIXTURES / form / layout / f"classes.{form}"),
+            alignment_format=form,
+            ref_fa=str(FIXTURES / "reference" / "classes.fa"),
+            **flags,
+        )
+
+    assert count() == n_frg
+
+    # The other list keeps its default, so either option gives the same count.
+    assert count(paired_flags=input_floor_module.PAIRED_FLAGS) == n_flag
+    assert count(single_flags=input_floor_module.SINGLE_FLAGS) == n_flag
+
+
+@pytest.mark.parametrize("form", ["bam", "cram"])
+def test_main_counts_the_fragments_of_standard_input(form: str) -> None:
+    path = FIXTURES / form / "pe" / f"classes.{form}"
+    options = ["--mode", "frag", "--siz_bin", "10", "--siz_gen", "100"]
+
+    if form == "cram":
+        options += ["--ref_fa", str(FIXTURES / "reference" / "classes.fa")]
+
+    with path.open("rb") as stream:
+        done = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "protocol_chipseq_signal_norm.cli.compute_input_floor",
+                *options,
+                "--fil_in",
+                "-",
+                "--fmt_in",
+                form,
+            ],
+            stdin=stream,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    # HTSlib notes on standard error that a CRAM stream has no index.
+    assert (done.returncode, done.stdout) == (0, "1\n")
 
 
 def test_cram_reference_validation_preserves_anticipated_errors(
@@ -1180,8 +1249,11 @@ def test_fragment_flag_help_names_the_applied_default(
     flag_action = next(
         action for action in actions if option in action.option_strings
     )
-    listed = flag_action.help.split("(default: ", 1)[1].split(")", 1)[0]
-    documented = {int(token) for token in listed.split(",")}
+    listed = re.search(r"this list is ([0-9,]+) if only", flag_action.help)
+
+    assert listed is not None
+
+    documented = {int(token) for token in listed[1].split(",")}
 
     assert documented == getattr(input_floor_module, constant)
 

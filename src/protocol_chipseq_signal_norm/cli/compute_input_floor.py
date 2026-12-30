@@ -33,7 +33,7 @@ from __future__ import annotations
 import argparse
 import math
 
-# Import pysam lazily in `_count_alignment_records()`.
+# Import pysam and utils_frg lazily in `_count_alignment_records()`.
 import signal
 import sys
 import warnings
@@ -206,11 +206,15 @@ def _count_alignment_records(
     ref_fa: str | None = None,
 ) -> int:
     """
-    Count BAM or CRAM alignment records selected by SAM FLAG.
+    Count the fragments of a BAM or CRAM file, or the records of given FLAGs.
+
+    Without an allowlist, 'sum_frgs' counts the fragments, as it does for the
+    scaling factors. With either allowlist, each record whose FLAG is in one of
+    the two is counted, and the paired-end records serve as fragment proxies.
 
     Duplicate-flagged reads remain eligible because rDNA copy number and
     high-coverage repeats can represent biological signal rather than only PCR
-    or optical artifacts. Paired-end records serve as fragment proxies.
+    or optical artifacts.
 
     Parameters
     ----------
@@ -218,9 +222,11 @@ def _count_alignment_records(
         Alignment path, or '-' for standard input. Streaming does not require
         an index.
     paired_flags : set[int] | None
-        Paired-end FLAG allowlist. The default is 'PAIRED_FLAGS'.
+        Paired-end FLAG allowlist. It is 'PAIRED_FLAGS' if only the other
+        allowlist is given.
     single_flags : set[int] | None
-        Single-end FLAG allowlist. The default is 'SINGLE_FLAGS'.
+        Single-end FLAG allowlist. It is 'SINGLE_FLAGS' if only the other
+        allowlist is given.
     alignment_format : str
         Resolved alignment format, either 'bam' or 'cram'.
     ref_fa : str | None
@@ -229,7 +235,7 @@ def _count_alignment_records(
     Returns
     -------
     count : int
-        Number of records whose FLAG occurs in either allowlist.
+        Number of fragments, or of records whose FLAG is in an allowlist.
 
     Raises
     ------
@@ -241,6 +247,8 @@ def _count_alignment_records(
 
     import pysam
 
+    from protocol_chipseq_signal_norm.utilities.utils_frg import sum_frgs
+
     if alignment_format not in {"bam", "cram"}:
         raise ValueError(
             "Error: Alignment format must be 'bam' or 'cram' "
@@ -251,6 +259,8 @@ def _count_alignment_records(
         raise ValueError(
             "Error: CRAM input requires a reference FASTA.",
         )
+
+    count_frgs = paired_flags is None and single_flags is None
 
     if paired_flags is None:
         paired_flags = PAIRED_FLAGS
@@ -267,6 +277,9 @@ def _count_alignment_records(
         alignment_options["reference_filename"] = ref_fa
 
     try:
+        if count_frgs:
+            return sum_frgs(fil_aln, ref_fa)[0]
+
         alignment_handle = pysam.AlignmentFile(
             alignment_source,
             read_mode,
@@ -679,10 +692,12 @@ def compute_input_floor(
         Positive-only filtering follows.
     paired_flags : set[int] | None
         Optional paired-end main-alignment FLAG allowlist for BAM or CRAM
-        counting. 'None' uses the defaults.
+        counting. Fragments are counted if both allowlists are 'None'; if only
+        this one is, it is 'PAIRED_FLAGS'.
     single_flags : set[int] | None
         Optional single-end main-alignment FLAG allowlist for BAM or CRAM
-        counting. 'None' uses the defaults.
+        counting. Fragments are counted if both allowlists are 'None'; if only
+        this one is, it is 'SINGLE_FLAGS'.
     skp_pfx : tuple[str, ...]
         Prefixes skipped as header or metadata rows in BED and bedGraph inputs.
     fmt_in : str | None
@@ -925,9 +940,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "method-specific options for calculations and bounds.\n"
             "- frag: The fragment-normalization floor of the Dickson/siQ-ChIP "
             "and *Bio-protocol* workflows, designed for large, sparse "
-            "genomes. Count BAM, CRAM, or BED alignment records and compute "
-            "'dep_min = ((n * b) / g) / [1 - (b / g)]'. Here, 'n' is the "
-            "counted-record total, 'b = siz_bin', and 'g = siz_gen'.\n"
+            "genomes. Count BAM or CRAM fragments, or BED records, and "
+            "compute 'dep_min = ((n * b) / g) / [1 - (b / g)]'. Here, 'n' is "
+            "the count, 'b = siz_bin', and 'g = siz_gen'. A fragment is an "
+            "aligned single-end read, or a proper pair with a length above 0. "
+            "Duplicates are counted; secondary, supplementary, and QC-fail "
+            "records are not. A pair whose forward read starts exactly where "
+            "its reverse read ends has a length of 0 and is not counted, "
+            "although BWA-MEM and bwa-mem2 can call it proper.\n"
             "- norm: The normalized-coverage floor of the Dickson/siQ-ChIP "
             "and *Bio-protocol* workflows, designed for large, sparse "
             "genomes. Compute 'dep_min = (b / g) / [1 - (b / g)]' from "
@@ -1165,9 +1185,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help=(
             "Comma-separated SAM FLAGs for paired-end main alignments in "
-            "'frag' BAM/CRAM input. Accepts decimal or hexadecimal values "
-            "(default: 99,1123,163,1187). Refused with other modes and with "
-            "BED input."
+            "'frag' BAM/CRAM input. Accepts decimal or hexadecimal values. "
+            "With this option or '--flags_se', each record with a listed FLAG "
+            "is counted in place of the fragments; this list is "
+            "99,1123,163,1187 if only '--flags_se' is given. Refused with "
+            "other modes and with BED input."
         ),
     )
     parser.add_argument(
@@ -1184,9 +1206,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help=(
             "Comma-separated SAM FLAGs for single-end main alignments in "
-            "'frag' BAM/CRAM input. Accepts decimal or hexadecimal values "
-            "(default: 0,16,1024,1040). Refused with other modes and with BED "
-            "input."
+            "'frag' BAM/CRAM input. Accepts decimal or hexadecimal values. "
+            "With this option or '--flags_pe', each record with a listed FLAG "
+            "is counted in place of the fragments; this list is "
+            "0,16,1024,1040 if only '--flags_pe' is given. Refused with other "
+            "modes and with BED input."
         ),
     )
     parser.add_argument(
@@ -1526,16 +1550,11 @@ def _print_input_floor_arguments(
     if not args.verbose:
         return
 
-    paired_flags_text = (
-        f"None (default: {PAIRED_FLAGS})"
-        if paired_flags is None
-        else str(paired_flags)
-    )
-    single_flags_text = (
-        f"None (default: {SINGLE_FLAGS})"
-        if single_flags is None
-        else str(single_flags)
-    )
+    if paired_flags is None and single_flags is None:
+        paired_flags_text = single_flags_text = "None (count fragments)"
+    else:
+        paired_flags_text = str(paired_flags or PAIRED_FLAGS)
+        single_flags_text = str(single_flags or SINGLE_FLAGS)
 
     with redirect_stdout(sys.stderr):
         print("####################################")
