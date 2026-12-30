@@ -67,6 +67,22 @@ class FrgCounts:
         self.tally.add_tally(other.tally)
 
 
+def _read_siz_chr(alignment_file: pysam.AlignmentFile) -> dict[str, int]:
+    """
+    Read the usable chromosome sizes from the header of an open file.
+    """
+
+    return {
+        chrom: size
+        for chrom, size in zip(
+            alignment_file.references,
+            alignment_file.lengths,
+            strict=True,
+        )
+        if size is not None and size > 0
+    }
+
+
 def get_siz_chr(
     fil_aln: str,
     ref_fa: str | None = None,
@@ -83,16 +99,9 @@ def get_siz_chr(
     # The names are decoded when they are read, not when the file is opened.
     try:
         with pysam.AlignmentFile(fil_aln, "rb", **kwargs) as alignment_file:
-            chroms = alignment_file.references
-            sizes = alignment_file.lengths
+            return _read_siz_chr(alignment_file)
     except ValueError as error:
         raise InputError(str(error)) from error
-
-    return {
-        chrom: size
-        for chrom, size in zip(chroms, sizes, strict=True)
-        if size is not None and size > 0
-    }
 
 
 def resolve_siz_chr(siz_chr_hdr: dict[str, int]) -> dict[str, int]:
@@ -180,26 +189,54 @@ def has_idx_aln(
         return False
 
 
-def keep_read(
-    read: pysam.AlignedSegment,
-    allow_sec: bool = True,
-    allow_supp: bool = False,
-    allow_dup: bool = True,
-) -> bool:
+def select_flags(
+    allow_sec: bool,
+    allow_supp: bool,
+    allow_dup: bool,
+    allow_qcfail: bool,
+    aln_typ: str | None,
+) -> tuple[int, int]:
     """
-    Return whether a read passes the shared alignment-filter policy.
+    Turn the choice of alignment classes into one test of a read's FLAG.
+
+    Parameters
+    ----------
+    allow_sec, allow_supp, allow_dup, allow_qcfail : bool
+        Whether to retain secondary, supplementary, duplicate, and QC-fail
+        records.
+    aln_typ : str | None
+        'pe' to retain only paired-end records, 'se' to retain only single-end
+        records, or None to retain both.
+
+    Returns
+    -------
+    bits, wanted : tuple[int, int]
+        The FLAG bits to look at and the value they must have, so that a read
+        is retained when 'flag & bits == wanted'. An unaligned read never is.
+
+    Raises
+    ------
+    ValueError
+        If the layout is not 'pe', 'se', or None.
     """
 
-    if read.is_unmapped or read.reference_id < 0:
-        return False
+    if aln_typ not in ("pe", "se", None):
+        raise ValueError(f"Layout must be 'pe', 'se', or None: {aln_typ!r}.")
 
-    if not allow_sec and read.is_secondary:
-        return False
+    bits = pysam.FUNMAP
 
-    if not allow_supp and read.is_supplementary:
-        return False
+    for allowed, bit in (
+        (allow_sec, pysam.FSECONDARY),
+        (allow_supp, pysam.FSUPPLEMENTARY),
+        (allow_dup, pysam.FDUP),
+        (allow_qcfail, pysam.FQCFAIL),
+        (aln_typ is None, pysam.FPAIRED),
+    ):
+        if not allowed:
+            bits |= bit
 
-    return not (not allow_dup and read.is_duplicate)
+    # Pysam's FLAG names are enum members, which are slow to compare per read.
+    return int(bits), int(pysam.FPAIRED) if aln_typ == "pe" else 0
 
 
 def read_to_frg(
@@ -244,27 +281,29 @@ def read_to_frg(
             "usable sequence lengths; fix the header before rerunning.",
         )
 
-    # Handle paired-end alignments: one fragment is emitted per leftmost anchor
-    # in a proper pair.
-    is_leftmost_pe = (
-        read.is_paired
-        and read.is_proper_pair
-        and read.reference_id == read.next_reference_id
-        and read.template_length > 0
-    )
+    if read.is_paired:
+        # One fragment is emitted per proper pair, from its leftmost mate. Half
+        # of the paired-end records are the other mate, which TLEN tells.
+        frg_len = read.template_length
 
-    if is_leftmost_pe:
-        start = read.reference_start
-        tlen = read.template_length
-        frg_len = usr_frg if usr_frg is not None else tlen
+        if (
+            frg_len <= 0
+            or not read.is_proper_pair
+            or read.reference_id != read.next_reference_id
+        ):
+            return None
 
-        if usr_frg is not None and frg_len <= 0:
-            raise ValueError("usr_frg must be > 0 for paired-end extension.")
+        if usr_frg is not None:
+            if usr_frg <= 0:
+                raise ValueError(
+                    "usr_frg must be > 0 for paired-end extension.",
+                )
 
-        frg_start = start
-        frg_end = start + frg_len
+            frg_len = usr_frg
 
-    elif not read.is_paired:
+        frg_start = read.reference_start
+        frg_end = frg_start + frg_len
+    else:
         frg_len = (
             usr_frg if usr_frg is not None else read.query_alignment_length
         )
@@ -276,18 +315,15 @@ def read_to_frg(
             return None
 
         if read.is_reverse:
-            ref_end = (
+            frg_end = (
                 read.reference_end
                 if read.reference_end is not None
                 else read.reference_start
             )
-            frg_end = ref_end
             frg_start = frg_end - frg_len
         else:
             frg_start = read.reference_start
             frg_end = frg_start + frg_len
-    else:
-        return None
 
     if frg_start < 0:
         frg_start = 0
@@ -301,32 +337,33 @@ def read_to_frg(
     return chrom, frg_start, frg_end, frg_len
 
 
-def iter_aln_frg(
-    fil_aln: str,
+def _iter_pieces(
+    alignment_file: pysam.AlignmentFile,
+    reads: Iterable[pysam.AlignedSegment],
+    flags: tuple[int, int],
     siz_chr: dict[str, int],
-    usr_frg: int | None = None,
-    ref_fa: str | None = None,
-    allow_sec: bool = True,
-    allow_supp: bool = False,
-    allow_dup: bool = True,
-    mask: Mask | None = None,
-    tally: MaskTally | None = None,
+    usr_frg: int | None,
+    span: tuple[int, int] | None,
+    mask: Mask | None,
+    tally: MaskTally | None,
 ) -> Iterator[Piece]:
     """
-    Stream processed fragment intervals from a BAM or CRAM file.
+    Turn reads into fragments, or into the pieces of them outside a mask.
 
     Parameters
     ----------
-    fil_aln : str
-        BAM or CRAM input path.
+    alignment_file : pysam.AlignmentFile
+        Open file that the reads come from.
+    reads : Iterable[pysam.AlignedSegment]
+        Reads to convert.
+    flags : tuple[int, int]
+        FLAG test from 'select_flags'.
     siz_chr : dict[str, int]
         Maximum coordinate for each accepted chromosome.
     usr_frg : int | None
         Optional fragment length used to extend alignments.
-    ref_fa : str | None
-        Reference FASTA used for CRAM decoding.
-    allow_sec, allow_supp, allow_dup : bool
-        Whether to retain secondary, supplementary, and duplicate records.
+    span : tuple[int, int] | None
+        Half-open bounds that a read must start in, or None for no bounds.
     mask : Mask | None
         Optional regions to clip each fragment to the outside of.
     tally : MaskTally | None
@@ -339,34 +376,107 @@ def iter_aln_frg(
         piece before this one. Without a mask, each fragment is one piece.
     """
 
+    bits, wanted = flags
+    get_reference_name = alignment_file.references.__getitem__
+
+    for read in reads:
+        if read.flag & bits != wanted or read.reference_id < 0:
+            continue
+
+        # Partition by read anchor, not computed fragment start. This prevents
+        # double-counting while preserving reverse-strand single-end fragments
+        # that extend left of a window.
+        if span is not None and not (
+            span[0] <= read.reference_start < span[1]
+        ):
+            continue
+
+        fragment = read_to_frg(read, get_reference_name, siz_chr, usr_frg)
+
+        if fragment is None:
+            continue
+
+        if mask is None:
+            yield (*fragment, None)
+        else:
+            yield from clip_fragment(fragment, mask, tally)
+
+
+def iter_aln_frg(
+    fil_aln: str,
+    siz_chr: dict[str, int] | None = None,
+    usr_frg: int | None = None,
+    ref_fa: str | None = None,
+    allow_sec: bool = True,
+    allow_supp: bool = False,
+    allow_dup: bool = True,
+    allow_qcfail: bool = True,
+    aln_typ: str | None = None,
+    mask: Mask | None = None,
+    tally: MaskTally | None = None,
+) -> Iterator[Piece]:
+    """
+    Stream processed fragment intervals from a BAM or CRAM file.
+
+    Parameters
+    ----------
+    fil_aln : str
+        BAM or CRAM input path, or '-' for standard input.
+    siz_chr : dict[str, int] | None
+        Maximum coordinate for each accepted chromosome. None takes them from
+        the header of the file, which opens it only once.
+    usr_frg : int | None
+        Optional fragment length used to extend alignments.
+    ref_fa : str | None
+        Reference FASTA used for CRAM decoding.
+    allow_sec, allow_supp, allow_dup, allow_qcfail : bool
+        Whether to retain secondary, supplementary, duplicate, and QC-fail
+        records.
+    aln_typ : str | None
+        'pe' or 'se' to retain one layout, or None to retain both.
+    mask : Mask | None
+        Optional regions to clip each fragment to the outside of.
+    tally : MaskTally | None
+        Optional counts of the fragments that the mask removes or clips.
+
+    Yields
+    ------
+    piece : Piece
+        Chromosome, start, end, fragment length, and the end of the fragment's
+        piece before this one. Without a mask, each fragment is one piece.
+
+    Raises
+    ------
+    InputError
+        If the sizes are taken from a header that has none.
+    """
+
+    flags = select_flags(
+        allow_sec,
+        allow_supp,
+        allow_dup,
+        allow_qcfail,
+        aln_typ,
+    )
     kwargs = {}
 
     if ref_fa is not None:
         kwargs["reference_filename"] = ref_fa
 
     with pysam.AlignmentFile(fil_aln, "rb", **kwargs) as alignment_file:
-        for read in alignment_file.fetch(until_eof=True):
-            if not keep_read(
-                read,
-                allow_sec,
-                allow_supp,
-                allow_dup,
-            ):
-                continue
+        if siz_chr is None:
+            siz_chr = resolve_siz_chr(_read_siz_chr(alignment_file))
 
-            fragment = read_to_frg(
-                read,
-                alignment_file.get_reference_name,
-                siz_chr,
-                usr_frg,
-            )
-            if fragment is None:
-                continue
-
-            if mask is None:
-                yield (*fragment, None)
-            else:
-                yield from clip_fragment(fragment, mask, tally)
+        yield from _iter_pieces(
+            alignment_file,
+            alignment_file.fetch(until_eof=True),
+            flags,
+            siz_chr,
+            usr_frg,
+            None,
+            mask,
+            tally,
+        )
 
 
 def iter_idx_frg(
@@ -380,6 +490,8 @@ def iter_idx_frg(
     allow_sec: bool = True,
     allow_supp: bool = False,
     allow_dup: bool = True,
+    allow_qcfail: bool = True,
+    aln_typ: str | None = None,
     mask: Mask | None = None,
     tally: MaskTally | None = None,
 ) -> Iterator[Piece]:
@@ -400,8 +512,11 @@ def iter_idx_frg(
         Reference FASTA used for CRAM decoding.
     start, end : int | None
         Optional half-open fetch bounds.
-    allow_sec, allow_supp, allow_dup : bool
-        Whether to retain secondary, supplementary, and duplicate records.
+    allow_sec, allow_supp, allow_dup, allow_qcfail : bool
+        Whether to retain secondary, supplementary, duplicate, and QC-fail
+        records.
+    aln_typ : str | None
+        'pe' or 'se' to retain one layout, or None to retain both.
     mask : Mask | None
         Optional regions to clip each fragment to the outside of. All of a
         fragment's pieces come from the fetch that holds its read anchor.
@@ -415,51 +530,29 @@ def iter_idx_frg(
         piece before this one. Without a mask, each fragment is one piece.
     """
 
+    flags = select_flags(
+        allow_sec,
+        allow_supp,
+        allow_dup,
+        allow_qcfail,
+        aln_typ,
+    )
     kwargs = {}
 
     if ref_fa is not None:
         kwargs["reference_filename"] = ref_fa
 
     with pysam.AlignmentFile(fil_aln, "rb", **kwargs) as alignment_file:
-        if start is None and end is None:
-            reads = alignment_file.fetch(chrom)
-        else:
-            reads = alignment_file.fetch(chrom, start, end)
-
-        for read in reads:
-            if not keep_read(
-                read,
-                allow_sec,
-                allow_supp,
-                allow_dup,
-            ):
-                continue
-
-            if (
-                start is not None
-                and end is not None
-                and (
-                    read.reference_start < start or read.reference_start >= end
-                )
-            ):
-                # Partition by read anchor, not computed fragment start. This
-                # prevents double-counting while preserving reverse-strand
-                # single-end fragments that extend left of a window.
-                continue
-
-            fragment = read_to_frg(
-                read,
-                alignment_file.get_reference_name,
-                siz_chr,
-                usr_frg,
-            )
-            if fragment is None:
-                continue
-
-            if mask is None:
-                yield (*fragment, None)
-            else:
-                yield from clip_fragment(fragment, mask, tally)
+        yield from _iter_pieces(
+            alignment_file,
+            alignment_file.fetch(chrom, start, end),
+            flags,
+            siz_chr,
+            usr_frg,
+            None if start is None or end is None else (start, end),
+            mask,
+            tally,
+        )
 
 
 def count_pieces(
