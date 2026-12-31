@@ -145,14 +145,16 @@ The other accepted masks cover a file without rows (`empty`), rows out of order 
 
 `mask/species/` stands for a run of two species, of which `mask.sam` is the main one. The spike-in contigs are `SP_I` of 500 bp and `SP_II` of 300 bp.
 
-| File                        | What it holds                                                                      |
-| :---                        | :---                                                                               |
-| `spike.bed`                 | One region on each spike-in contig                                                 |
-| `both.bed`                  | The rows of `spike.bed`, then those of `regions.bed`                               |
-| `beyond_end.bed`            | A row that ends 1 bp past `SP_II`                                                  |
-| `unknown.bed`               | A row on `SP_III`, which no table names                                            |
-| `both.sizes`, `both.fa.fai` | The four contigs, as a table of two columns and as a FASTA index of five           |
-| `wrong_length.sizes`        | Lengths of `I` and `II` that differ by 1 bp from those in the header of `mask.sam` |
+| File                                     | What it holds                                                                      |
+| :---                                     | :---                                                                               |
+| `spike.bed`                              | One region on each spike-in contig                                                 |
+| `both.bed`                               | The rows of `spike.bed`, then those of `regions.bed`                               |
+| `beyond_end.bed`                         | A row that ends 1 bp past `SP_II`                                                  |
+| `unknown.bed`                            | A row on `SP_III`, which no table names                                            |
+| `both.sizes`, `both.fa.fai`              | The four contigs, as a table of two columns and as a FASTA index of five           |
+| `prefixed.bed`                           | A row on `chrI`                                                                    |
+| `prefixed.sizes`, `prefixed_other.sizes` | `chrI` with the length of `I`, and with another length                             |
+| `wrong_length.sizes`                     | Lengths of `I` and `II` that differ by 1 bp from those in the header of `mask.sam` |
 
 <br />
 

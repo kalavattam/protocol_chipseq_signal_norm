@@ -194,6 +194,12 @@ def test_mask_of_another_species_alone_still_marks_the_run(
             id="wrong-length",
         ),
         pytest.param(
+            "prefixed.bed",
+            "prefixed.sizes",
+            ["another spelling: 'chrI' is 'I' there"],
+            id="prefixed",
+        ),
+        pytest.param(
             "both.bed",
             "missing.sizes",
             ["Chr.sizes file not found"],
@@ -219,6 +225,21 @@ def test_bad_pair_of_mask_and_table_is_refused(
         assert message.count(text) == 1
 
     assert read_folder(tmp_path) == {}
+
+
+def test_contig_of_another_length_is_no_other_spelling(
+    tmp_path: Path,
+) -> None:
+    table = SPECIES / "prefixed_other.sizes"
+    options = ["--fil_mask", SPECIES / "prefixed.bed", "--chr_siz", table]
+
+    assert main(build_argv(tmp_path / "plain", "a.bedGraph")) == 0
+    assert main(build_argv(tmp_path / "other", "a.bedGraph", *options)) == 0
+
+    track = (tmp_path / "other" / "a.bedGraph").read_bytes()
+    _line, _newline, rows = track.partition(b"\n")
+
+    assert rows == (tmp_path / "plain" / "a.bedGraph").read_bytes()
 
 
 def test_wrong_length_is_refused_with_a_mask_without_rows(

@@ -161,6 +161,9 @@ arr_fil_msk=(
     "${dir_msk_spc}/both.bed"
     "${dir_msk_spc}/both.fa.fai"
     "${dir_msk_spc}/both.sizes"
+    "${dir_msk_spc}/prefixed.bed"
+    "${dir_msk_spc}/prefixed.sizes"
+    "${dir_msk_spc}/prefixed_other.sizes"
     "${dir_msk_spc}/spike.bed"
     "${dir_msk_spc}/unknown.bed"
     "${dir_msk_spc}/wrong_length.sizes"
@@ -709,6 +712,11 @@ cat "${dir_msk_spc}/spike.bed" "${dir_msk_ok}/regions.bed" \
     write_line II 201
     write_line SP_I 500
 } > "${dir_msk_spc}/wrong_length.sizes"
+
+# The same contig spelled with a prefix, and another one that has its name.
+write_line chrI 100 200 > "${dir_msk_spc}/prefixed.bed"
+write_line chrI 1005 > "${dir_msk_spc}/prefixed.sizes"
+write_line chrI 900 > "${dir_msk_spc}/prefixed_other.sizes"
 
 # Write masks whose content does not fit their ending, one cut short, and one
 # with a gzip header, which is 10 bytes, before text.

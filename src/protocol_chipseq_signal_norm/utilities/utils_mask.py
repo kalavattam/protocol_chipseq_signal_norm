@@ -557,6 +557,30 @@ def _parse_row(
     return chrom, start, end
 
 
+def _find_respelled(chrom: str, siz_chr: Mapping[str, int]) -> str | None:
+    """
+    Find a known contig whose name differs from another by a 'chr' prefix.
+
+    Parameters
+    ----------
+    chrom : str
+        Name to look for, without its prefix or with one.
+    siz_chr : Mapping[str, int]
+        Length of each known contig.
+
+    Returns
+    -------
+    name : str | None
+        The known contig's name, or None if there is none.
+    """
+
+    for name in (chrom.removeprefix("chr"), f"chr{chrom}"):
+        if name != chrom and name in siz_chr:
+            return name
+
+    return None
+
+
 def _describe_unknown(
     chrom: str,
     where: str,
@@ -581,12 +605,9 @@ def _describe_unknown(
     """
 
     message = f"{where} is on contig '{chrom}', which the run does not use"
+    name = _find_respelled(chrom, siz_chr)
 
-    for name in (chrom.removeprefix("chr"), f"chr{chrom}"):
-        if name in siz_chr:
-            return f"{message}; it uses '{name}'."
-
-    return f"{message}."
+    return f"{message}." if name is None else f"{message}; it uses '{name}'."
 
 
 def _check_first_line(line: str, path: str) -> None:
@@ -858,8 +879,9 @@ def load_mask(
     Raises
     ------
     InputError
-        As 'read_mask' and 'load_chromosome_sizes' do, or if the header and the
-        sizes file give one contig different lengths.
+        As 'read_mask' and 'load_chromosome_sizes' do, if the header and the
+        sizes file give one contig different lengths, or if a row would be left
+        out although its contig is one of the file's under another spelling.
     OSError
         If a file cannot be opened or read.
     """
@@ -869,6 +891,22 @@ def load_mask(
 
     if not mask.intervals:
         return None, None
+
+    # Skipping such a row would leave its region unmasked without a word.
+    respelled = [
+        f"'{chrom}' is '{name}' there"
+        for chrom in mask.intervals
+        if chrom not in siz_chr
+        and (name := _find_respelled(chrom, siz_chr)) is not None
+        and siz_chr[name] == known[chrom]
+    ]
+
+    if respelled:
+        raise InputError(
+            f"mask '{path}' names contigs of the alignment file with another "
+            f"spelling: {', '.join(respelled)}, and has the same length. Spell "
+            "the names in the mask as in the alignment file.",
+        )
 
     own = {
         chrom: intervals

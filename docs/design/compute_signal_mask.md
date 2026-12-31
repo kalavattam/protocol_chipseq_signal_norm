@@ -34,6 +34,8 @@ A mask may hold regions of a main genome and of a spike-in genome, while each sp
 
 For BAM and CRAM input, the header decides which chromosomes a run has and how long they are. `--chr_siz` only checks: it never adds a chromosome, and never changes a track, a count, or a factor. If the table and the header give one chromosome different lengths, they are of different genomes, and the run is refused.
 
+A row that would be skipped is refused in one case: its name differs only by a `chr` prefix from that of a chromosome of the BAM or CRAM file, and both have the same length. That is the same chromosome under another name, and skipping the row would leave its region unmasked without a word.
+
 The status line below is that of the whole mask, skipped rows included, so the files of both species say that they were made under the same mask. A run whose mask has rows on the other species alone is a masked run too: its values are those of a run without a mask, and its files have the line.
 
 The two genomes need different chromosome names, such as `I` and `SP_I`. If both have an `I`, a row on `I` applies to both files, since a mask row says nothing else about its genome. `--chr_siz` refuses such a pair only when the two lengths differ.
