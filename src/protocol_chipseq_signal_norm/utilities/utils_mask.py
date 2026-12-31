@@ -373,6 +373,34 @@ def describe_status(status: MaskStatus | None) -> str:
     return f"sha256={status.sha256} mode={status.mode}"
 
 
+def note_scl_fct(status: MaskStatus | None) -> None:
+    """
+    Say on stderr under which mask a typed scaling factor is used, if any.
+
+    Parameters
+    ----------
+    status : MaskStatus | None
+        Status of the track or tracks that the factor multiplies; nothing is
+        printed for None.
+
+    Notes
+    -----
+    A factor is a bare number, so no command can tell which mask, if any, it
+    was worked out under. The scaling-factor table names that mask.
+    """
+
+    if status is None:
+        return
+
+    print(
+        "Note: '--scl_fct' is used as given, under the mask "
+        f"{describe_status(status)}. A factor from counts under another mask, "
+        "or under none, does not fit it; the columns 'mask_sha256' and "
+        "'mode' of the scaling-factor table say which mask it is for.",
+        file=sys.stderr,
+    )
+
+
 def check_same_mask(paths: Iterable[str]) -> MaskStatus | None:
     """
     Refuse files that were not all made under one mask and mode.

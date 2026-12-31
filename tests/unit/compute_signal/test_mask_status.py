@@ -555,6 +555,64 @@ def test_ratio_notes_a_typed_floor_on_masked_tracks(
     assert ratios == {key: val / max(val, 2) for key, val in values.items()}
 
 
+@pytest.mark.parametrize("mask", [None, EMPTY, REGIONS])
+@pytest.mark.parametrize("factor", [None, 1, 2])
+def test_track_notes_the_mask_of_a_typed_factor(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    mask: Path | None,
+    factor: int | None,
+) -> None:
+    opts_mask = () if mask is None else ("--fil_mask", mask)
+    opts_factor = () if factor is None else ("--scl_fct", factor)
+    fil_out = tmp_path / "a.bedGraph"
+
+    status = compute_signal.main(
+        build_argv("--fil_in", FIL_BAM, "--fil_out", fil_out)
+        + build_argv("--method", "unadj", "--siz_bin", 10)
+        + build_argv(*opts_mask, *opts_factor),
+    )
+    err = capsys.readouterr().err
+    noted = mask == REGIONS and factor is not None
+    total = SUM_REGIONS if mask == REGIONS else SUM_UNMASKED
+
+    assert status == 0
+    assert ("Note: '--scl_fct'" in err) == noted
+    assert (f"sha256={SHA_REGIONS} mode=clip" in err) == noted
+    assert sum_track(fil_out) == total * (factor or 1)
+
+
+@pytest.mark.parametrize("mask", [None, REGIONS])
+@pytest.mark.parametrize("factor", [None, "2", "1:2", "1:1"])
+def test_ratio_notes_the_mask_of_a_typed_factor(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    mask: Path | None,
+    factor: str | None,
+) -> None:
+    fil_a = make_track(tmp_path / "ip.bedGraph", mask)
+    opts_factor = () if factor is None else ("--scl_fct", factor)
+    fil_out = tmp_path / "ratio.bedGraph"
+    capsys.readouterr()
+
+    status = compute_signal_ratio.main(
+        build_argv("--fil_A", fil_a, "--fil_B", fil_a, "--fil_out", fil_out)
+        + build_argv("--skip_00", "pre_scale", *opts_factor),
+    )
+    err = capsys.readouterr().err
+    noted = mask is not None and factor in ("2", "1:2")
+    ratios = {
+        float(row.split("\t")[3])
+        for row in read_lines(fil_out)
+        if not row.startswith("#")
+    }
+
+    assert status == 0
+    assert ("Note: '--scl_fct'" in err) == noted
+    assert (f"sha256={SHA_REGIONS} mode=clip" in err) == noted
+    assert ratios == {{"2": 2.0, "1:2": 0.5}.get(factor, 1.0)}
+
+
 @pytest.mark.parametrize("options", [(), ("--skp_pfx", "")])
 @pytest.mark.parametrize("source", ["path", "stdin"])
 def test_merge_copies_the_line_once(

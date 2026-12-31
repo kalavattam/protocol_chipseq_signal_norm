@@ -73,6 +73,7 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
 )
 from protocol_chipseq_signal_norm.utilities.utils_mask import (
     check_same_mask,
+    note_scl_fct,
     skip_status,
 )
 
@@ -561,6 +562,10 @@ def comp_sig_rat(
             file=sys.stderr,
         )
 
+    # A factor of 1, which is also the default, changes nothing.
+    if scl_a != 1.0 or scl_b != 1.0:
+        note_scl_fct(status)
+
     if chrom_sizes is not None:
         validate_bounds_bdg(
             fil_a,
@@ -882,6 +887,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=(
             "Scaling factor. Accepts a per-file spec 'A[:B]'. If only 'A' is "
             "given, 'B' defaults to 1.0.\n"
+            "\n"
+            "With tracks made under a mask, the factor must come from counts "
+            "under the same mask. It is used as given, and a note names the "
+            "digest of the mask to compare with that of the scaling-factor "
+            "table.\n"
             "\n"
         ),
     )

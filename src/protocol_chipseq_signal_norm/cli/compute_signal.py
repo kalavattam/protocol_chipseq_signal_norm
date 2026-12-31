@@ -94,6 +94,7 @@ from protocol_chipseq_signal_norm.utilities.utils_mask import (
     check_outputs_spare_mask,
     list_byproducts,
     load_mask,
+    note_scl_fct,
     remove_byproducts,
     trim_shared_bins,
     write_byproducts,
@@ -2124,6 +2125,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "work used 'count', so prefer it where continuity with those "
             "results matters.\n"
             "\n"
+            "With '--fil_mask', the factor must come from counts under the "
+            "same mask. It is used as given, and a note names the digest of "
+            "the mask to compare with that of the scaling-factor table.\n"
+            "\n"
         ),
     )
     parser.add_argument(
@@ -3303,6 +3308,9 @@ def main(argv: list[str] | None = None) -> int:
         )
 
         record_phase(profile, "load_mask", time_phase)
+
+    if args.scl_fct is not None:
+        note_scl_fct(status)
 
     head = "" if status is None else status.format_line()
 
