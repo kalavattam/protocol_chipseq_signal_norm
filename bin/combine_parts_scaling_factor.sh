@@ -91,6 +91,7 @@ function source_helpers_script() {
         check_inputs \
         format_outputs \
         help/help_combine_parts_scaling_factor \
+        process_tables \
         || {
             echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
                 "failed to source required helper scripts." >&2
@@ -191,9 +192,11 @@ function validate_args() {
     case "${mode}" in
         spike)
             num_exp=10
+            num_exp_mask=12
             ;;
         siq)
             num_exp=12
+            num_exp_mask=16
             ;;
         *)
             echo_err "'--mode' must be 'siq' or 'spike', but got '${mode}'."
@@ -220,8 +223,9 @@ function prepare_parts() {
     local idx_norm
     local num_fld
     local num_lin
+    local sta sta_fst
     local -A map_fil_seen map_idx_seen
-    local -a arr_ord
+    local -a arr_ord=()
 
     IFS=',' read -r -a arr_fil_in <<< "${csv_fil_in}"
     unset IFS
@@ -298,8 +302,30 @@ function prepare_parts() {
                 ;;
         esac
 
+        # A masked row is known by its digest and mode, not by its number of
+        # fields. One table holds rows made under one mask, or under none.
+        sta="$(get_mask_table "${fil_in}")" || return 1
+
+        if (( ${#arr_ord[@]} == 0 )); then
+            sta_fst="${sta}"
+        elif [[ "${sta}" != "${sta_fst}" ]]; then
+            echo_err \
+                "input part files were not all made under the same mask:" \
+                "'${arr_fil_in[0]}' has '${sta_fst:-no mask}', and" \
+                "'${fil_in}' has '${sta:-no mask}'."
+            return 1
+        fi
+
         num_fld="$(awk -F '\t' 'NR == 1 { print NF }' "${fil_in}")"
-        if [[ "${mode}" == "siq" ]]; then
+        if [[ -n "${sta}" ]]; then
+            if [[ "${num_fld}" -ne "${num_exp_mask}" ]]; then
+                echo_err \
+                    "input part file made under a mask has '${num_fld}'" \
+                    "fields; expected '${num_exp_mask}' for mode '${mode}':" \
+                    "'${fil_in}'."
+                return 1
+            fi
+        elif [[ "${mode}" == "siq" ]]; then
             if [[ "${num_fld}" -ne 12 && "${num_fld}" -ne 14 ]]; then
                 echo_err \
                     "input part file has '${num_fld}' fields; expected 12" \

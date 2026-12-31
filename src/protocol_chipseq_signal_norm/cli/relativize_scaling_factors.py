@@ -51,6 +51,9 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     load_tsv,
     write_tsv,
 )
+from protocol_chipseq_signal_norm.utilities.utils_mask import (
+    check_mask_columns,
+)
 
 
 def determine_scaling_column(header: list[str]) -> str:
@@ -209,7 +212,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=(
             "Path to the input TSV file containing ChIP-seq metrics from "
             "running, e.g., execute_calculate_scaling_factor.sh. The file "
-            "must contain a supported scaling-factor column: 'siq' or 'spike'."
+            "must contain a supported scaling-factor column: 'siq' or "
+            "'spike'. If it has the columns 'mask_sha256' and 'mode', rows "
+            "that were not all made under the same mask are refused."
         ),
     )
     parser.add_argument(
@@ -277,6 +282,7 @@ def main(argv: list[str] | None = None) -> int:
 
     header, rows = load_tsv(args.fil_in)
     scaling_column = determine_scaling_column(header)
+    check_mask_columns(header, rows)
 
     header, rows = relativize(
         header,

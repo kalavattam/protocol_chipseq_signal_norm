@@ -19,6 +19,7 @@
 # check_table_column
 # check_table_scaling_factor
 # extract_field_str
+# get_mask_table
 # _validate_arg_csv
 # _validate_args_table
 # _parse_table_core
@@ -550,6 +551,95 @@ EOM
 
 #MAYBE: move into 'check_inputs.sh'?
 #MAYBE: 'validate' should be 'check'?
+
+
+# Read which mask the rows of a scaling-factor table were made under.
+function get_mask_table() {
+    local fil_in="${1:-}"
+    local lin sta="" sta_lin num=0
+    local pat=$'\t([0-9a-f]{64}\tclip)$'
+    local show_help
+
+    show_help=$(cat << EOM
+Usage
+-----
+  get_mask_table
+    [--help] fil_in
+
+  Read the mask that every row of a scaling-factor table was made under.
+
+  A row was made under a mask if its last two fields are a digest of 64 hexadecimal digits and a mode. The number of fields does not decide it.
+
+Parameters
+----------
+  -h, --help : flag
+    Display this help message and exit.
+
+  1  fil_in : file
+    Scaling-factor table or part file, with or without its header.
+
+Returns
+-------
+  Prints the digest and the mode, separated by a tab, or an empty line if the rows were made without a mask. A table with a header alone gives an empty line. Returns 1 if the rows were not all made under the same mask.
+
+Notes
+-----
+  Runtime requirements:
+    bash >= 4.4
+
+Examples
+--------
+  1. Read the mask of one part file.
+    '''bash
+    get_mask_table scaling.tsv.part.000000
+    '''
+
+  2. Reject a table that does not exist.
+    '''bash
+    if ! \\
+        get_mask_table missing.tsv
+    then
+        echo "no table" >&2
+    fi
+    '''
+EOM
+    )
+
+    if [[ "${fil_in}" =~ ^(-h|--h[e]?lp)$ ]]; then
+        echo "${show_help}" >&2
+        return 0
+    elif [[ -z "${fil_in}" ]]; then
+        echo_err "positional argument 1, 'fil_in', is missing."
+        echo >&2
+        echo "${show_help}" >&2
+        return 1
+    fi
+
+    validate_var_file "fil_in" "${fil_in}" || return 1
+
+    while IFS= read -r lin || [[ -n "${lin}" ]]; do
+        case "${lin}" in
+            ''|fil_ip$'\t'*|main_ip$'\t'*) continue ;;
+        esac
+
+        sta_lin=""
+        if [[ "${lin}" =~ ${pat} ]]; then sta_lin="${BASH_REMATCH[1]}"; fi
+
+        if [[ "${num}" -gt 0 && "${sta_lin}" != "${sta}" ]]; then
+            echo_err \
+                "the rows of '${fil_in}' were not all made under the same" \
+                "mask."
+            return 1
+        fi
+
+        sta="${sta_lin}"
+        num=$(( num + 1 ))
+    done < "${fil_in}"
+
+    printf '%s\n' "${sta}"
+}
+
+
 function _validate_arg_csv() {
     local value="${1:-}"
     local valid="${2:-}"

@@ -43,7 +43,13 @@ import sys
 import zlib
 from bisect import bisect_left, bisect_right
 from collections import Counter
-from collections.abc import Collection, Iterable, Iterator, Mapping
+from collections.abc import (
+    Collection,
+    Iterable,
+    Iterator,
+    Mapping,
+    Sequence,
+)
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import NamedTuple
@@ -86,6 +92,10 @@ HEADER_TALLY = (
 
 # Begin the first line of a masked file, and match that whole line.
 PFX_STATUS = "# mask"
+
+# The columns that say the same in each row of a scaling-factor table.
+COLUMNS_STATUS = ("mask_sha256", "mode")
+
 RE_STATUS = re.compile(
     rf"{PFX_STATUS} sha256=([0-9a-f]{{64}}) mode=({'|'.join(MODE_MASK_CHOICES)})",
 )
@@ -401,6 +411,68 @@ def check_same_mask(paths: Iterable[str]) -> MaskStatus | None:
         )
 
     return next(iter(statuses.values()), None)
+
+
+def check_mask_columns(
+    header: Sequence[str],
+    rows: Iterable[Mapping[str, str]],
+) -> MaskStatus | None:
+    """
+    Read the mask that every row of a scaling-factor table was made under.
+
+    Parameters
+    ----------
+    header : Sequence[str]
+        Column names of the table.
+    rows : Iterable[Mapping[str, str]]
+        Rows of the table, keyed by those names.
+
+    Returns
+    -------
+    status : MaskStatus | None
+        The mask and mode of the rows, or None for a table without the columns
+        of 'COLUMNS_STATUS'.
+
+    Raises
+    ------
+    InputError
+        If the table lacks one of the two columns, if a row does not hold a
+        digest and a mode, or if two rows were made under different masks.
+    """
+
+    col_sha, col_mode = COLUMNS_STATUS
+
+    if col_sha not in header:
+        return None
+
+    if col_mode not in header:
+        raise InputError(
+            f"the table has a column '{col_sha}' without a column "
+            f"'{col_mode}'.",
+        )
+
+    first: MaskStatus | None = None
+
+    for number, row in enumerate(rows, start=1):
+        status = MaskStatus(row[col_sha], row[col_mode])
+
+        if RE_STATUS.fullmatch(status.format_line().rstrip("\n")) is None:
+            raise InputError(
+                f"data row {number} does not say which mask it was made "
+                f"under: '{col_sha}' is '{status.sha256}' and '{col_mode}' is "
+                f"'{status.mode}'. Rows made without a mask go in a table of "
+                "their own.",
+            )
+
+        if first is not None and status != first:
+            raise InputError(
+                f"data rows 1 and {number} were not made under the same mask: "
+                f"{describe_status(first)}, and {describe_status(status)}.",
+            )
+
+        first = status
+
+    return first
 
 
 def check_pseudo_masks(

@@ -69,6 +69,7 @@ Notes
   - Input basenames must end in '.part.<digits>'.
   - Each input must contain exactly one non-empty core scaling-factor row.
   - Core rows contain 12 or 14 fields for 'siq' and 10 fields for 'spike'.
+  - Rows made under a mask contain 16 fields for 'siq' and 12 fields for 'spike', and the last two are the digest of the mask and its mode. Every part must have been made under the same mask, or every part without one; otherwise, they are refused.
   - Rows are ordered by numeric part-file index, not by input-list order.
   - This script does not write a header; use 'write_header.sh' separately or let 'execute_calculate_scaling_factor.sh' orchestrate header insertion.
   - Duplicate paths, duplicate indexes, and header rows are rejected.

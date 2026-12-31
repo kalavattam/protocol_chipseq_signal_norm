@@ -92,6 +92,7 @@ function source_helpers_script() {
         check_inputs \
         format_outputs \
         help/help_write_header \
+        process_tables \
         || {
             echo "error($(basename "${BASH_SOURCE[0]}")::${FUNCNAME[0]}):" \
                 "failed to source required helper scripts." >&2
@@ -270,19 +271,18 @@ function validate_args() {
 
 function build_header() {
     local fmt_str
-    local num_fld
+    local num_fld=""
+    local sta=""
     local -a arr_nam_col
+
+    if [[ -n "${fil_in}" ]]; then
+        sta="$(get_mask_table "${fil_in}")" || return 1
+        num_fld="$(awk -F '\t' 'NF > 0 { print NF; exit }' "${fil_in}")"
+    fi
 
     case "${mode}" in
         siq)
-            if [[ -n "${fil_in}" ]]; then
-                num_fld="$(awk -F '\t' 'NF > 0 { print NF; exit }' \
-                    "${fil_in}")"
-            else
-                num_fld=12
-            fi
-
-            case "${num_fld}" in
+            case "${num_fld:-12}${sta:+ masked}" in
                 12)
                     arr_nam_col=(
                         "fil_ip" "fil_in" "siq" "eqn"
@@ -300,11 +300,22 @@ function build_header() {
                     )
                     ;;
 
+                "16 masked")
+                    arr_nam_col=(
+                        "fil_ip" "fil_in" "siq" "eqn"
+                        "mass_ip" "mass_in" "vol_all" "vol_in"
+                        "dep_ip" "dep_in" "len_ip" "len_in"
+                        "lib_vol_ip" "lib_vol_in"
+                        "mask_sha256" "mode"
+                    )
+                    ;;
+
                 *)
                     echo_err \
                         "cannot choose siQ header for '${fil_in}': first" \
                         "data row has '${num_fld}' fields, but expected 12" \
-                        "or 14."
+                        "or 14, or 16 that end in the digest and the mode of" \
+                        "a mask."
                     return 1
                     ;;
             esac
@@ -315,6 +326,16 @@ function build_header() {
                 "main_ip" "spike_ip" "main_in" "spike_in" "spike" "coef"
                 "num_mp" "num_sp" "num_mn" "num_sn"
             )
+
+            if [[ "${num_fld}" -eq 12 && -n "${sta}" ]]; then
+                arr_nam_col+=( "mask_sha256" "mode" )
+            elif [[ "${num_fld}" -eq 12 || -n "${sta}" ]]; then
+                echo_err \
+                    "cannot choose spike-in header for '${fil_in}': first" \
+                    "data row has '${num_fld}' fields, but expected 10, or 12" \
+                    "that end in the digest and the mode of a mask."
+                return 1
+            fi
             ;;
     esac
 

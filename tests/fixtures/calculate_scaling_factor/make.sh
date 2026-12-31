@@ -127,6 +127,7 @@ dir_met="${dir_fix}/metadata"
 dir_cfg="${dir_fix}/config"
 dir_tbl_rel="${dir_fix}/table/relativize"
 dir_tbl_hdr="${dir_fix}/table/write_header"
+dir_tbl_msk="${dir_fix}/table/mask"
 
 tbl_rel_spk="${dir_tbl_rel}/spike.tsv"
 tbl_rel_siq="${dir_tbl_rel}/siq.tsv"
@@ -226,6 +227,17 @@ bad_fld="${dir_prt}/malformed_scaling_factors.spike.tsv.part.000003"
 bad_hdr="${dir_prt}/header_scaling_factors.spike.tsv.part.000004"
 dup_idx_a="${dir_prt}/duplicate_index_A.spike.tsv.part.000005"
 dup_idx_b="${dir_prt}/duplicate_index_B.spike.tsv.part.000005"
+spk_msk_0="${dir_prt}/masked.spike.tsv.part.000000"
+spk_msk_1="${dir_prt}/masked.spike.tsv.part.000001"
+spk_msk_2="${dir_prt}/masked_other.spike.tsv.part.000002"
+spk_msk_bad="${dir_prt}/masked_short_digest.spike.tsv.part.000003"
+siq_msk_0="${dir_prt}/masked.siq.tsv.part.000000"
+siq_msk_1="${dir_prt}/masked.siq.tsv.part.000001"
+siq_msk_bad="${dir_prt}/masked_no_volume.siq.tsv.part.000002"
+tbl_msk="${dir_tbl_msk}/masked.tsv"
+tbl_msk_two="${dir_tbl_msk}/two_masks.tsv"
+tbl_msk_part="${dir_tbl_msk}/masked_and_unmasked.tsv"
+tbl_msk_col="${dir_tbl_msk}/no_mode.tsv"
 met_siq="${dir_met}/measurements_siqchip.tsv"
 met_siq_gz="${dir_met}/measurements_siqchip.tsv.gz"
 met_siq_lib="${dir_met}/measurements_siqchip_lib_volume.tsv"
@@ -262,6 +274,7 @@ mkdirs \
     "${dir_cfg}" \
     "${dir_tbl_rel}" \
     "${dir_tbl_hdr}" \
+    "${dir_tbl_msk}" \
     "${dir_tool}" \
     "${dir_bam_plc}"
 
@@ -469,6 +482,17 @@ rm_files \
     "${tbl_hdr_siq}" \
     "${tbl_hdr_spk}" \
     "${tbl_hdr_spk_hdr}" \
+    "${spk_msk_0}" \
+    "${spk_msk_1}" \
+    "${spk_msk_2}" \
+    "${spk_msk_bad}" \
+    "${siq_msk_0}" \
+    "${siq_msk_1}" \
+    "${siq_msk_bad}" \
+    "${tbl_msk}" \
+    "${tbl_msk_two}" \
+    "${tbl_msk_part}" \
+    "${tbl_msk_col}" \
     "${plc_hho1}" \
     "${plc_hho1_bad}" \
     "${plc_extra}" \
@@ -560,6 +584,81 @@ write_tsv_row \
     'chiprx_alpha_ratio' \
     '100' '60' '200' '80' \
     > "${dup_idx_b}"
+
+# Write part files made under a mask: rows that end in its digest and its mode.
+# One names another mask, one has a digest of 63 digits, and one has no library
+# volumes, which a masked siQ-ChIP row always has.
+sha_a="$(printf 'a%.0s' {1..64})"
+sha_b="$(printf 'b%.0s' {1..64})"
+
+write_tsv_row \
+    'IP_1.sc.bam' 'IP_1.sp.bam' 'in_1.sc.bam' 'in_1.sp.bam' \
+    '2' 'chiprx_alpha_ratio' '30' '10' '40' '20' \
+    "${sha_a}" 'clip' \
+    > "${spk_msk_0}"
+
+write_tsv_row \
+    'IP_2.sc.bam' 'IP_2.sp.bam' 'in_2.sc.bam' 'in_2.sp.bam' \
+    '4' 'chiprx_alpha_ratio' '30' '10' '40' '40' \
+    "${sha_a}" 'clip' \
+    > "${spk_msk_1}"
+
+write_tsv_row \
+    'IP_3.sc.bam' 'IP_3.sp.bam' 'in_3.sc.bam' 'in_3.sp.bam' \
+    '8' 'chiprx_alpha_ratio' '30' '10' '40' '80' \
+    "${sha_b}" 'clip' \
+    > "${spk_msk_2}"
+
+write_tsv_row \
+    'IP_4.sc.bam' 'IP_4.sp.bam' 'in_4.sc.bam' 'in_4.sp.bam' \
+    '2' 'chiprx_alpha_ratio' '30' '10' '40' '20' \
+    "${sha_a%a}" 'clip' \
+    > "${spk_msk_bad}"
+
+write_tsv_row \
+    'IP_1.sc.bam' 'in_1.sc.bam' '0.5' '6nd' \
+    '2.7' '72.5' '300' '20' '30' '40' '200' '180' 'NA' 'NA' \
+    "${sha_a}" 'clip' \
+    > "${siq_msk_0}"
+
+write_tsv_row \
+    'IP_2.sc.bam' 'in_2.sc.bam' '0.7' '6nd' \
+    '2.7' '72.5' '300' '20' '30' '40' '200' '180' '5' '6' \
+    "${sha_a}" 'clip' \
+    > "${siq_msk_1}"
+
+write_tsv_row \
+    'IP_3.sc.bam' 'in_3.sc.bam' '0.5' '6nd' \
+    '2.7' '72.5' '300' '20' '30' '40' '200' '180' \
+    "${sha_a}" 'clip' \
+    > "${siq_msk_bad}"
+
+# Write coefficient tables made under a mask, for the two commands that read
+# such a table: one mask, two masks, a row without a mask, and no mode.
+arr_msk_hdr=( 'sample' 'spike' 's' 'alpha_rxinput' 'alpha_ip' 'alpha_in' )
+
+{
+    write_tsv_row "${arr_msk_hdr[@]}" 'mask_sha256' 'mode'
+    write_tsv_row 'IP_a' '2' '1' '2' '4' '8' "${sha_a}" 'clip'
+    write_tsv_row 'IP_b' '4' '2' '4' '8' '16' "${sha_a}" 'clip'
+} > "${tbl_msk}"
+
+{
+    write_tsv_row "${arr_msk_hdr[@]}" 'mask_sha256' 'mode'
+    write_tsv_row 'IP_a' '2' '1' '2' '4' '8' "${sha_a}" 'clip'
+    write_tsv_row 'IP_b' '4' '2' '4' '8' '16' "${sha_b}" 'clip'
+} > "${tbl_msk_two}"
+
+{
+    write_tsv_row "${arr_msk_hdr[@]}" 'mask_sha256' 'mode'
+    write_tsv_row 'IP_a' '2' '1' '2' '4' '8' "${sha_a}" 'clip'
+    write_tsv_row 'IP_b' '4' '2' '4' '8' '16' 'NA' 'NA'
+} > "${tbl_msk_part}"
+
+{
+    write_tsv_row "${arr_msk_hdr[@]}" 'mask_sha256'
+    write_tsv_row 'IP_a' '2' '1' '2' '4' '8' "${sha_a}"
+} > "${tbl_msk_col}"
 
 # Write the tables for 'relativize_scaling_factors.py': a spike-in table with
 # an input row, a siQ-ChIP table that also has a spike-in column, and two that

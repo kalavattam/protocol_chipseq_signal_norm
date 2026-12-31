@@ -120,6 +120,19 @@ Rows for `write_header.sh`, in `test_write_header.sh`:
 - `table/write_header/spike_row.tsv`: one spike-in data row
 - `table/write_header/spike_headered.tsv`: the spike-in row under its header
 
+Rows made under a mask, which end in the digest of the mask and its mode, in `test_mask_tables.sh`:
+- `parts/masked.spike.tsv.part.000000` and `parts/masked.spike.tsv.part.000001`: two spike-in rows made under one mask
+- `parts/masked_other.spike.tsv.part.000002`: a spike-in row made under another mask
+- `parts/masked_short_digest.spike.tsv.part.000003`: a digest of 63 digits, so the row is not a masked one
+- `parts/masked.siq.tsv.part.000000` and `parts/masked.siq.tsv.part.000001`: two siQ-ChIP rows made under one mask, without and with library volumes
+- `parts/masked_no_volume.siq.tsv.part.000002`: a masked siQ-ChIP row without the two library-volume fields that it must have
+
+Coefficient tables with the columns `mask_sha256` and `mode`, in `test_mask_columns.py`:
+- `table/mask/masked.tsv`: two rows made under one mask
+- `table/mask/two_masks.tsv`: two rows made under different masks
+- `table/mask/masked_and_unmasked.tsv`: a row made under a mask beside one that names none
+- `table/mask/no_mode.tsv`: a digest without a mode
+
 Empty placeholder BAM files for the siQ-ChIP metadata parser, which matches metadata rows to files by name and never opens them, in `test_calculate_scaling_factor_siq_yaml.sh`:
 - `bam/placeholder/IP_WT_G1_Hho1_6336.sc.bam`, which matches a metadata row
 - `bam/placeholder/IP_WT_G1_Hho1_9999.sc.bam`, which matches none

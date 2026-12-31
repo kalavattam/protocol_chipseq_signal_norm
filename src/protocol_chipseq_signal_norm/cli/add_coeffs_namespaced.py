@@ -52,6 +52,10 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     iter_data_lines,
     write_tsv,
 )
+from protocol_chipseq_signal_norm.utilities.utils_mask import (
+    COLUMNS_STATUS,
+    check_mask_columns,
+)
 
 REFERENCE_KEYS = ("min", "median", "mean", "gmean", "hmean", "max")
 COEFFICIENT_NAMES = (
@@ -371,7 +375,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     add_help_cap(p)
     p.add_argument(
         "fil_in",
-        help="Input file path: coefficients.all.tsv[.gz].",
+        help=(
+            "Input file path: coefficients.all.tsv[.gz]. If it has the "
+            "columns 'mask_sha256' and 'mode', the output ends in them too, "
+            "and rows that were not all made under the same mask are refused."
+        ),
     )
     p.add_argument(
         "-fo",
@@ -450,6 +458,8 @@ def main(argv: list[str] | None = None) -> int:
     if not rows:
         raise InputError("Input has a header but no data rows.")
 
+    status = check_mask_columns(input_fields, rows)
+
     # Each cell is converted once, so every use of it reads the same number.
     values = {
         name: _column_as_floats(rows, columns[name])
@@ -459,6 +469,12 @@ def main(argv: list[str] | None = None) -> int:
 
     output_fields = _output_fields()
     output_rows = _augmented_rows(rows, values, references, args.dp)
+
+    if status is not None:
+        output_fields.extend(COLUMNS_STATUS)
+
+        for row in output_rows:
+            row.update(zip(COLUMNS_STATUS, status, strict=True))
 
     _write_output(args, in_path, output_fields, output_rows)
 

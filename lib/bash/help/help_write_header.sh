@@ -58,12 +58,14 @@ Parameters
 Notes
 -----
   Runtime requirements:
+    - awk
     - bash >= 4.4
     - cat
     - head
     - mv
 
   - The script writes the selected core scaling-factor header.
+  - If the rows of '--fil_in' end in the digest of a mask and its mode, the header names those two columns 'mask_sha256' and 'mode'. A table whose rows were not all made under the same mask is refused.
   - 'execute_calculate_scaling_factor.sh' calls this script with '--fil_in <final_table> --in_place' after successful part-file combination unless '--no_header' is supplied there.
   - If '--fil_in' already begins with the expected header, the copy or in-place operation does not duplicate the header.
   - If '--fil_in' is data-only, the selected header is prepended.
