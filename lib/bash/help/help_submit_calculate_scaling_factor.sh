@@ -155,18 +155,26 @@ Parameters
   -cdmp, --csv_dep_mip : list of int
     Sequencing/alignment depth value(s) for main IP alignment files.
 
+    Refused with '--fil_mask'.
+
   -cdmn, --csv_dep_min : list of int
     Sequencing/alignment depth value(s) for main input alignment files; here 'min' abbreviates main input.
+
+    Refused with '--fil_mask'.
 
   -cdsp, --csv_dep_sip : list of int
     Sequencing/alignment depth value(s) for spike-in IP alignment files.
 
     Used with '--mode spike'; refused otherwise.
 
+    Refused with '--fil_mask'.
+
   -cdsn, --csv_dep_sin : list of int
     Sequencing/alignment depth value(s) for spike-in input alignment files.
 
     Used with '--mode spike'; refused otherwise.
+
+    Refused with '--fil_mask'.
 
   -dp, --dp : int
     Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly).

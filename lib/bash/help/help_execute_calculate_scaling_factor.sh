@@ -203,20 +203,28 @@ Parameters
 
     May be a comma-separated list aligned to samples or a single broadcast value.
 
+    Refused with '--fil_mask'.
+
   -cdmn, --csv_dep_min : list of int
     Override sequencing/alignment depth value(s) for main-organism input files; here 'min' abbreviates main input.
 
     May be a comma-separated list aligned to samples or a single broadcast value.
+
+    Refused with '--fil_mask'.
 
   -cdsp, --csv_dep_sip : list of int
     Sequencing/alignment depth value(s) for spike-in IP alignment files.
 
     May be a comma-separated list aligned to samples or a single broadcast value. Used with '--mode spike'; refused otherwise.
 
+    Refused with '--fil_mask'.
+
   -cdsn, --csv_dep_sin : list of int
     Sequencing/alignment depth value(s) for spike-in input alignment files.
 
     May be a comma-separated list aligned to samples or a single broadcast value. Used with '--mode spike'; refused otherwise.
+
+    Refused with '--fil_mask'.
 
   -dp, --dp : int
     Number of significant digits kept in each written value; unset, or 17 or more, writes each value in full (the shortest digits that read back exactly).

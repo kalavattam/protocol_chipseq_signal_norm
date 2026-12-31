@@ -1602,6 +1602,7 @@ Notes
   - For single-end libraries, TLEN is not meaningful; this function requires 'len_def' to supply a fixed fragment length.
   - End-type detection is per-file in case of mixed inputs and only for a file whose count or length must be derived.
   - Individual alignment files are expected to be a single input type: either entirely PE or entirely SE.
+  - Under a mask, every count comes from the alignment files, and a count that is given is refused.
 
 Examples
 --------
@@ -1692,6 +1693,15 @@ EOM
     len_in="$(_get_len_idx min "${idx}")"
     dep_in="${dep_in:-${dep_in_met#NA}}"
     len_in="${len_in:-${len_in_met#NA}}"
+
+    if [[ -n "${fil_mask:-}" && -n "${dep_ip}${dep_in}" ]]; then
+        echo_err \
+            "with '--fil_mask', every depth is counted from the alignment" \
+            "files, so none may be given on the command line or in the" \
+            "metadata table: '${dep_ip:-NA}' for '${fil_ip}' and" \
+            "'${dep_in:-NA}' for '${fil_in}'."
+        return 1
+    fi
 
     if [[ -n "${len_ip}${len_in}" ]]; then len_sup=true; fi
 
@@ -1906,6 +1916,7 @@ Notes
 
   - End-type detection is per-file in case of mixed inputs and only for a file whose count must be derived.
   - Individual alignment files are expected to be a single input type: either entirely PE or entirely SE.
+  - Under a mask, every count comes from the alignment files, and a count that is given is refused.
 
 Examples
 --------
@@ -1979,6 +1990,18 @@ EOM
     num_mn="$(_get_dep_idx min "${idx}")"
     num_sp="$(_get_dep_idx sip "${idx}")"
     num_sn="$(_get_dep_idx sin "${idx}")"
+
+    if [[
+        -n "${fil_mask:-}"
+            && -n "${num_mp}${num_mn}${num_sp}${num_sn}"
+    ]]; then
+        echo_err \
+            "with '--fil_mask', every depth is counted from the alignment" \
+            "files, so none may be given: '${num_mp:-NA}', '${num_mn:-NA}'," \
+            "'${num_sp:-NA}', and '${num_sn:-NA}' for main IP, main input," \
+            "spike IP, and spike input."
+        return 1
+    fi
 
     # Count the fragments of each file. A file is read only when its count is
     # not supplied.

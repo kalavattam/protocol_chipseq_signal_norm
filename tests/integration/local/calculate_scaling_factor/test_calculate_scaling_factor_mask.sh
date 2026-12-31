@@ -257,6 +257,50 @@ check_refused \
     --fil_mask "${msk_both}"
 
 
+# Counts that are given are refused under a mask, by the driver before it
+# starts a job, and by the job itself if it is run on its own.
+for nam in csv_dep_mip csv_dep_min csv_dep_sip csv_dep_sin; do
+    msg="'--${nam}' cannot be used with '--fil_mask'"
+
+    check_refused \
+        "spk_${nam}" "${msg}" \
+        "${arr_spk[@]}" "${arr_msk_two[@]}" "--${nam}" 1
+
+    if [[ -z "$(ls -A "${dir_tmp}/spk_${nam}.eo")" ]]; then
+        record_pass "spk_${nam}: refused before any job"
+    else
+        record_fail "spk_${nam}: a job was started"
+    fi
+
+    if
+        run_capture \
+            "one job with '--${nam}' under a mask" \
+            "${dir_tmp}/job_${nam}.log" \
+            "${TEST_BASH}" "${dir_bin}/submit_calculate_scaling_factor.sh" \
+                --env_nam "${env_nam}" \
+                --dir_scr "${dir_bin}" \
+                --threads 1 \
+                "${arr_spk[@]}" \
+                "${arr_msk_two[@]}" \
+                "--${nam}" 1 \
+                --fil_out "${dir_tmp}/job_${nam}.tsv" \
+                --idx_out 0 \
+                --dir_eo "${dir_tmp}"
+    then
+        record_fail "job_${nam}: the job was not refused"
+    elif grep -qF -- "${msg}" "${dir_tmp}/job_${nam}.log"; then
+        record_pass "job_${nam}: refused with its reason"
+    else
+        record_fail "job_${nam}: no '${msg}' in its log"
+    fi
+done
+
+check_refused \
+    siq_table_dep "every depth is counted from the alignment" \
+    "${arr_one[@]}" --tbl_met "${dir_met}/measurements_siqchip_precomputed.tsv" \
+    --fil_mask "${msk_main}"
+
+
 # A length that is given is kept, and the log says what it describes.
 note="does not change a fragment length that is given"
 

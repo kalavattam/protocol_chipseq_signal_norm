@@ -951,6 +951,8 @@ function canonicalize_args() {
 # Per 'HELP.PARAMETER.APPLICABILITY', refuse options that have no effect in
 # this mode.
 function check_opts_mode() {
+    local nam
+
     # Spike-in files, depths, and methods are for spike mode.
     check_opt_applies \
         refuse \
@@ -975,6 +977,19 @@ function check_opts_mode() {
         --csv_len_mip "${csv_len_mip}" \
         --csv_len_min "${csv_len_min}" \
         || return 1
+
+    # A supplied count does not say whether a mask was applied to it, while the
+    # table says that the mask was applied to each of its counts.
+    if [[ -n "${fil_mask}" ]]; then
+        for nam in csv_dep_mip csv_dep_min csv_dep_sip csv_dep_sin; do
+            if [[ -n "${!nam}" ]]; then
+                echo_err \
+                    "'--${nam}' cannot be used with '--fil_mask', under which" \
+                    "every depth is counted from the alignment files."
+                return 1
+            fi
+        done
+    fi
 
     # '--len_def' is only the fallback length for single-end files that lack a
     # per-sample length; '--csv_len_mip'/'--csv_len_min' override any layout.
