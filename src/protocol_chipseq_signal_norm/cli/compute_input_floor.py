@@ -64,6 +64,9 @@ from protocol_chipseq_signal_norm.utilities.utils_io import (
     parse_skp_pfx,
 )
 from protocol_chipseq_signal_norm.utilities.utils_mask import (
+    MODE_MASK_CHOICES,
+    Mask,
+    check_mask_paths,
     describe_status,
     parse_status,
     read_status,
@@ -104,6 +107,7 @@ _OPTS_DIST = {
 _OPTS_DIMS = {"siz_bin": "--siz_bin", "siz_gen": "--siz_gen"}
 _OPTS_FLAGS = {"flags_pe": "--flags_pe", "flags_se": "--flags_se"}
 _OPTS_THREADS = {"threads": "--threads"}
+_OPTS_MASK = {"fil_mask": "--fil_mask", "mode_mask": "--mode_mask"}
 _OPTS_INPUT = {
     "fmt_in": "--fmt_in",
     "ref_fa": "--ref_fa",
@@ -206,6 +210,7 @@ def _count_alignment_records(
     alignment_format: str,
     ref_fa: str | None = None,
     threads: int = 1,
+    mask: Mask | None = None,
 ) -> int:
     """
     Count the fragments of a BAM or CRAM file, or the records of given FLAGs.
@@ -236,6 +241,9 @@ def _count_alignment_records(
     threads : int
         Maximum number of worker processes that count fragments. An allowlist
         is counted by one.
+    mask : Mask | None
+        Regions to exclude. A fragment wholly inside them is not counted. It
+        does not act on an allowlist, which 'compute_input_floor' refuses.
 
     Returns
     -------
@@ -283,7 +291,7 @@ def _count_alignment_records(
 
     try:
         if count_frgs:
-            return sum_frgs(fil_aln, ref_fa, threads=threads)[0]
+            return sum_frgs(fil_aln, ref_fa, threads=threads, mask=mask)[0]
 
         alignment_handle = pysam.AlignmentFile(
             alignment_source,
@@ -529,6 +537,132 @@ def _validate_cram_reference(
         raise InputFloorValidationError(f"Error: {error}") from None
 
 
+def _check_params_mask(
+    fil_in: str,
+    mode: str,
+    paired_flags: set[int] | None,
+    single_flags: set[int] | None,
+    fmt_nam: str,
+) -> None:
+    """
+    Refuse what cannot be used with a mask.
+
+    Parameters
+    ----------
+    fil_in : str
+        Input path, or '-' for standard input.
+    mode : str
+        Floor-computation mode.
+    paired_flags, single_flags : set[int] | None
+        Paired- and single-end FLAG allowlists.
+    fmt_nam : str
+        Canonical input format.
+
+    Raises
+    ------
+    ValueError
+        If the mode is 'dist', if the input is not a named BAM or CRAM file, or
+        if a FLAG allowlist is given.
+    """
+
+    if mode == "dist":
+        raise ValueError(
+            "'fil_mask' is for modes 'frag' and 'norm'; for 'dist', make the "
+            "track under the mask instead.",
+        )
+
+    if fil_in == "-" or fmt_nam not in {"bam", "cram"}:
+        raise ValueError(
+            "'fil_mask' needs a named BAM or CRAM file: its header says which "
+            "chromosomes are masked, and BED rows can be pieces of fragments.",
+        )
+
+    if paired_flags is not None or single_flags is not None:
+        raise ValueError(
+            "FLAG allowlists cannot be used with 'fil_mask', which acts on "
+            "fragments and not on records; see issue #79.",
+        )
+
+
+def _apply_mask(
+    fil_in: str,
+    siz_bin: int,
+    siz_gen: int,
+    ref_fa: str | None,
+    fil_mask: str,
+    mode_mask: str,
+    chr_siz: str | None,
+) -> tuple[Mask | None, int]:
+    """
+    Read the mask of one alignment file and take its bases off the genome size.
+
+    A note on stderr names the mask and the genome size used, since the floor
+    itself is a bare number.
+
+    Parameters
+    ----------
+    fil_in : str
+        BAM or CRAM path, whose header names the chromosomes.
+    siz_bin : int
+        Bin width in base pairs.
+    siz_gen : int
+        Effective genome size in base pairs, before the masked bases come off.
+    ref_fa : str | None
+        Reference FASTA for CRAM input.
+    fil_mask : str
+        BED path of the regions to exclude.
+    mode_mask : str
+        How the mask is applied.
+    chr_siz : str | None
+        Chromosome sizes path for a mask of more than one species.
+
+    Returns
+    -------
+    mask, size : tuple[Mask | None, int]
+        The mask on the file's own chromosomes and the genome size without its
+        bases, or None and 'siz_gen' for a mask without rows.
+
+    Raises
+    ------
+    InputError
+        If the mask cannot be read or does not fit the alignment file.
+    InputFloorValidationError
+        If the mask leaves no more bases than one bin holds.
+    """
+
+    from protocol_chipseq_signal_norm.utilities.utils_frg import load_mask_aln
+
+    mask, status = load_mask_aln(
+        fil_in,
+        ref_fa or "",
+        fil_mask,
+        mode_mask,
+        chr_siz or "",
+    )
+
+    if mask is None:
+        return None, siz_gen
+
+    masked = sum(end - start for _, start, end in mask.iter_intervals())
+    size = siz_gen - masked
+
+    if siz_bin >= size:
+        raise InputFloorValidationError(
+            f"Error: 'siz_gen' is {siz_gen}, and the mask excludes {masked} "
+            f"bases of '{fil_in}'. What is left must be more than 'siz_bin' "
+            f"({siz_bin}).",
+        )
+
+    print(
+        f"Note: the floor is for tracks made under {describe_status(status)}. "
+        f"The genome size used is {size}: 'siz_gen' ({siz_gen}) without the "
+        f"{masked} masked bases.",
+        file=sys.stderr,
+    )
+
+    return mask, size
+
+
 def _check_params_mode(
     fil_in: str,
     mode: str,
@@ -538,6 +672,8 @@ def _check_params_mode(
     single_flags: set[int] | None,
     fmt_in: str | None,
     ref_fa: str | None,
+    fil_mask: str | None,
+    chr_siz: str | None,
 ) -> None:
     """
     Refuse or warn about given parameters that cannot act.
@@ -558,6 +694,10 @@ def _check_params_mode(
         Input-format hint.
     ref_fa : str | None
         Reference FASTA path.
+    fil_mask : str | None
+        Mask path, with which 'norm' reads the header of its input.
+    chr_siz : str | None
+        Chromosome sizes path, which only a mask uses.
 
     Raises
     ------
@@ -569,8 +709,9 @@ def _check_params_mode(
     -----
     This realizes 'HELP.PARAMETER.APPLICABILITY' for the parameters whose
     'None' default shows whether they were given. A format hint for a named
-    path, and a format hint or reference in 'norm', which reads no input, are
-    ignored with a warning.
+    path, a format hint or reference in 'norm' without a mask, which reads no
+    input, and a chromosome sizes path without a mask are ignored with a
+    warning.
     """
 
     if coef is not None:
@@ -593,7 +734,13 @@ def _check_params_mode(
             f"no effect with {mode!r}.",
         )
 
-    if mode == "norm":
+    if chr_siz is not None and fil_mask is None:
+        warnings.warn(
+            "'chr_siz' has no effect without 'fil_mask' and is ignored.",
+            stacklevel=3,
+        )
+
+    if mode == "norm" and fil_mask is None:
         for name, value in (("fmt_in", fmt_in), ("ref_fa", ref_fa)):
             if value is not None:
                 warnings.warn(
@@ -644,6 +791,9 @@ def compute_input_floor(
     fmt_in: str | None = None,
     ref_fa: str | None = None,
     threads: int = 1,
+    fil_mask: str | None = None,
+    mode_mask: str = MODE_MASK_CHOICES[0],
+    chr_siz: str | None = None,
 ) -> float:
     """
     Compute a denominator floor for input normalization.
@@ -658,14 +808,16 @@ def compute_input_floor(
     ----------
     fil_in : str
         Input path. 'dist' accepts '.bedGraph', optionally with '.gz'; 'frag'
-        accepts 'bam', 'cram', 'bed', or 'bed.gz'; 'norm' ignores 'fil_in'. For
+        accepts 'bam', 'cram', 'bed', or 'bed.gz'; 'norm' ignores 'fil_in'
+        without a mask and reads the header of a BAM or CRAM file with one. For
         'dist' and 'frag', '-' reads standard input and requires 'fmt_in'.
     siz_bin : int
         Target signal-bin width in base pairs. Used only by 'frag' and 'norm';
         callers must supply a positive value smaller than 'siz_gen'.
     siz_gen : int
         Effective genome size in base pairs. Used only by 'frag' and 'norm';
-        callers must supply a positive value.
+        callers must supply a positive value. Under a mask, it is the size
+        before the masked bases come off.
     mode : str
         One of 'dist', 'frag', or 'norm'. 'dist' reads bedGraph column four,
         filters finite values, applies 'eps' and 'mode_nz', retains 'v_i > 0',
@@ -716,6 +868,16 @@ def compute_input_floor(
     threads : int
         Maximum number of worker processes, used only by 'frag' to count the
         fragments of a named BAM or CRAM path that has an index.
+    fil_mask : str | None
+        BED path of regions to exclude in 'frag' and 'norm', which then need a
+        named BAM or CRAM 'fil_in' and take no FLAG allowlist. A fragment
+        wholly inside the regions is not counted, and the masked bases of the
+        chromosomes that 'fil_in' has come off 'siz_gen'.
+    mode_mask : str
+        How 'fil_mask' is applied. Used only with it.
+    chr_siz : str | None
+        Chromosome sizes path for a 'fil_mask' that names chromosomes which
+        'fil_in' does not have. It only checks. Used only with 'fil_mask'.
 
     Returns
     -------
@@ -754,7 +916,18 @@ def compute_input_floor(
         single_flags,
         fmt_in,
         ref_fa,
+        fil_mask,
+        chr_siz,
     )
+
+    if fil_mask is not None:
+        _check_params_mask(
+            fil_in,
+            mode,
+            paired_flags,
+            single_flags,
+            infer_input_format(fil_in, fmt_in),
+        )
 
     if mode == "dist":
         fmt_nam = infer_input_format(fil_in, fmt_in)
@@ -810,6 +983,20 @@ def compute_input_floor(
 
         return dep_min
 
+    mask = None
+
+    if fil_mask is not None:
+        _validate_cram_reference(infer_input_format(fil_in, fmt_in), ref_fa)
+        mask, siz_gen = _apply_mask(
+            fil_in,
+            siz_bin,
+            siz_gen,
+            ref_fa,
+            fil_mask,
+            mode_mask,
+            chr_siz,
+        )
+
     b_over_g = siz_bin / siz_gen
 
     # Normalized mode does not depend on the alignment count.
@@ -837,6 +1024,7 @@ def compute_input_floor(
             alignment_format=fmt_nam,
             ref_fa=ref_fa,
             threads=threads,
+            mask=mask,
         )
     elif fmt_nam == "bed":
         n_in = _count_bed_records(fil_in, skp_pfx)
@@ -896,6 +1084,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                 ("threads",),
                 ("mode",),
                 ("fil_in", "fmt_in", "ref_fa", "skp_pfx"),
+                ("fil_mask", "mode_mask", "chr_siz"),
                 ("method", "qntl_nz", "coef", "eps", "mode_nz", "floor"),
                 ("siz_bin", "siz_gen", "flags_pe", "flags_se"),
                 ("dp",),
@@ -982,6 +1171,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "'b = siz_bin' and 'g = siz_gen'. The command returns one scalar "
             "'dep_min'.\n"
             "\n"
+            "Used with '--mode frag' or '--mode norm': '--fil_mask', which "
+            "'--mode dist' refuses.\n"
+            "\n"
             "Used with '--mode dist': '--method', '--qntl_nz', '--coef', "
             "'--eps', '--mode_nz', and '--floor', which other modes refuse.\n"
             "\n"
@@ -989,8 +1181,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "'--siz_gen', which '--mode dist' refuses.\n"
             "\n"
             "Used with '--mode frag': '--flags_pe' and '--flags_se', which "
-            "other modes refuse. '--mode norm' refuses '--fil_in' and ignores "
-            "'--fmt_in', '--ref_fa', and '--skp_pfx' with a warning."
+            "other modes refuse. '--mode norm' without '--fil_mask' refuses "
+            "'--fil_in' and ignores '--fmt_in', '--ref_fa', and '--skp_pfx' "
+            "with a warning."
         ),
     )
 
@@ -1005,9 +1198,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "Input path. For 'dist', provide bedGraph ('.bedGraph'), "
             "optionally with '.gz'. For 'frag', provide BAM, CRAM, or "
             "BED/BED.GZ. For 'dist' and 'frag', '-' reads stdin and requires "
-            "'--fmt_in'. Refused with '--mode norm'. For 'frag', a BED file "
-            "made with 'compute_signal --fil_mask' is refused, since its rows "
-            "are pieces of fragments."
+            "'--fmt_in'. Refused with '--mode norm', unless '--fil_mask' is "
+            "given: it then must be a BAM or CRAM file. For 'frag', a BED "
+            "file made with 'compute_signal --fil_mask' is refused, since its "
+            "rows are pieces of fragments."
         ),
     )
     parser.add_argument(
@@ -1072,6 +1266,87 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--skp-pfx",
         dest="skp_pfx",
         type=str,
+        help=argparse.SUPPRESS,
+    )
+
+    parser.add_argument(
+        "-fm",
+        "--fil_mask",
+        dest="fil_mask",
+        default=None,
+        help=(
+            "BED file of regions to exclude in '--mode frag' or '--mode norm' "
+            "(default: %(default)s). Refused with '--mode dist', whose track "
+            "is made under the mask instead.\n"
+            "\n"
+            "Give the mask that the tracks were made under. A fragment wholly "
+            "inside the regions is not counted; one with any base outside "
+            "them counts once. The masked bases of the chromosomes that the "
+            "alignment file has come off '--siz_gen'.\n"
+            "\n"
+            "With a mask, '--fil_in' must be a named BAM or CRAM file, also "
+            "for '--mode norm', which reads only its header. '--flags_pe' and "
+            "'--flags_se' are refused (issue #79).\n"
+            "\n"
+            "Coordinates are 0-based and half-open, in the first three "
+            "tab-separated columns; later columns are not read. Each row must "
+            "name a chromosome of the alignment file, or one that '--chr_siz' "
+            "names, and must end within it. A note on stderr gives the digest "
+            "of the mask and the genome size used. A mask without rows is no "
+            "mask."
+        ),
+    )
+    parser.add_argument(
+        "--fil-mask",
+        dest="fil_mask",
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "-mm",
+        "--mode_mask",
+        dest="mode_mask",
+        choices=MODE_MASK_CHOICES,
+        default=MODE_MASK_CHOICES[0],
+        help=(
+            "How '--fil_mask' excludes its regions (default: %(default)s). "
+            "Refused without '--fil_mask'.\n"
+            "\n"
+            "The only mode, 'clip', cuts each fragment to the pieces outside "
+            "the regions. A fragment counts once if any piece is left, and is "
+            "removed if none is."
+        ),
+    )
+    parser.add_argument(
+        "--mode-mask",
+        dest="mode_mask",
+        choices=MODE_MASK_CHOICES,
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "-cs",
+        "--chr_siz",
+        dest="chr_siz",
+        default=None,
+        help=(
+            "Chromosome sizes file, for a '--fil_mask' that names the "
+            "chromosomes of more than one species (default: %(default)s). "
+            "Without '--fil_mask', it is ignored with a warning.\n"
+            "\n"
+            "Column 1 is the name of a chromosome and column 2 its length, "
+            "with whitespace between them; later columns are not read, so a "
+            "'.fai' file works as it is. A mask row on a chromosome that only "
+            "this file names must end within the length given here, and is "
+            "then skipped.\n"
+            "\n"
+            "For BAM and CRAM input, the header decides which chromosomes a "
+            "run has and how long they are. '--chr_siz' only checks: it never "
+            "adds a chromosome, and never changes a track, a count, or a "
+            "factor."
+        ),
+    )
+    parser.add_argument(
+        "--chr-siz",
+        dest="chr_siz",
         help=argparse.SUPPRESS,
     )
 
@@ -1195,7 +1470,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=(
             "Positive effective genome size in base pairs for 'frag' and "
             "'norm' (default: %(default)s, appropriate for S. cerevisiae when "
-            "retaining multi-mapping alignments). Refused with '--mode dist'."
+            "retaining multi-mapping alignments). Refused with '--mode dist'. "
+            "With '--fil_mask', give the size before the masked bases come "
+            "off; the command takes them off itself."
         ),
     )
     parser.add_argument(
@@ -1217,7 +1494,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "With this option or '--flags_se', each record with a listed FLAG "
             "is counted in place of the fragments; this list is "
             "99,1123,163,1187 if only '--flags_se' is given. Refused with "
-            "other modes and with BED input."
+            "other modes, with BED input, and with '--fil_mask'."
         ),
     )
     parser.add_argument(
@@ -1238,7 +1515,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "With this option or '--flags_pe', each record with a listed FLAG "
             "is counted in place of the fragments; this list is "
             "0,16,1024,1040 if only '--flags_pe' is given. Refused with other "
-            "modes and with BED input."
+            "modes, with BED input, and with '--fil_mask'."
         ),
     )
     parser.add_argument(
@@ -1339,7 +1616,9 @@ def _check_opts_mode(args: argparse.Namespace) -> None:
         check_opts_apply(supplied, "refuse", _OPTS_FLAGS, "'--mode frag'", now)
         check_opts_apply(supplied, "warn", _OPTS_THREADS, "'--mode frag'", now)
 
-    if args.mode == "norm":
+    _check_opts_mask(args, now)
+
+    if args.mode == "norm" and args.fil_mask is None:
         check_opts_apply(
             supplied,
             "refuse",
@@ -1354,6 +1633,63 @@ def _check_opts_mode(args: argparse.Namespace) -> None:
             "'--mode dist' or '--mode frag'",
             now,
         )
+
+
+def _check_opts_mask(args: argparse.Namespace, now: str) -> None:
+    """
+    Check the options of a mask against the mode and each other.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed input-floor arguments, whose 'chr_siz' becomes None without a
+        mask.
+    now : str
+        The mode given, as an error names it.
+
+    Raises
+    ------
+    InputError
+        If an option of a mask cannot act, if a FLAG list is given with a mask,
+        or if the mask or the chromosome sizes file is missing or not a file.
+    """
+
+    if args.fil_mask is None:
+        check_opts_apply(
+            args.supplied,
+            "refuse",
+            {"mode_mask": "--mode_mask"},
+            "'--fil_mask'",
+            "no mask",
+        )
+        check_opts_apply(
+            args.supplied,
+            "warn",
+            {"chr_siz": "--chr_siz"},
+            "'--fil_mask'",
+            "no mask",
+        )
+        args.chr_siz = None
+
+        return
+
+    if args.mode == "dist":
+        check_opts_apply(
+            args.supplied,
+            "refuse",
+            _OPTS_MASK,
+            "'--mode frag' or '--mode norm'",
+            now,
+        )
+
+    if args.flags_pe or args.flags_se:
+        raise InputError(
+            "'--flags_pe' and '--flags_se' cannot be used with '--fil_mask', "
+            "which acts on fragments and not on records of a FLAG; see issue "
+            "#79.",
+        )
+
+    check_mask_paths(args.fil_mask, args.chr_siz)
 
 
 def _check_threads(args: argparse.Namespace, fmt_nam: str) -> None:
@@ -1420,12 +1756,27 @@ def _validate_data_arguments(args: argparse.Namespace) -> str:
     """
 
     if not args.fil_in:
+        if args.fil_mask is not None:
+            raise InputFloorValidationError(
+                "Error: '--fil_in' is required with '--fil_mask'.",
+            )
+
         raise InputFloorValidationError(
             "Error: '--fil_in' is required when '--mode dist' or "
             "'--mode frag'.",
         )
 
     fmt_nam = infer_input_format(args.fil_in, args.fmt_in)
+
+    if args.fil_mask is not None and (
+        args.fil_in == "-" or fmt_nam not in {"bam", "cram"}
+    ):
+        raise InputFloorValidationError(
+            "Error: '--fil_mask' needs a named BAM or CRAM '--fil_in' (got "
+            f"'{args.fil_in}'): its header says which chromosomes are masked, "
+            "and BED rows can be pieces of fragments.",
+        )
+
     label = f"{_FORMAT_LABELS[fmt_nam]} input"
 
     if args.fil_in != "-":
@@ -1553,7 +1904,7 @@ def _validate_input_floor_arguments(
     flags_pe = getattr(args, "flags_pe", None)
     flags_se = getattr(args, "flags_se", None)
 
-    if args.mode == "norm":
+    if args.mode == "norm" and args.fil_mask is None:
         fmt_nam = None
     else:
         fmt_nam = _validate_data_arguments(args)
@@ -1640,7 +1991,7 @@ def _print_input_floor_arguments(
         print(f"--mode {args.mode}")
 
         # Report only the options the mode and method use.
-        if args.mode != "norm":
+        if args.mode != "norm" or args.fil_mask is not None:
             print(f"--fil_in {args.fil_in}")
 
             if args.fmt_in is not None:
@@ -1650,6 +2001,13 @@ def _print_input_floor_arguments(
                 print(f"--ref_fa {args.ref_fa}")
 
             print(f"--skp_pfx {skp_pfx}")
+
+        if args.fil_mask is not None:
+            print(f"--fil_mask {args.fil_mask}")
+            print(f"--mode_mask {args.mode_mask}")
+
+            if args.chr_siz is not None:
+                print(f"--chr_siz {args.chr_siz}")
 
         if args.mode == "dist":
             print(f"--method {args.method}")
@@ -1702,7 +2060,7 @@ def _compute_input_floor_from_args(
         Computed minimum input depth.
     """
 
-    data_mode = args.mode in {"dist", "frag"}
+    data_mode = args.mode != "norm" or args.fil_mask is not None
 
     return compute_input_floor(
         fil_in=args.fil_in if data_mode else "-",
@@ -1721,6 +2079,9 @@ def _compute_input_floor_from_args(
         fmt_in=args.fmt_in if data_mode else None,
         ref_fa=args.ref_fa if data_mode else None,
         threads=args.threads if args.mode == "frag" else 1,
+        fil_mask=args.fil_mask,
+        mode_mask=args.mode_mask,
+        chr_siz=args.chr_siz,
     )
 
 

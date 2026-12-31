@@ -159,6 +159,5 @@ It does not refuse to write because of what is beside the output. Files are chec
 
 ## What does not apply the mask yet
 - **Scaling factors.** The spike-in and siQ-ChIP factors come from fragment counts taken without the mask. Nothing refuses such a factor for a masked track, because a factor is a bare number.
-- **Input floors.** `compute_input_floor` has no `--fil_mask`. `--mode frag` counts the fragments of a BAM or CRAM file without the mask. `--mode dist` reads a masked track as it is.
 
 Do not use an unmasked factor or floor with a masked track until these steps apply the mask.

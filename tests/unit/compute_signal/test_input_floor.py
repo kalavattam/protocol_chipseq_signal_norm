@@ -52,6 +52,7 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import (
 )
 from protocol_chipseq_signal_norm.utilities.utils_frg import sum_frgs
 from protocol_chipseq_signal_norm.utilities.utils_io import DEF_SKP_PFX
+from protocol_chipseq_signal_norm.utilities.utils_mask import Mask
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures" / "compute_signal"
@@ -371,9 +372,9 @@ def test_help_output_is_byte_exact(
     rendered = capsys.readouterr().out.encode()
 
     assert error.value.code == 0
-    assert len(rendered) == 7363
+    assert len(rendered) == 9604
     assert hashlib.sha256(rendered).hexdigest() == (
-        "1a5cb6d4b1396aee0a0175f25a8daf5fbf6cd5c05f717620805e2662d6d3eb7f"
+        "33cb8422aebc75ae00b449ff7018b7bf1f5b37e1bf26c5923c167fe8846eabbe"
     )
 
 
@@ -447,6 +448,9 @@ def test_help_uses_approved_semantic_cli_order(
         "[--fmt_in {bam,cram,bed,bedGraph}]",
         "[--ref_fa REF_FA]",
         "[--skp_pfx SKP_PFX]",
+        "[--fil_mask FIL_MASK]",
+        "[--mode_mask {clip}]",
+        "[--chr_siz CHR_SIZ]",
         "[--method {qntl_nz,frc_mdn_nz,frc_avg_nz,min_nz}]",
         "[--qntl_nz QNTL_NZ]",
         "[--coef COEF]",
@@ -468,6 +472,9 @@ def test_help_uses_approved_semantic_cli_order(
         "\n  -fmi, --fmt_in {bam,cram,bed,bedGraph}",
         "\n  -rf, --ref_fa REF_FA",
         "\n  -sp, --skp_pfx SKP_PFX",
+        "\n  -fm, --fil_mask FIL_MASK",
+        "\n  -mm, --mode_mask {clip}",
+        "\n  -cs, --chr_siz CHR_SIZ",
         "\n  -m, --method {qntl_nz,frc_mdn_nz,frc_avg_nz,min_nz}",
         "\n  -qn, --qntl_nz QNTL_NZ",
         "\n  -c, --coef COEF",
@@ -597,7 +604,7 @@ def test_callable_docstring_summary_matches_signature() -> None:
             description = []
 
     assert not description
-    assert len(prose_paragraphs) == 23
+    assert len(prose_paragraphs) == 26
 
     for paragraph in prose_paragraphs:
         assert all(len(line) <= 79 for line in paragraph)
@@ -613,21 +620,23 @@ def test_callable_docstring_summary_matches_signature() -> None:
         "        Input path. 'dist' accepts '.bedGraph', optionally with "
         "'.gz'; 'frag'\n"
         "        accepts 'bam', 'cram', 'bed', or 'bed.gz'; 'norm' ignores "
-        "'fil_in'. For\n"
+        "'fil_in'\n"
+        "        without a mask and reads the header of a BAM or CRAM file "
+        "with one. For\n"
         "        'dist' and 'frag', '-' reads standard input and requires "
         "'fmt_in'."
     ) in source_docstring
-    assert len(docstring.encode()) == 4139
+    assert len(docstring.encode()) == 4802
     assert hashlib.sha256(docstring.encode()).hexdigest() == (
-        "60c06155e4a90e8e83d1b1b17714d290d3dec72a34932263c1d568e0e873aa7e"
+        "40fd1b112df3a005cfa22f7f9432c2459c6293e0cacdd4e2c4566a201a38c7c8"
     )
     assert hashlib.sha256(
         " ".join(docstring.split()).encode(),
     ).hexdigest() == (
-        "532e4bd91c27fd6984f357b89598713b4b1b5a81132407a9455b5658f673cf90"
+        "e2ddf616055b1fec43545af5ce689db3bf081c50f703350c860bfbb1d578ef9d"
     )
     assert hashlib.sha256((source_docstring + "\n").encode()).hexdigest() == (
-        "618a4843d595af2c6e6bd6b4614412ada277d2ced016efc0dd3aead8113b09ef"
+        "19bed1985aa58faa889a9233b35e0266d807e17f491672f2d81ad5783d35a70e"
     )
 
 
@@ -906,6 +915,7 @@ def test_cram_stdin_hint_reaches_reader_as_resolved_format(
         alignment_format: str,
         ref_fa: str | None = None,
         threads: int = 1,
+        mask: Mask | None = None,
     ) -> int:
         observed.update(
             {
@@ -915,6 +925,7 @@ def test_cram_stdin_hint_reaches_reader_as_resolved_format(
                 "alignment_format": alignment_format,
                 "ref_fa": ref_fa,
                 "threads": threads,
+                "mask": mask,
             },
         )
 
@@ -944,6 +955,7 @@ def test_cram_stdin_hint_reaches_reader_as_resolved_format(
         "alignment_format": "cram",
         "ref_fa": str(REFERENCE_FASTA),
         "threads": 4,
+        "mask": None,
     }
 
 
@@ -1309,10 +1321,13 @@ def test_fragment_flag_help_names_the_applied_default(
 # pair is exercised below, and a completeness guard fails when an alias reaches
 # the parser without a row here.
 HYPHEN_ALIASES = (
+    pytest.param("--chr_siz", "--chr-siz", "value", id="chr_siz"),
     pytest.param("--fil_in", "--fil-in", "value", id="fil_in"),
+    pytest.param("--fil_mask", "--fil-mask", "value", id="fil_mask"),
     pytest.param("--flags_pe", "--flags-pe", "value", id="flags_pe"),
     pytest.param("--flags_se", "--flags-se", "value", id="flags_se"),
     pytest.param("--fmt_in", "--fmt-in", "bam", id="fmt_in"),
+    pytest.param("--mode_mask", "--mode-mask", "clip", id="mode_mask"),
     pytest.param("--mode_nz", "--mode-nz", "closed", id="mode_nz"),
     pytest.param("--qntl_nz", "--qntl-nz", "0.5", id="qntl_nz"),
     pytest.param("--ref_fa", "--ref-fa", "value", id="ref_fa"),

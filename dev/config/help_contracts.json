@@ -2031,6 +2031,9 @@
         "fmt_in",
         "ref_fa",
         "skp_pfx",
+        "fil_mask",
+        "mode_mask",
+        "chr_siz",
         "method",
         "qntl_nz",
         "coef",
@@ -2053,6 +2056,9 @@
         "fmt_in": "inputs",
         "ref_fa": "inputs",
         "skp_pfx": "inputs",
+        "fil_mask": "inputs",
+        "mode_mask": "inputs",
+        "chr_siz": "inputs",
         "method": "mode_specific",
         "qntl_nz": "mode_specific",
         "coef": "mode_specific",
@@ -2083,6 +2089,10 @@
           "rationale": "Input selection, format, reference, and prefix are one approved input group."
         },
         {
+          "members": ["fil_mask", "mode_mask", "chr_siz"],
+          "rationale": "The exclusion mask, the way it is applied, and the table that checks its chromosomes form one input row."
+        },
+        {
           "members": ["method", "qntl_nz", "coef", "eps", "mode_nz", "floor"],
           "rationale": "Distribution-method controls are one readable mode-specific group."
         },
@@ -2105,6 +2115,9 @@
           "fmt_in",
           "ref_fa",
           "skp_pfx",
+          "fil_mask",
+          "mode_mask",
+          "chr_siz",
           "method",
           "qntl_nz",
           "coef",
@@ -2126,6 +2139,9 @@
           "fmt_in",
           "ref_fa",
           "skp_pfx",
+          "fil_mask",
+          "mode_mask",
+          "chr_siz",
           "method",
           "qntl_nz",
           "coef",
@@ -2147,6 +2163,9 @@
           "fmt_in",
           "ref_fa",
           "skp_pfx",
+          "fil_mask",
+          "mode_mask",
+          "chr_siz",
           "method",
           "qntl_nz",
           "coef",
@@ -2167,6 +2186,9 @@
           "fmt_in",
           "ref_fa",
           "skp_pfx",
+          "fil_mask",
+          "mode_mask",
+          "chr_siz",
           "method",
           "qntl_nz",
           "coef",
@@ -2270,6 +2292,23 @@
             "1000",
             "--dp",
             "6"
+          ],
+          [
+            "--verbose",
+            "--mode",
+            "norm",
+            "--fil_in",
+            "alignment.bam",
+            "--fil_mask",
+            "mask.bed",
+            "--mode_mask",
+            "clip",
+            "--chr_siz",
+            "chrom.sizes",
+            "--siz_bin",
+            "10",
+            "--siz_gen",
+            "1000"
           ]
         ]
       }

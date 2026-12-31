@@ -798,7 +798,7 @@ def sum_frgs(
     )
 
 
-def _load_mask_aln(
+def load_mask_aln(
     fil_aln: str,
     ref_fa: str,
     fil_mask: str = "",
@@ -875,7 +875,7 @@ def main(argv: list[str] | None = None) -> int:
         settings, files = args[1:5], args[5:]
 
         for fil_aln in files:
-            _load_mask_aln(fil_aln, *settings)
+            load_mask_aln(fil_aln, *settings)
 
         return 0
 
@@ -883,7 +883,7 @@ def main(argv: list[str] | None = None) -> int:
     n_threads = int(threads)
     ref_fa = settings[0] if settings else ""
 
-    mask, status = _load_mask_aln(fil_aln, ref_fa, *settings[1:])
+    mask, status = load_mask_aln(fil_aln, ref_fa, *settings[1:])
 
     # Pysam raises a plain 'ValueError' for a file that holds no alignments.
     try:
