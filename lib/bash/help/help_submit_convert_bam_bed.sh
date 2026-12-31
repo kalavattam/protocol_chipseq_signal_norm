@@ -26,6 +26,7 @@ Usage
     [--help]
     [--env_nam <str>] [--dir_scr <dir>] [--threads <int>]
     --csv_fil_in <csv> [--ref_fa <file>]
+    [--fil_mask <file>] [--mode_mask <mode>] [--chr_siz <file>]
     [(--pth_scr_py <file> | --use_awk)]
     --dir_out <dir> --dir_eo <dir> [--nam_job <str>]
 
@@ -56,6 +57,25 @@ Parameters
 
   -rf, --ref_fa : file
     Reference FASTA file. Required when any input file is CRAM; otherwise, ignored with a warning.
+
+  -fm, --fil_mask : file
+    BED file of regions to exclude. '--mode_mask' says how fragments lose them. Refused with '--use_awk', which does not apply a mask.
+
+    Coordinates are 0-based and half-open, in the first three tab-separated columns; later columns are not read. Each row must name a chromosome of the BAM or CRAM file, or one that '--chr_siz' names, and must end within it. Otherwise, the file is refused before anything is written.
+
+    The BED output then starts with the line '# mask sha256=<digest> mode=<mode>' and has one row per piece, not per fragment; column 4 of each row is the length of the whole fragment. A program that counts rows, or takes every line as a row, needs a file made without a mask. Two by-products go beside the output; see 'compute_signal --help'. A mask without rows is no mask.
+
+  -mm, --mode_mask : {'clip'}
+    How '--fil_mask' excludes its regions (default: 'clip'). Refused without '--fil_mask'.
+
+    The only mode, 'clip', cuts each fragment to the pieces outside the regions. A fragment wholly inside the regions is removed.
+
+  -cs, --chr_siz : file
+    Chromosome sizes file, for a '--fil_mask' that names the chromosomes of more than one species. Without '--fil_mask', it is ignored with a warning.
+
+    Column 1 is the name of a chromosome and column 2 its length, with whitespace between them; later columns are not read, so a '.fai' file works as it is. A mask row on a chromosome that only this file names must end within the length given here, and is then skipped.
+
+    For BAM and CRAM input, the header decides which chromosomes a run has and how long they are. '--chr_siz' only checks: it never adds a chromosome, and never changes a track, a count, or a factor.
 
   -pp, --pth_scr_py : file
     Custom Python converter script run with 'python' (default: the installed 'compute_signal' command). Mutually exclusive with '--use_awk'.
@@ -89,7 +109,7 @@ Notes
     + The AWK branch assumes QNAME-sorted paired-end records in adjacent pairs and writes paired-fragment intervals.
     + The Python branch uses 'compute_signal', which does not require QNAME sorting, handles single-end data, and emits fragments according to its own 'parse_bam()' policy.
   - Python conversion is the default. Use '--pth_scr_py' only to supply a custom converter, or use '--use_awk' to select the AWK branch.
-  - The Python converter is called with '--fil_in', '--fil_out', and '--threads', and with '--ref_fa' for CRAM input; a custom '--pth_scr_py' must accept them.
+  - The Python converter is called with '--fil_in', '--fil_out', and '--threads', with '--ref_fa' for CRAM input, and with '--fil_mask', '--mode_mask', and '--chr_siz' under a mask; a custom '--pth_scr_py' must accept them.
   - CRAM inputs require '--ref_fa' in both AWK and Python branches.
   - This is a submit-wrapper script: it supports serial/local iteration and Slurm-array task execution, but it does not submit Slurm jobs itself.
 

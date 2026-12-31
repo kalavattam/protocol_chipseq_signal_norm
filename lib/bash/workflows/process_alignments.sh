@@ -713,14 +713,17 @@ function convert_alignments_bed_python() {
     local ref_fa="${5:-}"
     local log_out="${6:-}"
     local log_err="${7:-}"
+    local fil_mask="${8:-}"
+    local mode_mask="${9:-}"
+    local chr_siz="${10:-}"
     local show_help
-    local -a arr_ref_arg=()
+    local -a arr_ref_arg=() arr_msk_arg=()
 
     show_help=$(cat << EOM
 Usage
 -----
   convert_alignments_bed_python
-    [--help] threads pth_scr_py fil_in fil_out ref_fa log_out log_err
+    [--help] threads pth_scr_py fil_in fil_out ref_fa log_out log_err [fil_mask] [mode_mask] [chr_siz]
 
   Convert one BAM or CRAM file to BED.GZ of alignment records using a Python converter script.
 
@@ -750,6 +753,15 @@ Parameters
   7  log_err : file
     Stderr log file for the processing command.
 
+  8  fil_mask : file
+    BED file of regions to exclude or empty string.
+
+  9  mode_mask : {'clip'}
+    How the mask is applied or empty string without one.
+
+  10  chr_siz : file
+    Chromosome sizes file or empty string. Used only with a mask.
+
 Returns
 -------
   Returns 0 if the output BED.GZ file is written successfully; otherwise 1.
@@ -761,7 +773,7 @@ Notes
     - python >= 3.11
     - Reference FASTA and required index (when processing CRAM)
 
-  - The Python converter is called with '--fil_in', '--fil_out', and '--threads', and with '--ref_fa' for CRAM input.
+  - The Python converter is called with '--fil_in', '--fil_out', and '--threads', with '--ref_fa' for CRAM input, and with '--fil_mask', '--mode_mask', and '--chr_siz' under a mask.
 
 Examples
 --------
@@ -820,12 +832,21 @@ EOM
         arr_ref_arg=( --ref_fa "${ref_fa}" )
     fi
 
+    if [[ -n "${fil_mask}" ]]; then
+        arr_msk_arg=( --fil_mask "${fil_mask}" --mode_mask "${mode_mask}" )
+
+        if [[ -n "${chr_siz}" ]]; then
+            arr_msk_arg+=( --chr_siz "${chr_siz}" )
+        fi
+    fi
+
     if [[ "${pth_scr_py}" == */* || "${pth_scr_py}" == *.py ]]; then
         python "${pth_scr_py}" \
             --fil_in "${fil_in}" \
             --fil_out "${fil_out}" \
             --threads "${threads}" \
             "${arr_ref_arg[@]}" \
+            "${arr_msk_arg[@]}" \
             > "${log_out}" \
             2> "${log_err}"
     else
@@ -834,6 +855,7 @@ EOM
             --fil_out "${fil_out}" \
             --threads "${threads}" \
             "${arr_ref_arg[@]}" \
+            "${arr_msk_arg[@]}" \
             > "${log_out}" \
             2> "${log_err}"
     fi

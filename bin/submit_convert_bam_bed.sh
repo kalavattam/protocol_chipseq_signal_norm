@@ -99,6 +99,9 @@ function init_arg_defs() {
     use_awk=false
     pth_scr_py_set=false
     ref_fa=""
+    fil_mask=""
+    mode_mask=""  # clip; empty until '--fil_mask' is known
+    chr_siz=""
 
     dir_fnc=""
 
@@ -230,6 +233,36 @@ function parse_args() {
                 shift 2
                 ;;
 
+            -fm|--fil[_-]mask)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_submit_convert_bam_bed
+                    return 1
+                }
+                fil_mask="${2}"
+                shift 2
+                ;;
+
+            -mm|--mode[_-]mask)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_submit_convert_bam_bed
+                    return 1
+                }
+                mode_mask="${2}"
+                shift 2
+                ;;
+
+            -cs|--chr[_-]siz)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_submit_convert_bam_bed
+                    return 1
+                }
+                chr_siz="${2}"
+                shift 2
+                ;;
+
             -pp|--pth[_-]scr[_-]py)
                 require_optarg "${1}" "${2:-}" "main" || {
                     echo >&2
@@ -316,6 +349,16 @@ function validate_args() {
         return 1
     fi
 
+    # The AWK code finds fragments in its own way and applies no mask.
+    if [[ "${use_awk}" == "true" && -n "${fil_mask}" ]]; then
+        echo_err \
+            "'--fil_mask' cannot be used with '--use_awk', which does not" \
+            "apply a mask; leave out '--use_awk'."
+        return 1
+    fi
+
+    check_opts_mask false || return 1
+
     if [[ "${use_awk}" != "true" && "${pth_scr_py_set}" == "true" ]]; then
         validate_var_file "pth_scr_py" "${pth_scr_py}" || return 1
     elif [[ "${use_awk}" != "true" ]]; then
@@ -340,7 +383,10 @@ function print_state_debug() {
         "dir_eo=${dir_eo}" \
         "nam_job=${nam_job}" \
         "use_awk=${use_awk}" \
-        "ref_fa=${ref_fa:-UNSET}"
+        "ref_fa=${ref_fa:-UNSET}" \
+        "fil_mask=${fil_mask:-UNSET}" \
+        "mode_mask=${mode_mask:-UNSET}" \
+        "chr_siz=${chr_siz:-UNSET}"
 }
 
 
@@ -500,7 +546,10 @@ function run_job() {
                 "${fil_out}" \
                 "${ref_job}" \
                 "${log_out}" \
-                "${log_err}"
+                "${log_err}" \
+                "${fil_mask}" \
+                "${mode_mask}" \
+                "${chr_siz}"
         then
             echo_err \
                 "BED file conversion failed for fil_in '${fil_in}'." \
