@@ -24,8 +24,8 @@ that all of them describe the same fragments.
 Notes
 -----
 Run as a module, this file prints the number of fragments in one file and their
-mean length. 'calculate_scaling_factor.sh' uses it so, and it is no command of
-its own.
+mean length, or checks that a mask fits several files.
+'calculate_scaling_factor.sh' uses it so, and it is no command of its own.
 """
 
 from __future__ import annotations
@@ -44,9 +44,11 @@ from protocol_chipseq_signal_norm.utilities.utils_cli import run_cli
 from protocol_chipseq_signal_norm.utilities.utils_format import format_value
 from protocol_chipseq_signal_norm.utilities.utils_mask import (
     Mask,
+    MaskStatus,
     MaskTally,
     Piece,
     clip_fragment,
+    load_mask,
 )
 
 assert sys.version_info >= (3, 11), "Python >= 3.11 required."
@@ -692,6 +694,7 @@ def _sum_window(
     siz_chr: dict[str, int],
     ref_fa: str | None,
     aln_typ: str | None,
+    mask: Mask | None,
 ) -> tuple[int, int]:
     """
     Return the number and summed length of the fragments of one window.
@@ -710,6 +713,7 @@ def _sum_window(
             allow_sec=False,
             allow_qcfail=False,
             aln_typ=aln_typ,
+            mask=mask,
         ),
     )
 
@@ -719,6 +723,7 @@ def sum_frgs(
     ref_fa: str | None = None,
     aln_typ: str | None = None,
     threads: int = 1,
+    mask: Mask | None = None,
 ) -> tuple[int, int]:
     """
     Read a file once for its number of fragments and their summed length.
@@ -729,6 +734,9 @@ def sum_frgs(
     proper. Secondary, supplementary, and QC-fail records are left out.
     'compute_signal' leaves out only the supplementary ones; #79 decides
     whether both should make one choice.
+
+    Under a mask, a fragment with any base outside it counts once and with its
+    whole length, and a fragment wholly inside it is left out.
 
     Parameters
     ----------
@@ -741,6 +749,8 @@ def sum_frgs(
     threads : int
         Maximum number of worker processes. More than one needs a named file
         with an alignment index; otherwise, one process reads the input.
+    mask : Mask | None
+        Regions to leave out, on the contigs of this file.
 
     Returns
     -------
@@ -768,6 +778,7 @@ def sum_frgs(
             siz_chr=siz_chr,
             ref_fa=ref_fa,
             aln_typ=aln_typ,
+            mask=mask,
         )
 
         with ProcessPoolExecutor(min(workers, len(windows))) as executor:
@@ -782,8 +793,52 @@ def sum_frgs(
             allow_sec=False,
             allow_qcfail=False,
             aln_typ=aln_typ,
+            mask=mask,
         ),
     )
+
+
+def _load_mask_aln(
+    fil_aln: str,
+    ref_fa: str,
+    fil_mask: str = "",
+    mode_mask: str = "",
+    chr_siz: str = "",
+) -> tuple[Mask | None, MaskStatus | None]:
+    """
+    Read a mask for one alignment file, and name the file if it does not fit.
+
+    Parameters
+    ----------
+    fil_aln : str
+        BAM or CRAM input path.
+    ref_fa, fil_mask, mode_mask, chr_siz : str
+        Values of the options of these names, or '' for one that is not given.
+
+    Returns
+    -------
+    mask, status : tuple[Mask | None, MaskStatus | None]
+        As 'load_mask' returns them, or None for both without a mask.
+
+    Raises
+    ------
+    InputError
+        If the alignment file or the mask cannot be read, or if they do not fit
+        each other.
+    """
+
+    if not fil_mask:
+        return None, None
+
+    try:
+        return load_mask(
+            fil_mask,
+            mode_mask,
+            get_siz_chr(fil_aln, ref_fa or None),
+            chr_siz or None,
+        )
+    except (OSError, ValueError) as error:
+        raise InputError(f"For '{fil_aln}': {error}") from error
 
 
 @run_cli
@@ -795,33 +850,55 @@ def main(argv: list[str] | None = None) -> int:
     ----------
     argv : list[str] | None
         The alignment file, its layout ('pe' or 'se'), the number of threads,
-        and, for CRAM input, the reference FASTA. The process arguments are
-        used by default.
+        and then as many of these as are needed: the reference FASTA for CRAM
+        input, the mask, its mode, and the chromosome sizes file, with an empty
+        string for one that is not given. The process arguments are used by
+        default.
+
+        With '--check_mask' first, the reference FASTA, the mask, its mode, the
+        chromosome sizes file, and one or more alignment files. Only their
+        headers are read.
 
     Returns
     -------
     status : int
-        Zero after printing both values with a tab between them, or 2, through
-        '@run_cli', if the file cannot be read. Without fragments, the mean
-        length is 'NA'.
+        Zero after printing both values with a tab between them, followed by
+        the digest and the mode under a mask that has rows. Without fragments,
+        the mean length is 'NA'. '--check_mask' prints nothing. The status is
+        2, through '@run_cli', if a file cannot be read or if the mask does not
+        fit an alignment file.
     """
 
-    fil_aln, aln_typ, threads, *rest = sys.argv[1:] if argv is None else argv
+    args = sys.argv[1:] if argv is None else argv
+
+    if args[0] == "--check_mask":
+        settings, files = args[1:5], args[5:]
+
+        for fil_aln in files:
+            _load_mask_aln(fil_aln, *settings)
+
+        return 0
+
+    fil_aln, aln_typ, threads, *settings = args
     n_threads = int(threads)
+    ref_fa = settings[0] if settings else ""
+
+    mask, status = _load_mask_aln(fil_aln, ref_fa, *settings[1:])
 
     # Pysam raises a plain 'ValueError' for a file that holds no alignments.
     try:
         n_frg, len_sum = sum_frgs(
             fil_aln,
-            ref_fa=rest[0] if rest else None,
+            ref_fa=ref_fa or None,
             aln_typ=aln_typ,
             threads=n_threads,
+            mask=mask,
         )
     except (OSError, ValueError) as error:
         raise InputError(f"Cannot read '{fil_aln}': {error}") from error
 
     len_avg = format_value(len_sum / n_frg) if n_frg else "NA"
-    print(f"{n_frg}\t{len_avg}")
+    print(n_frg, len_avg, *(status or ()), sep="\t")
 
     return 0
 

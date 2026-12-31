@@ -35,11 +35,16 @@ from protocol_chipseq_signal_norm.utilities.utils_frg import (
     select_flags,
     sum_frgs,
 )
+from protocol_chipseq_signal_norm.utilities.utils_mask import load_mask
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures" / "compute_signal"
 REF = str(FIXTURES / "reference" / "classes.fa")
 SIZES = {"I": 1000, "II": 200}
+
+MASKS = FIXTURES / "mask"
+BAM_MASK = str(FIXTURES / "bam" / "pe" / "mask.bam")
+REGIONS = str(MASKS / "accepted" / "regions.bed")
 
 # The fragments of each class, as contig, start, end, and length.
 FRAGMENTS = {
@@ -315,3 +320,94 @@ def test_main_refuses_a_file_it_cannot_read(
 
     assert captured.out == ""
     assert f"Cannot read '{fil_aln}'" in captured.err
+
+
+@pytest.mark.parametrize("threads", [1, 2, 8])
+def test_masked_count_keeps_whole_lengths_for_every_thread_count(
+    threads: int,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(utils_frg, "MIN_SIZ_WIN", 101)
+
+    mask, _status = load_mask(REGIONS, "clip", get_siz_chr(BAM_MASK))
+
+    # The pairs of 'mask.sam' but 'removed', each once however it is cut.
+    lengths = [100, 60, 80, 40, 90, 25, 100, 45, 70, 40]
+
+    assert sum_frgs(BAM_MASK, None, "pe", threads) == (11, sum(lengths) + 16)
+    assert sum_frgs(BAM_MASK, None, "pe", threads, mask) == (10, sum(lengths))
+    assert sum_frgs(BAM_MASK, None, "se", threads) == (1, 10)
+    assert sum_frgs(BAM_MASK, None, "se", threads, mask) == (0, 0)
+
+
+@pytest.mark.parametrize(
+    ("name", "table"),
+    [("accepted/regions.bed", ""), ("species/both.bed", "both.sizes")],
+)
+def test_main_prints_the_status_of_the_whole_mask(
+    name: str,
+    table: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    fil_mask = str(MASKS / name)
+    chr_siz = str(MASKS / "species" / table) if table else ""
+    sizes = {**get_siz_chr(BAM_MASK), "SP_I": 500, "SP_II": 300}
+    argv = [BAM_MASK, "pe", "1", "", fil_mask, "clip", chr_siz]
+
+    _mask, status = load_mask(fil_mask, "clip", sizes)
+
+    assert main(argv) == 0
+    assert capsys.readouterr().out == f"10\t65\t{status.sha256}\tclip\n"
+
+
+def test_main_prints_no_status_for_a_mask_without_rows(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    fil_mask = str(MASKS / "accepted" / "empty.bed")
+
+    assert main([BAM_MASK, "se", "1", "", fil_mask, "clip"]) == 0
+    assert capsys.readouterr().out == "1\t10\n"
+
+
+@pytest.mark.parametrize("is_check", [True, False])
+def test_main_names_the_file_that_the_mask_does_not_fit(
+    is_check: bool,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    fil_mask = str(MASKS / "species" / "spike.bed")
+    settings = ["", fil_mask, "clip", ""]
+    argv = [BAM_MASK, "pe", "1", *settings]
+
+    if is_check:
+        argv = ["--check_mask", *settings, BAM_MASK]
+
+    assert main(argv) == 2
+
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert f"For '{BAM_MASK}': line 1 in '{fil_mask}'" in captured.err
+    assert "'--chr_siz'" in captured.err
+
+
+def test_mask_check_reads_every_header_and_no_alignment(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    read = []
+
+    def get_logged(path: str, ref_fa: str | None) -> dict[str, int]:
+        read.append(path)
+
+        return get_siz_chr(path, ref_fa)
+
+    monkeypatch.setattr(utils_frg, "get_siz_chr", get_logged)
+    monkeypatch.setattr(utils_frg, "sum_frgs", None)
+
+    fil_mask = str(MASKS / "species" / "both.bed")
+    chr_siz = str(MASKS / "species" / "both.sizes")
+    argv = ["--check_mask", "", fil_mask, "clip", chr_siz, BAM_MASK, BAM_MASK]
+
+    assert main(argv) == 0
+    assert read == [BAM_MASK, BAM_MASK]
+    assert capsys.readouterr().out == ""
