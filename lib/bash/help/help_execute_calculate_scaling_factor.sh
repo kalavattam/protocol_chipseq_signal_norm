@@ -27,6 +27,7 @@ Usage
     [--env_nam <str>] [--threads <int>]
     [--mode <mode>] [--method <method>]
     [--aln_typ <layout>] [--ref_fa <file>]
+    [--fil_mask <file>] [--mode_mask <mode>] [--chr_siz <file>]
     --csv_mip <csv> --csv_min <csv> [--csv_sip <csv>] [--csv_sin <csv>]
     --fil_out <file> [--force] [--no_parts] [--no_header]
     [--tbl_met <file>] [--cfg_met <file>] [--eqn <equation>]
@@ -105,6 +106,31 @@ Parameters
 
   -rf, --ref_fa : file
     Reference FASTA required when any input alignment file is CRAM, unless every count is supplied (all four '--csv_dep_*' lists with '--mode spike'; both '--csv_dep_*' and both '--csv_len_*' lists with '--mode siq'), which reads no file; otherwise, ignored with a warning.
+
+  -fm, --fil_mask : file
+    BED file of regions to exclude from every count. '--mode_mask' says how fragments lose them.
+
+    Coordinates are 0-based and half-open, in the first three tab-separated columns; later columns are not read. Each row must name a chromosome of every alignment file, or one that '--chr_siz' names, and must end within it. Otherwise, a job is refused before it counts anything.
+
+    Every count then comes from the alignment files, as does a mean fragment length that is not given, so the four '--csv_dep_*' lists and depths in the metadata table are refused. A cut fragment counts once and with its whole length.
+
+    Each row of the table then ends in two more columns, 'mask_sha256' and 'mode'. With '--mode siq', the two library-volume columns before them are always there, with 'NA' for a missing value. A mask without rows is no mask, and leaves the table as it is without one.
+
+  -mm, --mode_mask : {'clip'}
+    How '--fil_mask' excludes its regions (default: 'clip'). Refused without '--fil_mask'.
+
+    The only mode, 'clip', cuts each fragment to the pieces outside the regions. A fragment wholly inside the regions is not counted.
+
+  -cs, --chr_siz : file
+    Chromosome sizes file, for a '--fil_mask' that names chromosomes which an alignment file of the run does not have. Without '--fil_mask', it is ignored with a warning.
+
+    With '--mode spike', a mask needs it, since the main and the spike-in files hold different chromosomes.
+
+    Column 1 is the name of a chromosome and column 2 its length, with whitespace between them; later columns are not read, so a '.fai' file works as it is.
+
+    For each alignment file, a mask row on one of its chromosomes is used. A row on a chromosome that only this file names must end within the length given here, and is then skipped. A row on any other chromosome is refused. A job is also refused if this file and the header give one chromosome different lengths.
+
+    For BAM and CRAM input, the header decides which chromosomes a run has and how long they are. '--chr_siz' only checks: it never adds a chromosome, and never changes a track, a count, or a factor.
 
   -cmip, --csv_mip : list of file
     Comma-separated list of main IP alignment files.
@@ -231,6 +257,7 @@ Notes
   - In 'siq' mode, '--method' is refused.
   - A fragment is an aligned single-end read, or a proper pair with a length above 0. Duplicates are counted; secondary, supplementary, and QC-fail records are not. A pair whose forward read starts exactly where its reverse read ends has a length of 0 and is not counted, although BWA-MEM and bwa-mem2 can call it proper ('docs/design/fragment_counting.md').
   - CRAM inputs require '--ref_fa'.
+  - With '--mode siq' and '--fil_mask', a fragment length from the metadata table, '--csv_len_mip', '--csv_len_min', or '--len_def' is used as it is, and so are the masses and volumes. They describe all the DNA, masked regions included, and each job says so in its log when it uses such a length.
   - For required per-sample input vectors, reconstructed arrays must be non-empty and of matching length.
   - Optional override vectors such as '--csv_len_mip' or '--csv_dep_min' may contain either:
     1. no value,

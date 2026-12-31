@@ -122,6 +122,15 @@ Expected globals
   ref_fa : file
     Optional reference FASTA path.
 
+  fil_mask : file
+    Optional path of the regions to exclude.
+
+  mode_mask : str
+    How the mask is applied; used only with 'fil_mask'.
+
+  chr_siz : file
+    Optional chromosome sizes path.
+
   len_def : int
     Optional default fragment length.
 
@@ -286,6 +295,14 @@ EOM
     lst_aln=",${csv_mip_i},${csv_min_i},${csv_sip_i},${csv_sin_i},"
     if [[ -n "${ref_fa}" && "${lst_aln,,}" == *.cram,* ]]; then
         arr_cmd_bld+=( --ref_fa "${ref_fa}" )
+    fi
+
+    if [[ -n "${fil_mask}" ]]; then
+        arr_cmd_bld+=( --fil_mask "${fil_mask}" --mode_mask "${mode_mask}" )
+    fi
+
+    if [[ -n "${chr_siz}" ]]; then
+        arr_cmd_bld+=( --chr_siz "${chr_siz}" )
     fi
 
     arr_cmd_bld+=(
@@ -475,6 +492,9 @@ function init_arg_defs() {
     aln_typ="auto"
     aln_typ_set=false
     ref_fa=""
+    fil_mask=""
+    mode_mask=""       # clip; empty until '--fil_mask' is known
+    chr_siz=""
 
     csv_mip=""
     csv_min=""
@@ -596,6 +616,36 @@ function parse_args() {
                     return 1
                 }
                 ref_fa="${2}"
+                shift 2
+                ;;
+
+            -fm|--fil[_-]mask)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_execute_calculate_scaling_factor
+                    return 1
+                }
+                fil_mask="${2}"
+                shift 2
+                ;;
+
+            -mm|--mode[_-]mask)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_execute_calculate_scaling_factor
+                    return 1
+                }
+                mode_mask="${2}"
+                shift 2
+                ;;
+
+            -cs|--chr[_-]siz)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_execute_calculate_scaling_factor
+                    return 1
+                }
+                chr_siz="${2}"
                 shift 2
                 ;;
 
@@ -1051,6 +1101,8 @@ function validate_args() {
     validate_var_dir "fil_out parent directory" "$(dirname "${fil_out}")" \
         || return 1
 
+    check_opts_mask false "${fil_out}" || return 1
+
     if [[ -e "${fil_out}" && "${force}" == "false" ]]; then
         echo_err \
             "output file already exists: '${fil_out}'." \
@@ -1379,6 +1431,9 @@ function print_state_debug() {
         echo
         echo "aln_typ=${aln_typ}"
         echo "ref_fa=${ref_fa:-UNSET}"
+        echo "fil_mask=${fil_mask:-UNSET}"
+        echo "mode_mask=${mode_mask:-UNSET}"
+        echo "chr_siz=${chr_siz:-UNSET}"
         echo "csv_mip=${csv_mip}"
         echo "csv_min=${csv_min}"
         echo "csv_sip=${csv_sip:-UNSET}"

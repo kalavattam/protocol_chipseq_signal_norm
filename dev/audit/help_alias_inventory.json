@@ -972,7 +972,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 48,
+    "line": 49,
     "logical_option": "--help",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -994,7 +994,7 @@
       "--verbose"
     ],
     "hidden_aliases": [],
-    "line": 51,
+    "line": 52,
     "logical_option": "--verbose",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1018,7 +1018,7 @@
     "hidden_aliases": [
       "--dry-run"
     ],
-    "line": 54,
+    "line": 55,
     "logical_option": "--dry_run",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1043,7 +1043,7 @@
     "hidden_aliases": [
       "--env-nam"
     ],
-    "line": 57,
+    "line": 58,
     "logical_option": "--env_nam",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1067,7 +1067,7 @@
       "--threads"
     ],
     "hidden_aliases": [],
-    "line": 60,
+    "line": 61,
     "logical_option": "--threads",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1090,7 +1090,7 @@
       "--mode"
     ],
     "hidden_aliases": [],
-    "line": 65,
+    "line": 66,
     "logical_option": "--mode",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1112,7 +1112,7 @@
       "--method"
     ],
     "hidden_aliases": [],
-    "line": 72,
+    "line": 73,
     "logical_option": "--method",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1138,7 +1138,7 @@
       "--align-typ",
       "--aln-typ"
     ],
-    "line": 101,
+    "line": 102,
     "logical_option": "--aln_typ",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1163,7 +1163,7 @@
     "hidden_aliases": [
       "--ref-fa"
     ],
-    "line": 106,
+    "line": 107,
     "logical_option": "--ref_fa",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1181,13 +1181,85 @@
   },
   {
     "documented_aliases": [
+      "-fm",
+      "--fil_mask"
+    ],
+    "hidden_aliases": [
+      "--fil-mask"
+    ],
+    "line": 110,
+    "logical_option": "--fil_mask",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-fm",
+      "--fil_mask"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-fm"
+    ],
+    "usage_aliases": [
+      "--fil_mask"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-mm",
+      "--mode_mask"
+    ],
+    "hidden_aliases": [
+      "--mode-mask"
+    ],
+    "line": 119,
+    "logical_option": "--mode_mask",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-mm",
+      "--mode_mask"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-mm"
+    ],
+    "usage_aliases": [
+      "--mode_mask"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-cs",
+      "--chr_siz"
+    ],
+    "hidden_aliases": [
+      "--chr-siz"
+    ],
+    "line": 124,
+    "logical_option": "--chr_siz",
+    "owner": "help_execute_calculate_scaling_factor",
+    "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-cs",
+      "--chr_siz"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-cs"
+    ],
+    "usage_aliases": [
+      "--chr_siz"
+    ]
+  },
+  {
+    "documented_aliases": [
       "-cmip",
       "--csv_mip"
     ],
     "hidden_aliases": [
       "--csv-mip"
     ],
-    "line": 109,
+    "line": 135,
     "logical_option": "--csv_mip",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1211,7 +1283,7 @@
     "hidden_aliases": [
       "--csv-min"
     ],
-    "line": 112,
+    "line": 138,
     "logical_option": "--csv_min",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1235,7 +1307,7 @@
     "hidden_aliases": [
       "--csv-sip"
     ],
-    "line": 115,
+    "line": 141,
     "logical_option": "--csv_sip",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1259,7 +1331,7 @@
     "hidden_aliases": [
       "--csv-sin"
     ],
-    "line": 120,
+    "line": 146,
     "logical_option": "--csv_sin",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1283,7 +1355,7 @@
     "hidden_aliases": [
       "--fil-out"
     ],
-    "line": 125,
+    "line": 151,
     "logical_option": "--fil_out",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1305,7 +1377,7 @@
       "--force"
     ],
     "hidden_aliases": [],
-    "line": 128,
+    "line": 154,
     "logical_option": "--force",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1329,7 +1401,7 @@
     "hidden_aliases": [
       "--no-parts"
     ],
-    "line": 131,
+    "line": 157,
     "logical_option": "--no_parts",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1353,7 +1425,7 @@
     "hidden_aliases": [
       "--no-header"
     ],
-    "line": 134,
+    "line": 160,
     "logical_option": "--no_header",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1377,7 +1449,7 @@
     "hidden_aliases": [
       "--tbl-met"
     ],
-    "line": 137,
+    "line": 163,
     "logical_option": "--tbl_met",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1401,7 +1473,7 @@
     "hidden_aliases": [
       "--cfg-met"
     ],
-    "line": 142,
+    "line": 168,
     "logical_option": "--cfg_met",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1423,7 +1495,7 @@
       "--eqn"
     ],
     "hidden_aliases": [],
-    "line": 147,
+    "line": 173,
     "logical_option": "--eqn",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1447,7 +1519,7 @@
     "hidden_aliases": [
       "--len-def"
     ],
-    "line": 154,
+    "line": 180,
     "logical_option": "--len_def",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1471,7 +1543,7 @@
     "hidden_aliases": [
       "--csv-len-mip"
     ],
-    "line": 161,
+    "line": 187,
     "logical_option": "--csv_len_mip",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1495,7 +1567,7 @@
     "hidden_aliases": [
       "--csv-len-min"
     ],
-    "line": 168,
+    "line": 194,
     "logical_option": "--csv_len_min",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1519,7 +1591,7 @@
     "hidden_aliases": [
       "--csv-dep-mip"
     ],
-    "line": 175,
+    "line": 201,
     "logical_option": "--csv_dep_mip",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1543,7 +1615,7 @@
     "hidden_aliases": [
       "--csv-dep-min"
     ],
-    "line": 180,
+    "line": 206,
     "logical_option": "--csv_dep_min",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1567,7 +1639,7 @@
     "hidden_aliases": [
       "--csv-dep-sip"
     ],
-    "line": 185,
+    "line": 211,
     "logical_option": "--csv_dep_sip",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1591,7 +1663,7 @@
     "hidden_aliases": [
       "--csv-dep-sin"
     ],
-    "line": 190,
+    "line": 216,
     "logical_option": "--csv_dep_sin",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1613,7 +1685,7 @@
       "--dp"
     ],
     "hidden_aliases": [],
-    "line": 195,
+    "line": 221,
     "logical_option": "--dp",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1637,7 +1709,7 @@
     "hidden_aliases": [
       "--dir-eo"
     ],
-    "line": 198,
+    "line": 224,
     "logical_option": "--dir_eo",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1661,7 +1733,7 @@
     "hidden_aliases": [
       "--nam-job"
     ],
-    "line": 201,
+    "line": 227,
     "logical_option": "--nam_job",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1685,7 +1757,7 @@
     "hidden_aliases": [
       "--max-job"
     ],
-    "line": 206,
+    "line": 232,
     "logical_option": "--max_job",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1707,7 +1779,7 @@
       "--slurm"
     ],
     "hidden_aliases": [],
-    "line": 209,
+    "line": 235,
     "logical_option": "--slurm",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1729,7 +1801,7 @@
       "--time"
     ],
     "hidden_aliases": [],
-    "line": 212,
+    "line": 238,
     "logical_option": "--time",
     "owner": "help_execute_calculate_scaling_factor",
     "path": "lib/bash/help/help_execute_calculate_scaling_factor.sh",
@@ -1950,7 +2022,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 41,
+    "line": 42,
     "logical_option": "--help",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -1975,7 +2047,7 @@
     "hidden_aliases": [
       "--env-nam"
     ],
-    "line": 44,
+    "line": 45,
     "logical_option": "--env_nam",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2000,7 +2072,7 @@
     "hidden_aliases": [
       "--dir-scr"
     ],
-    "line": 47,
+    "line": 48,
     "logical_option": "--dir_scr",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2023,7 +2095,7 @@
       "--threads"
     ],
     "hidden_aliases": [],
-    "line": 50,
+    "line": 51,
     "logical_option": "--threads",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2046,7 +2118,7 @@
       "--mode"
     ],
     "hidden_aliases": [],
-    "line": 55,
+    "line": 56,
     "logical_option": "--mode",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2068,7 +2140,7 @@
       "--method"
     ],
     "hidden_aliases": [],
-    "line": 62,
+    "line": 63,
     "logical_option": "--method",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2094,7 +2166,7 @@
       "--aln-typ",
       "--align-typ"
     ],
-    "line": 67,
+    "line": 68,
     "logical_option": "--align_typ",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2119,7 +2191,7 @@
     "hidden_aliases": [
       "--ref-fa"
     ],
-    "line": 72,
+    "line": 73,
     "logical_option": "--ref_fa",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2137,13 +2209,85 @@
   },
   {
     "documented_aliases": [
+      "-fm",
+      "--fil_mask"
+    ],
+    "hidden_aliases": [
+      "--fil-mask"
+    ],
+    "line": 76,
+    "logical_option": "--fil_mask",
+    "owner": "help_submit_calculate_scaling_factor",
+    "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-fm",
+      "--fil_mask"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-fm"
+    ],
+    "usage_aliases": [
+      "--fil_mask"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-mm",
+      "--mode_mask"
+    ],
+    "hidden_aliases": [
+      "--mode-mask"
+    ],
+    "line": 85,
+    "logical_option": "--mode_mask",
+    "owner": "help_submit_calculate_scaling_factor",
+    "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-mm",
+      "--mode_mask"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-mm"
+    ],
+    "usage_aliases": [
+      "--mode_mask"
+    ]
+  },
+  {
+    "documented_aliases": [
+      "-cs",
+      "--chr_siz"
+    ],
+    "hidden_aliases": [
+      "--chr-siz"
+    ],
+    "line": 90,
+    "logical_option": "--chr_siz",
+    "owner": "help_submit_calculate_scaling_factor",
+    "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
+    "public_aliases": [
+      "-cs",
+      "--chr_siz"
+    ],
+    "rejected_or_retired_aliases": [],
+    "restored_aliases": [
+      "-cs"
+    ],
+    "usage_aliases": [
+      "--chr_siz"
+    ]
+  },
+  {
+    "documented_aliases": [
       "-cmip",
       "--csv_mip"
     ],
     "hidden_aliases": [
       "--csv-mip"
     ],
-    "line": 75,
+    "line": 101,
     "logical_option": "--csv_mip",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2167,7 +2311,7 @@
     "hidden_aliases": [
       "--csv-min"
     ],
-    "line": 78,
+    "line": 104,
     "logical_option": "--csv_min",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2191,7 +2335,7 @@
     "hidden_aliases": [
       "--csv-sip"
     ],
-    "line": 81,
+    "line": 107,
     "logical_option": "--csv_sip",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2215,7 +2359,7 @@
     "hidden_aliases": [
       "--csv-sin"
     ],
-    "line": 86,
+    "line": 112,
     "logical_option": "--csv_sin",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2239,7 +2383,7 @@
     "hidden_aliases": [
       "--fil-out"
     ],
-    "line": 91,
+    "line": 117,
     "logical_option": "--fil_out",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2263,7 +2407,7 @@
     "hidden_aliases": [
       "--idx-out"
     ],
-    "line": 94,
+    "line": 120,
     "logical_option": "--idx_out",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2287,7 +2431,7 @@
     "hidden_aliases": [
       "--tbl-met"
     ],
-    "line": 97,
+    "line": 123,
     "logical_option": "--tbl_met",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2311,7 +2455,7 @@
     "hidden_aliases": [
       "--cfg-met"
     ],
-    "line": 102,
+    "line": 128,
     "logical_option": "--cfg_met",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2333,7 +2477,7 @@
       "--eqn"
     ],
     "hidden_aliases": [],
-    "line": 107,
+    "line": 133,
     "logical_option": "--eqn",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2357,7 +2501,7 @@
     "hidden_aliases": [
       "--len-def"
     ],
-    "line": 112,
+    "line": 138,
     "logical_option": "--len_def",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2381,7 +2525,7 @@
     "hidden_aliases": [
       "--csv-len-mip"
     ],
-    "line": 119,
+    "line": 145,
     "logical_option": "--csv_len_mip",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2405,7 +2549,7 @@
     "hidden_aliases": [
       "--csv-len-min"
     ],
-    "line": 124,
+    "line": 150,
     "logical_option": "--csv_len_min",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2429,7 +2573,7 @@
     "hidden_aliases": [
       "--csv-dep-mip"
     ],
-    "line": 129,
+    "line": 155,
     "logical_option": "--csv_dep_mip",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2453,7 +2597,7 @@
     "hidden_aliases": [
       "--csv-dep-min"
     ],
-    "line": 132,
+    "line": 158,
     "logical_option": "--csv_dep_min",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2477,7 +2621,7 @@
     "hidden_aliases": [
       "--csv-dep-sip"
     ],
-    "line": 135,
+    "line": 161,
     "logical_option": "--csv_dep_sip",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2501,7 +2645,7 @@
     "hidden_aliases": [
       "--csv-dep-sin"
     ],
-    "line": 140,
+    "line": 166,
     "logical_option": "--csv_dep_sin",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2523,7 +2667,7 @@
       "--dp"
     ],
     "hidden_aliases": [],
-    "line": 145,
+    "line": 171,
     "logical_option": "--dp",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2547,7 +2691,7 @@
     "hidden_aliases": [
       "--dir-eo"
     ],
-    "line": 148,
+    "line": 174,
     "logical_option": "--dir_eo",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",
@@ -2571,7 +2715,7 @@
     "hidden_aliases": [
       "--nam-job"
     ],
-    "line": 151,
+    "line": 177,
     "logical_option": "--nam_job",
     "owner": "help_submit_calculate_scaling_factor",
     "path": "lib/bash/help/help_submit_calculate_scaling_factor.sh",

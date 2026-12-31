@@ -60,6 +60,17 @@ Role-specific PE alignment fixtures:
 - `sam/pe/in_WT_G1_Hho1_6337.sc.sam`, `bam/pe/in_WT_G1_Hho1_6337.sc.bam`, `bam/pe/in_WT_G1_Hho1_6337.sc.bam.bai`
 - `sam/pe/in_WT_G1_Hho1_6337.sp.sam`, `bam/pe/in_WT_G1_Hho1_6337.sp.bam`, `bam/pe/in_WT_G1_Hho1_6337.sp.bam.bai`
 
+PE spike-in alignment fixtures with a chromosome of their own, `SP_I`, for a mask of two species, in `test_calculate_scaling_factor_mask.sh`:
+- `sam/pe/IP_mask.sp.sam`, `bam/pe/IP_mask.sp.bam`, `bam/pe/IP_mask.sp.bam.bai`: 3 fragments
+- `sam/pe/in_mask.sp.sam`, `bam/pe/in_mask.sp.bam`, `bam/pe/in_mask.sp.bam.bai`: 2 fragments
+
+Masks and chromosome sizes, in `test_calculate_scaling_factor_mask.sh`:
+- `mask/main.bed`: two rows on `I`, which leave out the first and third PE fragments and cut the second
+- `mask/both.bed`: the same rows, and one on `SP_I` that leaves out its first fragment
+- `mask/empty.bed`: a mask without rows
+- `mask/first_read.bed`: one row, which covers the first SE read
+- `mask/both.sizes`: the lengths of `I` and `SP_I`
+
 Treatment-name PE alignment variants:
 - `bam/pe/IP_WT_G1_HU_Hho1_6336.sc.bam`, `bam/pe/IP_WT_G1_HU_Hho1_6336.sc.bam.bai`
 - `bam/pe/in_WT_G1_HU_Hho1_6336.sc.bam`, `bam/pe/in_WT_G1_HU_Hho1_6336.sc.bam.bai`

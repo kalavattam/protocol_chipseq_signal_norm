@@ -22,10 +22,12 @@
 # _resolve_typ_fil
 # _get_frg_stats
 # _get_dep_len
+# _get_status_mask
 # _compute_scl_fct
 # _import_shell_asgmt
 # _parse_metadata
 # _get_fil_out_part
+# check_mask_samps
 # process_samp_siq
 # process_samp_spike
 
@@ -579,7 +581,7 @@ function _get_frg_stats() {
     local threads="${1:-}"
     local fil_aln="${2:-}"
     local aln_typ="${3:-}"
-    local -a arr_ref_arg=()
+    local -a arr_ref_arg=() arr_arg_mask=()
     local show_help
 
     show_help=$(cat << EOM
@@ -591,6 +593,8 @@ Usage
   Count the fragments in a BAM or CRAM file and average their lengths, reading the file once.
 
   A fragment is an aligned single-end read, or a proper pair with a length above 0. Secondary, supplementary, and QC-fail records are left out, and duplicates are counted. A pair whose forward read starts exactly where its reverse read ends has a length of 0 and is not counted, although BWA-MEM and bwa-mem2 can call it proper.
+
+  Under a mask, a fragment with any base outside it counts once and with its whole length, and a fragment wholly inside it is left out.
 
 Parameters
 ----------
@@ -606,9 +610,23 @@ Parameters
   3  aln_typ : {'pe', 'se'}
     Alignment layout type for input alignment files: 'pe' or 'se'.
 
+Expected globals
+----------------
+  ref_fa : file
+    Reference FASTA; needed only for CRAM input.
+
+  fil_mask : file
+    Regions to exclude; empty or unset for none.
+
+  mode_mask : str
+    How the mask is applied; used only with 'fil_mask'.
+
+  chr_siz : file
+    Optional chromosome sizes file for a mask of more than one species; used only with 'fil_mask'.
+
 Returns
 -------
-  Prints the number of fragments and their mean length, separated by a tab. Without fragments, the mean length is 'NA'.
+  Prints the number of fragments and their mean length, separated by a tab. Without fragments, the mean length is 'NA'. Under a mask that has rows, the digest and the mode of the mask follow, each after a tab.
 
 Notes
 -----
@@ -673,11 +691,16 @@ EOM
 
     _set_ref_arg_cram "${fil_aln}" arr_ref_arg || return 1
 
+    if [[ -n "${fil_mask:-}" ]]; then
+        arr_arg_mask=( "${fil_mask}" "${mode_mask}" "${chr_siz:-}" )
+    fi
+
     # The module that counts fragments has no console command. It takes the
     # reference FASTA without the option that Samtools needs before it.
     PY_INVOKE=module \
     run_py src/protocol_chipseq_signal_norm/utilities/utils_frg.py \
-        "${fil_aln}" "${aln_typ}" "${threads}" "${arr_ref_arg[@]:1}" || {
+        "${fil_aln}" "${aln_typ}" "${threads}" "${arr_ref_arg[1]:-}" \
+        "${arr_arg_mask[@]}" || {
         echo_err \
             "failed while counting fragments in '${fil_aln}' with type" \
             "'${aln_typ}'."
@@ -692,7 +715,7 @@ function _get_dep_len() {
     local dep="${2:-}"
     local len="${3:-}"
     local typ=""
-    local stats
+    local stats num avg sta=""
     local show_help
 
     show_help=$(cat << EOM
@@ -733,9 +756,18 @@ Expected globals
   ref_fa : file
     Reference FASTA; needed only for CRAM input.
 
+  fil_mask : file
+    Regions to exclude; empty or unset for none.
+
+  mode_mask : str
+    How the mask is applied; used only with 'fil_mask'.
+
+  chr_siz : file
+    Optional chromosome sizes file for a mask of more than one species; used only with 'fil_mask'.
+
 Returns
 -------
-  Prints the depth, the fragment length, and the layout, separated by tabs. The layout is empty if both values are given.
+  Prints the depth, the fragment length, and the layout, separated by tabs. The layout is empty if both values are given. If the file was counted under a mask that has rows, the digest and the mode of the mask follow.
 
 Notes
 -----
@@ -805,8 +837,9 @@ EOM
     if [[ -z "${dep}" || -z "${len}" ]]; then
         stats="$(_get_frg_stats "${threads}" "${fil_aln}" "${typ}")" || return 1
 
-        if [[ -z "${dep}" ]]; then dep="${stats%%$'\t'*}"; fi
-        if [[ -z "${len}" ]]; then len="${stats#*$'\t'}"; fi
+        IFS=$'\t' read -r num avg sta <<< "${stats}"
+        dep="${dep:-${num}}"
+        len="${len:-${avg}}"
     fi
 
     # Only a derived length reaches here as 'NA' with a layout of 'pe'; a
@@ -818,7 +851,81 @@ EOM
         return 1
     fi
 
-    printf '%s\t%s\t%s\n' "${dep}" "${len}" "${typ}"
+    if [[ -n "${sta}" ]]; then sta=$'\t'"${sta}"; fi
+
+    printf '%s\t%s\t%s%s\n' "${dep}" "${len}" "${typ}" "${sta}"
+}
+
+
+# Reduce the mask that each file of a row was counted under to one.
+function _get_status_mask() {
+    local sta
+    local show_help
+
+    show_help=$(cat << EOM
+Usage
+-----
+  _get_status_mask
+    [--help] status...
+
+  Print the digest and the mode that the files of one row share, and fail if they differ, as they do if the mask is replaced during the run.
+
+Parameters
+----------
+  -h, --help : flag
+    Display this help message and exit.
+
+  1+  status : str
+    Digest and mode of one file, separated by a tab, or empty if no mask was applied to it.
+
+Returns
+-------
+  Prints the shared digest and mode, or an empty line without a mask. Returns 1 if the files do not share them.
+
+Notes
+-----
+  Runtime requirements:
+    bash >= 4.4
+
+Examples
+--------
+  1. Reduce two files that were counted without a mask.
+    '''bash
+    _get_status_mask "" ""
+    '''
+
+  2. Reject a masked file beside an unmasked one.
+    '''bash
+    if ! \\
+        _get_status_mask \$'0a1b\\tclip' ""
+    then
+        echo "one row, two masks" >&2
+    fi
+    '''
+EOM
+    )
+
+    if [[ "${1:-}" =~ ^(-h|--h[e]?lp)$ ]]; then
+        echo "${show_help}" >&2
+        echo >&2
+        return 0
+    elif (( $# == 0 )); then
+        echo_err "at least one status is required."
+        echo >&2
+        echo "${show_help}" >&2
+        return 1
+    fi
+
+    for sta in "$@"; do
+        if [[ "${sta}" != "${1}" ]]; then
+            echo_err \
+                "the files of one sample were not counted under the same" \
+                "mask. Was '${fil_mask:-}' replaced during the run?"
+            return 1
+        fi
+    done
+
+    printf '%s\n' "${1}"
 }
 
 
@@ -1286,6 +1393,115 @@ EOM
 }
 
 
+# Check that the mask fits the files of the given samples, before any count.
+# shellcheck disable=SC2154
+function check_mask_samps() {
+    local idx nam
+    local -a arr_fil=()
+    local show_help
+
+    show_help=$(cat << EOM
+Usage
+-----
+  check_mask_samps
+    [--help] idx...
+
+  Check that the mask fits every alignment file of the given samples.
+
+  Only the headers of the files are read, so that a mask which does not fit is refused before the first file is counted. Without a mask, nothing is read.
+
+Parameters
+----------
+  -h, --help : flag
+    Display this help message and exit.
+
+  1+  idx : int
+    Zero-based sample index.
+
+Expected globals
+----------------
+  arr_mip, arr_min : array
+    Main-IP and main-input alignment files, respectively.
+
+  arr_sip, arr_sin : array
+    Spike-IP and spike-input alignment files, respectively; unset or empty without a spike-in.
+
+  ref_fa : file
+    Reference FASTA; needed only for CRAM input.
+
+  fil_mask : file
+    Regions to exclude; empty or unset for none.
+
+  mode_mask : str
+    How the mask is applied; used only with 'fil_mask'.
+
+  chr_siz : file
+    Optional chromosome sizes file for a mask of more than one species; used only with 'fil_mask'.
+
+Returns
+-------
+  0 without a mask or if it fits; 1 otherwise.
+
+Notes
+-----
+  Runtime requirements:
+    - bash >= 4.4
+    - python >= 3.11 (when a mask is given)
+
+Examples
+--------
+  1. Check the files of the first two samples.
+    '''bash
+    fil_mask=regions.bed mode_mask=clip
+    arr_mip=( IP_1.sc.bam IP_2.sc.bam )
+    arr_min=( in_1.sc.bam in_2.sc.bam )
+    check_mask_samps 0 1
+    '''
+
+  2. Do nothing without a mask.
+    '''bash
+    fil_mask=""
+    check_mask_samps 0
+    '''
+EOM
+    )
+
+    if [[ "${1:-}" =~ ^(-h|--h[e]?lp)$ ]]; then
+        echo "${show_help}" >&2
+        echo >&2
+        return 0
+    elif (( $# == 0 )); then
+        echo_err "positional argument 1, 'idx', is missing."
+        echo >&2
+        echo "${show_help}" >&2
+        return 1
+    fi
+
+    if [[ -z "${fil_mask:-}" ]]; then return 0; fi
+
+    for idx in "$@"; do
+        for nam in arr_mip arr_min arr_sip arr_sin; do
+            local -n ref_fil="${nam}"
+
+            if [[ -n "${ref_fil[idx]:-}" ]]; then
+                arr_fil+=( "${ref_fil[idx]}" )
+            fi
+
+            unset -n ref_fil
+        done
+    done
+
+    PY_INVOKE=module \
+    run_py src/protocol_chipseq_signal_norm/utilities/utils_frg.py \
+        --check_mask \
+        "${ref_fa:-}" "${fil_mask}" "${mode_mask}" "${chr_siz:-}" \
+        "${arr_fil[@]}" || {
+        echo_err "'--fil_mask' cannot be used for this run: '${fil_mask}'."
+        return 1
+    }
+}
+
+
 # Compute siQ-ChIP alpha scaling factor and related values for a sample.
 #
 # Workflow function that processes a sample using global variables; extracts
@@ -1300,6 +1516,7 @@ function process_samp_siq() {
     local lib_vol_ip lib_vol_in
     local typ_ip typ_in dep_ip dep_in len_ip len_in v
     local dep_ip_met dep_in_met len_ip_met len_in_met
+    local sta sta_ip sta_in len_sup=""
     # local fmt_str  # Reserved in case formatted output generation is revived.
     local vals fil_out_part
     local -a arr_fields arr_arg_siq
@@ -1348,6 +1565,15 @@ Expected globals
   debug : bool
     If 'true', prints 'debug_var' lines.
 
+  fil_mask : file
+    Regions to exclude; empty or unset for none.
+
+  mode_mask : str
+    How the mask is applied; used only with 'fil_mask'.
+
+  chr_siz : file
+    Optional chromosome sizes file for a mask of more than one species; used only with 'fil_mask'.
+
 Returns
 -------
   Returns 0 after writing the sample row; otherwise 1.
@@ -1358,6 +1584,8 @@ Output
     fil_ip, fil_in, siq, eqn, mass_ip, mass_in, vol_all, vol_in, dep_ip, dep_in, len_ip, len_in
 
     If metadata supplies a library-volume correction, appends lib_vol_ip and lib_vol_in.
+
+    Under a mask that has rows, appends lib_vol_ip and lib_vol_in always, with 'NA' for a missing value, and then mask_sha256 and mode.
 
 Notes
 -----
@@ -1454,25 +1682,28 @@ EOM
     lib_vol_in="${lib_vol_in:-NA}"
 
     # Take each value from its override, then from the metadata, where 'NA'
-    # stands for none. '_get_dep_len' derives what neither gives, and detects
-    # the layout per file in case the two differ.
+    # stands for none.
     dep_ip="$(_get_dep_idx mip "${idx}")"
     len_ip="$(_get_len_idx mip "${idx}")"
     dep_ip="${dep_ip:-${dep_ip_met#NA}}"
     len_ip="${len_ip:-${len_ip_met#NA}}"
 
+    dep_in="$(_get_dep_idx min "${idx}")"
+    len_in="$(_get_len_idx min "${idx}")"
+    dep_in="${dep_in:-${dep_in_met#NA}}"
+    len_in="${len_in:-${len_in_met#NA}}"
+
+    if [[ -n "${len_ip}${len_in}" ]]; then len_sup=true; fi
+
+    # '_get_dep_len' derives what neither gives, and detects the layout per
+    # file in case the two differ.
     vals="$(_get_dep_len "${fil_ip}" "${dep_ip}" "${len_ip}")" || {
         echo_err \
             "failed while deriving the depth or fragment length of IP file" \
             "'${fil_ip}'."
         return 1
     }
-    IFS=$'\t' read -r dep_ip len_ip typ_ip <<< "${vals}"
-
-    dep_in="$(_get_dep_idx min "${idx}")"
-    len_in="$(_get_len_idx min "${idx}")"
-    dep_in="${dep_in:-${dep_in_met#NA}}"
-    len_in="${len_in:-${len_in_met#NA}}"
+    IFS=$'\t' read -r dep_ip len_ip typ_ip sta_ip <<< "${vals}"
 
     vals="$(_get_dep_len "${fil_in}" "${dep_in}" "${len_in}")" || {
         echo_err \
@@ -1480,7 +1711,20 @@ EOM
             "'${fil_in}'."
         return 1
     }
-    IFS=$'\t' read -r dep_in len_in typ_in <<< "${vals}"
+    IFS=$'\t' read -r dep_in len_in typ_in sta_in <<< "${vals}"
+
+    sta="$(_get_status_mask "${sta_ip}" "${sta_in}")" || return 1
+
+    if [[
+        -n "${sta}"
+            && ( -n "${len_sup}" || "${typ_ip}" == "se" || "${typ_in}" == "se" )
+    ]]; then
+        echo_note \
+            "'--fil_mask' does not change a fragment length that is given on" \
+            "the command line or in the metadata table. Such a length" \
+            "describes all the DNA of '${fil_ip}' and '${fil_in}', masked" \
+            "regions included, and so do the masses and volumes."
+    fi
 
     if [[ "${debug}" == "true" ]]; then
         debug_var \
@@ -1547,7 +1791,14 @@ EOM
                 "${dep_ip}" "${dep_in}" "${len_ip}" "${len_in}"
             )
 
-            if [[ "${lib_vol_ip}" != "NA" && "${lib_vol_in}" != "NA" ]]; then
+            # The mask comes last, so under one the library volumes are always
+            # there, and a column means the same in every masked table.
+            if [[ -n "${sta}" ]]; then
+                arr_fields+=(
+                    "${lib_vol_ip}" "${lib_vol_in}"
+                    "${sta%%$'\t'*}" "${sta#*$'\t'}"
+                )
+            elif [[ "${lib_vol_ip}" != "NA" && "${lib_vol_in}" != "NA" ]]; then
                 arr_fields+=( "${lib_vol_ip}" "${lib_vol_in}" )
             fi
 
@@ -1576,6 +1827,7 @@ function process_samp_spike() {
     # Declare local variables.
     local mp mn sp sn typ_mp typ_sp typ_mn typ_sn
     local num_mp num_sp num_mn num_sn coef_lcl coef_val v vals fil_out_part
+    local sta sta_mp sta_sp sta_mn sta_sn
     # local fmt_str  # Reserved in case formatted output generation is revived.
     local -a arr_fields arr_main arr_spike arr_dp
     local show_help
@@ -1620,6 +1872,15 @@ Expected globals
   debug : bool
     If 'true', prints 'debug_var' lines.
 
+  fil_mask : file
+    Regions to exclude; empty or unset for none.
+
+  mode_mask : str
+    How the mask is applied; used only with 'fil_mask'.
+
+  chr_siz : file
+    Optional chromosome sizes file for a mask of more than one species; used only with 'fil_mask'.
+
 Returns
 -------
   Returns 0 after writing the sample row; otherwise 1.
@@ -1628,6 +1889,8 @@ Output
 ------
   Prints these row fields in order:
     mp, sp, mn, sn, coef_val, coef_lcl, num_mp, num_sp, num_mn, num_sn
+
+    Under a mask that has rows, appends mask_sha256 and mode.
 
 Notes
 -----
@@ -1712,39 +1975,44 @@ EOM
         debug_var "idx=${idx}" "mp=${mp}" "mn=${mn}" "sp=${sp}" "sn=${sn}"
     fi
 
+    num_mp="$(_get_dep_idx mip "${idx}")"
+    num_mn="$(_get_dep_idx min "${idx}")"
+    num_sp="$(_get_dep_idx sip "${idx}")"
+    num_sn="$(_get_dep_idx sin "${idx}")"
+
     # Count the fragments of each file. A file is read only when its count is
     # not supplied.
-    num_mp="$(_get_dep_idx mip "${idx}")"
     vals="$(_get_dep_len "${mp}" "${num_mp}" NA)" || {
         echo_err \
             "failed while counting fragments in main IP file '${mp}'."
         return 1
     }
-    IFS=$'\t' read -r num_mp _ typ_mp <<< "${vals}"
+    IFS=$'\t' read -r num_mp _ typ_mp sta_mp <<< "${vals}"
 
-    num_mn="$(_get_dep_idx min "${idx}")"
     vals="$(_get_dep_len "${mn}" "${num_mn}" NA)" || {
         echo_err \
             "failed while counting fragments in main input file '${mn}'."
         return 1
     }
-    IFS=$'\t' read -r num_mn _ typ_mn <<< "${vals}"
+    IFS=$'\t' read -r num_mn _ typ_mn sta_mn <<< "${vals}"
 
-    num_sp="$(_get_dep_idx sip "${idx}")"
     vals="$(_get_dep_len "${sp}" "${num_sp}" NA)" || {
         echo_err \
             "failed while counting fragments in spike IP file '${sp}'."
         return 1
     }
-    IFS=$'\t' read -r num_sp _ typ_sp <<< "${vals}"
+    IFS=$'\t' read -r num_sp _ typ_sp sta_sp <<< "${vals}"
 
-    num_sn="$(_get_dep_idx sin "${idx}")"
     vals="$(_get_dep_len "${sn}" "${num_sn}" NA)" || {
         echo_err \
             "failed while counting fragments in spike input file '${sn}'."
         return 1
     }
-    IFS=$'\t' read -r num_sn _ typ_sn <<< "${vals}"
+    IFS=$'\t' read -r num_sn _ typ_sn sta_sn <<< "${vals}"
+
+    sta="$(
+        _get_status_mask "${sta_mp}" "${sta_mn}" "${sta_sp}" "${sta_sn}"
+    )" || return 1
 
     if [[ "${debug}" == "true" ]]; then
         debug_var \
@@ -1846,6 +2114,10 @@ EOM
                 "${mp}" "${sp}" "${mn}" "${sn}" "${coef_val}" "${coef_lcl}"
                 "${num_mp}" "${num_sp}" "${num_mn}" "${num_sn}"
             )
+
+            if [[ -n "${sta}" ]]; then
+                arr_fields+=( "${sta%%$'\t'*}" "${sta#*$'\t'}" )
+            fi
 
             printf '%s' "${arr_fields[0]}"
             for v in "${arr_fields[@]:1}"; do printf '\t%s' "${v}"; done

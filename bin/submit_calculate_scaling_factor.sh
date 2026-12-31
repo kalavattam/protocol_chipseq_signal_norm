@@ -281,6 +281,36 @@ function parse_args() {
                 shift 2
                 ;;
 
+            -fm|--fil[_-]mask)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_submit_calculate_scaling_factor
+                    return 1
+                }
+                fil_mask="${2}"
+                shift 2
+                ;;
+
+            -mm|--mode[_-]mask)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_submit_calculate_scaling_factor
+                    return 1
+                }
+                mode_mask="${2}"
+                shift 2
+                ;;
+
+            -cs|--chr[_-]siz)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_submit_calculate_scaling_factor
+                    return 1
+                }
+                chr_siz="${2}"
+                shift 2
+                ;;
+
             -cmip|--csv[_-]mip)
                 require_optarg "${1}" "${2:-}" "main" || {
                     echo >&2
@@ -689,6 +719,8 @@ function validate_args() {
     validate_var_dir "fil_out parent directory" "$(dirname "${fil_out}")" \
         || return 1
 
+    check_opts_mask false "${fil_out}" || return 1
+
     if [[ -n "${idx_out}" ]]; then
         check_int_nonneg "${idx_out}" "idx_out" || return 1
     fi
@@ -775,6 +807,9 @@ function init_arg_defs() {
     aln_typ="auto"     # paired | pe | single | se | auto
     aln_typ_set=false
     ref_fa=""
+    fil_mask=""
+    mode_mask=""       # clip; empty until '--fil_mask' is known
+    chr_siz=""
 
     csv_mip=""
     csv_min=""
@@ -834,6 +869,9 @@ function print_state_debug() {
         debug_var \
             "aln_typ=${aln_typ}" \
             "ref_fa=${ref_fa:-UNSET}" \
+            "fil_mask=${fil_mask:-UNSET}" \
+            "mode_mask=${mode_mask:-UNSET}" \
+            "chr_siz=${chr_siz:-UNSET}" \
             "csv_mip=${csv_mip}" \
             "csv_min=${csv_min}"
 
@@ -1100,6 +1138,8 @@ function run_jobs() {
                 "err_dsc=${err_dsc}" "out_dsc=${out_dsc}"
         fi
 
+        check_mask_samps "${idx}" || return 1
+
         case "${mode}" in
             siq)   process_samp_siq   "${idx}" || return 1 ;;
             spike) process_samp_spike "${idx}" || return 1 ;;
@@ -1111,6 +1151,8 @@ function run_jobs() {
                 "'${err_ini}' and/or '${out_ini}'."
         }
     else
+        check_mask_samps "${!arr_mip[@]}" || return 1
+
         for idx in "${!arr_mip[@]}"; do
             case "${mode}" in
                 siq)   process_samp_siq   "${idx}" || return 1 ;;

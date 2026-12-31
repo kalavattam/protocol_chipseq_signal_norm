@@ -74,11 +74,12 @@ function write_fixture_bam_pe() {
     local bam="${2:-}"
     local pfx="${3:-read}"
     local num="${4:-}"
+    local chr="${5:-I}"
     local idx pos mate_pos tlen
 
     {
         write_sam_line '@HD' 'VN:1.6' 'SO:coordinate'
-        write_sam_line '@SQ' 'SN:I' 'LN:100'
+        write_sam_line '@SQ' "SN:${chr}" 'LN:100'
 
         for (( idx = 1; idx <= num; idx++ )); do
             pos=$(( 1 + ( idx - 1 ) * 20 ))
@@ -86,11 +87,11 @@ function write_fixture_bam_pe() {
             tlen=20
 
             write_sam_line \
-                "${pfx}_${idx}" '99' 'I' "${pos}" '60' '10M' \
+                "${pfx}_${idx}" '99' "${chr}" "${pos}" '60' '10M' \
                 '=' "${mate_pos}" "${tlen}" 'ACGTACGTAA' 'FFFFFFFFFF'
 
             write_sam_line \
-                "${pfx}_${idx}" '147' 'I' "${mate_pos}" '60' '10M' \
+                "${pfx}_${idx}" '147' "${chr}" "${mate_pos}" '60' '10M' \
                 '=' "${pos}" "-${tlen}" 'ACGTACGTAA' 'FFFFFFFFFF'
         done
     } > "${sam}"
@@ -128,6 +129,7 @@ dir_cfg="${dir_fix}/config"
 dir_tbl_rel="${dir_fix}/table/relativize"
 dir_tbl_hdr="${dir_fix}/table/write_header"
 dir_tbl_msk="${dir_fix}/table/mask"
+dir_msk="${dir_fix}/mask"
 
 tbl_rel_spk="${dir_tbl_rel}/spike.tsv"
 tbl_rel_siq="${dir_tbl_rel}/siq.tsv"
@@ -227,6 +229,15 @@ bad_fld="${dir_prt}/malformed_scaling_factors.spike.tsv.part.000003"
 bad_hdr="${dir_prt}/header_scaling_factors.spike.tsv.part.000004"
 dup_idx_a="${dir_prt}/duplicate_index_A.spike.tsv.part.000005"
 dup_idx_b="${dir_prt}/duplicate_index_B.spike.tsv.part.000005"
+sam_pe_sip_msk="${dir_sam_pe}/IP_mask.sp.sam"
+sam_pe_sin_msk="${dir_sam_pe}/in_mask.sp.sam"
+bam_pe_sip_msk="${dir_bam_pe}/IP_mask.sp.bam"
+bam_pe_sin_msk="${dir_bam_pe}/in_mask.sp.bam"
+msk_main="${dir_msk}/main.bed"
+msk_both="${dir_msk}/both.bed"
+msk_empty="${dir_msk}/empty.bed"
+msk_se="${dir_msk}/first_read.bed"
+siz_both="${dir_msk}/both.sizes"
 spk_msk_0="${dir_prt}/masked.spike.tsv.part.000000"
 spk_msk_1="${dir_prt}/masked.spike.tsv.part.000001"
 spk_msk_2="${dir_prt}/masked_other.spike.tsv.part.000002"
@@ -275,6 +286,7 @@ mkdirs \
     "${dir_tbl_rel}" \
     "${dir_tbl_hdr}" \
     "${dir_tbl_msk}" \
+    "${dir_msk}" \
     "${dir_tool}" \
     "${dir_bam_plc}"
 
@@ -306,6 +318,32 @@ write_fixture_bam_pe "${sam_pe_sip_0}" "${bam_pe_sip_0}" sip_A 1
 write_fixture_bam_pe "${sam_pe_sip_1}" "${bam_pe_sip_1}" sip_B 2
 write_fixture_bam_pe "${sam_pe_sin_0}" "${bam_pe_sin_0}" sin_A 2
 write_fixture_bam_pe "${sam_pe_sin_1}" "${bam_pe_sin_1}" sin_B 1
+
+# Generate PE spike-in BAM fixtures with a chromosome that the main ones lack.
+write_fixture_bam_pe "${sam_pe_sip_msk}" "${bam_pe_sip_msk}" sip_M 3 SP_I
+write_fixture_bam_pe "${sam_pe_sin_msk}" "${bam_pe_sin_msk}" sin_M 2 SP_I
+
+# Write a mask of the main species, one of both species, one without a row, one
+# that covers the first SE read, and the sizes of both species. The first row
+# of the main species covers the first PE fragment, and the second cuts the
+# second fragment and covers the third.
+{
+    write_tsv_row 'I' '0' '20'
+    write_tsv_row 'I' '35' '60'
+} > "${msk_main}"
+
+{
+    cat "${msk_main}"
+    write_tsv_row 'SP_I' '0' '20'
+} > "${msk_both}"
+
+: > "${msk_empty}"
+write_tsv_row 'I' '0' '10' > "${msk_se}"
+
+{
+    write_tsv_row 'I' '100'
+    write_tsv_row 'SP_I' '100'
+} > "${siz_both}"
 
 # Duplicate PE main-alignment fixtures under treatment-aware siQ basenames.
 cp "${bam_pe_mip_0}"     "${bam_pe_mip_hu_0}"

@@ -28,6 +28,7 @@
 # check_arr_nonempty
 # check_arr_len_bcst
 # expand_arr_bcst
+# check_opts_mask
 
 
 # Require Bash >= 4.4 before defining functions.
@@ -1285,6 +1286,129 @@ EOM
         fi
 
         unset -n ref_bcst
+    done
+}
+
+
+# Check the three options of a mask, which every driver that takes one shares.
+function check_opts_mask() {
+    local use_siz="${1:-}"
+    local nam pth out
+    local show_help
+
+    show_help=$(cat << EOM
+Usage
+-----
+  check_opts_mask
+    [--help] use_siz [fil_out]...
+
+  Check '--fil_mask', '--mode_mask', and '--chr_siz' before any work.
+
+  '--mode_mask' without '--fil_mask' is refused. '--chr_siz' without it is ignored with a warning, unless the run uses it otherwise. The rows of the mask are checked where the alignment files are read.
+
+Parameters
+----------
+  -h, --help : flag
+    Display this help message and exit.
+
+  1   use_siz : bool
+    Whether the run also uses '--chr_siz' without a mask: 'true' or 'false'.
+
+  2+  fil_out : file
+    Output files of the run. None may be the mask or the chromosome sizes file.
+
+Expected globals
+----------------
+  fil_mask : file
+    Value of '--fil_mask', or empty.
+
+  mode_mask : str
+    Value of '--mode_mask', or empty. Under a mask, it is set to 'clip' if it is empty.
+
+  chr_siz : file
+    Value of '--chr_siz', or empty. It is emptied if it is ignored.
+
+Returns
+-------
+  0 if the options can be used; 1 if one is refused or an argument is invalid.
+
+Notes
+-----
+  Runtime requirements:
+    bash >= 4.4
+
+Examples
+--------
+  1. Check a mask before a run that writes one table.
+    '''bash
+    fil_mask=regions.bed mode_mask="" chr_siz=""
+    check_opts_mask false scaling.tsv
+    '''
+
+  2. Refuse a mode without a mask.
+    '''bash
+    fil_mask="" mode_mask=clip chr_siz=""
+    if ! \\
+        check_opts_mask false
+    then
+        echo "a mode needs a mask" >&2
+    fi
+    '''
+EOM
+    )
+
+    if [[ "${use_siz}" =~ ^(-h|--h[e]?lp)$ ]]; then
+        echo "${show_help}" >&2
+        return 0
+    elif [[ "${use_siz}" != "true" && "${use_siz}" != "false" ]]; then
+        echo_err \
+            "positional argument 1, 'use_siz', must be 'true' or 'false':" \
+            "'${use_siz}'."
+        echo >&2
+        echo "${show_help}" >&2
+        return 1
+    fi
+
+    shift
+
+    if [[ -z "${fil_mask}" ]]; then
+        if [[ -n "${mode_mask}" ]]; then
+            echo_err \
+                "'--mode_mask' is for '--fil_mask'; it has no effect with no" \
+                "mask."
+            return 1
+        fi
+
+        if [[ -n "${chr_siz}" && "${use_siz}" == "false" ]]; then
+            echo_warn \
+                "'--chr_siz' has no effect without '--fil_mask' and is" \
+                "ignored."
+            chr_siz=""
+        fi
+
+        return 0
+    fi
+
+    mode_mask="${mode_mask:-clip}"
+
+    if [[ "${mode_mask}" != "clip" ]]; then
+        echo_err "'--mode_mask' must be 'clip': '${mode_mask}'."
+        return 1
+    fi
+
+    for nam in fil_mask chr_siz; do
+        pth="${!nam}"
+
+        if [[ -z "${pth}" ]]; then continue; fi
+
+        validate_var_file "${nam}" "${pth}" || return 1
+
+        for out in "$@"; do
+            if [[ "${out}" -ef "${pth}" ]]; then
+                echo_err "output file is also the '--${nam}' file: '${pth}'."
+                return 1
+            fi
+        done
     done
 }
 
