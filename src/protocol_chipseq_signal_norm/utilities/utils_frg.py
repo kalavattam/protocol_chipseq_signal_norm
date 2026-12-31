@@ -739,8 +739,8 @@ def sum_frgs(
     aln_typ : str | None
         'pe' or 'se' to count one layout, or None to count both.
     threads : int
-        Maximum number of worker processes. More than one needs an alignment
-        index; without it, one process reads the file.
+        Maximum number of worker processes. More than one needs a named file
+        with an alignment index; otherwise, one process reads the input.
 
     Returns
     -------
@@ -749,7 +749,8 @@ def sum_frgs(
         same for every number of threads.
     """
 
-    if threads > 1 and has_idx_aln(fil_aln, ref_fa):
+    # Standard input can be opened only once, so its index is not looked for.
+    if threads > 1 and fil_aln != "-" and has_idx_aln(fil_aln, ref_fa):
         siz_chr = resolve_siz_chr(get_siz_chr(fil_aln, ref_fa))
         workers = min(threads, os.cpu_count() or 1)
         siz_win = max(

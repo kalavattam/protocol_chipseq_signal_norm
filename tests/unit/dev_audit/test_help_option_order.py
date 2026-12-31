@@ -114,8 +114,8 @@ def test_usage_rows_preserve_registered_group_boundaries_and_order() -> None:
     rendered = render_help(ROOT, command)
 
     merged = rendered.replace(
-        "[--help] [--verbose]\n    [--mode",
-        "[--help] [--verbose] [--mode",
+        "[--help] [--verbose]\n    [--threads",
+        "[--help] [--verbose] [--threads",
         1,
     )
     split = rendered.replace(
@@ -124,8 +124,8 @@ def test_usage_rows_preserve_registered_group_boundaries_and_order() -> None:
         1,
     )
     misordered = rendered.replace(
-        "[--help] [--verbose]\n    [--mode",
-        "[--mode]\n    [--help] [--verbose",
+        "[--help] [--verbose]\n    [--threads",
+        "[--threads]\n    [--help] [--verbose",
         1,
     )
 

@@ -23,6 +23,8 @@ function refuses or warns about the parameters whose 'None' default shows they
 were given.
 """
 
+import subprocess
+import sys
 import warnings
 from collections.abc import Callable
 from pathlib import Path
@@ -278,6 +280,9 @@ def test_a_joined_short_option_acts_as_a_separate_one(
         ("norm", ["--ref_fa", "missing.fa"], "--ref_fa", "'--mode norm'"),
         ("norm", ["--skp_pfx", "#"], "--skp_pfx", "'--mode norm'"),
         ("norm", ["--fmt_in", "bed"], "--fmt_in", "'--mode norm'"),
+        ("dist", ["--threads", "0"], "--threads", "'--mode dist'"),
+        ("norm", ["--threads", "0"], "--threads", "'--mode norm'"),
+        ("frag", ["--threads", "0"], "--threads", "BED input"),
         (
             "dist",
             ["--fmt_in", "bedGraph"],
@@ -309,6 +314,59 @@ def test_supporting_options_warn_and_leave_the_result(
 
     assert captured.out == baseline
     assert captured.err == note(option, now)
+
+
+def test_threads_warns_with_a_flag_list(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    base = ["--mode", "frag", "--fil_in", str(BAM_SE), "--flags_se", "0,16"]
+
+    assert main(base) == 0
+
+    baseline = capsys.readouterr().out
+
+    assert main([*base, "--threads", "0"]) == 0
+    assert capsys.readouterr() == (
+        baseline,
+        note("--threads", "'--flags_pe' or '--flags_se'"),
+    )
+
+
+def test_threads_warns_with_standard_input() -> None:
+    with BAM_SE.open("rb") as stream:
+        done = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "protocol_chipseq_signal_norm.cli.compute_input_floor",
+                "--mode",
+                "frag",
+                "--fil_in",
+                "-",
+                "--fmt_in",
+                "bam",
+                "--threads",
+                "4",
+            ],
+            stdin=stream,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    assert done.returncode == 0
+    assert note("--threads", "'--fil_in -'") in done.stderr
+
+
+def test_threads_below_one_is_refused(
+    run_refused: Callable[..., str],
+) -> None:
+    error = run_refused(
+        main,
+        ["--mode", "frag", "--fil_in", str(BAM_SE), "--threads", "0"],
+    )
+
+    assert "threads" in error
 
 
 @pytest.mark.parametrize("fil_in", (BAM_SE, CRAM_SE))
@@ -407,7 +465,9 @@ def test_fmt_in_with_stdin_draws_no_message(
 ) -> None:
     monkeypatch.setattr("sys.stdin", BDG.open(encoding="utf-8"))
 
-    assert main(["--mode", "dist", "--fil_in", "-", "--fmt_in", "bedGraph"]) == 0
+    assert (
+        main(["--mode", "dist", "--fil_in", "-", "--fmt_in", "bedGraph"]) == 0
+    )
     assert capsys.readouterr().err == ""
 
 

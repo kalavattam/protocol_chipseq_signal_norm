@@ -9,7 +9,7 @@ Modes `frag` and `norm` compute the fragment-normalization and normalized-covera
 <br />
 
 ## Inputs and modes
-The callable accepts `fil_in`, `siz_bin`, `siz_gen`, `mode`, `method`, `qntl_nz`, `coef`, `floor`, `eps`, `mode_nz`, `paired_flags`, `single_flags`, `skp_pfx`, `fmt_in`, and `ref_fa`. The CLI exposes the corresponding options without changing the callable calculation.
+The callable accepts `fil_in`, `siz_bin`, `siz_gen`, `mode`, `method`, `qntl_nz`, `coef`, `floor`, `eps`, `mode_nz`, `paired_flags`, `single_flags`, `skp_pfx`, `fmt_in`, `ref_fa`, and `threads`. The CLI exposes the corresponding options without changing the callable calculation.
 
 | Mode   | Input and calculation                                                                                                       |
 | :---   | :---                                                                                                                        |
@@ -21,11 +21,11 @@ For `dist` and `frag`, `fil_in='-'` reads standard input and requires `fmt_in`. 
 
 `siz_bin` is the target signal-bin width in base pairs and `siz_gen` is the effective genome size in base pairs. Both dimensions must be positive and `siz_bin` must be smaller than `siz_gen` in `frag` and `norm`. Dimension validation does not apply to `dist`, because neither dimension enters its statistic and the command does not infer or validate bedGraph interval widths. The callable takes both dimensions positionally and does not use them in `dist`.
 
-For BAM and CRAM input, `frag` counts fragments. [`fragment_counting.md`](./fragment_counting.md) says what counts as one, and what `flags_pe` and `flags_se` count instead.
+For BAM and CRAM input, `frag` counts fragments. With `threads` above 1, that many processes share the count of a named file that has an index; the count does not depend on their number. [`fragment_counting.md`](./fragment_counting.md) says what counts as one, and what `flags_pe` and `flags_se` count instead.
 
 The canonical public CLI spellings are `--flags_pe` and `--flags_se`; the former `--flags-pe` and `--flags-se` spellings remain accepted as hidden compatibility aliases. Help, diagnostics, verbose reporting, documentation, and new examples use only the canonical underscore spellings. The CLI accepts decimal and hexadecimal FLAGs. BED input does not use these FLAG selections, so they are refused with it.
 
-Under [`HELP.PARAMETER.APPLICABILITY`](../standards/help.md), the CLI never ignores a given option silently. It refuses an option that would change the result where it does not apply: `--method`, `--qntl_nz`, `--coef`, `--eps`, `--mode_nz`, and `--floor` outside `dist`; `--siz_bin` and `--siz_gen` in `dist`; `--flags_pe` and `--flags_se` outside `frag` or with BED input; `--fil_in` in `norm`; `--qntl_nz` with a method other than `qntl_nz`; and `--coef` with `qntl_nz`. It ignores a supporting input with a warning, without checking it or passing it on: `--fmt_in` with a named path or in `norm`, `--ref_fa` without CRAM input, and `--skp_pfx` in `norm` or with BAM or CRAM input. The callable raises `ValueError` for `coef` outside `dist` or with `qntl_nz` and for FLAG allowlists outside `frag` or with BED input, and warns about `fmt_in` with a named path, `ref_fa` without CRAM input, and both in `norm`; parameters with non-`None` defaults cannot show whether they were given, so it does not check them.
+Under [`HELP.PARAMETER.APPLICABILITY`](../standards/help.md), the CLI never ignores a given option silently. It refuses an option that would change the result where it does not apply: `--method`, `--qntl_nz`, `--coef`, `--eps`, `--mode_nz`, and `--floor` outside `dist`; `--siz_bin` and `--siz_gen` in `dist`; `--flags_pe` and `--flags_se` outside `frag` or with BED input; `--fil_in` in `norm`; `--qntl_nz` with a method other than `qntl_nz`; and `--coef` with `qntl_nz`. It ignores a supporting input with a warning, without checking it or passing it on: `--fmt_in` with a named path or in `norm`, `--ref_fa` without CRAM input, `--skp_pfx` in `norm` or with BAM or CRAM input, and `--threads` outside `frag`, with BED or standard input, or with a FLAG list. The callable raises `ValueError` for `coef` outside `dist` or with `qntl_nz` and for FLAG allowlists outside `frag` or with BED input, and warns about `fmt_in` with a named path, `ref_fa` without CRAM input, and both in `norm`; parameters with non-`None` defaults cannot show whether they were given, so it does not check them.
 
 `skp_pfx` contains prefixes skipped as header or metadata rows in BED and bedGraph-like inputs. The CLI default is `#,track,browser`; an empty string disables prefix skipping.
 
@@ -101,7 +101,7 @@ compute_input_floor \
 <br />
 
 ## Defaults, output, and failures
-The CLI defaults are `mode='dist'` and an unset `dp`. The `dist` options default to `method='qntl_nz'`, `qntl_nz=1.0`, `floor=0.0`, `eps=0.0`, and `mode_nz='closed'`, and the `frag` and `norm` dimensions default to `siz_bin=10` and `siz_gen=12157105`. A default takes effect only in the modes its option applies to, and only an option given explicitly is refused or warned about. The `siz_gen` default is appropriate for *Saccharomyces cerevisiae* when retaining multi-mapping alignments.
+The CLI defaults are `mode='dist'`, `threads=1`, and an unset `dp`. The `dist` options default to `method='qntl_nz'`, `qntl_nz=1.0`, `floor=0.0`, `eps=0.0`, and `mode_nz='closed'`, and the `frag` and `norm` dimensions default to `siz_bin=10` and `siz_gen=12157105`. A default takes effect only in the modes its option applies to, and only an option given explicitly is refused or warned about. The `siz_gen` default is appropriate for *Saccharomyces cerevisiae* when retaining multi-mapping alignments.
 
 `compute_input_floor()` returns one unrounded floating-point `dep_min`. Distribution mode returns the selected statistic after its lower bound; fragment and normalized modes return their bin-to-genome-size formulas. The CLI uses the shared `utilities.utils_format.format_value()` behavior: it writes each finite value in full, or to `dp` significant digits, spelled out without an exponent, removes non-informative trailing zeros and a trailing decimal point, and normalizes negative zero to `0`.
 

@@ -45,10 +45,12 @@ from protocol_chipseq_signal_norm.cli.compute_input_floor import (
     parse_args,
     parse_flag_csv,
 )
+from protocol_chipseq_signal_norm.utilities import utils_frg
 from protocol_chipseq_signal_norm.utilities.utils_check import InputError
 from protocol_chipseq_signal_norm.utilities.utils_cli import (
     CapArgumentParser,
 )
+from protocol_chipseq_signal_norm.utilities.utils_frg import sum_frgs
 from protocol_chipseq_signal_norm.utilities.utils_io import DEF_SKP_PFX
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -369,9 +371,9 @@ def test_help_output_is_byte_exact(
     rendered = capsys.readouterr().out.encode()
 
     assert error.value.code == 0
-    assert len(rendered) == 7002
+    assert len(rendered) == 7363
     assert hashlib.sha256(rendered).hexdigest() == (
-        "03415c929bd94c643ed5d891dd4c61de8d2f181230bf3fa23696bdc4a6a43ded"
+        "1a5cb6d4b1396aee0a0175f25a8daf5fbf6cd5c05f717620805e2662d6d3eb7f"
     )
 
 
@@ -439,6 +441,7 @@ def test_help_uses_approved_semantic_cli_order(
     usage_tokens = (
         "[--help]",
         "[--verbose]",
+        "[--threads THREADS]",
         "[--mode {dist,frag,norm}]",
         "[--fil_in FIL_IN]",
         "[--fmt_in {bam,cram,bed,bedGraph}]",
@@ -459,6 +462,7 @@ def test_help_uses_approved_semantic_cli_order(
     option_tokens = (
         "\n  -h, --help",
         "\n  -v, --verbose",
+        "\n  -t, --threads THREADS",
         "\n  -md, --mode {dist,frag,norm}",
         "\n  -fi, --fil_in FIL_IN",
         "\n  -fmi, --fmt_in {bam,cram,bed,bedGraph}",
@@ -593,7 +597,7 @@ def test_callable_docstring_summary_matches_signature() -> None:
             description = []
 
     assert not description
-    assert len(prose_paragraphs) == 22
+    assert len(prose_paragraphs) == 23
 
     for paragraph in prose_paragraphs:
         assert all(len(line) <= 79 for line in paragraph)
@@ -613,17 +617,17 @@ def test_callable_docstring_summary_matches_signature() -> None:
         "        'dist' and 'frag', '-' reads standard input and requires "
         "'fmt_in'."
     ) in source_docstring
-    assert len(docstring.encode()) == 3991
+    assert len(docstring.encode()) == 4139
     assert hashlib.sha256(docstring.encode()).hexdigest() == (
-        "edc30e54083b96f2ed1f951dc85bd2a0505d7ef9e61197001dd4c14194cbea2e"
+        "60c06155e4a90e8e83d1b1b17714d290d3dec72a34932263c1d568e0e873aa7e"
     )
     assert hashlib.sha256(
         " ".join(docstring.split()).encode(),
     ).hexdigest() == (
-        "c259f7fbb4792397be9404c83cf568cbdff16303c7591db3b1f16c109f2277b3"
+        "532e4bd91c27fd6984f357b89598713b4b1b5a81132407a9455b5658f673cf90"
     )
     assert hashlib.sha256((source_docstring + "\n").encode()).hexdigest() == (
-        "0de625f4a6c6666394da46793c0294272ca4371853990a2ce96dac4c45a192aa"
+        "618a4843d595af2c6e6bd6b4614412ada277d2ced016efc0dd3aead8113b09ef"
     )
 
 
@@ -794,6 +798,44 @@ def test_alignment_counting_uses_fragments_unless_flags_are_given(
 
 
 @pytest.mark.parametrize("form", ["bam", "cram"])
+@pytest.mark.parametrize("threads", ["1", "8"])
+def test_main_gives_one_floor_for_every_number_of_threads(
+    form: str,
+    threads: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    counted = []
+
+    def count(*args: object, **options: object) -> tuple[int, int]:
+        counted.append(options["threads"])
+
+        return sum_frgs(*args, **options)
+
+    monkeypatch.setattr(utils_frg, "sum_frgs", count)
+
+    argv = [
+        "--threads",
+        threads,
+        "--mode",
+        "frag",
+        "--fil_in",
+        str(FIXTURES / form / "pe" / f"classes.{form}"),
+        "--siz_bin",
+        "10",
+        "--siz_gen",
+        "100",
+    ]
+
+    if form == "cram":
+        argv += ["--ref_fa", str(FIXTURES / "reference" / "classes.fa")]
+
+    assert main(argv) == 0
+    assert capsys.readouterr() == ("1\n", "")
+    assert counted == [int(threads)]
+
+
+@pytest.mark.parametrize("form", ["bam", "cram"])
 def test_main_counts_the_fragments_of_standard_input(form: str) -> None:
     path = FIXTURES / form / "pe" / f"classes.{form}"
     options = ["--mode", "frag", "--siz_bin", "10", "--siz_gen", "100"]
@@ -863,6 +905,7 @@ def test_cram_stdin_hint_reaches_reader_as_resolved_format(
         *,
         alignment_format: str,
         ref_fa: str | None = None,
+        threads: int = 1,
     ) -> int:
         observed.update(
             {
@@ -871,6 +914,7 @@ def test_cram_stdin_hint_reaches_reader_as_resolved_format(
                 "single_flags": single_flags,
                 "alignment_format": alignment_format,
                 "ref_fa": ref_fa,
+                "threads": threads,
             },
         )
 
@@ -889,6 +933,7 @@ def test_cram_stdin_hint_reaches_reader_as_resolved_format(
         mode="frag",
         fmt_in="cram",
         ref_fa=str(REFERENCE_FASTA),
+        threads=4,
     )
 
     assert result == pytest.approx(2 / 9)
@@ -898,6 +943,7 @@ def test_cram_stdin_hint_reaches_reader_as_resolved_format(
         "single_flags": None,
         "alignment_format": "cram",
         "ref_fa": str(REFERENCE_FASTA),
+        "threads": 4,
     }
 
 

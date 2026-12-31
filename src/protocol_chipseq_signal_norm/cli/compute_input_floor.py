@@ -103,6 +103,7 @@ _OPTS_DIST = {
 }
 _OPTS_DIMS = {"siz_bin": "--siz_bin", "siz_gen": "--siz_gen"}
 _OPTS_FLAGS = {"flags_pe": "--flags_pe", "flags_se": "--flags_se"}
+_OPTS_THREADS = {"threads": "--threads"}
 _OPTS_INPUT = {
     "fmt_in": "--fmt_in",
     "ref_fa": "--ref_fa",
@@ -204,6 +205,7 @@ def _count_alignment_records(
     *,
     alignment_format: str,
     ref_fa: str | None = None,
+    threads: int = 1,
 ) -> int:
     """
     Count the fragments of a BAM or CRAM file, or the records of given FLAGs.
@@ -231,6 +233,9 @@ def _count_alignment_records(
         Resolved alignment format, either 'bam' or 'cram'.
     ref_fa : str | None
         Reference FASTA used for CRAM decoding.
+    threads : int
+        Maximum number of worker processes that count fragments. An allowlist
+        is counted by one.
 
     Returns
     -------
@@ -278,7 +283,7 @@ def _count_alignment_records(
 
     try:
         if count_frgs:
-            return sum_frgs(fil_aln, ref_fa)[0]
+            return sum_frgs(fil_aln, ref_fa, threads=threads)[0]
 
         alignment_handle = pysam.AlignmentFile(
             alignment_source,
@@ -638,6 +643,7 @@ def compute_input_floor(
     skp_pfx: tuple[str, ...] = DEF_SKP_PFX,
     fmt_in: str | None = None,
     ref_fa: str | None = None,
+    threads: int = 1,
 ) -> float:
     """
     Compute a denominator floor for input normalization.
@@ -707,6 +713,9 @@ def compute_input_floor(
     ref_fa : str | None
         Reference FASTA required for CRAM decoding and ignored, with a warning,
         otherwise.
+    threads : int
+        Maximum number of worker processes, used only by 'frag' to count the
+        fragments of a named BAM or CRAM path that has an index.
 
     Returns
     -------
@@ -827,6 +836,7 @@ def compute_input_floor(
             single_flags=single_flags,
             alignment_format=fmt_nam,
             ref_fa=ref_fa,
+            threads=threads,
         )
     elif fmt_nam == "bed":
         n_in = _count_bed_records(fil_in, skp_pfx)
@@ -883,6 +893,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         _sectioned_help=_SectionedHelpConfig(
             usage_rows=(
                 ("help", "verbose"),
+                ("threads",),
                 ("mode",),
                 ("fil_in", "fmt_in", "ref_fa", "skp_pfx"),
                 ("method", "qntl_nz", "coef", "eps", "mode_nz", "floor"),
@@ -923,6 +934,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         default=False,
         help="Run script in verbose mode.",
+    )
+
+    parser.add_argument(
+        "-t",
+        "--threads",
+        dest="threads",
+        type=int,
+        default=1,
+        help=(
+            "Number of threads to use (>= 1; default: %(default)s).\n"
+            "\n"
+            "Used to count the fragments of a named BAM or CRAM file in "
+            "'--mode frag'; ignored with a warning otherwise. More than one "
+            "needs an alignment index ('.bai' or '.crai'); without it, one "
+            "thread reads the file. The count is the same for every number of "
+            "threads."
+        ),
     )
 
     parser.add_argument(
@@ -1309,6 +1337,7 @@ def _check_opts_mode(args: argparse.Namespace) -> None:
 
     if args.mode != "frag":
         check_opts_apply(supplied, "refuse", _OPTS_FLAGS, "'--mode frag'", now)
+        check_opts_apply(supplied, "warn", _OPTS_THREADS, "'--mode frag'", now)
 
     if args.mode == "norm":
         check_opts_apply(
@@ -1325,6 +1354,45 @@ def _check_opts_mode(args: argparse.Namespace) -> None:
             "'--mode dist' or '--mode frag'",
             now,
         )
+
+
+def _check_threads(args: argparse.Namespace, fmt_nam: str) -> None:
+    """
+    Check the number of threads in 'frag', or warn that it does nothing.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed input-floor arguments, whose 'threads' becomes 1 where one
+        thread reads the input.
+    fmt_nam : str
+        Canonical input format.
+
+    Raises
+    ------
+    InputError
+        If the number is used and is below 1.
+    """
+
+    if fmt_nam not in {"bam", "cram"}:
+        now = f"{_FORMAT_LABELS[fmt_nam]} input"
+    elif args.fil_in == "-":
+        now = "'--fil_in -'"
+    elif args.flags_pe or args.flags_se:
+        now = "'--flags_pe' or '--flags_se'"
+    else:
+        validate_comparison(args.threads, "ge", 1, "threads", allow_none=False)
+
+        return
+
+    check_opts_apply(
+        args.supplied,
+        "warn",
+        _OPTS_THREADS,
+        "the fragments of a named BAM or CRAM file",
+        now,
+    )
+    args.threads = 1
 
 
 def _validate_data_arguments(args: argparse.Namespace) -> str:
@@ -1388,6 +1456,9 @@ def _validate_data_arguments(args: argparse.Namespace) -> str:
             "BAM or CRAM input",
             label,
         )
+
+    if args.mode == "frag":
+        _check_threads(args, fmt_nam)
 
     if fmt_nam in {"bam", "cram"}:
         check_opts_apply(
@@ -1562,6 +1633,10 @@ def _print_input_floor_arguments(
         print("####################################")
         print("")
         print("--verbose")
+
+        if args.mode == "frag":
+            print(f"--threads {args.threads}")
+
         print(f"--mode {args.mode}")
 
         # Report only the options the mode and method use.
@@ -1645,6 +1720,7 @@ def _compute_input_floor_from_args(
         skp_pfx=skp_pfx,
         fmt_in=args.fmt_in if data_mode else None,
         ref_fa=args.ref_fa if data_mode else None,
+        threads=args.threads if args.mode == "frag" else 1,
     )
 
 

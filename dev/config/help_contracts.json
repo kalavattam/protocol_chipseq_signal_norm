@@ -2025,6 +2025,7 @@
       "logical_order": [
         "help",
         "verbose",
+        "threads",
         "mode",
         "fil_in",
         "fmt_in",
@@ -2046,6 +2047,7 @@
       "roles": {
         "help": "help_reporting",
         "verbose": "help_reporting",
+        "threads": "execution_environment_resources",
         "mode": "operation_discriminant",
         "fil_in": "inputs",
         "fmt_in": "inputs",
@@ -2067,6 +2069,10 @@
         {
           "members": ["help", "verbose"],
           "rationale": "Help and verbosity are the approved reporting controls."
+        },
+        {
+          "members": ["threads"],
+          "rationale": "The number of threads forms its own invocation row."
         },
         {
           "members": ["mode"],
@@ -2093,6 +2099,7 @@
         "parser_registration": [
           "help",
           "verbose",
+          "threads",
           "mode",
           "fil_in",
           "fmt_in",
@@ -2113,6 +2120,7 @@
         "usage": [
           "help",
           "verbose",
+          "threads",
           "mode",
           "fil_in",
           "fmt_in",
@@ -2133,6 +2141,7 @@
         "options_parameters": [
           "help",
           "verbose",
+          "threads",
           "mode",
           "fil_in",
           "fmt_in",
@@ -2152,6 +2161,7 @@
         ],
         "reporting_order": [
           "verbose",
+          "threads",
           "mode",
           "fil_in",
           "fmt_in",
