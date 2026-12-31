@@ -216,6 +216,33 @@ else
     record_fail "validate_file accepted an invalid Boolean token"
 fi
 
+# 'check_opts_mask' reads its options from globals, and drops a '--chr_siz'
+# that the run does not use.
+# shellcheck disable=SC2034
+fil_mask="" mode_mask=""
+
+for tkn in YES No; do
+    exp=chrom.sizes
+    if [[ "${tkn}" == "No" ]]; then exp=""; fi
+
+    chr_siz=chrom.sizes
+
+    if
+        check_opts_mask "${tkn}" 2> "${log_err}" \
+            && [[ "${chr_siz}" == "${exp}" ]]
+    then
+        record_pass "check_opts_mask reads '${tkn}' as a Boolean token"
+    else
+        record_fail "check_opts_mask misread '${tkn}': '${chr_siz}'"
+    fi
+done
+
+if check_opts_mask sometimes > /dev/null 2> "${log_err}"; then
+    record_fail "check_opts_mask accepted an invalid Boolean token"
+else
+    record_pass "check_opts_mask rejects an invalid Boolean token"
+fi
+
 before_fail="${TEST_FAIL}"
 
 set +e

@@ -1312,7 +1312,7 @@ Parameters
     Display this help message and exit.
 
   1   use_siz : bool
-    Whether the run also uses '--chr_siz' without a mask: 'true' or 'false'.
+    Whether the run also uses '--chr_siz' without a mask: case-insensitive Boolean-like true|t|yes|y|1 or false|f|no|n|0.
 
   2+  fil_out : file
     Output files of the run. None may be the mask or the chromosome sizes file.
@@ -1337,6 +1337,8 @@ Notes
   Runtime requirements:
     bash >= 4.4
 
+  Accepted true-like values: true, t, yes, y, 1. Accepted false-like values: false, f, no, n, 0. Matching is case-insensitive; surrounding whitespace and empty values are invalid. Successful normalization emits 'true' or 'false'.
+
 Examples
 --------
   1. Check a mask before a run that writes one table.
@@ -1360,16 +1362,11 @@ EOM
     if [[ "${use_siz}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
-    elif [[ "${use_siz}" != "true" && "${use_siz}" != "false" ]]; then
-        echo_err \
-            "positional argument 1, 'use_siz', must be 'true' or 'false':" \
-            "'${use_siz}'."
-        echo >&2
-        echo "${show_help}" >&2
-        return 1
     fi
 
-    shift
+    use_siz="$(normalize_bool "${use_siz}" "use_siz")" || return 1
+
+    if (( $# > 0 )); then shift; fi
 
     if [[ -z "${fil_mask}" ]]; then
         if [[ -n "${mode_mask}" ]]; then
