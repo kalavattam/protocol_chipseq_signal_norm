@@ -3242,9 +3242,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"--threads  {args.threads}")
             print(f"--fil_in   {args.fil_in}")
             print(f"--ref_fa   {args.ref_fa}")
-            print(f"--fil_mask {args.fil_mask}")
-            print(f"--mode_mask {args.mode_mask}")
-            print(f"--chr_siz  {args.chr_siz}")
+
+            if args.fil_mask is not None:
+                print(f"--fil_mask {args.fil_mask}")
+                print(f"--mode_mask {args.mode_mask}")
+                print(f"--chr_siz  {args.chr_siz}")
+
             print(f"--fil_out  {fil_out}")
 
             if fmt_out == "bed":
