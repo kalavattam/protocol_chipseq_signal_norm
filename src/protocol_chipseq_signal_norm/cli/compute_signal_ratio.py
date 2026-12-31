@@ -844,6 +844,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "input bedGraph interval bounds. This validation is independent "
             "of '--strict_bins'.\n"
             "\n"
+            "For BAM and CRAM input, the header decides which chromosomes a "
+            "run has and how long they are. '--chr_siz' only checks: it never "
+            "adds a chromosome, and never changes a track, a count, or a "
+            "factor.\n"
+            "\n"
         ),
     )
     parser.add_argument(

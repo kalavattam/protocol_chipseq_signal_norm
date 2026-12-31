@@ -32,6 +32,7 @@ from protocol_chipseq_signal_norm.utilities.utils_mask import (
     clip_fragment,
     digest_mask,
     list_zone,
+    load_mask,
     parse_status,
     read_mask,
     read_status,
@@ -125,6 +126,59 @@ def test_read_mask_names_every_bad_row_on_one_line() -> None:
         4,
         5,
     ]
+
+
+@pytest.mark.parametrize(
+    ("name", "has_hint"),
+    [("many", True), ("unknown_contig", True), ("reversed", False)],
+)
+def test_read_mask_names_the_sizes_option_once_for_unknown_contigs(
+    name: str,
+    has_hint: bool,
+) -> None:
+    with pytest.raises(InputError) as caught:
+        read_mask(str(MASKS / "refused" / f"{name}.bed"), SIZES)
+
+    assert str(caught.value).count("'--chr_siz'") == int(has_hint)
+
+
+def test_load_mask_keeps_the_rows_of_the_file_and_the_whole_status() -> None:
+    path = str(MASKS / "species" / "both.bed")
+    path_siz = str(MASKS / "species" / "both.sizes")
+    whole = read_mask(path, {**SIZES, "SP_I": 500, "SP_II": 300})
+
+    mask, status = load_mask(path, "clip", SIZES, path_siz)
+
+    assert mask == read_mask(str(MASKS / "accepted" / "regions.bed"), SIZES)
+    assert status == MaskStatus(digest_mask(whole), "clip")
+
+
+def test_load_mask_gives_the_files_of_two_species_one_status() -> None:
+    path = str(MASKS / "species" / "both.bed")
+    path_siz = str(MASKS / "species" / "both.sizes")
+
+    main, status_main = load_mask(path, "clip", SIZES, path_siz)
+    spike, status_spike = load_mask(
+        path,
+        "clip",
+        {"SP_I": 500, "SP_II": 300},
+        path_siz,
+    )
+
+    assert status_main == status_spike
+    assert main is not None
+    assert spike is not None
+    assert list(spike.iter_intervals()) == [
+        ("SP_I", 10, 50),
+        ("SP_II", 100, 200),
+    ]
+    assert not set(main.intervals) & set(spike.intervals)
+
+
+def test_load_mask_takes_a_mask_without_rows_as_none() -> None:
+    path = str(MASKS / "accepted" / "empty.bed")
+
+    assert load_mask(path, "clip", SIZES) == (None, None)
 
 
 def test_read_mask_chains_a_decoding_error() -> None:

@@ -86,27 +86,6 @@ def test_resolve_siz_chr_rejects_an_empty_header() -> None:
         resolve_siz_chr({})
 
 
-def test_chr_siz_is_rejected() -> None:
-    """
-    The retired option is gone outright, with no compatibility retention.
-    """
-
-    sizes = BEDGRAPH_UNIT / "signal" / "sizes.tsv"
-
-    for spelling in ("--chr_siz", "--chr-siz", "-cs"):
-        with pytest.raises(SystemExit):
-            parse_args(
-                [
-                    "--fil_in",
-                    "x.bam",
-                    "--fil_out",
-                    "y.bedGraph",
-                    spelling,
-                    str(sizes),
-                ],
-            )
-
-
 def test_compute_signal_engines_match_and_clamp_bedgraph_end(
     tmp_path: Path,
 ) -> None:
@@ -437,6 +416,7 @@ def test_compute_signal_rejects_dash_io(
 # pair is exercised below, and a completeness guard fails when an alias reaches
 # the parser without a row here.
 HYPHEN_ALIASES = (
+    pytest.param("--chr_siz", "--chr-siz",   "value", id="chr_siz"),
     pytest.param("--fil_in",  "--fil-in",    "value", id="fil_in"),
     pytest.param("--fil_mask", "--fil-mask", "value", id="fil_mask"),
     pytest.param("--fil_out", "--fil-out",   "value", id="fil_out"),
@@ -606,7 +586,7 @@ def test_get_siz_chr_drops_nonpositive_lengths(tmp_path: Path) -> None:
     """
     A reference whose length is zero is unusable and is dropped.
 
-    This is the case '--chr_siz' once rescued. Nothing rescues it now, so the
+    Nothing rescues it, not even '--chr_siz', which only checks a mask. So the
     reference simply does not appear, and a read on it fails loudly.
     """
 

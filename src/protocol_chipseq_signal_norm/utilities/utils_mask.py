@@ -48,7 +48,13 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import NamedTuple
 
-from protocol_chipseq_signal_norm.utilities.utils_check import InputError
+from protocol_chipseq_signal_norm.utilities.utils_bdg import (
+    load_chromosome_sizes,
+)
+from protocol_chipseq_signal_norm.utilities.utils_check import (
+    InputError,
+    check_exists,
+)
 from protocol_chipseq_signal_norm.utilities.utils_chrom import sort_chrom
 from protocol_chipseq_signal_norm.utilities.utils_cli import run_cli
 from protocol_chipseq_signal_norm.utilities.utils_io import (
@@ -89,6 +95,12 @@ MAGIC_GZIP = b"\x1f\x8b"
 
 # Match a coordinate: ASCII digits only, and too few to overflow 64 bits.
 RE_COORD = re.compile(r"[0-9]{1,18}")
+
+# Say once, after the rows on unknown contigs, how a mask may name others.
+HINT_CONTIG = (
+    "A mask may also name contigs that the alignment file does not have, such "
+    "as those of a spike-in species, if '--chr_siz' gives their lengths."
+)
 
 # A piece is a contig, start, end, the whole fragment's length, and the end of
 # the same fragment's piece before it, or None for its first or only piece.
@@ -484,7 +496,7 @@ def _parse_row(
     siz_chr: Mapping[str, int],
 ) -> tuple[str, int, int]:
     """
-    Parse one data row of a mask and check it against the contigs.
+    Parse one data row of a mask and check its interval.
 
     Parameters
     ----------
@@ -493,19 +505,19 @@ def _parse_row(
     where : str
         The line's number and file, which begin an error.
     siz_chr : Mapping[str, int]
-        Length of each contig that the run uses.
+        Length of each contig that the run knows.
 
     Returns
     -------
     chrom, start, end : tuple[str, int, int]
-        The row's interval.
+        The row's interval. Its contig may be one that the run does not know.
 
     Raises
     ------
     InputError
         If the row has fewer than three fields, a coordinate that is not a
-        whole number of 0 or more, an empty or reversed interval, a contig that
-        the run does not use, or an end past its contig's.
+        whole number of 0 or more, an empty or reversed interval, or an end
+        past its contig's.
     """
 
     fields = line.split("\t")
@@ -536,22 +548,45 @@ def _parse_row(
             f"{where} is empty or reversed: start {start}, end {end}.",
         )
 
-    if chrom not in siz_chr:
-        message = f"{where} is on contig '{chrom}', which the run does not use"
-
-        for name in (chrom.removeprefix("chr"), f"chr{chrom}"):
-            if name in siz_chr:
-                raise InputError(f"{message}; it uses '{name}'.")
-
-        raise InputError(f"{message}.")
-
-    if end > siz_chr[chrom]:
+    if chrom in siz_chr and end > siz_chr[chrom]:
         raise InputError(
             f"{where} ends at {end}, past the end of '{chrom}' "
             f"({siz_chr[chrom]} bp).",
         )
 
     return chrom, start, end
+
+
+def _describe_unknown(
+    chrom: str,
+    where: str,
+    siz_chr: Mapping[str, int],
+) -> str:
+    """
+    Say that a mask row's contig is unknown, and how the run may spell it.
+
+    Parameters
+    ----------
+    chrom : str
+        Contig of the row.
+    where : str
+        The line's number and file, which begin the message.
+    siz_chr : Mapping[str, int]
+        Length of each contig that the run knows.
+
+    Returns
+    -------
+    message : str
+        The message, with the matching name if only a 'chr' prefix differs.
+    """
+
+    message = f"{where} is on contig '{chrom}', which the run does not use"
+
+    for name in (chrom.removeprefix("chr"), f"chr{chrom}"):
+        if name in siz_chr:
+            return f"{message}; it uses '{name}'."
+
+    return f"{message}."
 
 
 def _check_first_line(line: str, path: str) -> None:
@@ -698,7 +733,7 @@ def read_mask(path: str, siz_chr: Mapping[str, int]) -> Mask:
         not read. Each line goes through 'check_data_line', which skips a '#',
         'track', or 'browser' line. Line 1 may not start with '# mask'.
     siz_chr : Mapping[str, int]
-        Length of each contig that the run uses.
+        Length of each contig that the run knows.
 
     Returns
     -------
@@ -720,6 +755,7 @@ def read_mask(path: str, siz_chr: Mapping[str, int]) -> Mask:
 
     rows = []
     problems = []
+    has_unknown = False
 
     for number, line in enumerate(_iter_mask_lines(path), start=1):
         if number == 1:
@@ -728,14 +764,119 @@ def read_mask(path: str, siz_chr: Mapping[str, int]) -> Mask:
         try:
             if check_data_line(line, number, path):
                 where = f"line {number} in '{path}'"
-                rows.append(_parse_row(line.rstrip("\n"), where, siz_chr))
+                row = _parse_row(line.rstrip("\n"), where, siz_chr)
+
+                if row[0] in siz_chr:
+                    rows.append(row)
+                else:
+                    problems.append(_describe_unknown(row[0], where, siz_chr))
+                    has_unknown = True
         except InputError as error:
             problems.append(str(error))
+
+    if has_unknown:
+        problems.append(HINT_CONTIG)
 
     if problems:
         raise InputError(" ".join(problems))
 
     return Mask(_merge_intervals(rows))
+
+
+def _add_sizes(siz_chr: Mapping[str, int], path: str) -> dict[str, int]:
+    """
+    Add the contigs that only a chromosome sizes file names.
+
+    Parameters
+    ----------
+    siz_chr : Mapping[str, int]
+        Length of each contig of the alignment file, from its header.
+    path : str
+        Path of the chromosome sizes file, as 'load_chromosome_sizes' reads it.
+
+    Returns
+    -------
+    sizes : dict[str, int]
+        Length of each contig that either of the two names.
+
+    Raises
+    ------
+    InputError
+        If the two give one contig different lengths, naming each such contig,
+        or as 'load_chromosome_sizes' does.
+    OSError
+        If the file cannot be read.
+    """
+
+    sizes = load_chromosome_sizes(path)
+    differ = [
+        f"'{chrom}' ({sizes[chrom]} bp, not {size} bp)"
+        for chrom, size in siz_chr.items()
+        if sizes.get(chrom, size) != size
+    ]
+
+    if differ:
+        raise InputError(
+            f"'--chr_siz {path}' and the header of the alignment file give "
+            f"different lengths for {', '.join(differ)}, so they are of "
+            "different genomes.",
+        )
+
+    return {**sizes, **siz_chr}
+
+
+def load_mask(
+    path: str,
+    mode: str,
+    siz_chr: Mapping[str, int],
+    path_siz: str | None = None,
+) -> tuple[Mask | None, MaskStatus | None]:
+    """
+    Read a mask for one alignment file, which may be of one species of several.
+
+    Parameters
+    ----------
+    path : str
+        BED path, as 'read_mask' takes it.
+    mode : str
+        One of 'MODE_MASK_CHOICES'.
+    siz_chr : Mapping[str, int]
+        Length of each contig of the alignment file, from its header.
+    path_siz : str | None
+        Path of a chromosome sizes file that names further contigs. It only
+        checks: a row on a contig that it alone names must end within it, and
+        is then left out.
+
+    Returns
+    -------
+    mask, status : tuple[Mask | None, MaskStatus | None]
+        The part of the mask on the file's own contigs, and the status of the
+        whole mask, which is the same for each file of a run. Both are None for
+        a mask without rows. A mask with rows on other contigs alone has a
+        status and no intervals.
+
+    Raises
+    ------
+    InputError
+        As 'read_mask' and 'load_chromosome_sizes' do, or if the header and the
+        sizes file give one contig different lengths.
+    OSError
+        If a file cannot be opened or read.
+    """
+
+    known = siz_chr if path_siz is None else _add_sizes(siz_chr, path_siz)
+    mask = read_mask(path, known)
+
+    if not mask.intervals:
+        return None, None
+
+    own = {
+        chrom: intervals
+        for chrom, intervals in mask.intervals.items()
+        if chrom in siz_chr
+    }
+
+    return Mask(own), MaskStatus(digest_mask(mask), mode)
 
 
 def clip_fragment(
@@ -976,12 +1117,52 @@ def remove_byproducts(
             )
 
 
+def check_mask_paths(path: str, path_siz: str | None = None) -> None:
+    """
+    Check that a mask, and the sizes file beside it, are files.
+
+    Parameters
+    ----------
+    path : str
+        Path from '--fil_mask'.
+    path_siz : str | None
+        Path from '--chr_siz', or None if it is not in use.
+
+    Raises
+    ------
+    InputError
+        If the mask is standard input, a folder, a device, or a pipe.
+    OSError
+        If either file is missing.
+    """
+
+    if path == "-":
+        raise InputError(
+            "'--fil_mask -' is not supported; provide a BED path.",
+        )
+
+    # A folder, a device, or a pipe exists, so 'check_exists' would call it
+    # missing.
+    if os.path.exists(path) and not os.path.isfile(path):
+        kind = "folder" if os.path.isdir(path) else "device or a pipe"
+
+        raise InputError(
+            f"Mask file is a {kind}, not a file: {path}; provide a BED path.",
+        )
+
+    check_exists(path, kind="file", label="Mask file")
+
+    if path_siz is not None:
+        check_exists(path_siz, kind="file", label="chr.sizes file")
+
+
 def check_outputs_spare_mask(
     path_mask: str,
     outputs: Mapping[str, str | None],
+    path_siz: str | None = None,
 ) -> None:
     """
-    Refuse an output that would replace the mask.
+    Refuse an output that would replace the mask or its sizes file.
 
     Parameters
     ----------
@@ -990,11 +1171,14 @@ def check_outputs_spare_mask(
     outputs : Mapping[str, str | None]
         What to call each output in an error, and its path, or None if it is
         not in use.
+    path_siz : str | None
+        Path of the chromosome sizes file, which must exist, or None if it is
+        not in use.
 
     Raises
     ------
     InputError
-        If an output is the mask, by any path or link.
+        If an output is the mask or the sizes file, by any path or link.
     """
 
     for label, path in outputs.items():
@@ -1005,6 +1189,12 @@ def check_outputs_spare_mask(
             raise InputError(
                 f"{label} names the mask itself, '{path_mask}', which the run "
                 "would replace; choose another path.",
+            )
+
+        if path_siz is not None and os.path.samefile(path, path_siz):
+            raise InputError(
+                f"{label} names the '--chr_siz' file, '{path_siz}', which the "
+                "run would replace; choose another path.",
             )
 
 

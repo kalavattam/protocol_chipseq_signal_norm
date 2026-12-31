@@ -143,6 +143,17 @@ The SAM and FASTA files serve as readable provenance. The FASTA index, BAM files
 
 The other accepted masks cover a file without rows (`empty`), rows out of order (`unsorted`), rows that overlap or abut (`overlapping`, `abutting`), header lines and extra columns (`comments`), and CRLF line endings (`crlf`). `regions.bed.gz` is a `gzip -n` copy of `regions.bed`, and `regions_split` holds the same regions in reverse order, one of them in two rows; all three have the same mask status. `other` holds one region that is not in `regions`. In `mask/refused/`, `many` holds one good row among four bad ones, and the refusal must name each bad one. `gzip_data.bed` is a copy of `regions.bed.gz` and `plain_text.bed.gz` one of `regions.bed`, so the content of neither fits its ending. `truncated.bed.gz` holds the first 40 bytes of `regions.bed.gz`, and `damaged.bed.gz` holds its 10-byte header followed by the plain text of `regions.bed`.
 
+`mask/species/` stands for a run of two species, of which `mask.sam` is the main one. The spike-in contigs are `SP_I` of 500 bp and `SP_II` of 300 bp.
+
+| File                        | What it holds                                                                      |
+| :---                        | :---                                                                               |
+| `spike.bed`                 | One region on each spike-in contig                                                 |
+| `both.bed`                  | The rows of `spike.bed`, then those of `regions.bed`                               |
+| `beyond_end.bed`            | A row that ends 1 bp past `SP_II`                                                  |
+| `unknown.bed`               | A row on `SP_III`, which no table names                                            |
+| `both.sizes`, `both.fa.fai` | The four contigs, as a table of two columns and as a FASTA index of five           |
+| `wrong_length.sizes`        | Lengths of `I` and `II` that differ by 1 bp from those in the header of `mask.sam` |
+
 <br />
 
 ## Record-class fixtures

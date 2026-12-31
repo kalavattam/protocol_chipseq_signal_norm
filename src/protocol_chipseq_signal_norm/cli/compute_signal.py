@@ -89,12 +89,11 @@ from protocol_chipseq_signal_norm.utilities.utils_io import open_out
 from protocol_chipseq_signal_norm.utilities.utils_mask import (
     MODE_MASK_CHOICES,
     Mask,
-    MaskStatus,
     Piece,
+    check_mask_paths,
     check_outputs_spare_mask,
-    digest_mask,
     list_byproducts,
-    read_mask,
+    load_mask,
     remove_byproducts,
     trim_shared_bins,
     write_byproducts,
@@ -1887,10 +1886,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "that start with '#', 'track', or 'browser' are skipped, and "
             "'.gz' files are read.\n"
             "\n"
-            "Each row must name a chromosome that the run uses, spelled as in "
-            "the BAM or CRAM file, and must end within it. Otherwise, the run "
-            "is refused before it writes anything, and the message names "
-            "every bad row.\n"
+            "Each row must name a chromosome of the BAM or CRAM file, spelled "
+            "as it is there, or one that '--chr_siz' names, and must end "
+            "within it. Otherwise, the run is refused before it writes "
+            "anything, and the message names every bad row.\n"
             "\n"
             "A cut fragment still counts once in 'N', and once in 'L' for "
             "each bin that its remaining bases touch. BED output has one row "
@@ -1942,6 +1941,41 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--mode-mask",
         dest="mode_mask",
         choices=MODE_MASK_CHOICES,
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "-cs",
+        "--chr_siz",
+        dest="chr_siz",
+        default=None,
+        help=(
+            "Chromosome sizes file, for a '--fil_mask' that names the "
+            "chromosomes of more than one species (default: %(default)s). "
+            "Without '--fil_mask', it is ignored with a warning.\n"
+            "\n"
+            "Column 1 is the name of a chromosome and column 2 its length, "
+            "with whitespace between them; later columns are not read, so a "
+            "'.fai' file works as it is.\n"
+            "\n"
+            "A mask row on a chromosome of the BAM or CRAM file is used. A "
+            "row on a chromosome that only this file names must end within "
+            "the length given here, and is then skipped. A row on any other "
+            "chromosome is refused. The run is also refused if this file and "
+            "the header give one chromosome different lengths, since they are "
+            "then of different genomes. The mask line and its digest stay "
+            "those of the whole mask, so they are the same for each file of a "
+            "run.\n"
+            "\n"
+            "For BAM and CRAM input, the header decides which chromosomes a "
+            "run has and how long they are. '--chr_siz' only checks: it never "
+            "adds a chromosome, and never changes a track, a count, or a "
+            "factor.\n"
+            "\n"
+        ),
+    )
+    parser.add_argument(
+        "--chr-siz",
+        dest="chr_siz",
         help=argparse.SUPPRESS,
     )
     parser.add_argument(
@@ -2351,6 +2385,7 @@ def _check_paths_differ(paths: Mapping[str, str | None]) -> None:
 
 def _check_mask_paths(
     fil_mask: str,
+    chr_siz: str | None,
     outputs: Mapping[str, str | None],
     byproducts: Iterable[str],
 ) -> None:
@@ -2361,6 +2396,8 @@ def _check_mask_paths(
     ----------
     fil_mask : str
         Path from '--fil_mask'.
+    chr_siz : str | None
+        Path from '--chr_siz', or None if it is not in use.
     outputs : Mapping[str, str | None]
         What to call each output in an error, and its path, or None if it is
         not in use.
@@ -2370,36 +2407,22 @@ def _check_mask_paths(
     Raises
     ------
     InputError
-        If the mask is standard input, a folder, a device, or a pipe, if an
-        output or a by-product would replace the mask, or as
-        '_check_paths_differ' does for the outputs and by-products together.
+        As 'check_mask_paths' does, if an output or a by-product would replace
+        the mask or the sizes file, or as '_check_paths_differ' does for the
+        outputs and by-products together.
     OSError
-        If the mask is missing, or a by-product cannot be written.
+        If the mask or the sizes file is missing, or a by-product cannot be
+        written.
     """
 
-    if fil_mask == "-":
-        raise InputError(
-            "'--fil_mask -' is not supported; provide a BED path.",
-        )
-
-    # A folder, a device, or a pipe exists, so 'check_exists' would call it
-    # missing.
-    if os.path.exists(fil_mask) and not os.path.isfile(fil_mask):
-        kind = "folder" if os.path.isdir(fil_mask) else "device or a pipe"
-
-        raise InputError(
-            f"Mask file is a {kind}, not a file: {fil_mask}; provide a BED "
-            "path.",
-        )
-
-    check_exists(fil_mask, kind="file", label="Mask file")
+    check_mask_paths(fil_mask, chr_siz)
 
     paths = {
         **outputs,
         **{f"the by-product '{path}'": path for path in byproducts},
     }
 
-    check_outputs_spare_mask(fil_mask, paths)
+    check_outputs_spare_mask(fil_mask, paths, chr_siz)
     _check_paths_differ(paths)
 
     for path in byproducts:
@@ -2834,6 +2857,13 @@ def _check_applicability(
             "'--fil_mask'",
             "no mask",
         )
+        check_opts_apply(
+            sup,
+            "warn",
+            {"chr_siz": "--chr_siz"},
+            "'--fil_mask'",
+            "no mask",
+        )
 
     if fmt_out in ("bed", None):
         now = "BED output" if fmt_out == "bed" else "a report-only run"
@@ -3187,7 +3217,12 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if args.fil_mask is not None:
-        _check_mask_paths(args.fil_mask, named, list_byproducts(outputs[0]))
+        _check_mask_paths(
+            args.fil_mask,
+            args.chr_siz,
+            named,
+            list_byproducts(outputs[0]),
+        )
 
     mthd_in = args.method
     args.method = METHOD_CANON[args.method]
@@ -3207,6 +3242,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"--ref_fa   {args.ref_fa}")
             print(f"--fil_mask {args.fil_mask}")
             print(f"--mode_mask {args.mode_mask}")
+            print(f"--chr_siz  {args.chr_siz}")
             print(f"--fil_out  {fil_out}")
 
             if fmt_out == "bed":
@@ -3250,18 +3286,20 @@ def main(argv: list[str] | None = None) -> int:
 
     mask = None
     status = None
-    head = ""
 
     if args.fil_mask is not None:
         time_phase = time.perf_counter()
-        mask_read = read_mask(args.fil_mask, siz_chr)
-        record_phase(profile, "read_mask", time_phase)
 
-        # A mask without rows is no mask.
-        if mask_read.intervals:
-            mask = mask_read
-            status = MaskStatus(digest_mask(mask), args.mode_mask)
-            head = status.format_line()
+        mask, status = load_mask(
+            args.fil_mask,
+            args.mode_mask,
+            siz_chr,
+            args.chr_siz,
+        )
+
+        record_phase(profile, "load_mask", time_phase)
+
+    head = "" if status is None else status.format_line()
 
     if report_only:
         time_phase = time.perf_counter()

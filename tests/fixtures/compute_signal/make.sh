@@ -117,6 +117,7 @@ dir_msk="${dir_fix}/mask"
 dir_msk_ok="${dir_msk}/accepted"
 dir_msk_bad="${dir_msk}/refused"
 dir_msk_sts="${dir_msk}/status"
+dir_msk_spc="${dir_msk}/species"
 
 arr_msk_ok=(
     abutting
@@ -156,6 +157,13 @@ arr_fil_msk=(
     "${dir_msk_bad}/truncated.bed.gz"
     "${dir_msk_sts}/malformed.bed"
     "${dir_msk_sts}/malformed.bedGraph"
+    "${dir_msk_spc}/beyond_end.bed"
+    "${dir_msk_spc}/both.bed"
+    "${dir_msk_spc}/both.fa.fai"
+    "${dir_msk_spc}/both.sizes"
+    "${dir_msk_spc}/spike.bed"
+    "${dir_msk_spc}/unknown.bed"
+    "${dir_msk_spc}/wrong_length.sizes"
 )
 for nam in "${arr_msk_ok[@]}"; do
     arr_fil_msk+=( "${dir_msk_ok}/${nam}.bed" )
@@ -300,7 +308,8 @@ mkdirs \
     "${dir_cram_pe}" \
     "${dir_msk_ok}" \
     "${dir_msk_bad}" \
-    "${dir_msk_sts}"
+    "${dir_msk_sts}" \
+    "${dir_msk_spc}"
 
 
 # Write tiny bedGraph fixtures for ratio-mode edge cases.
@@ -660,6 +669,46 @@ write_line I 100 100 > "${dir_msk_bad}/zero_length.bed"
     printf '\n'
     write_line I 1000 2000
 } > "${dir_msk_bad}/many.bed"
+
+# Write masks for a run of two species, whose spike-in contigs 'mask.sam' does
+# not have, and tables of the lengths of all contigs.
+{
+    write_line SP_I 10 50
+    write_line SP_II 100 200
+} > "${dir_msk_spc}/spike.bed"
+
+cat "${dir_msk_spc}/spike.bed" "${dir_msk_ok}/regions.bed" \
+    > "${dir_msk_spc}/both.bed"
+
+{
+    write_line I 100 200
+    write_line SP_II 250 301
+} > "${dir_msk_spc}/beyond_end.bed"
+
+{
+    write_line SP_I 10 50
+    write_line SP_III 10 50
+} > "${dir_msk_spc}/unknown.bed"
+
+{
+    write_line I 1005
+    write_line II 200
+    write_line SP_I 500
+    write_line SP_II 300
+} > "${dir_msk_spc}/both.sizes"
+
+{
+    write_line I 1005 3 60 61
+    write_line II 200 1029 60 61
+    write_line SP_I 500 1239 60 61
+    write_line SP_II 300 1755 60 61
+} > "${dir_msk_spc}/both.fa.fai"
+
+{
+    write_line I 1004
+    write_line II 201
+    write_line SP_I 500
+} > "${dir_msk_spc}/wrong_length.sizes"
 
 # Write masks whose content does not fit their ending, one cut short, and one
 # with a gzip header, which is 10 bytes, before text.

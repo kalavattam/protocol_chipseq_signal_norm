@@ -12,14 +12,31 @@ A mask is a BED file in 0-based, half-open coordinates, and it means the union o
 - a coordinate that is not a whole number of 0 or more in the digits 0-9;
 - an empty or reversed interval;
 - an interval that ends past its chromosome;
-- a chromosome that the run does not use, with the matching name when only a `chr` prefix differs;
+- a chromosome that neither the BAM or CRAM file nor the `--chr_siz` table names, with the matching name when only a `chr` prefix differs;
 - a line that [`INPUT.LINES`](../standards/input.md) refuses, such as a blank one.
 
-The mitochondrial chromosomes that `compute_signal` filters out count as chromosomes the run does not use. A file with no rows is no mask: every output has the bytes that it has without `--fil_mask`.
+`compute_signal` leaves out no chromosome of the BAM or CRAM file, so a mask may have rows on any of them, the mitochondrial one included. A file with no rows is no mask: every output has the bytes that it has without `--fil_mask`.
 
 A file whose first line starts with `# mask` is refused as well. Such a file was itself made under a mask, and its rows are not the regions of one: a `.mask_zone.bed` also lists whole bins, and a masked BED output lists pieces of fragments. A comment on the first line of a mask, such as `# masked regions`, may therefore not start with `# mask`; reword it or move it down.
 
 A mask that is a folder, a device, or a pipe, that is not UTF-8 text, or whose content does not fit its ending is refused, and the message names it. A name that ends in `.gz` must hold gzip data, and no other name may.
+
+<br />
+
+## One mask for two species
+A mask may hold regions of a main genome and of a spike-in genome, while each species has a BAM or CRAM file of its own. Each file has only its own chromosomes, so every row of the other species names a chromosome that the file does not have. Such a row could also be a misspelled name, and `--chr_siz` tells the two apart. It takes a table with the name of a chromosome in column 1 and its length in column 2, such as a `chrom.sizes` file or a `.fai` index. A table for a mask of two species lists the chromosomes of both, so one table serves every file of a run:
+
+| Chromosome of the mask row    | What happens to the row                                              |
+| :---                          | :---                                                                 |
+| In the BAM or CRAM file       | It is used.                                                          |
+| In the `--chr_siz` table only | Its end is checked against the length there, and then it is skipped. |
+| In neither                    | The run is refused, and the message names `--chr_siz`.               |
+
+For BAM and CRAM input, the header decides which chromosomes a run has and how long they are. `--chr_siz` only checks: it never adds a chromosome, and never changes a track, a count, or a factor. If the table and the header give one chromosome different lengths, they are of different genomes, and the run is refused.
+
+The status line below is that of the whole mask, skipped rows included, so the files of both species say that they were made under the same mask. A run whose mask has rows on the other species alone is a masked run too: its values are those of a run without a mask, and its files have the line.
+
+The two genomes need different chromosome names, such as `I` and `SP_I`. If both have an `I`, a row on `I` applies to both files, since a mask row says nothing else about its genome. `--chr_siz` refuses such a pair only when the two lengths differ.
 
 <br />
 
