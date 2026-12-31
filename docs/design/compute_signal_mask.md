@@ -1,8 +1,18 @@
 
 # Clipping-mask reference and design
-`compute_signal --fil_mask <bed>` excludes regions of the genome from a track, from BED output, and from the counts `N` and `L`. This page says what the mask does to each of them and why. [`fragment_counting.md`](./fragment_counting.md) says what counts as one fragment. `compute_signal --help` documents the options themselves.
+`--fil_mask <bed>` excludes regions of the genome from a track, from BED output, from the counts `N` and `L`, and from the scaling factors and input floors that go with them. This page says what the mask does to each of them and why. [`fragment_counting.md`](./fragment_counting.md) says what counts as one fragment. The help of each command documents the options themselves.
 
-The mask is an option of `compute_signal` alone, and the workflow drivers do not pass it on. The scaling factors and the input floors do not apply it yet; see “What does not apply the mask yet” below.
+Three options belong to a mask: `--fil_mask` names the regions, `--mode_mask` says how they are excluded, and `--chr_siz` names the chromosomes of a second species. These commands take all three:
+
+| Command                                                                     | What the mask reaches                                                                                              |
+| :---                                                                        | :---                                                                                                               |
+| `compute_signal`                                                            | Tracks, BED output, and both count reports.                                                                        |
+| `execute_compute_signal.sh`, `submit_compute_signal.sh`                     | The same, through `compute_signal`. `--mode ratio` refuses `--fil_mask`: its tracks say what they are.             |
+| `submit_convert_bam_bed.sh`                                                 | BED output, through `compute_signal`. `--use_awk` finds fragments in its own way, so the two are refused together. |
+| `execute_calculate_scaling_factor.sh`, `submit_calculate_scaling_factor.sh` | The fragment counts and mean fragment lengths behind a scaling factor.                                             |
+| `compute_input_floor`                                                       | The fragment count and the genome size. `--mode dist` refuses `--fil_mask`: its track says what it is.             |
+
+Use one mask for all the files of an analysis: the tracks, the counts, the factors, and the floors.
 
 <br />
 
@@ -85,14 +95,15 @@ The digest is the SHA-256 of the merged regions, written as tab-separated `chrom
 
 One function, `read_status` in `utils_mask.py`, reads the line. A file whose first line does not start with `# mask` is unmasked. A first line that starts with `# mask` and does not have the form above is refused.
 
-| Command                                      | What it does with the line                                                                                                                                                                                   |
-| :---                                         | :---                                                                                                                                                                                                         |
-| `compute_signal_ratio`                       | Refuses two tracks that differ and names both. Writes the line first in its output and in its `.track` file. With `--dep_min`, it prints a note that the floor was not made for a masked track, and goes on. |
-| `compute_pseudo`, `compute_pseudo_deeptools` | Refuse two tracks that differ, even when a count is given in place of one of them. Refuse a masked track beside a count that is given without its track.                                                     |
-| `submit_compute_signal.sh`, method `edger`   | Refuses when the two tracks and their four count reports do not all have the same status.                                                                                                                    |
-| `merge_bins_bdg`                             | Copies the line to its output.                                                                                                                                                                               |
-| `compute_input_floor --mode frag`            | Refuses a BED file that has the line, since its rows are pieces and not fragments.                                                                                                                           |
-| `compute_input_floor --mode dist`, `sum_bdg` | Read each track on its own, so they compare nothing and skip the line.                                                                                                                                       |
+| Command                                                                 | What it does with the line                                                                                                                                                                                           |
+| :---                                                                    | :---                                                                                                                                                                                                                 |
+| `compute_signal_ratio`                                                  | Refuses two tracks that differ and names both. Writes the line first in its output and in its `.track` file. With `--dep_min` or `--scl_fct`, it prints a note that the number may be for another mask, and goes on. |
+| `compute_pseudo`, `compute_pseudo_deeptools`                            | Refuse two tracks that differ, even when a count is given in place of one of them. Refuse a masked track beside a count that is given without its track.                                                             |
+| `submit_compute_signal.sh`, method `edger`                              | Refuses when the two tracks and their four count reports do not all have the same status.                                                                                                                            |
+| `merge_bins_bdg`                                                        | Copies the line to its output.                                                                                                                                                                                       |
+| `compute_input_floor --mode frag`                                       | Refuses a BED file that has the line, since its rows are pieces and not fragments.                                                                                                                                   |
+| `submit_compute_signal.sh`, `execute_compute_signal.sh`, `--mode ratio` | Pass both tracks to `compute_signal_ratio`, which refuses two that differ.                                                                                                                                           |
+| `compute_input_floor --mode dist`, `sum_bdg`                            | Read each track on its own, so they compare nothing and skip the line.                                                                                                                                               |
 
 <br />
 
@@ -128,6 +139,19 @@ grep -v '^#' masked.bedGraph | bedGraphToBigWig - chrom.sizes masked.bw
 
 <br />
 
+## Scaling factors and input floors
+**Counts.** Under a mask, the scaling-factor drivers count fragments, and find their mean length, as `compute_signal` does: a fragment with any base outside the mask counts once, at its whole length. Counts given by hand, with `--csv_dep_mip` and its three siblings or in the metadata table, are refused, since a bare number does not say whether the mask was applied.
+
+**Lengths, masses, and volumes.** A mean fragment length from the metadata table or the command line is used as given. It describes all the DNA, masked regions included, as do the masses and volumes, and a note says so.
+
+**The table.** Each row of a scaling-factor table that was made under a mask ends in the columns `mask_sha256` and `mode`. The commands that read such tables check both columns, and they refuse to join rows that were made under different masks. A table made without a mask has neither column.
+
+**A factor used with a track.** `--scl_fct` takes a bare number, and nothing in it says which mask it is for. The factor must come from counts under the mask of the track that it multiplies. `compute_signal` with a mask, and `compute_signal_ratio` with masked tracks, use the factor as given and print a note with the digest and the mode of the mask. Compare them with `mask_sha256` and `mode` in the table that the factor came from.
+
+**The floor.** [`compute_input_floor.md`](./compute_input_floor.md#under-a-mask) says what a mask changes in it. A floor is a bare number too, so `compute_input_floor` prints the digest and the mode of the mask that it is for.
+
+<br />
+
 ## By-products
 A masked run writes two more files beside its output. Their names are the full name of the output, extension and `.gz` included, with these endings:
 
@@ -154,10 +178,3 @@ It does not refuse to write because of what is beside the output. Files are chec
 ## Two ways not taken
 - **Records beside the output.** A small file beside each output held the digest, and a run was refused when a count report of the same base name had no matching record. A record stays behind when its file is copied, moved, or renamed, and nothing then says that the file is masked. The refusal also went by names, so it stopped runs that were safe.
 - **A full record of each run.** A file could list every output of a run with its checksum, and locks could keep two runs apart. That would also find a file that was changed later. It is much more to build and to keep, and each command would have to find the record before it could read a track.
-
-<br />
-
-## What does not apply the mask yet
-- **Scaling factors.** The spike-in and siQ-ChIP factors come from fragment counts taken without the mask. Nothing refuses such a factor for a masked track, because a factor is a bare number.
-
-Do not use an unmasked factor or floor with a masked track until these steps apply the mask.
