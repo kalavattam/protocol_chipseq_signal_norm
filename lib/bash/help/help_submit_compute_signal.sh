@@ -197,7 +197,7 @@ Parameters
     Used with '--mode ratio'.
 
   -crf, --csv_report_n_frg : list of file
-    Comma-separated list of paths for per-sample fragment-count reports, 'N' / 'n_frg'. Supply one path per '--csv_fil_in' element. Optional: without it, each report is written beside its own output track as '<track>.n_frg.txt', or not at all when there is no track.
+    Comma-separated list of paths for per-sample fragment-count reports, 'N' / 'n_frg' ('docs/design/fragment_counting.md'). Supply one path per '--csv_fil_in' element. Optional: without it, each report is written beside its own output track as '<track>.n_frg.txt', or not at all when there is no track.
 
     Used with '--mode signal'. Given without '--csv_fil_out', only the reports given are written: '--method' and '--csv_scl_fct' are then refused, as is '--siz_bin' unless '--csv_report_n_ovlp' is also given, and '--engine', '--siz_win', and '--dp' are ignored with a warning.
 

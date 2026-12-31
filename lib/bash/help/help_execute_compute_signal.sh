@@ -661,7 +661,7 @@ Parameters
 
     By default, the following two per-sample counts are written beside each output track, whether or not this flag is given:
       - 'N' / 'n_frg', the fragment count, written as '<track>.n_frg.txt':
-        + Counted from the same iterator that builds the track, under the same '--csv_usr_frg' and alignment-filter settings.
+        + Counted from the same iterator that builds the track ('docs/design/fragment_counting.md'), under the same '--csv_usr_frg' and alignment-filter settings.
         + Thus, it's the number a '--method norm' run divides by, not an estimate of it.
 
       - 'L' / 'n_ovlp', the fragment-bin overlap count, written as '<track>.n_ovlp.txt':

@@ -229,7 +229,7 @@ Notes
 
   - In 'spike' mode, '--method' is normalized internally to one of the supported spike-in calculation modes.
   - In 'siq' mode, '--method' is refused.
-  - A fragment is an aligned single-end read, or a proper pair with a length above 0. Duplicates are counted; secondary, supplementary, and QC-fail records are not. A pair whose forward read starts exactly where its reverse read ends has a length of 0 and is not counted, although BWA-MEM and bwa-mem2 can call it proper.
+  - A fragment is an aligned single-end read, or a proper pair with a length above 0. Duplicates are counted; secondary, supplementary, and QC-fail records are not. A pair whose forward read starts exactly where its reverse read ends has a length of 0 and is not counted, although BWA-MEM and bwa-mem2 can call it proper ('docs/design/fragment_counting.md').
   - CRAM inputs require '--ref_fa'.
   - For required per-sample input vectors, reconstructed arrays must be non-empty and of matching length.
   - Optional override vectors such as '--csv_len_mip' or '--csv_dep_min' may contain either:

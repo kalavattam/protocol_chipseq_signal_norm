@@ -1,6 +1,6 @@
 
 # Clipping-mask reference and design
-`compute_signal --fil_mask <bed>` excludes regions of the genome from a track, from BED output, and from the counts `N` and `L`. This page says what the mask does to each of them and why. `compute_signal --help` documents the options themselves.
+`compute_signal --fil_mask <bed>` excludes regions of the genome from a track, from BED output, and from the counts `N` and `L`. This page says what the mask does to each of them and why. [`fragment_counting.md`](./fragment_counting.md) says what counts as one fragment. `compute_signal --help` documents the options themselves.
 
 The mask is an option of `compute_signal` alone, and the workflow drivers do not pass it on. The scaling factors and the input floors do not apply it yet; see “What does not apply the mask yet” below.
 
