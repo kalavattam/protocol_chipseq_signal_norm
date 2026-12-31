@@ -573,13 +573,16 @@ function run_comp_sig() {
     local usr_frg="${8:-}"
     local dp="${9:-}"
     local ref_fa="${10:-}"
-    local engine="${11:-}"
-    local siz_win="${12:-}"
-    local report_n_frg="${13:-}"
-    local report_n_ovlp="${14:-}"
-    local dir_eo="${15:-}"
-    local nam_job="${16:-}"
-    local dsc="${17:-}"
+    local fil_mask="${11:-}"
+    local mode_mask="${12:-}"
+    local chr_siz="${13:-}"
+    local engine="${14:-}"
+    local siz_win="${15:-}"
+    local report_n_frg="${16:-}"
+    local report_n_ovlp="${17:-}"
+    local dir_eo="${18:-}"
+    local nam_job="${19:-}"
+    local dsc="${20:-}"
     local log_out log_err  # Explicit local variable declarations.
     local -a arr_optional arr_cmd  # Optional arguments and command array.
     local show_help        # Help text.
@@ -589,7 +592,7 @@ function run_comp_sig() {
 Usage
 -----
   run_comp_sig
-    [--help] debug threads fil_in fil_out siz_bin method scl_fct usr_frg dp ref_fa engine siz_win report_n_frg report_n_ovlp dir_eo nam_job dsc
+    [--help] debug threads fil_in fil_out siz_bin method scl_fct usr_frg dp ref_fa fil_mask mode_mask chr_siz engine siz_win report_n_frg report_n_ovlp dir_eo nam_job dsc
 
   Build and run the per-sample call to 'compute_signal.py'.
 
@@ -628,25 +631,34 @@ Parameters
   10  ref_fa : file
     Reference FASTA file for CRAM input or empty string.
 
-  11  engine : {'chrom', 'window'}
+  11  fil_mask : file
+    BED file of regions to exclude or empty string.
+
+  12  mode_mask : {'clip'}
+    How the mask is applied or empty string without one.
+
+  13  chr_siz : file
+    Chromosome sizes file or empty string.
+
+  14  engine : {'chrom', 'window'}
     Processing engine.
 
-  12  siz_win : int
+  15  siz_win : int
     Window size in base pairs for the 'window' engine or empty string.
 
-  13  report_n_frg : file
+  16  report_n_frg : file
     Path for the fragment-count report, sentinel 'DERIVE', or empty string.
 
-  14  report_n_ovlp : file
+  17  report_n_ovlp : file
     Path for the overlap-count report, sentinel 'DERIVE', or empty string.
 
-  15  dir_eo : dir
+  18  dir_eo : dir
     Directory for stderr and stdout log files.
 
-  16  nam_job : str
+  19  nam_job : str
     Job name.
 
-  17  dsc : str
+  20  dsc : str
     Descriptor for log file naming.
 
 Returns
@@ -689,7 +701,12 @@ Examples
         3 \\
         '' \\
         '' \\
+        '' \\
+        '' \\
         chrom \\
+        '' \\
+        '' \\
+        '' \\
         "\${tmp}" \\
         compute_signal \\
         sample_norm
@@ -700,9 +717,9 @@ EOM
     if [[ "${1}" =~ ^(-h|--h[e]?lp)$ ]]; then
         echo "${show_help}" >&2
         return 0
-    elif [[ $# -ne 17 ]]; then
+    elif [[ $# -ne 20 ]]; then
         echo_err \
-            "'run_comp_sig()' expects 17 arguments, but got $#."
+            "'run_comp_sig()' expects 20 arguments, but got $#."
         echo >&2
         echo "${show_help}" >&2
         return 1
@@ -746,6 +763,14 @@ EOM
 
     if [[ -n "${ref_fa}" ]]; then
         arr_cmd+=( --ref_fa "${ref_fa}" )
+    fi
+
+    if [[ -n "${fil_mask}" ]]; then
+        arr_cmd+=( --fil_mask "${fil_mask}" --mode_mask "${mode_mask}" )
+    fi
+
+    if [[ -n "${chr_siz}" ]]; then
+        arr_cmd+=( --chr_siz "${chr_siz}" )
     fi
 
     if [[ -n "${engine}" ]]; then
@@ -1577,6 +1602,9 @@ EOM
         "$(get_arr_elem arr_usr_frg "${idx}")" \
         "${dp}" \
         "${ref_fa}" \
+        "${fil_mask}" \
+        "${mode_mask}" \
+        "${chr_siz}" \
         "${engine}" \
         "${siz_win}" \
         "$(get_arr_elem arr_rep_n_frg "${idx}")" \
@@ -1786,6 +1814,9 @@ EOM
         "$(get_arr_elem arr_usr_frg "${idx}")" \
         "NA" \
         "${ref_fa}" \
+        "${fil_mask}" \
+        "${mode_mask}" \
+        "${chr_siz}" \
         "" \
         "" \
         "" \
@@ -1886,6 +1917,8 @@ function init_arg_defs() {
     csv_fil_B=""
     csv_fil_out=""
     ref_fa=""
+    fil_mask=""
+    mode_mask=""  # clip; empty until '--fil_mask' is known
     chr_siz=""
     track=false
     siz_bin=10
@@ -1994,6 +2027,26 @@ function parse_args() {
                     return 1
                 }
                 ref_fa="${2}"
+                shift 2
+                ;;
+
+            -fm|--fil[_-]mask)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_submit_compute_signal
+                    return 1
+                }
+                fil_mask="${2}"
+                shift 2
+                ;;
+
+            -mm|--mode[_-]mask)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_submit_compute_signal
+                    return 1
+                }
+                mode_mask="${2}"
                 shift 2
                 ;;
 
@@ -2323,6 +2376,8 @@ function check_opts_mode() {
         --mode "${mode}" \
         signal,coord \
         --csv_fil_in "${csv_fil_in}" \
+        --fil_mask "${fil_mask}" \
+        --mode_mask "${mode_mask}" \
         --csv_usr_frg "${csv_usr_frg}" \
         || return 1
 
@@ -2369,12 +2424,6 @@ function check_opts_mode() {
     check_opt_applies \
         warn \
         --mode "${mode}" \
-        ratio \
-        --chr_siz "${chr_siz}"
-
-    check_opt_applies \
-        warn \
-        --mode "${mode}" \
         signal \
         --engine "${engine_set}" \
         --siz_win "${siz_win_set}" \
@@ -2386,8 +2435,13 @@ function check_opts_mode() {
         signal,ratio \
         --dp "${dp_set}"
 
-    # An ignored chromosome-sizes file is neither checked nor passed on.
-    if [[ "${mode}" != "ratio" ]]; then chr_siz=""; fi
+    # Ratio mode checks bedGraph bounds with '--chr_siz'. The other modes use
+    # it only to check a mask, and ignore it without one.
+    if [[ "${mode}" == "ratio" ]]; then
+        check_opts_mask true || return 1
+    else
+        check_opts_mask false || return 1
+    fi
 
     if [[ "${mode}" != "signal" ]]; then return 0; fi
 
@@ -2590,7 +2644,9 @@ function print_state_debug() {
     if [[ "${mode}" != "ratio" ]]; then
         debug_var \
             "csv_fil_in=${csv_fil_in}" \
-            "ref_fa=${ref_fa:-UNSET}"
+            "ref_fa=${ref_fa:-UNSET}" \
+            "fil_mask=${fil_mask:-UNSET}" \
+            "mode_mask=${mode_mask:-UNSET}"
     elif [[ "${mode}" == "ratio" ]]; then
         debug_var \
             "csv_fil_A=${csv_fil_A}" \

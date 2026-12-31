@@ -337,7 +337,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 598,
+    "line": 601,
     "logical_option": "--help",
     "owner": "run_comp_sig",
     "path": "bin/submit_compute_signal.sh",
@@ -361,7 +361,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 906,
+    "line": 931,
     "logical_option": "--help",
     "owner": "run_comp_rat",
     "path": "bin/submit_compute_signal.sh",
@@ -385,7 +385,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1119,
+    "line": 1144,
     "logical_option": "--help",
     "owner": "get_arr_elem",
     "path": "bin/submit_compute_signal.sh",
@@ -409,7 +409,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1231,
+    "line": 1256,
     "logical_option": "--help",
     "owner": "task_pro",
     "path": "bin/submit_compute_signal.sh",
@@ -433,7 +433,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1423,
+    "line": 1448,
     "logical_option": "--help",
     "owner": "task_epi",
     "path": "bin/submit_compute_signal.sh",
@@ -457,7 +457,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1508,
+    "line": 1533,
     "logical_option": "--help",
     "owner": "run_task_sig",
     "path": "bin/submit_compute_signal.sh",
@@ -481,7 +481,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1611,
+    "line": 1639,
     "logical_option": "--help",
     "owner": "run_task_rat",
     "path": "bin/submit_compute_signal.sh",
@@ -505,7 +505,7 @@
     "hidden_aliases": [
       "--hlp"
     ],
-    "line": 1715,
+    "line": 1743,
     "logical_option": "--help",
     "owner": "run_task_coord",
     "path": "bin/submit_compute_signal.sh",

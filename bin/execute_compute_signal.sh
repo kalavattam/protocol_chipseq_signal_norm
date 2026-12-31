@@ -288,14 +288,14 @@ Parameters
 
 Expected globals
 ----------------
-  scr_sub, ref_fa, chr_siz : file
-    Submission-script, optional reference-FASTA, and optional chromosome-sizes paths, respectively.
+  scr_sub, ref_fa, fil_mask, chr_siz : file
+    Submission-script, optional reference-FASTA, optional exclusion-mask, and optional chromosome-sizes paths, respectively.
 
   dir_scr, dir_eo : dir
     Script and wrapper-log directories, respectively.
 
-  env_nam, mode, method, engine, skip_00, skp_pfx, nam_job, typ_sig : str
-    Environment, mode, method, engine, zero-bin policy, skipped prefix list, job-name, and ratio-mode signal-type values, respectively.
+  env_nam, mode, method, mode_mask, engine, skip_00, skp_pfx, nam_job, typ_sig : str
+    Environment, mode, method, mask mode, engine, zero-bin policy, skipped prefix list, job-name, and ratio-mode signal-type values, respectively.
 
   prior_count : num
     Ratio-mode edgeR 'prior.count' for '--csv_pseudo edger' elements or empty string.
@@ -423,6 +423,13 @@ EOM
         if [[ -n "${ref_fa}" ]]; then
             arr_cmd_bld+=( --ref_fa "${ref_fa}" )
         fi
+
+        if [[ -n "${fil_mask}" ]]; then
+            arr_cmd_bld+=(
+                --fil_mask "${fil_mask}"
+                --mode_mask "${mode_mask}"
+            )
+        fi
     else
         arr_cmd_bld+=( --csv_fil_A "${fil_A}" --csv_fil_B "${fil_B}" )
     fi
@@ -539,6 +546,8 @@ function init_arg_defs() {
     method_set=false
     csv_fil_in=""
     ref_fa=""
+    fil_mask=""
+    mode_mask=""  # clip; empty until '--fil_mask' is known
     chr_siz=""
     csv_fil_A=""
     csv_fil_B=""
@@ -655,6 +664,26 @@ function parse_args() {
                     return 1
                 }
                 ref_fa="${2}"
+                shift 2
+                ;;
+
+            -fm|--fil[_-]mask)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_execute_compute_signal >&2
+                    return 1
+                }
+                fil_mask="${2}"
+                shift 2
+                ;;
+
+            -mm|--mode[_-]mask)
+                require_optarg "${1}" "${2:-}" "main" || {
+                    echo >&2
+                    help_execute_compute_signal >&2
+                    return 1
+                }
+                mode_mask="${2}"
                 shift 2
                 ;;
 
@@ -1027,6 +1056,8 @@ function check_opts_mode() {
         --mode "${mode}" \
         signal,coord \
         --csv_fil_in "${csv_fil_in}" \
+        --fil_mask "${fil_mask}" \
+        --mode_mask "${mode_mask}" \
         --csv_usr_frg "${csv_usr_frg}" \
         || return 1
 
@@ -1071,12 +1102,6 @@ function check_opts_mode() {
     check_opt_applies \
         warn \
         --mode "${mode}" \
-        ratio \
-        --chr_siz "${chr_siz}"
-
-    check_opt_applies \
-        warn \
-        --mode "${mode}" \
         signal \
         --engine "${engine_set}" \
         --siz_win "${siz_win_set}" \
@@ -1087,6 +1112,14 @@ function check_opts_mode() {
         --mode "${mode}" \
         signal,ratio \
         --dp "${dp_set}"
+
+    # Ratio mode checks bedGraph bounds with '--chr_siz'. The other modes use
+    # it only to check a mask, and ignore it without one.
+    if [[ "${mode}" == "ratio" ]]; then
+        check_opts_mask true || return 1
+    else
+        check_opts_mask false || return 1
+    fi
 
     # A report-only run writes counts and no track, so the track's settings do
     # nothing there.
@@ -1121,8 +1154,7 @@ function check_opts_mode() {
             --siz_win "${siz_win_set}"
     fi
 
-    # Ignored supporting files are not passed on.
-    if [[ "${mode}" != "ratio" ]]; then chr_siz=""; fi
+    # An ignored reference is not passed on.
     if [[ "${mode}" == "ratio" ]]; then ref_fa=""; fi
 }
 
@@ -1771,6 +1803,8 @@ function print_state_debug() {
         echo "method=${method:-UNSET}"
         echo "csv_fil_in=${csv_fil_in:-UNSET}"
         echo "ref_fa=${ref_fa:-UNSET}"
+        echo "fil_mask=${fil_mask:-UNSET}"
+        echo "mode_mask=${mode_mask:-UNSET}"
         echo "chr_siz=${chr_siz:-UNSET}"
         echo "csv_fil_A=${csv_fil_A:-UNSET}"
         echo "csv_fil_B=${csv_fil_B:-UNSET}"
@@ -1871,6 +1905,10 @@ function print_vecs_serialized() {
             echo "csv_fil_in=\"${csv_fil_in}\""
             echo
             echo "ref_fa=\"${ref_fa:-UNSET}\""
+            echo
+            echo "fil_mask=\"${fil_mask:-UNSET}\""
+            echo
+            echo "mode_mask=\"${mode_mask:-UNSET}\""
             echo
             echo "chr_siz=\"${chr_siz:-UNSET}\""
             echo

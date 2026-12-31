@@ -602,6 +602,14 @@
           "parameter": "chr_siz",
           "owner": "PARAMETER.DESCRIPTIONS",
           "evidence": "Parameters row for 'chr_siz': Chromosome sizes file or empty string."
+        },
+        {
+          "surface_id": "bin/submit_compute_signal.sh::run_comp_sig",
+          "path": "bin/submit_compute_signal.sh",
+          "symbol": "run_comp_sig",
+          "parameter": "chr_siz",
+          "owner": "PARAMETER.DESCRIPTIONS",
+          "evidence": "Parameters row for 'chr_siz': Chromosome sizes file or empty string."
         }
       ],
       "local_meanings": [],

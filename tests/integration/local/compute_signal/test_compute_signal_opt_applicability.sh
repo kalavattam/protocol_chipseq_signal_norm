@@ -80,6 +80,8 @@ arr_row_exe=(
     "coord|--siz_bin|20|refuse"
     "coord|--csv_scl_fct|2|refuse"
     "ratio|--csv_usr_frg|20|refuse"
+    "ratio|--fil_mask|${tmp}/missing.bed|refuse"
+    "ratio|--mode_mask|clip|refuse"
     "signal|--csv_dep_min|5|refuse"
     "coord|--csv_pseudo|1:1|refuse"
     "signal|--eps|0.5|refuse"
@@ -90,14 +92,15 @@ arr_row_exe=(
     "coord|--track||refuse"
     "coord|--typ_sig|count|refuse"
     "ratio|--ref_fa|${ref_fa}|warn"
-    "signal|--chr_siz|${ref_fa}.fai|warn"
+    "signal|--chr_siz|${ref_fa}.fai|warn_mask"
+    "coord|--chr_siz|${ref_fa}.fai|warn_mask"
     "ratio|--engine|window|warn"
     "coord|--siz_win|20|warn"
     "signal|--siz_win|20|warn"
     "coord|--dp|3|warn"
     "ratio|--no_report||warn"
     "ratio|--ref_fa|${tmp}/missing.fa|warn"
-    "signal|--chr_siz|${tmp}/missing.sizes|warn"
+    "signal|--chr_siz|${tmp}/missing.sizes|warn_mask"
     "signal|--siz_win|abc|warn"
     "coord|--dp|abc|warn"
 )
@@ -107,6 +110,9 @@ for row in "${arr_row_exe[@]}"; do
     mapfile -t arr_arg < <(args_mode "${mode}")
     arr_arg+=( "${opt}" )
     if [[ -n "${val}" ]]; then arr_arg+=( "${val}" ); fi
+
+    why="with '--"
+    if [[ "${act}" == "warn_mask" ]]; then why="without '--fil_mask'"; fi
 
     rc=0
     out="$(
@@ -133,7 +139,7 @@ for row in "${arr_row_exe[@]}"; do
         fi
     elif [[
         "${rc}" -eq 0
-            && "${out}" == *"warning("*"'${opt}' has no effect with '--"*
+            && "${out}" == *"warning("*"'${opt}' has no effect ${why}"*
             && -n "${cmd}"
             && "${cmd}" != *" ${opt} "*
     ]]; then
@@ -185,6 +191,8 @@ arr_row_sub=(
     "coord|--siz_bin|20|refuse"
     "coord|--csv_scl_fct|2|refuse"
     "ratio|--csv_usr_frg|20|refuse"
+    "ratio|--fil_mask|${tmp}/missing.bed|refuse"
+    "ratio|--mode_mask|clip|refuse"
     "signal|--csv_dep_min|5|refuse"
     "coord|--csv_pseudo|1:1|refuse"
     "signal|--eps|0.5|refuse"
@@ -197,14 +205,15 @@ arr_row_sub=(
     "ratio|--csv_report_n_frg|${dir_out}/x.n_frg.txt|refuse"
     "coord|--csv_report_n_ovlp|${dir_out}/x.n_ovlp.txt|refuse"
     "ratio|--ref_fa|${ref_fa}|warn"
-    "signal|--chr_siz|${ref_fa}.fai|warn"
+    "signal|--chr_siz|${ref_fa}.fai|warn_mask"
+    "coord|--chr_siz|${ref_fa}.fai|warn_mask"
     "ratio|--engine|window|warn"
     "coord|--siz_win|20|warn"
     "signal|--siz_win|20|warn"
     "coord|--dp|3|warn"
     "ratio|--no_report||warn"
     "ratio|--ref_fa|${tmp}/missing.fa|warn"
-    "signal|--chr_siz|${tmp}/missing.sizes|warn"
+    "signal|--chr_siz|${tmp}/missing.sizes|warn_mask"
     "signal|--siz_win|abc|warn"
     "coord|--dp|abc|warn"
 )
@@ -215,6 +224,9 @@ for row in "${arr_row_sub[@]}"; do
     mapfile -t arr_arg < <(args_submit "${mode}" "${nam}")
     arr_arg+=( "${opt}" )
     if [[ -n "${val}" ]]; then arr_arg+=( "${val}" ); fi
+
+    why="with '--"
+    if [[ "${act}" == "warn_mask" ]]; then why="without '--fil_mask'"; fi
 
     rc=0
     out="$(
@@ -237,7 +249,7 @@ for row in "${arr_row_sub[@]}"; do
         fi
     elif [[
         "${rc}" -eq 0
-            && "${out}" == *"warning("*"'${opt}' has no effect with '--"*
+            && "${out}" == *"warning("*"'${opt}' has no effect ${why}"*
             && -n "${cmd}"
             && "${cmd}" != *" ${opt} "*
     ]]; then

@@ -27,7 +27,7 @@ Usage
     [--help]
     [--env_nam <str>] [--dir_scr <dir>] [--threads <int>]
     [--mode <mode>] [--method <method>]
-    (--csv_fil_in <csv> [--ref_fa <file>] | --csv_fil_A <csv> --csv_fil_B <csv> [--chr_siz <file>])
+    (--csv_fil_in <csv> [--ref_fa <file>] [--fil_mask <file>] [--mode_mask <mode>] [--chr_siz <file>] | --csv_fil_A <csv> --csv_fil_B <csv> [--chr_siz <file>])
     --csv_fil_out <csv>
     [--siz_bin <int>] [--engine <engine>] [--siz_win <int>] [--csv_scl_fct <csv>] [--csv_usr_frg <csv>]
     [--csv_dep_min <csv>] [--csv_pseudo <csv>] [--typ_sig <str>] [--prior_count <flt>] [--eps <flt>] [--skip_00 <choice>] [--strict_bins] [--drp_nan] [--skp_pfx <csv>]
@@ -82,10 +82,28 @@ Parameters
 
     Used with '--mode signal' or '--mode coord'.
 
-  -cs, --chr_siz : file
-    Chromosome sizes file in UCSC-style TSV format.
+  -fm, --fil_mask : file
+    BED file of regions to exclude. '--mode_mask' says how fragments lose them.
 
-    Used only with '--mode ratio' to validate bedGraph interval bounds. Signal and coordinate modes take chromosome sizes from the BAM/CRAM header.
+    Used with '--mode signal' or '--mode coord'. Refused with '--mode ratio', which reads tracks that were made under the mask, and refuses two that were not made under the same one.
+
+    Coordinates are 0-based and half-open, in the first three tab-separated columns; later columns are not read. Each row must name a chromosome of the BAM or CRAM file, or one that '--chr_siz' names, and must end within it. Otherwise, a job is refused before it writes anything.
+
+    A cut fragment still counts once. The track, the BED output, and the count reports then start with the line '# mask sha256=<digest> mode=<mode>', and each output gets two by-products, '<output>.mask_zone.bed' and '<output>.mask_frg.tsv'; see 'compute_signal --help'. A mask without rows is no mask.
+
+  -mm, --mode_mask : {'clip'}
+    How '--fil_mask' excludes its regions (default: 'clip'). Refused without '--fil_mask'.
+
+    The only mode, 'clip', cuts each fragment to the pieces outside the regions. '--method frag' and 'norm' still divide by the length of the whole fragment. A fragment wholly inside the regions is removed.
+
+  -cs, --chr_siz : file
+    Chromosome sizes file in UCSC-style TSV format, with chromosome names in the first column and positive integer sizes in the second; a '.fai' file works as it is.
+
+    In '--mode ratio', it validates that every bedGraph interval falls within its chromosome's bounds.
+
+    In '--mode signal' and '--mode coord', it serves a '--fil_mask' that names the chromosomes of more than one species, and is ignored with a warning without one. A mask row on a chromosome that only this file names must end within the length given here, and is then skipped. A job is refused if this file and the BAM or CRAM header give one chromosome different lengths.
+
+    For BAM and CRAM input, the header decides which chromosomes a run has and how long they are. '--chr_siz' only checks: it never adds a chromosome, and never changes a track, a count, or a factor.
 
   -cA, --csv_fil_A : list of file
     Comma-separated list of file A paths for numerator bedGraph files.
@@ -135,6 +153,8 @@ Parameters
     A siQ-ChIP alpha is derived against a ratio of signal types: equations 5 and 6 for 'frag', 5nd and 6nd for 'norm'.
 
     A spike-in alpha is likewise derived against a ratio of signal types: either 'count' or 'unadj', since the per-bin deposition difference largely cancels in the division. Earlier spike-in work used 'count', so prefer it where continuity with those results matters.
+
+    With '--fil_mask', or with tracks made under a mask, the factors must come from counts under the same mask. They are used as given, and a note in the log of each job names the digest of the mask to compare with that of the scaling-factor table.
 
   -cuf, --csv_usr_frg : list of int
     Comma-separated list of fixed fragment-length values or sentinels.
